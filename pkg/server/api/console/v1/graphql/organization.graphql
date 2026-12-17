@@ -186,6 +186,7 @@ type Organization implements Node {
     """
     Active manual and, when assetInventoryEnabled is true, discovered rows.
     Discovered rows stay out of this list while the flag is false.
+    Omitted orderBy sorts by last seen, newest first.
     """
     inventoryAssets(
         first: Int
@@ -199,7 +200,8 @@ type Organization implements Node {
     """
     Deactivated rows. This is a separate read, not a filter on assets or
     inventoryAssets. Discovered rows are included only while
-    assetInventoryEnabled is true.
+    assetInventoryEnabled is true. Omitted orderBy sorts by last seen,
+    newest first.
     """
     deactivatedAssets(
         first: Int

@@ -175,8 +175,9 @@ function InventoryAssetsQuery(props: { organizationId: string }) {
       last: null,
       before: null,
       filter: filters.filter,
+      order: filters.order,
     }, { fetchPolicy: "store-and-network" });
-  }, [filters.filter, loadQuery, organizationId]);
+  }, [filters.filter, filters.order, loadQuery, organizationId]);
 
   const currentQueryRef = queryRef != null && queryRef.variables.organizationId === organizationId
     ? queryRef

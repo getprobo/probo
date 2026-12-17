@@ -25,7 +25,10 @@ import { graphql } from "relay-runtime";
 import type { DeactivatedAssetList_organization$key } from "#/__generated__/core/DeactivatedAssetList_organization.graphql";
 import type { DeactivatedAssetListRefetchQuery } from "#/__generated__/core/DeactivatedAssetListRefetchQuery.graphql";
 
-import type { InventoryAssetListFilter } from "../_lib/useInventoryAssetListFilters";
+import type {
+  InventoryAssetListFilter,
+  InventoryAssetListOrder,
+} from "../_lib/useInventoryAssetListFilters";
 
 import { AssetConnectionList, type InventoryAssetListSelection } from "./AssetConnectionList";
 
@@ -38,13 +41,14 @@ export const deactivatedAssetListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "InventoryAssetFilter", defaultValue: null }
+    order: { type: "AssetOrder", defaultValue: { field: LAST_SEEN_AT, direction: DESC } }
   ) {
     deactivatedAssets(
       first: $first
       after: $after
       last: $last
       before: $before
-      orderBy: { field: CREATED_AT, direction: DESC }
+      orderBy: $order
       filter: $filter
     ) @required(action: THROW) {
       ...AssetConnectionList_connection
@@ -56,6 +60,8 @@ interface DeactivatedAssetListProps {
   organizationKey: DeactivatedAssetList_organization$key;
   filter: InventoryAssetListFilter;
   loadedFilter: InventoryAssetListFilter;
+  order: InventoryAssetListOrder;
+  loadedOrder: InventoryAssetListOrder;
   loadOnMount: boolean;
   hasFilter: boolean;
   onTotalCount: (count: number) => void;

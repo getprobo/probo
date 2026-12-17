@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useTransition } from "react";
 
 import {
   type InventoryAssetListFilter,
+  type InventoryAssetListOrder,
   sameInventoryAssetListFilter,
 } from "./useInventoryAssetListFilters";
 
@@ -36,29 +37,44 @@ type InventoryListRefetch = (
     last: null;
     before: null;
     filter: InventoryAssetListFilter;
+    order: InventoryAssetListOrder;
   },
   options: { fetchPolicy: FetchPolicy },
 ) => void;
+
+function sameInventoryAssetListOrder(
+  left: InventoryAssetListOrder,
+  right: InventoryAssetListOrder,
+): boolean {
+  return left.field === right.field && left.direction === right.direction;
+}
 
 export function useInventoryAssetListRefresh(
   refetch: InventoryListRefetch,
   filter: InventoryAssetListFilter,
   loadedFilter: InventoryAssetListFilter,
+  order: InventoryAssetListOrder,
+  loadedOrder: InventoryAssetListOrder,
   loadOnMount: boolean,
 ) {
   const [isRefreshing, startTransition] = useTransition();
-  const appliedRef = useRef(loadedFilter);
+  const appliedRef = useRef({ filter: loadedFilter, order: loadedOrder });
   const didMountRef = useRef(false);
 
-  const refresh = useCallback((next: InventoryAssetListFilter, fetchPolicy: FetchPolicy) => {
-    appliedRef.current = next;
+  const refresh = useCallback((
+    nextFilter: InventoryAssetListFilter,
+    nextOrder: InventoryAssetListOrder,
+    fetchPolicy: FetchPolicy,
+  ) => {
+    appliedRef.current = { filter: nextFilter, order: nextOrder };
     startTransition(() => {
       refetch({
         first: ASSET_PAGE_SIZE,
         after: null,
         last: null,
         before: null,
-        filter: next,
+        filter: nextFilter,
+        order: nextOrder,
       }, { fetchPolicy });
     });
   }, [refetch, startTransition]);
@@ -66,22 +82,29 @@ export function useInventoryAssetListRefresh(
   useEffect(() => {
     if (!didMountRef.current) {
       didMountRef.current = true;
-      if (!loadOnMount && sameInventoryAssetListFilter(loadedFilter, filter)) {
-        appliedRef.current = filter;
+      if (
+        !loadOnMount
+        && sameInventoryAssetListFilter(loadedFilter, filter)
+        && sameInventoryAssetListOrder(loadedOrder, order)
+      ) {
+        appliedRef.current = { filter, order };
         return;
       }
-      refresh(filter, "store-and-network");
+      refresh(filter, order, "store-and-network");
       return;
     }
-    if (sameInventoryAssetListFilter(appliedRef.current, filter)) {
+    if (
+      sameInventoryAssetListFilter(appliedRef.current.filter, filter)
+      && sameInventoryAssetListOrder(appliedRef.current.order, order)
+    ) {
       return;
     }
-    refresh(filter, "store-and-network");
-  }, [filter, loadOnMount, loadedFilter, refresh]);
+    refresh(filter, order, "store-and-network");
+  }, [filter, loadOnMount, loadedFilter, loadedOrder, order, refresh]);
 
   const refetchCurrent = useCallback(() => {
-    refresh(filter, "network-only");
-  }, [filter, refresh]);
+    refresh(filter, order, "network-only");
+  }, [filter, order, refresh]);
 
   return { isRefreshing, refetchCurrent };
 }

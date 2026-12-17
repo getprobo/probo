@@ -29,7 +29,10 @@ import {
   useCursorPagination,
 } from "#/lib/relay/useCursorPagination";
 
-import type { InventoryAssetListFilter } from "../_lib/useInventoryAssetListFilters";
+import type {
+  InventoryAssetListFilter,
+  InventoryAssetListOrder,
+} from "../_lib/useInventoryAssetListFilters";
 import {
   ASSET_PAGE_SIZE,
   useInventoryAssetListRefresh,
@@ -71,6 +74,7 @@ type AssetConnectionRefetch = (
     last?: number | null;
     before?: string | null;
     filter: InventoryAssetListFilter;
+    order: InventoryAssetListOrder;
   },
   options?: {
     fetchPolicy?: "store-and-network" | "network-only" | "store-or-network";
@@ -83,6 +87,8 @@ interface AssetConnectionListProps {
   refetchRef: RefObject<(() => void) | null>;
   filter: InventoryAssetListFilter;
   loadedFilter: InventoryAssetListFilter;
+  order: InventoryAssetListOrder;
+  loadedOrder: InventoryAssetListOrder;
   loadOnMount: boolean;
   hasFilter: boolean;
   onTotalCount: (count: number) => void;
@@ -99,6 +105,8 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     refetchRef,
     filter,
     loadedFilter,
+    order,
+    loadedOrder,
     loadOnMount,
     hasFilter,
     onTotalCount,
@@ -116,6 +124,8 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     },
     filter,
     loadedFilter,
+    order,
+    loadedOrder,
     loadOnMount,
   );
   useEffect(() => {
@@ -142,7 +152,7 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
   const selectedVisibleCount = visibleIds.filter(id => selectedIdSet.has(id)).length;
   const { isPending, goPrevious, goNext } = useCursorPagination(
     (variables: CursorPaginationVariables) => {
-      refetch({ ...variables, filter }, { fetchPolicy: "store-or-network" });
+      refetch({ ...variables, filter, order }, { fetchPolicy: "store-or-network" });
     },
     connection.pageInfo,
     ASSET_PAGE_SIZE,

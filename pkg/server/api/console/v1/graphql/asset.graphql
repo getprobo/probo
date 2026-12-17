@@ -37,6 +37,10 @@ enum AssetOrderField
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetOrderFieldAmount")
     NAME
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetOrderFieldName")
+    LAST_SEEN_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AssetOrderFieldLastSeenAt"
+        )
 }
 
 enum DatumOrderField

@@ -21,8 +21,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  inventoryAssetListOrder,
   sameInventoryAssetListFilter,
   selectedProviders,
+  writeInventoryAssetListOrder,
 } from "./useInventoryAssetListFilters";
 
 const listed = ["AWS", "GCP", "GOOGLE_WORKSPACE"] as const;
@@ -40,6 +42,44 @@ describe("sameInventoryAssetListFilter", () => {
       { providers: ["AWS"], kinds: ["instance"] },
       { providers: ["AWS", "GCP"], kinds: ["instance"] },
     )).toBe(false);
+  });
+});
+
+describe("inventoryAssetListOrder", () => {
+  it("defaults to last seen, newest first", () => {
+    expect(inventoryAssetListOrder(null, null)).toEqual({
+      field: "LAST_SEEN_AT",
+      direction: "DESC",
+    });
+  });
+
+  it("reads an ascending last-seen sort", () => {
+    expect(inventoryAssetListOrder("lastSeen", "asc")).toEqual({
+      field: "LAST_SEEN_AT",
+      direction: "ASC",
+    });
+  });
+
+  it("ignores any other column", () => {
+    expect(inventoryAssetListOrder("name", "asc")).toEqual({
+      field: "LAST_SEEN_AT",
+      direction: "DESC",
+    });
+  });
+});
+
+describe("writeInventoryAssetListOrder", () => {
+  it("omits the default direction", () => {
+    const params = new URLSearchParams("sort=lastSeen&dir=asc&q=db");
+    writeInventoryAssetListOrder(params, "DESC");
+    expect(params.toString()).toBe("q=db");
+  });
+
+  it("records ascending last seen", () => {
+    const params = new URLSearchParams("q=db");
+    writeInventoryAssetListOrder(params, "ASC");
+    expect(params.get("sort")).toBe("lastSeen");
+    expect(params.get("dir")).toBe("asc");
   });
 });
 

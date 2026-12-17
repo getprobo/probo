@@ -55,6 +55,50 @@ export type InventoryAssetListFilter = {
   ownerId: string | null;
 };
 
+export const inventoryAssetListSort = "lastSeen";
+
+export type InventoryAssetListOrder = {
+  field: "LAST_SEEN_AT";
+  direction: "ASC" | "DESC";
+};
+
+export const defaultInventoryAssetListOrder: InventoryAssetListOrder = {
+  field: "LAST_SEEN_AT",
+  direction: "DESC",
+};
+
+export function inventoryAssetListOrder(
+  sort: string | null,
+  direction: string | null,
+): InventoryAssetListOrder {
+  if (sort != null && sort !== "" && sort !== inventoryAssetListSort) {
+    return defaultInventoryAssetListOrder;
+  }
+  if (direction === "asc") {
+    return { field: "LAST_SEEN_AT", direction: "ASC" };
+  }
+  return defaultInventoryAssetListOrder;
+}
+
+export function inventoryAssetListHeaderSort(
+  order: InventoryAssetListOrder,
+): "ascending" | "descending" {
+  return order.direction === "ASC" ? "ascending" : "descending";
+}
+
+export function writeInventoryAssetListOrder(
+  params: URLSearchParams,
+  direction: InventoryAssetListOrder["direction"],
+) {
+  if (direction === defaultInventoryAssetListOrder.direction) {
+    params.delete("sort");
+    params.delete("dir");
+    return;
+  }
+  params.set("sort", inventoryAssetListSort);
+  params.set("dir", "asc");
+}
+
 type ComparableInventoryAssetListFilter = {
   query?: string | null;
   providers?: readonly string[] | null;
@@ -127,6 +171,12 @@ export function useInventoryAssetListFilters() {
   const providerKey = searchParams.getAll("provider").join("\0");
   const kindKey = searchParams.getAll("kind").join("\0");
   const ownerId = searchParams.get("owner")?.trim() || null;
+  const sortParam = searchParams.get("sort");
+  const directionParam = searchParams.get("dir");
+  const order = useMemo(
+    () => inventoryAssetListOrder(sortParam, directionParam),
+    [directionParam, sortParam],
+  );
   const assetQuery = inventoryAssetListQuery(query);
   const filter = useMemo<InventoryAssetListFilter>(() => {
     const providers = selectedProviders(
@@ -195,6 +245,15 @@ export function useInventoryAssetListFilters() {
     setParam("owner", value?.trim() || null);
   }, [setParam]);
 
+  const setOrder = useCallback(() => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      const current = inventoryAssetListOrder(next.get("sort"), next.get("dir"));
+      writeInventoryAssetListOrder(next, current.direction === "DESC" ? "ASC" : "DESC");
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
   return {
     query,
     assetQuery,
@@ -203,12 +262,14 @@ export function useInventoryAssetListFilters() {
     kinds,
     ownerId,
     filter,
+    order,
     hasFilter: assetQuery != null || providers.length > 0 || kinds.length > 0 || ownerId != null,
     setQuery,
     setView,
     setProviders,
     setKinds,
     setOwnerId,
+    setOrder,
   };
 }
 

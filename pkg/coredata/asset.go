@@ -77,6 +77,13 @@ func (a *Asset) CursorKey(field AssetOrderField) page.CursorKey {
 		}
 
 		return page.NewCursorKey(a.ID, *a.DisplayName)
+	case AssetOrderFieldLastSeenAt:
+		lastSeen := time.Time{}
+		if a.LastSeenAt != nil {
+			lastSeen = *a.LastSeenAt
+		}
+
+		return page.NewCursorKey(a.ID, lastSeen)
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", field))

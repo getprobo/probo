@@ -25,7 +25,10 @@ import { graphql } from "relay-runtime";
 import type { InventoryAssetList_organization$key } from "#/__generated__/core/InventoryAssetList_organization.graphql";
 import type { InventoryAssetListRefetchQuery } from "#/__generated__/core/InventoryAssetListRefetchQuery.graphql";
 
-import type { InventoryAssetListFilter } from "../_lib/useInventoryAssetListFilters";
+import type {
+  InventoryAssetListFilter,
+  InventoryAssetListOrder,
+} from "../_lib/useInventoryAssetListFilters";
 import { ASSET_PAGE_SIZE } from "../_lib/useInventoryAssetListRefresh";
 
 import { AssetConnectionList, type InventoryAssetListSelection } from "./AssetConnectionList";
@@ -42,13 +45,14 @@ export const inventoryAssetListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "InventoryAssetFilter", defaultValue: null }
+    order: { type: "AssetOrder", defaultValue: { field: LAST_SEEN_AT, direction: DESC } }
   ) {
     inventoryAssets(
       first: $first
       after: $after
       last: $last
       before: $before
-      orderBy: { field: CREATED_AT, direction: DESC }
+      orderBy: $order
       filter: $filter
     ) @required(action: THROW) {
       ...AssetConnectionList_connection
@@ -61,6 +65,8 @@ interface InventoryAssetListProps {
   refetchRef: RefObject<(() => void) | null>;
   filter: InventoryAssetListFilter;
   loadedFilter: InventoryAssetListFilter;
+  order: InventoryAssetListOrder;
+  loadedOrder: InventoryAssetListOrder;
   loadOnMount: boolean;
   hasFilter: boolean;
   onTotalCount: (count: number) => void;

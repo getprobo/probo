@@ -32,6 +32,12 @@ func TestAssetOrderFieldName_ColumnUsesDisplayName(t *testing.T) {
 
 	assert.Equal(t, "display_name", AssetOrderFieldName.Column())
 	assert.Equal(t, "CREATED_AT", AssetOrderFieldCreatedAt.Column())
+	assert.Equal(t, "AMOUNT", AssetOrderFieldAmount.Column())
+	assert.Equal(
+		t,
+		"COALESCE(last_seen_at, '0001-01-01T00:00:00Z'::timestamptz)",
+		AssetOrderFieldLastSeenAt.Column(),
+	)
 }
 
 func TestAsset_CursorKeyUsesDisplayName(t *testing.T) {

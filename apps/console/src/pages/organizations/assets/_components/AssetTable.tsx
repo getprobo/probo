@@ -32,6 +32,11 @@ import { useTranslation } from "react-i18next";
 
 import type { CursorPageInfo } from "#/lib/relay/useCursorPagination";
 
+import {
+  inventoryAssetListHeaderSort,
+  useInventoryAssetListFilters,
+} from "../_lib/useInventoryAssetListFilters";
+
 import { assetColumnWidth, assetListRow, inventoryAssetsPage } from "./variants";
 
 const assetTableColumnCount = 6;
@@ -66,6 +71,7 @@ export function AssetTable(props: AssetTableProps) {
     children,
   } = props;
   const { t } = useTranslation("organizations/assets");
+  const { order, setOrder } = useInventoryAssetListFilters();
   const { list } = inventoryAssetsPage({ pending });
   const { nameColumn, tagsColumn, contentColumn } = assetListRow();
 
@@ -111,7 +117,12 @@ export function AssetTable(props: AssetTableProps) {
             <TableColumnHeaderCell className={contentColumn()} width={assetColumnWidth.content}>
               {t("list.columns.owner")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell className={contentColumn()} width={assetColumnWidth.content}>
+            <TableColumnHeaderCell
+              className={contentColumn()}
+              width={assetColumnWidth.content}
+              sort={inventoryAssetListHeaderSort(order)}
+              onSort={setOrder}
+            >
               {t("list.columns.lastSeen")}
             </TableColumnHeaderCell>
           </TableRow>

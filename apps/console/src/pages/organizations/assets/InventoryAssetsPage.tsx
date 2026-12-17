@@ -63,7 +63,9 @@ import { assetKindLabel } from "./_lib/assetKindLabel";
 import { newAssetPath } from "./_lib/assetPath";
 import { InventoryAssetSelectionLimitError, loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
 import {
+  defaultInventoryAssetListOrder,
   type InventoryAssetListFilter,
+  type InventoryAssetListOrder,
   isInventoryAssetListView,
   useInventoryAssetListFilters,
 } from "./_lib/useInventoryAssetListFilters";
@@ -78,6 +80,7 @@ export const inventoryAssetsPageQuery = graphql`
     $last: Int
     $before: CursorKey
     $filter: InventoryAssetFilter
+    $order: AssetOrder
   ) {
     node(id: $organizationId) @required(action: THROW) {
       __typename
@@ -104,7 +107,7 @@ export const inventoryAssetsPageQuery = graphql`
           after: $after
           last: $last
           before: $before
-          orderBy: { field: CREATED_AT, direction: DESC }
+          orderBy: $order
           filter: $filter
         ) @required(action: THROW) {
           totalCount @required(action: THROW)
@@ -114,16 +117,16 @@ export const inventoryAssetsPageQuery = graphql`
           after: $after
           last: $last
           before: $before
-          orderBy: { field: CREATED_AT, direction: DESC }
+          orderBy: $order
           filter: $filter
         ) @required(action: THROW) {
           totalCount @required(action: THROW)
         }
         ...PublishAssetListDialog_organization
         ...InventoryAssetList_organization
-          @arguments(first: $first, after: $after, last: $last, before: $before, filter: $filter)
+          @arguments(first: $first, after: $after, last: $last, before: $before, filter: $filter, order: $order)
         ...DeactivatedAssetList_organization
-          @arguments(first: $first, after: $after, last: $last, before: $before, filter: $filter)
+          @arguments(first: $first, after: $after, last: $last, before: $before, filter: $filter, order: $order)
       }
     }
   }
@@ -178,9 +181,14 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     setView,
     setProviders,
     setKinds,
+    order,
   } = useInventoryAssetListFilters();
   const loadedFilter = useMemo(
     () => inventoryFilterFromVariables(props.queryRef.variables.filter),
+    [props.queryRef],
+  );
+  const loadedOrder = useMemo(
+    () => inventoryOrderFromVariables(props.queryRef.variables.order),
     [props.queryRef],
   );
   const data = usePreloadedQuery<InventoryAssetsPageQuery>(inventoryAssetsPageQuery, props.queryRef);
@@ -714,6 +722,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 refetchRef={listRefetchRef}
                 filter={filter}
                 loadedFilter={loadedFilter}
+                order={order}
+                loadedOrder={loadedOrder}
                 loadOnMount={reloadOnMount}
                 hasFilter={hasFilter}
                 selection={listSelection}
@@ -726,6 +736,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 refetchRef={listRefetchRef}
                 filter={filter}
                 loadedFilter={loadedFilter}
+                order={order}
+                loadedOrder={loadedOrder}
                 loadOnMount={reloadOnMount}
                 hasFilter={hasFilter}
                 selection={listSelection}
@@ -735,6 +747,18 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       </div>
     </div>
   );
+}
+
+function inventoryOrderFromVariables(
+  order: { field: string; direction: string } | null | undefined,
+): InventoryAssetListOrder {
+  if (
+    order?.field === "LAST_SEEN_AT"
+    && (order.direction === "ASC" || order.direction === "DESC")
+  ) {
+    return { field: "LAST_SEEN_AT", direction: order.direction };
+  }
+  return defaultInventoryAssetListOrder;
 }
 
 function inventoryFilterFromVariables(

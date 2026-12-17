@@ -55,7 +55,7 @@ func (r *organizationResolver) listInventoryAssets(
 	}
 
 	pageOrderBy := page.OrderBy[coredata.AssetOrderField]{
-		Field:     coredata.AssetOrderFieldCreatedAt,
+		Field:     coredata.AssetOrderFieldLastSeenAt,
 		Direction: page.OrderDirectionDesc,
 	}
 
