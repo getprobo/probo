@@ -57,13 +57,14 @@ func (a AgentEnrollment) Insert(ctx context.Context, conn pg.Tx, scope Scoper) e
 INSERT INTO agent_enrollments (
     id, tenant_id, organization_id, device_id, state, created_at, updated_at
 ) VALUES (
-    @id, @tenant_id, @organization_id, @device_id, 'PENDING', @created_at, @updated_at
+    @id, @tenant_id, @organization_id, @device_id, @pending_state, @created_at, @updated_at
 )`
 	args := pgx.StrictNamedArgs{
 		"id":              a.ID,
 		"tenant_id":       scope.GetTenantID(),
 		"organization_id": a.OrganizationID,
 		"device_id":       a.DeviceID,
+		"pending_state":   DeviceStatePending,
 		"created_at":      a.CreatedAt,
 		"updated_at":      a.UpdatedAt,
 	}
@@ -110,9 +111,13 @@ func (a *AgentEnrollment) LoadDeviceIDByInvitationID(
 ) (gid.GID, error) {
 	q := `
 SELECT device_id FROM agent_enrollments
-WHERE tenant_id = @tenant_id AND invitation_device_id = @id AND state = 'ACTIVE'
+WHERE tenant_id = @tenant_id AND invitation_device_id = @id AND state = @active_state
 `
-	args := pgx.StrictNamedArgs{"tenant_id": invitationID.TenantID(), "id": invitationID}
+	args := pgx.StrictNamedArgs{
+		"tenant_id":    invitationID.TenantID(),
+		"id":           invitationID,
+		"active_state": DeviceStateActive,
+	}
 
 	var id gid.GID
 	if err := conn.QueryRow(ctx, q, args).Scan(&id); err != nil {
@@ -131,13 +136,14 @@ func (a AgentEnrollment) SetAPIKeyHash(ctx context.Context, conn pg.Tx, scope Sc
 UPDATE agent_enrollments
 SET api_key_hash = @hash, updated_at = @now
 WHERE %s AND id = @id AND device_id = @device_id
-    AND state = 'PENDING' AND api_key_hash IS NULL
+    AND state = @pending_state AND api_key_hash IS NULL
 `, scope.SQLFragment())
 	args := pgx.StrictNamedArgs{
-		"id":        a.ID,
-		"device_id": a.DeviceID,
-		"hash":      hash,
-		"now":       time.Now(),
+		"id":            a.ID,
+		"device_id":     a.DeviceID,
+		"hash":          hash,
+		"pending_state": DeviceStatePending,
+		"now":           time.Now(),
 	}
 	maps.Copy(args, scope.SQLArguments())
 
@@ -165,7 +171,7 @@ func (a AgentEnrollment) RecordHeartbeat(
 UPDATE agent_enrollments
 SET device_id = @device_id,
     invitation_device_id = CASE WHEN device_id != @device_id THEN device_id ELSE invitation_device_id END,
-    state = 'ACTIVE',
+    state = @active_state,
     reported_hardware_uuid = COALESCE(reported_hardware_uuid, @hardware_uuid),
     agent_version = @version,
     enrolled_at = COALESCE(enrolled_at, @now),
@@ -173,7 +179,7 @@ SET device_id = @device_id,
     updated_at = @now
 WHERE %s AND id = @id AND device_id = @previous_device_id
     AND api_key_hash IS NOT NULL AND revoked_at IS NULL
-    AND (state = 'PENDING' OR device_id = @device_id)
+    AND (state = @pending_state OR device_id = @device_id)
 `, scope.SQLFragment())
 	args := pgx.StrictNamedArgs{
 		"id":                 a.ID,
@@ -181,6 +187,8 @@ WHERE %s AND id = @id AND device_id = @previous_device_id
 		"device_id":          deviceID,
 		"hardware_uuid":      hardwareUUID,
 		"version":            version,
+		"active_state":       DeviceStateActive,
+		"pending_state":      DeviceStatePending,
 		"now":                time.Now(),
 	}
 	maps.Copy(args, scope.SQLArguments())
@@ -207,13 +215,14 @@ WHERE %s AND id = @id AND device_id = @previous_device_id
 func (a AgentEnrollment) Revoke(ctx context.Context, conn pg.Tx, scope Scoper) error {
 	q := fmt.Sprintf(`
 UPDATE agent_enrollments
-SET state = 'REVOKED', revoked_at = COALESCE(revoked_at, @now), updated_at = @now
+SET state = @revoked_state, revoked_at = COALESCE(revoked_at, @now), updated_at = @now
 WHERE %s AND id = @id AND device_id = @device_id
 `, scope.SQLFragment())
 	args := pgx.StrictNamedArgs{
-		"id":        a.ID,
-		"device_id": a.DeviceID,
-		"now":       time.Now(),
+		"id":            a.ID,
+		"device_id":     a.DeviceID,
+		"revoked_state": DeviceStateRevoked,
+		"now":           time.Now(),
 	}
 	maps.Copy(args, scope.SQLArguments())
 

@@ -120,6 +120,8 @@ ON CONFLICT (device_id) WHERE revoked_at IS NULL DO NOTHING
 
 		for _, query := range []string{
 			`SELECT count(*) = 5 FROM agent_enrollments`,
+			`SELECT is_agent_invitation FROM devices WHERE id = 'pending'`,
+			`SELECT NOT is_agent_invitation FROM devices WHERE state = 'ACTIVE'`,
 			`SELECT last_seen_at = now() AND enrolled_at = now() AND agent_version = 'v1'
                 FROM agent_enrollments WHERE state = 'ACTIVE'`,
 			`SELECT api_key_hash = 'pending' AND state = 'PENDING' FROM agent_enrollments WHERE device_id = 'pending'`,

@@ -288,6 +288,32 @@ WHERE
 	return nil
 }
 
+func (ds *Devices) LoadByIDsForUpdate(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	deviceIDs []gid.GID,
+) error {
+	// Retain the old binary GID order during rollout. Once transfers are
+	// enabled, lock invitations before their potential target, like activation.
+	q := fmt.Sprintf(`
+SELECT id FROM devices
+WHERE %s AND id = ANY(@device_ids) AND deleted_at IS NULL
+ORDER BY (is_agent_invitation AND EXISTS (
+    SELECT 1 FROM organizations WHERE id = devices.organization_id AND agent_device_reuse_enabled
+)) DESC, parse_gid(id)
+FOR UPDATE
+`, scope.SQLFragment())
+	args := pgx.StrictNamedArgs{"device_ids": deviceIDs}
+	maps.Copy(args, scope.SQLArguments())
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot lock devices: %w", err)
+	}
+
+	return ds.LoadByIDs(ctx, conn, scope, deviceIDs)
+}
+
 func (d *Device) LoadByIDForUpdate(
 	ctx context.Context,
 	conn pg.Tx,
@@ -328,7 +354,16 @@ FOR UPDATE
 	maps.Copy(args, scope.SQLArguments())
 
 	var deviceID gid.GID
-	if err := conn.QueryRow(ctx, q, args).Scan(&deviceID); err != nil {
+
+	err := conn.QueryRow(ctx, q, args).Scan(&deviceID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// A concurrent first heartbeat may have transferred this enrollment
+		// and deleted its invitation while we waited for the row lock. It can
+		// move only once, so resolve the same credential in one fresh snapshot.
+		err = conn.QueryRow(ctx, q, args).Scan(&deviceID)
+	}
+
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
 		}

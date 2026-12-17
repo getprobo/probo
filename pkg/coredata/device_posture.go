@@ -156,7 +156,7 @@ func normalizeObservedAt(observed, now time.Time) time.Time {
 
 // LoadLatestByDeviceID loads the latest posture per check_key by observed_at.
 // A check that errored in the last run keeps its last known result, so the set
-// can span multiple reports.
+// can span multiple reports within the current enrollment.
 func (p *DevicePostures) LoadLatestByDeviceID(
 	ctx context.Context,
 	conn pg.Querier,
@@ -185,6 +185,9 @@ WITH latest AS (
     WHERE
         %s
         AND device_id = @device_id
+        AND agent_enrollment_id = (
+            SELECT id FROM agent_enrollments WHERE device_id = @device_id AND revoked_at IS NULL
+        )
     ORDER BY check_key, observed_at DESC
 )
 SELECT * FROM latest WHERE %s

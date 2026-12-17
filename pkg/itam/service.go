@@ -21,12 +21,10 @@
 package itam
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"time"
 
 	"go.gearno.de/kit/log"
@@ -623,15 +621,6 @@ func validateDeviceIDs(deviceIDs []gid.GID, max int) error {
 	return v.Error()
 }
 
-func sortedDeviceIDs(deviceIDs []gid.GID) []gid.GID {
-	sorted := slices.Clone(deviceIDs)
-	slices.SortFunc(sorted, func(a, b gid.GID) int {
-		return bytes.Compare(a[:], b[:])
-	})
-
-	return sorted
-}
-
 func uniqueDeviceIDs(deviceIDs []gid.GID) []gid.GID {
 	seen := make(map[gid.GID]struct{}, len(deviceIDs))
 	unique := make([]gid.GID, 0, len(deviceIDs))
@@ -664,20 +653,19 @@ func (s *Service) RevokeDevices(
 	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			for _, deviceID := range sortedDeviceIDs(deviceIDs) {
-				device := &coredata.Device{}
+			var devices coredata.Devices
+			if err := devices.LoadByIDsForUpdate(ctx, conn, scope, deviceIDs); err != nil {
+				return fmt.Errorf("cannot load devices: %w", err)
+			}
 
-				if err := device.LoadByIDForUpdate(ctx, conn, scope, deviceID); err != nil {
-					return fmt.Errorf("cannot load device: %w", err)
-				}
-
+			for _, device := range devices {
 				if device.AgentEnrollmentID != nil && device.RevokedAt == nil {
 					enrollment := coredata.AgentEnrollment{ID: *device.AgentEnrollmentID, DeviceID: device.ID}
 					if err := enrollment.Revoke(ctx, conn, scope); err != nil {
 						return fmt.Errorf("cannot revoke agent enrollment: %w", err)
 					}
 
-					if err := device.LoadByID(ctx, conn, scope, deviceID); err != nil {
+					if err := device.LoadByID(ctx, conn, scope, device.ID); err != nil {
 						return fmt.Errorf("cannot reload revoked device: %w", err)
 					}
 				}
@@ -716,13 +704,12 @@ func (s *Service) DeleteDevices(
 	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			for _, deviceID := range sortedDeviceIDs(deviceIDs) {
-				device := &coredata.Device{}
+			var devices coredata.Devices
+			if err := devices.LoadByIDsForUpdate(ctx, conn, scope, deviceIDs); err != nil {
+				return fmt.Errorf("cannot load devices: %w", err)
+			}
 
-				if err := device.LoadByIDForUpdate(ctx, conn, scope, deviceID); err != nil {
-					return fmt.Errorf("cannot load device: %w", err)
-				}
-
+			for _, device := range devices {
 				if device.State != coredata.DeviceStateRevoked {
 					return ErrDeviceNotDeletable
 				}
