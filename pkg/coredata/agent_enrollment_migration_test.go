@@ -82,7 +82,8 @@ INSERT INTO devices (
     ('pending', $1, 'org', 'PENDING', 'pending', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, now(), now()),
     ('invite', $1, 'org', 'PENDING', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, now(), now())
 `, tenantID)
-		exec(`INSERT INTO device_enrollment_tokens VALUES ('token', $1, 'invite', 'hash', now(), now())`, tenantID)
+		exec(`UPDATE devices SET serial_number = 'inventory' WHERE id = 'invite'`)
+		exec(`INSERT INTO device_enrollment_tokens VALUES ('token', $1, 'invite', 'hash', now() + interval '1 hour', now())`, tenantID)
 		exec(`
 INSERT INTO device_postures (
     id, tenant_id, organization_id, device_id, check_key, status, observed_at, created_at,
@@ -125,6 +126,7 @@ ON CONFLICT (device_id) WHERE revoked_at IS NULL DO NOTHING
 			`SELECT state = 'REVOKED' AND revoked_at = now() FROM agent_enrollments WHERE device_id = 'deleted'`,
 			`SELECT hashed_value = 'hash' AND a.device_id = 'invite'
                 FROM device_enrollment_tokens t JOIN agent_enrollments a ON a.id = t.agent_enrollment_id`,
+			`SELECT api_key_hash IS NULL AND NOT is_agent_invitation FROM devices WHERE id = 'invite'`,
 			`SELECT p.agent_version = 'v0' AND a.device_id = 'old' AND a.state = 'REVOKED'
                 FROM device_postures p JOIN agent_enrollments a ON a.id = p.agent_enrollment_id`,
 		} {
@@ -132,6 +134,69 @@ ON CONFLICT (device_id) WHERE revoked_at IS NULL DO NOTHING
 			require.NoError(t, tx.QueryRow(ctx, query).Scan(&ok))
 			require.True(t, ok, query)
 		}
+
+		// Exercise the SQL shape used by the previous probod after the migration.
+		// Neither the device insert nor the old token/posture inserts know about enrollments.
+		legacyID := gid.New(tenantID, coredata.DeviceEntityType)
+		legacyHash := hash.SHA256String("old server")
+
+		exec(`
+INSERT INTO devices (id, tenant_id, organization_id, state, created_at, updated_at)
+VALUES ($1, $2, $3, 'PENDING', now(), now())`, legacyID, tenantID, orgID)
+		exec(`
+INSERT INTO device_enrollment_tokens (id, tenant_id, device_id, hashed_value, expires_at, created_at)
+VALUES ('legacy-token', $1, $2, 'legacy-hash', now() + interval '1 hour', now())`, tenantID, legacyID)
+
+		var installation gid.GID
+		require.NoError(t, tx.QueryRow(ctx, `
+SELECT agent_enrollment_id FROM device_enrollment_tokens WHERE id = 'legacy-token'`).Scan(&installation))
+		exec(`UPDATE devices SET api_key_hash = $1 WHERE id = $2 AND api_key_hash IS NULL`, legacyHash, legacyID)
+		exec(`DELETE FROM device_enrollment_tokens WHERE id = 'legacy-token'`)
+		require.NoError(t, enrollment.LoadByAPIKeyHash(ctx, tx, legacyHash))
+		assert.Equal(t, installation, enrollment.ID)
+		assert.Equal(t, coredata.DeviceStatePending, enrollment.State)
+
+		exec(`
+UPDATE devices SET hardware_uuid = 'legacy', hostname = 'host', platform = 'LINUX',
+    os_version = '1', agent_version = 'v1', state = 'ACTIVE', enrolled_at = now(), last_seen_at = now()
+WHERE id = $1 AND state = 'PENDING'`, legacyID)
+		exec(`
+UPDATE devices SET agent_version = 'v2', last_seen_at = now() + interval '1 minute'
+WHERE id = $1 AND state = 'ACTIVE'`, legacyID)
+		exec(`
+INSERT INTO device_postures (
+    id, tenant_id, organization_id, device_id, check_key, status, observed_at, created_at,
+    correlation_id, version, agent_version
+) VALUES ('legacy-posture', $1, $2, $3, 'SCREEN_LOCK', 'PASS', now(), now(), 'report2', 'v1', 'v2')
+`, tenantID, orgID, legacyID)
+		require.NoError(t, enrollment.LoadByAPIKeyHash(ctx, tx, legacyHash))
+		require.Equal(t, coredata.DeviceStateActive, enrollment.State)
+		assert.Equal(t, "v2", *enrollment.AgentVersion)
+		assert.True(t, enrollment.LastSeenAt.After(*enrollment.EnrolledAt))
+
+		var observer gid.GID
+		require.NoError(t, tx.QueryRow(ctx, `
+SELECT agent_enrollment_id FROM device_postures WHERE id = 'legacy-posture'`).Scan(&observer))
+		assert.Equal(t, installation, observer)
+		exec(`UPDATE devices SET state = 'REVOKED', revoked_at = now() WHERE id = $1`, legacyID)
+		require.ErrorIs(t, enrollment.LoadByAPIKeyHash(ctx, tx, legacyHash), coredata.ErrResourceNotFound)
+
+		// New writes must be visible to an old reader, including revocation.
+		scope := coredata.NewScope(tenantID, gid.Nil)
+
+		require.NoError(t, enrollment.LoadByAPIKeyHash(ctx, tx, keyHash))
+		require.NoError(t, enrollment.RecordHeartbeat(ctx, tx, scope, deviceID, "uuid", "v3"))
+
+		var visible bool
+		require.NoError(t, tx.QueryRow(ctx, `
+SELECT EXISTS (SELECT 1 FROM devices WHERE api_key_hash = $1 AND state = 'ACTIVE' AND agent_version = 'v3')
+`, keyHash).Scan(&visible))
+		require.True(t, visible)
+		require.NoError(t, enrollment.Revoke(ctx, tx, scope))
+		require.NoError(t, tx.QueryRow(ctx, `
+SELECT EXISTS (SELECT 1 FROM devices WHERE api_key_hash = $1 AND state != 'REVOKED')
+`, keyHash).Scan(&visible))
+		require.False(t, visible)
 
 		return rollback
 	})

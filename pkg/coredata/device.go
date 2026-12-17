@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"go.gearno.de/kit/pg"
 	"go.gearno.de/x/ref"
 	"go.probo.inc/probo/pkg/gid"
@@ -357,6 +358,7 @@ func (d *Device) LoadUniqueByHardwareUUIDForUpdate(
 SELECT id FROM devices
 WHERE %s AND organization_id = @organization_id AND hardware_uuid = @hardware_uuid
     AND deleted_at IS NULL
+    AND EXISTS (SELECT 1 FROM organizations WHERE id = @organization_id AND agent_device_reuse_enabled)
 LIMIT 2
 `, scope.SQLFragment())
 	args := pgx.StrictNamedArgs{"organization_id": organizationID, "hardware_uuid": hardwareUUID}
@@ -469,6 +471,10 @@ WHERE %s AND id = @device_id AND deleted_at IS NULL
 
 	result, err := conn.Exec(ctx, q, args)
 	if err != nil {
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_org_hardware_uuid_idx" {
+			return ErrResourceAlreadyExists
+		}
+
 		return fmt.Errorf("cannot update device inventory: %w", err)
 	}
 

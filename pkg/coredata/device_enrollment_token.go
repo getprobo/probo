@@ -141,33 +141,24 @@ func (t *DeviceEnrollmentToken) DeleteExpired(
 	scope Scoper,
 	now time.Time,
 ) (int64, error) {
-	q := fmt.Sprintf(`
-WITH expired AS (
-    DELETE FROM device_enrollment_tokens
-    WHERE %s AND expires_at < @now
-    RETURNING agent_enrollment_id
-), revoked AS (
-    UPDATE agent_enrollments a
-    SET state = 'REVOKED', revoked_at = @now, updated_at = @now
-    WHERE a.id IN (SELECT agent_enrollment_id FROM expired)
-        AND a.state = 'PENDING' AND a.api_key_hash IS NULL
-        AND NOT EXISTS (
-            SELECT 1 FROM device_enrollment_tokens t
-            WHERE t.agent_enrollment_id = a.id AND t.expires_at >= @now
-        )
-)
-SELECT count(*) FROM expired
-`, scope.SQLFragment())
+	q := `
+DELETE FROM device_enrollment_tokens
+WHERE
+    %s
+    AND expires_at < @now
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{"now": now}
 	maps.Copy(args, scope.SQLArguments())
 
-	var count int64
-	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
-		return 0, fmt.Errorf("cannot expire agent invitations: %w", err)
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return 0, fmt.Errorf("cannot delete expired device_enrollment_tokens: %w", err)
 	}
 
-	return count, nil
+	return result.RowsAffected(), nil
 }
 
 func (t *DeviceEnrollmentToken) Delete(

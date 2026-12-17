@@ -92,6 +92,11 @@ func TestDevice_DeleteOrphans(t *testing.T) {
 		invite(expired, now.Add(-time.Hour))
 		invite(valid, now.Add(time.Hour))
 
+		// Legacy exchange requires a NULL key until the token is consumed.
+		var canExchange bool
+		require.NoError(t, tx.QueryRow(ctx, `SELECT api_key_hash IS NULL FROM devices WHERE id = $1`, durable.ID).Scan(&canExchange))
+		require.True(t, canExchange)
+
 		exchanged := create(true)
 		pending := insertTestEnrollment(t, ctx, tx, scope, exchanged)
 		require.NoError(t, pending.SetAPIKeyHash(ctx, tx, scope, exchanged.ID[:]))
@@ -125,6 +130,15 @@ func TestDevice_DeleteOrphans(t *testing.T) {
 		deleted, err := token.DeleteExpired(ctx, tx, scope, now)
 		require.NoError(t, err)
 		require.Equal(t, int64(2), deleted)
+
+		// A previous-release GC worker still checks only the old device columns.
+		collected, err := tx.Exec(ctx, `
+DELETE FROM devices WHERE id IN ($1, $2)
+    AND state IN ('PENDING', 'REVOKED') AND api_key_hash IS NULL
+    AND NOT EXISTS (SELECT 1 FROM device_enrollment_tokens WHERE device_id = devices.id)
+    AND NOT EXISTS (SELECT 1 FROM device_postures WHERE device_id = devices.id)`, inventory.ID, durable.ID)
+		require.NoError(t, err)
+		require.Zero(t, collected.RowsAffected())
 
 		var device coredata.Device
 

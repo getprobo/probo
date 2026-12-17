@@ -603,6 +603,13 @@ func TestDeviceEnrollment(t *testing.T) {
 
 	sharedOwner, sharedAdmin, sharedEmployee, sharedViewer, orgID, ownerProfileID := setupDeviceEnrollmentClients(t)
 
+	// Exercise the post-drain behavior for this isolated organization only.
+	require.NoError(t, test.PGClient(t).WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		_, err := conn.Exec(ctx, `UPDATE organizations SET agent_device_reuse_enabled = TRUE WHERE id = $1`, orgID)
+
+		return err
+	}))
+
 	t.Run("enrollment token can be exchanged once", func(t *testing.T) {
 		t.Parallel()
 

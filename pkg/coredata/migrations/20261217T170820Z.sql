@@ -18,6 +18,17 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
+-- Old probod authenticates before opening its device-ID-only write transaction.
+-- During blue/green deployment a replacement must therefore get a fresh ID.
+-- After draining ALL old servers, workers and in-flight requests, cut over once:
+--   BEGIN;
+--   ALTER TABLE organizations ALTER COLUMN agent_device_reuse_enabled SET DEFAULT TRUE;
+--   UPDATE organizations SET agent_device_reuse_enabled = TRUE;
+--   COMMIT;
+-- Do not put device-ID-only writers back into service after enabling reuse.
+-- Remove the flag, bridge triggers/functions and legacy columns in a later release.
+ALTER TABLE organizations ADD COLUMN agent_device_reuse_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+
 ALTER TABLE devices
     ADD COLUMN is_agent_invitation BOOLEAN,
     ADD UNIQUE (id, tenant_id, organization_id);
@@ -85,20 +96,129 @@ UPDATE devices
 SET is_agent_invitation = enrolled_at IS NULL AND hardware_uuid IS NULL
     AND serial_number IS NULL AND hostname IS NULL AND platform IS NULL AND os_version IS NULL;
 
-ALTER TABLE devices
-    ALTER COLUMN is_agent_invitation SET NOT NULL,
-    DROP COLUMN state,
-    DROP COLUMN api_key_hash,
-    DROP COLUMN agent_version,
-    DROP COLUMN enrolled_at,
-    DROP COLUMN last_seen_at,
-    DROP COLUMN revoked_at;
+-- The previous collector treats every keyless pending/revoked device as an
+-- abandoned invitation. Protect durable inventory in the legacy projection
+-- with a unique non-credential (prefix + 32-byte text GID, never a SHA-256).
+-- The enrollment itself remains keyless.
+UPDATE devices SET api_key_hash = convert_to('inventory:' || id, 'UTF8')
+WHERE NOT is_agent_invitation AND api_key_hash IS NULL
+    AND NOT EXISTS (SELECT 1 FROM device_enrollment_tokens WHERE device_id = devices.id);
 
--- Re-enrollment must consider every non-deleted match, including revoked devices.
-CREATE INDEX devices_org_hardware_uuid_idx ON devices (organization_id, hardware_uuid)
-    WHERE hardware_uuid IS NOT NULL AND deleted_at IS NULL;
+-- Old INSERTs omit is_agent_invitation; new INSERTs always supply it and
+-- create their own enrollment explicitly. Never import our own mirror writes.
+CREATE FUNCTION import_legacy_device_agent() RETURNS trigger AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.is_agent_invitation IS NULL THEN
+            UPDATE devices SET is_agent_invitation = NEW.state = 'PENDING' AND NEW.hardware_uuid IS NULL
+            WHERE id = NEW.id;
+            INSERT INTO agent_enrollments (
+                id, tenant_id, organization_id, device_id, state, api_key_hash,
+                reported_hardware_uuid, agent_version, enrolled_at, last_seen_at,
+                revoked_at, created_at, updated_at
+            ) VALUES (
+                generate_gid(parse_tenant_id(NEW.tenant_id), 157), NEW.tenant_id, NEW.organization_id,
+                NEW.id, NEW.state, NEW.api_key_hash, NEW.hardware_uuid, NEW.agent_version,
+                NEW.enrolled_at, NEW.last_seen_at, NEW.revoked_at, NEW.created_at, NEW.updated_at
+            );
+        ELSIF NOT NEW.is_agent_invitation AND NEW.api_key_hash IS NULL THEN
+            UPDATE devices SET api_key_hash = convert_to('inventory:' || NEW.id, 'UTF8') WHERE id = NEW.id;
+        END IF;
+        RETURN NULL;
+    END IF;
 
--- Preserve the device API's filter, sort and pagination semantics without copying agent state.
+    -- A device-ID-only write cannot identify a replacement installation.
+    IF EXISTS (SELECT 1 FROM agent_enrollments WHERE device_id = NEW.id AND invitation_device_id IS NOT NULL) THEN
+        RAISE EXCEPTION 'legacy agent write after device reuse';
+    END IF;
+
+    UPDATE agent_enrollments
+    SET state = NEW.state,
+        api_key_hash = NULLIF(NEW.api_key_hash, convert_to('inventory:' || NEW.id, 'UTF8')),
+        reported_hardware_uuid = NEW.hardware_uuid,
+        agent_version = NEW.agent_version, enrolled_at = NEW.enrolled_at,
+        last_seen_at = NEW.last_seen_at, revoked_at = NEW.revoked_at, updated_at = NEW.updated_at
+    WHERE device_id = NEW.id AND revoked_at IS NULL;
+
+    IF NEW.state = 'ACTIVE' AND NEW.is_agent_invitation THEN
+        UPDATE devices SET is_agent_invitation = FALSE WHERE id = NEW.id;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER import_legacy_device_agent
+AFTER INSERT OR UPDATE OF state, api_key_hash, agent_version, enrolled_at, last_seen_at, revoked_at ON devices
+FOR EACH ROW WHEN (pg_trigger_depth() = 0) EXECUTE FUNCTION import_legacy_device_agent();
+
+-- Keep old readers (including authentication) in the same transaction as
+-- enrollment writes. A transfer must release the invitation's unique hash first.
+CREATE FUNCTION mirror_agent_to_legacy_device() RETURNS trigger AS $$
+BEGIN
+    IF TG_OP = 'UPDATE' AND OLD.device_id <> NEW.device_id THEN
+        UPDATE devices SET state = 'REVOKED', revoked_at = NEW.updated_at, api_key_hash = NULL
+        WHERE id = OLD.device_id;
+    END IF;
+
+    UPDATE devices
+    SET state = NEW.state,
+        api_key_hash = CASE WHEN NOT is_agent_invitation AND NEW.api_key_hash IS NULL
+            THEN convert_to('inventory:' || id, 'UTF8') ELSE NEW.api_key_hash END,
+        agent_version = NEW.agent_version, enrolled_at = NEW.enrolled_at,
+        last_seen_at = NEW.last_seen_at, revoked_at = NEW.revoked_at,
+        updated_at = GREATEST(updated_at, NEW.updated_at)
+    WHERE id = NEW.device_id
+        AND (state, api_key_hash, agent_version, enrolled_at, last_seen_at, revoked_at)
+            IS DISTINCT FROM (NEW.state, NEW.api_key_hash, NEW.agent_version, NEW.enrolled_at, NEW.last_seen_at, NEW.revoked_at);
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER mirror_agent_to_legacy_device
+AFTER INSERT OR UPDATE ON agent_enrollments
+FOR EACH ROW EXECUTE FUNCTION mirror_agent_to_legacy_device();
+
+-- A legacy token or posture must refer to exactly the current installation.
+-- A late write for a revoked or reused ID fails the NOT NULL constraint.
+CREATE FUNCTION bind_legacy_agent_enrollment() RETURNS trigger AS $$
+BEGIN
+    IF NEW.agent_enrollment_id IS NULL THEN
+        SELECT id INTO NEW.agent_enrollment_id FROM agent_enrollments
+        WHERE device_id = NEW.device_id AND tenant_id = NEW.tenant_id
+            AND invitation_device_id IS NULL AND state = TG_ARGV[0]::device_state;
+    END IF;
+
+    -- While a token exists the old collector already excludes this device,
+    -- and old exchange requires a NULL hash. Expiration restores the marker.
+    IF TG_ARGV[0] = 'PENDING' THEN
+        UPDATE devices SET api_key_hash = NULL
+        WHERE id = NEW.device_id AND api_key_hash = convert_to('inventory:' || id, 'UTF8');
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER bind_legacy_agent_token BEFORE INSERT ON device_enrollment_tokens
+FOR EACH ROW EXECUTE FUNCTION bind_legacy_agent_enrollment('PENDING');
+CREATE TRIGGER bind_legacy_agent_posture BEFORE INSERT ON device_postures
+FOR EACH ROW WHEN (NEW.agent_enrollment_id IS NULL) EXECUTE FUNCTION bind_legacy_agent_enrollment('ACTIVE');
+
+-- Either generation of the collector may delete an unused token. A successful
+-- exchange has already installed the key by the time it deletes the token.
+CREATE FUNCTION expire_unused_agent_invitation() RETURNS trigger AS $$
+BEGIN
+    UPDATE agent_enrollments
+    SET state = 'REVOKED', revoked_at = now(), updated_at = now()
+    WHERE id = OLD.agent_enrollment_id AND state = 'PENDING' AND api_key_hash IS NULL
+        AND NOT EXISTS (SELECT 1 FROM device_enrollment_tokens WHERE agent_enrollment_id = OLD.agent_enrollment_id);
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER expire_unused_agent_invitation AFTER DELETE ON device_enrollment_tokens
+FOR EACH ROW WHEN (pg_trigger_depth() = 0) EXECUTE FUNCTION expire_unused_agent_invitation();
+
+-- New reads always use the enrollment, never the temporary mirror.
 CREATE VIEW devices_with_agent AS
 SELECT d.id, d.tenant_id, d.organization_id, d.is_agent_invitation,
     d.hardware_uuid, d.serial_number, d.hostname, d.platform, d.os_version,

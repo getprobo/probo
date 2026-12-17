@@ -1112,6 +1112,19 @@ func (s *Service) RecordHeartbeat(
 				device.Platform = &req.Platform
 			}
 
+			// The legacy ACTIVE check requires inventory fields to be populated
+			// before the enrollment's state is mirrored during the rollout.
+			device.Hostname = &req.Hostname
+			device.OSVersion = &req.OSVersion
+
+			if err := device.UpdateInventory(ctx, conn, scope); err != nil {
+				if errors.Is(err, coredata.ErrResourceAlreadyExists) {
+					return ErrDeviceHardwareConflict
+				}
+
+				return fmt.Errorf("cannot update inventory: %w", err)
+			}
+
 			enrollment := coredata.AgentEnrollment{ID: enrollmentID, DeviceID: current.ID}
 			if err := enrollment.RecordHeartbeat(ctx, conn, scope, device.ID, req.HardwareUUID, req.AgentVersion); err != nil {
 				if errors.Is(err, coredata.ErrResourceAlreadyExists) {
@@ -1125,13 +1138,6 @@ func (s *Service) RecordHeartbeat(
 				if err := discardInvitation(ctx, conn, scope, current); err != nil {
 					return fmt.Errorf("cannot discard transferred invitation: %w", err)
 				}
-			}
-
-			device.Hostname = &req.Hostname
-			device.OSVersion = &req.OSVersion
-
-			if err := device.UpdateInventory(ctx, conn, scope); err != nil {
-				return fmt.Errorf("cannot update inventory: %w", err)
 			}
 
 			if err := device.LoadByID(ctx, conn, scope, device.ID); err != nil {

@@ -30,6 +30,7 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/hash"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/mail"
 )
@@ -131,6 +132,52 @@ func TestAgentEnrollment(t *testing.T) {
 		})
 	}
 
+	// Old probod authenticates by hash, then writes by device ID in a separate
+	// transaction. Until those writers drain, a stale request must not be able
+	// to reach a new installation through a recycled device ID.
+	legacy := req
+	legacy.HardwareUUID = "during-rollout"
+	original, oldAgent, oldKey := invite(owned)
+	_, err := svc.RecordHeartbeat(ctx, scope, oldAgent, legacy)
+	require.NoError(t, err)
+
+	var authenticated gid.GID
+
+	require.NoError(t, svc.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return conn.QueryRow(ctx, `
+SELECT id FROM devices WHERE api_key_hash = $1 AND state != 'REVOKED' AND deleted_at IS NULL`,
+			hash.SHA256String(oldKey)).Scan(&authenticated)
+	}))
+	require.Equal(t, original, authenticated)
+	_, err = svc.RevokeDevices(ctx, scope, []gid.GID{original})
+	require.NoError(t, err)
+
+	fresh, replacement, replacementKey := invite(owned)
+	mixed, err := svc.RecordHeartbeat(ctx, scope, replacement, legacy)
+	require.NoError(t, err)
+	require.Equal(t, fresh, mixed.ID)
+	require.NoError(t, svc.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		result, err := tx.Exec(ctx, `
+UPDATE devices SET agent_version = 'stale' WHERE id = $1 AND state = 'ACTIVE'`, authenticated)
+		require.NoError(t, err)
+		require.Zero(t, result.RowsAffected())
+
+		_, err = tx.Exec(ctx, `
+UPDATE devices SET state = 'REVOKED', revoked_at = COALESCE(revoked_at, now()) WHERE id = $1`, authenticated)
+
+		return err
+	}))
+	current, err := svc.AuthenticateDevice(ctx, replacementKey)
+	require.NoError(t, err)
+	require.Equal(t, replacement, current.ID)
+	require.Equal(t, legacy.AgentVersion, *current.AgentVersion)
+
+	require.NoError(t, svc.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		_, err := conn.Exec(ctx, `UPDATE organizations SET agent_device_reuse_enabled = TRUE WHERE id = $1`, owned.OrganizationID)
+
+		return err
+	}))
+
 	deviceID, first, key := invite(owned)
 	require.ErrorIs(t, record(first), ErrDeviceRevoked)
 	device, err := svc.RecordHeartbeat(ctx, scope, first, req)
@@ -162,6 +209,28 @@ func TestAgentEnrollment(t *testing.T) {
 	require.ErrorIs(t, svc.UnenrollDevice(ctx, scope, first), ErrDeviceRevoked)
 	_, err = svc.RecordHeartbeat(ctx, scope, first, req)
 	require.ErrorIs(t, err, ErrDeviceRevoked)
+
+	// Even if a legacy writer survives the drain, it cannot revoke the new
+	// agent or attribute its last in-flight report to that installation.
+	err = svc.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		_, err := conn.Exec(ctx, `UPDATE devices SET state = 'REVOKED', revoked_at = now() WHERE id = $1`, deviceID)
+
+		return err
+	})
+	require.ErrorContains(t, err, "legacy agent write after device reuse")
+	err = svc.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		_, err := conn.Exec(ctx, `
+INSERT INTO device_postures (
+    id, tenant_id, organization_id, device_id, check_key, status, observed_at, created_at,
+    correlation_id, version, agent_version
+) VALUES ($1, $2, $3, $4, 'SCREEN_LOCK', 'PASS', now(), now(), $5, 'v1', '1.0')`,
+			gid.New(tenantID, coredata.DevicePostureEntityType), tenantID, owned.OrganizationID, deviceID,
+			gid.New(tenantID, coredata.DevicePostureReportEntityType))
+
+		return err
+	})
+	require.ErrorContains(t, err, "agent_enrollment_id")
+
 	agent, err := svc.AuthenticateDevice(ctx, nextKey)
 	require.NoError(t, err)
 	require.Equal(t, second, agent.ID)
