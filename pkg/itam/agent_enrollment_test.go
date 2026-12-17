@@ -1,0 +1,219 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+package itam
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/internal/test"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/mail"
+)
+
+func newEnrollmentOrg(t *testing.T, svc *Service, tenantID gid.TenantID) CreateDeviceRequest {
+	t.Helper()
+
+	org := coredata.Organization{
+		ID:        gid.New(tenantID, coredata.OrganizationEntityType),
+		TenantID:  tenantID,
+		Name:      "Agent enrollment",
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	email, err := mail.ParseAddr(org.ID.String() + "@example.com")
+	require.NoError(t, err)
+
+	identity := coredata.Identity{
+		ID:           gid.New(gid.NilTenant, coredata.IdentityEntityType),
+		EmailAddress: email,
+		FullName:     "Device owner",
+		CreatedAt:    org.CreatedAt,
+		UpdatedAt:    org.UpdatedAt,
+	}
+	profile := coredata.MembershipProfile{
+		ID:             gid.New(tenantID, coredata.MembershipProfileEntityType),
+		IdentityID:     identity.ID,
+		OrganizationID: org.ID,
+		Source:         coredata.ProfileSourceManual,
+		State:          coredata.ProfileStateActive,
+		FullName:       identity.FullName,
+		CreatedAt:      org.CreatedAt,
+		UpdatedAt:      org.UpdatedAt,
+	}
+
+	require.NoError(t, svc.pg.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		require.NoError(t, org.Insert(ctx, tx))
+		require.NoError(t, identity.Insert(ctx, tx))
+
+		return profile.Insert(ctx, tx)
+	}))
+	t.Cleanup(func() {
+		require.NoError(t, svc.pg.WithTx(context.Background(), func(ctx context.Context, tx pg.Tx) error {
+			_, err := tx.Exec(ctx, `DELETE FROM devices WHERE organization_id = $1`, org.ID)
+			require.NoError(t, err)
+			_, err = tx.Exec(ctx, `DELETE FROM organizations WHERE id = $1`, org.ID)
+			require.NoError(t, err)
+
+			return identity.Delete(ctx, tx)
+		}))
+	})
+
+	return CreateDeviceRequest{OrganizationID: org.ID, OwnerID: &profile.ID}
+}
+
+func TestAgentEnrollment(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	svc := &Service{pg: test.PGClient(t), enrollmentTokenValidity: time.Hour}
+	tenantID := gid.NewTenantID()
+	scope := coredata.NewScope(tenantID, gid.Nil)
+	owned := newEnrollmentOrg(t, svc, tenantID)
+
+	invite := func(req CreateDeviceRequest) (gid.GID, gid.GID, string) {
+		t.Helper()
+
+		invitation, err := svc.CreateDevice(ctx, scope, req)
+		require.NoError(t, err)
+		key, err := svc.ExchangeEnrollmentToken(ctx, invitation.EnrollmentToken)
+		require.NoError(t, err)
+		_, err = svc.ExchangeEnrollmentToken(ctx, invitation.EnrollmentToken)
+		require.ErrorIs(t, err, ErrEnrollmentTokenAlreadyUsed)
+		agent, err := svc.AuthenticateDevice(ctx, key)
+		require.NoError(t, err)
+
+		return invitation.Device.ID, agent.ID, key
+	}
+
+	req := RecordHeartbeatRequest{
+		HardwareUUID: "hardware",
+		SerialNumber: new("serial"),
+		Hostname:     "example",
+		Platform:     coredata.DevicePlatformLinux,
+		OSVersion:    "1",
+		AgentVersion: "1.0",
+	}
+
+	record := func(agentID gid.GID) error {
+		t.Helper()
+
+		return svc.RecordPostures(ctx, scope, agentID, "", []RecordPostureResult{
+			{
+				CorrelationID: gid.New(tenantID, coredata.DevicePostureReportEntityType),
+				CheckKey:      "SCREEN_LOCK",
+				Status:        coredata.DevicePostureStatusPass,
+			},
+		})
+	}
+
+	deviceID, first, key := invite(owned)
+	require.ErrorIs(t, record(first), ErrDeviceRevoked)
+	device, err := svc.RecordHeartbeat(ctx, scope, first, req)
+	require.NoError(t, err)
+	require.Equal(t, deviceID, device.ID)
+	require.NotNil(t, device.LastSeenAt)
+	require.NoError(t, record(first))
+
+	_, duplicate, duplicateKey := invite(owned)
+	_, err = svc.RecordHeartbeat(ctx, scope, duplicate, req)
+	require.ErrorIs(t, err, ErrDeviceHardwareConflict)
+	_, err = svc.AuthenticateDevice(ctx, duplicateKey)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
+
+	_, err = svc.RevokeDevices(ctx, scope, []gid.GID{deviceID})
+	require.NoError(t, err)
+	_, err = svc.AuthenticateDevice(ctx, key)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
+
+	invitationID, second, nextKey := invite(owned)
+	require.NotEqual(t, first, second)
+
+	req.AgentVersion = "2.0"
+	reinstalled, err := svc.RecordHeartbeat(ctx, scope, second, req)
+	require.NoError(t, err)
+	require.Equal(t, deviceID, reinstalled.ID)
+	require.NoError(t, record(second))
+	require.ErrorIs(t, record(first), ErrDeviceRevoked)
+	require.ErrorIs(t, svc.UnenrollDevice(ctx, scope, first), ErrDeviceRevoked)
+	_, err = svc.RecordHeartbeat(ctx, scope, first, req)
+	require.ErrorIs(t, err, ErrDeviceRevoked)
+	agent, err := svc.AuthenticateDevice(ctx, nextKey)
+	require.NoError(t, err)
+	require.Equal(t, second, agent.ID)
+	assert.Equal(t, deviceID, agent.DeviceID)
+
+	_, err = svc.AuthenticateDevice(ctx, key)
+	assert.ErrorIs(t, err, coredata.ErrResourceNotFound)
+
+	req.AgentVersion = "2.1"
+	device, err = svc.RecordHeartbeat(ctx, scope, second, req)
+	require.NoError(t, err)
+	require.Equal(t, "2.1", *device.AgentVersion)
+	require.Equal(t, reinstalled.EnrolledAt, device.EnrolledAt)
+
+	resolved, err := svc.ResolveDeviceID(ctx, invitationID)
+	require.NoError(t, err)
+	assert.Equal(t, deviceID, resolved)
+
+	history, err := svc.GetPostureHistory(ctx, scope, deviceID, "SCREEN_LOCK", 10)
+	require.NoError(t, err)
+	require.Len(t, history, 2)
+	assert.Equal(t, second, history[0].AgentEnrollmentID)
+	assert.Equal(t, first, history[1].AgentEnrollmentID)
+	assert.Equal(t, "2.0", history[0].AgentVersion)
+	assert.Equal(t, "1.0", history[1].AgentVersion)
+
+	require.NoError(t, svc.UnenrollDevice(ctx, scope, second))
+	_, err = svc.AuthenticateDevice(ctx, nextKey)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
+
+	resolved, err = svc.ResolveDeviceID(ctx, invitationID)
+	require.NoError(t, err)
+	assert.Equal(t, invitationID, resolved)
+
+	otherID, otherAgent, _ := invite(newEnrollmentOrg(t, svc, tenantID))
+	other, err := svc.RecordHeartbeat(ctx, scope, otherAgent, req)
+	require.NoError(t, err)
+	require.Equal(t, otherID, other.ID)
+
+	req.HardwareUUID = "different-hardware"
+	otherID, otherAgent, _ = invite(owned)
+	other, err = svc.RecordHeartbeat(ctx, scope, otherAgent, req)
+	require.NoError(t, err)
+	require.Equal(t, otherID, other.ID)
+
+	req.HardwareUUID = "unassigned"
+
+	for range 2 {
+		id, agent, _ := invite(CreateDeviceRequest{OrganizationID: owned.OrganizationID})
+		unassigned, err := svc.RecordHeartbeat(ctx, scope, agent, req)
+		require.NoError(t, err)
+		assert.Equal(t, id, unassigned.ID)
+		require.NoError(t, svc.UnenrollDevice(ctx, scope, agent))
+	}
+}

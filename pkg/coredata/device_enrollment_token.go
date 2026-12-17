@@ -34,12 +34,13 @@ import (
 )
 
 type DeviceEnrollmentToken struct {
-	ID          gid.GID      `db:"id"`
-	TenantID    gid.TenantID `db:"tenant_id"`
-	DeviceID    gid.GID      `db:"device_id"`
-	HashedValue []byte       `db:"hashed_value"`
-	ExpiresAt   time.Time    `db:"expires_at"`
-	CreatedAt   time.Time    `db:"created_at"`
+	ID                gid.GID      `db:"id"`
+	TenantID          gid.TenantID `db:"tenant_id"`
+	DeviceID          gid.GID      `db:"device_id"`
+	AgentEnrollmentID gid.GID      `db:"agent_enrollment_id"`
+	HashedValue       []byte       `db:"hashed_value"`
+	ExpiresAt         time.Time    `db:"expires_at"`
+	CreatedAt         time.Time    `db:"created_at"`
 }
 
 func (t *DeviceEnrollmentToken) Insert(
@@ -52,6 +53,7 @@ INSERT INTO device_enrollment_tokens (
     id,
     tenant_id,
     device_id,
+    agent_enrollment_id,
     hashed_value,
     expires_at,
     created_at
@@ -59,6 +61,7 @@ INSERT INTO device_enrollment_tokens (
     @id,
     @tenant_id,
     @device_id,
+    @agent_enrollment_id,
     @hashed_value,
     @expires_at,
     @created_at
@@ -66,12 +69,13 @@ INSERT INTO device_enrollment_tokens (
 `
 
 	args := pgx.StrictNamedArgs{
-		"id":           t.ID,
-		"tenant_id":    scope.GetTenantID(),
-		"device_id":    t.DeviceID,
-		"hashed_value": t.HashedValue,
-		"expires_at":   t.ExpiresAt,
-		"created_at":   t.CreatedAt,
+		"id":                  t.ID,
+		"tenant_id":           scope.GetTenantID(),
+		"device_id":           t.DeviceID,
+		"agent_enrollment_id": t.AgentEnrollmentID,
+		"hashed_value":        t.HashedValue,
+		"expires_at":          t.ExpiresAt,
+		"created_at":          t.CreatedAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
@@ -98,6 +102,7 @@ SELECT
     id,
     tenant_id,
     device_id,
+    agent_enrollment_id,
     hashed_value,
     expires_at,
     created_at
@@ -136,24 +141,33 @@ func (t *DeviceEnrollmentToken) DeleteExpired(
 	scope Scoper,
 	now time.Time,
 ) (int64, error) {
-	q := `
-DELETE FROM device_enrollment_tokens
-WHERE
-    %s
-    AND expires_at < @now
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
+	q := fmt.Sprintf(`
+WITH expired AS (
+    DELETE FROM device_enrollment_tokens
+    WHERE %s AND expires_at < @now
+    RETURNING agent_enrollment_id
+), revoked AS (
+    UPDATE agent_enrollments a
+    SET state = 'REVOKED', revoked_at = @now, updated_at = @now
+    WHERE a.id IN (SELECT agent_enrollment_id FROM expired)
+        AND a.state = 'PENDING' AND a.api_key_hash IS NULL
+        AND NOT EXISTS (
+            SELECT 1 FROM device_enrollment_tokens t
+            WHERE t.agent_enrollment_id = a.id AND t.expires_at >= @now
+        )
+)
+SELECT count(*) FROM expired
+`, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{"now": now}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
-	if err != nil {
-		return 0, fmt.Errorf("cannot delete expired device_enrollment_tokens: %w", err)
+	var count int64
+	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
+		return 0, fmt.Errorf("cannot expire agent invitations: %w", err)
 	}
 
-	return result.RowsAffected(), nil
+	return count, nil
 }
 
 func (t *DeviceEnrollmentToken) Delete(

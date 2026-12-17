@@ -186,6 +186,7 @@ const (
 	ConnectorHealthProbeEntityType                   uint16 = 154
 	ConnectorHealthEventEntityType                   uint16 = 155
 	TreatmentPlanEntityType                          uint16 = 156
+	AgentEnrollmentEntityType                        uint16 = 157
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -392,6 +393,8 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &Device{ID: id}, true
 	case DevicePostureEntityType:
 		return &DevicePosture{ID: id}, true
+	case AgentEnrollmentEntityType:
+		return &AgentEnrollment{ID: id}, true
 	case DeviceEnrollmentTokenEntityType:
 		return &DeviceEnrollmentToken{ID: id}, true
 	case DevicePostureReportEntityType:

@@ -26,6 +26,6 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-func contextWithDevice(ctx context.Context, device *coredata.Device) context.Context {
-	return context.WithValue(ctx, deviceContextKey, device)
+func contextWithEnrollment(ctx context.Context, enrollment *coredata.AgentEnrollment) context.Context {
+	return context.WithValue(ctx, enrollmentContextKey, enrollment)
 }

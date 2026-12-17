@@ -53,17 +53,18 @@ func insertDevicePostureWithEvidence(
 	require.NoError(t, err)
 
 	posture := coredata.DevicePosture{
-		ID:             gid.New(fx.scope.GetTenantID(), coredata.DevicePostureEntityType),
-		OrganizationID: fx.organizationID,
-		DeviceID:       fx.deviceID,
-		CorrelationID:  correlationID,
-		CheckKey:       checkKey,
-		Status:         status,
-		Evidence:       raw,
-		Version:        coredata.DevicePostureVersionV1,
-		AgentVersion:   "0.1",
-		ObservedAt:     createdAt,
-		CreatedAt:      createdAt,
+		ID:                gid.New(fx.scope.GetTenantID(), coredata.DevicePostureEntityType),
+		OrganizationID:    fx.organizationID,
+		DeviceID:          fx.deviceID,
+		AgentEnrollmentID: fx.enrollmentIDs[fx.deviceID],
+		CorrelationID:     correlationID,
+		CheckKey:          checkKey,
+		Status:            status,
+		Evidence:          raw,
+		Version:           coredata.DevicePostureVersionV1,
+		AgentVersion:      "0.1",
+		ObservedAt:        createdAt,
+		CreatedAt:         createdAt,
 	}
 
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {

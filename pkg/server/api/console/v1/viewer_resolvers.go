@@ -249,6 +249,11 @@ func (r *viewerResolver) AssignedTasks(ctx context.Context, obj *types.Viewer, o
 
 // EnrolledDevice is the resolver for the enrolledDevice field.
 func (r *viewerResolver) EnrolledDevice(ctx context.Context, obj *types.Viewer, id gid.GID) (*types.Device, error) {
+	id, err := r.itam.ResolveDeviceID(ctx, id)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot resolve enrolled device", err)
+	}
+
 	scope, err := r.authorize(
 		ctx,
 		id,

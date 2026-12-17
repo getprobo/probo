@@ -184,137 +184,88 @@ func (s *Service) CreateDevice(
 	scope coredata.Scoper,
 	req CreateDeviceRequest,
 ) (*CreateDeviceResult, error) {
-	enrollmentToken, err := rand.HexString(EnrollmentTokenRawLength)
-	if err != nil {
-		return nil, err
-	}
-
-	enrollmentTokenHash := hash.SHA256String(enrollmentToken)
-	now := time.Now()
-
-	device := &coredata.Device{
-		ID:             gid.New(req.OrganizationID.TenantID(), coredata.DeviceEntityType),
-		OrganizationID: req.OrganizationID,
-		State:          coredata.DeviceStatePending,
-		CreatedAt:      now,
-		UpdatedAt:      now,
-	}
-
-	token := &coredata.DeviceEnrollmentToken{
-		ID:          gid.New(req.OrganizationID.TenantID(), coredata.DeviceEnrollmentTokenEntityType),
-		DeviceID:    device.ID,
-		HashedValue: enrollmentTokenHash,
-		ExpiresAt:   now.Add(s.enrollmentTokenValidity),
-		CreatedAt:   now,
-	}
-
-	err = s.pg.WithTx(
-		ctx,
-		func(ctx context.Context, conn pg.Tx) error {
-			organization := &coredata.Organization{}
-			if err := organization.LoadByID(ctx, conn, scope, req.OrganizationID); err != nil {
-				return fmt.Errorf("cannot load organization: %w", err)
-			}
-
-			ownerID, err := s.validateOwnerProfileID(
-				ctx,
-				conn,
-				scope,
-				req.OrganizationID,
-				req.OwnerID,
-			)
-			if err != nil {
-				return err
-			}
-
-			device.OwnerID = ownerID
-
-			if err := device.Insert(ctx, conn, scope); err != nil {
-				return fmt.Errorf("cannot insert device: %w", err)
-			}
-
-			if err := coredata.UpsertSearchResource(
-				ctx,
-				conn,
-				device.ID,
-				device.OrganizationID,
-				device.SearchTitle(),
-				device.SearchText(),
-			); err != nil {
-				return fmt.Errorf("cannot sync search: %w", err)
-			}
-
-			if err := token.Insert(ctx, conn, scope); err != nil {
-				return fmt.Errorf("cannot insert device enrollment token: %w", err)
-			}
-
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return &CreateDeviceResult{
-		Device:          device,
-		EnrollmentToken: enrollmentToken,
-	}, nil
+	return s.inviteAgent(ctx, scope, req.OrganizationID, req.OwnerID, nil)
 }
 
-// EnrollDevice creates a pending device owned by the caller's membership
-// profile in the organization.
+// EnrollDevice creates an invitation owned by the caller's membership profile.
 func (s *Service) EnrollDevice(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req EnrollDeviceRequest,
 ) (*CreateDeviceResult, error) {
+	return s.inviteAgent(ctx, scope, req.OrganizationID, nil, &req.IdentityID)
+}
+
+func (s *Service) inviteAgent(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	ownerID *gid.GID,
+	identityID *gid.GID,
+) (*CreateDeviceResult, error) {
 	enrollmentToken, err := rand.HexString(EnrollmentTokenRawLength)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot generate enrollment token: %w", err)
 	}
 
-	enrollmentTokenHash := hash.SHA256String(enrollmentToken)
 	now := time.Now()
-
+	tenantID := organizationID.TenantID()
+	enrollmentID := gid.New(tenantID, coredata.AgentEnrollmentEntityType)
 	device := &coredata.Device{
-		ID:             gid.New(req.OrganizationID.TenantID(), coredata.DeviceEntityType),
-		OrganizationID: req.OrganizationID,
-		State:          coredata.DeviceStatePending,
+		ID:                gid.New(tenantID, coredata.DeviceEntityType),
+		OrganizationID:    organizationID,
+		IsAgentInvitation: true,
+		AgentEnrollmentID: &enrollmentID,
+		State:             coredata.DeviceStatePending,
+		CreatedAt:         now,
+		UpdatedAt:         now,
+	}
+	enrollment := coredata.AgentEnrollment{
+		ID:             enrollmentID,
+		OrganizationID: organizationID,
+		DeviceID:       device.ID,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
-
-	token := &coredata.DeviceEnrollmentToken{
-		ID:          gid.New(req.OrganizationID.TenantID(), coredata.DeviceEnrollmentTokenEntityType),
-		DeviceID:    device.ID,
-		HashedValue: enrollmentTokenHash,
-		ExpiresAt:   now.Add(s.enrollmentTokenValidity),
-		CreatedAt:   now,
+	token := coredata.DeviceEnrollmentToken{
+		ID:                gid.New(tenantID, coredata.DeviceEnrollmentTokenEntityType),
+		DeviceID:          device.ID,
+		AgentEnrollmentID: enrollmentID,
+		HashedValue:       hash.SHA256String(enrollmentToken),
+		ExpiresAt:         now.Add(s.enrollmentTokenValidity),
+		CreatedAt:         now,
 	}
 
 	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			organization := &coredata.Organization{}
-			if err := organization.LoadByID(ctx, conn, scope, req.OrganizationID); err != nil {
+			var organization coredata.Organization
+			if err := organization.LoadByID(ctx, conn, scope, organizationID); err != nil {
 				return fmt.Errorf("cannot load organization: %w", err)
 			}
 
-			profile := &coredata.MembershipProfile{}
-			if err := profile.LoadByIdentityIDAndOrganizationID(
-				ctx,
-				conn,
-				scope,
-				req.IdentityID,
-				req.OrganizationID,
-			); err != nil {
-				return fmt.Errorf("cannot load owner profile for identity: %w", err)
-			}
+			if identityID != nil {
+				var profile coredata.MembershipProfile
+				if err := profile.LoadByIdentityIDAndOrganizationID(ctx, conn, scope, *identityID, organizationID); err != nil {
+					return fmt.Errorf("cannot load owner profile for identity: %w", err)
+				}
 
-			device.OwnerID = &profile.ID
+				device.OwnerID = &profile.ID
+			} else {
+				resolved, err := s.validateOwnerProfileID(ctx, conn, scope, organizationID, ownerID)
+				if err != nil {
+					return err
+				}
+
+				device.OwnerID = resolved
+			}
 
 			if err := device.Insert(ctx, conn, scope); err != nil {
 				return fmt.Errorf("cannot insert device: %w", err)
+			}
+
+			if err := enrollment.Insert(ctx, conn, scope); err != nil {
+				return fmt.Errorf("cannot create pending agent enrollment: %w", err)
 			}
 
 			if err := coredata.UpsertSearchResource(
@@ -339,10 +290,7 @@ func (s *Service) EnrollDevice(
 		return nil, err
 	}
 
-	return &CreateDeviceResult{
-		Device:          device,
-		EnrollmentToken: enrollmentToken,
-	}, nil
+	return &CreateDeviceResult{Device: device, EnrollmentToken: enrollmentToken}, nil
 }
 
 // ExchangeEnrollmentToken redeems a one-shot enrollment token and returns
@@ -352,7 +300,6 @@ func (s *Service) ExchangeEnrollmentToken(
 	tokenString string,
 ) (string, error) {
 	hashedValue := hash.SHA256String(tokenString)
-	now := time.Now()
 
 	var apiKey string
 
@@ -368,26 +315,19 @@ func (s *Service) ExchangeEnrollmentToken(
 				return fmt.Errorf("cannot load device enrollment token: %w", err)
 			}
 
-			scope := coredata.NewScope(token.TenantID, gid.Nil)
-
-			if now.After(token.ExpiresAt) {
-				if err := token.Delete(ctx, conn, scope); err != nil {
-					return fmt.Errorf("cannot delete expired device enrollment token: %w", err)
-				}
-
+			if !time.Now().Before(token.ExpiresAt) {
 				return ErrEnrollmentTokenExpired
 			}
+
+			scope := coredata.NewScope(token.TenantID, gid.Nil)
 
 			device := &coredata.Device{}
 			if err := device.LoadByIDForUpdate(ctx, conn, scope, token.DeviceID); err != nil {
 				return fmt.Errorf("cannot load device: %w", err)
 			}
 
-			if device.State == coredata.DeviceStateRevoked {
-				return ErrEnrollmentTokenInvalid
-			}
-
-			if len(device.APIKeyHash) > 0 {
+			if device.State != coredata.DeviceStatePending ||
+				device.AgentEnrollmentID == nil || *device.AgentEnrollmentID != token.AgentEnrollmentID {
 				return ErrEnrollmentTokenInvalid
 			}
 
@@ -396,8 +336,8 @@ func (s *Service) ExchangeEnrollmentToken(
 				return err
 			}
 
-			apiKeyHash := hash.SHA256String(generatedKey)
-			if err := device.SetAPIKeyHash(ctx, conn, scope, apiKeyHash); err != nil {
+			enrollment := coredata.AgentEnrollment{ID: token.AgentEnrollmentID, DeviceID: device.ID}
+			if err := enrollment.SetAPIKeyHash(ctx, conn, scope, hash.SHA256String(generatedKey)); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					return ErrEnrollmentTokenInvalid
 				}
@@ -419,6 +359,33 @@ func (s *Service) ExchangeEnrollmentToken(
 	}
 
 	return apiKey, nil
+}
+
+// ResolveDeviceID maps a transferred invitation before authorizing the canonical device.
+func (s *Service) ResolveDeviceID(ctx context.Context, id gid.GID) (gid.GID, error) {
+	deviceID := id
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		var enrollment coredata.AgentEnrollment
+
+		resolved, err := enrollment.LoadDeviceIDByInvitationID(ctx, conn, id)
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil
+		}
+
+		if err != nil {
+			return fmt.Errorf("cannot resolve device id: %w", err)
+		}
+
+		deviceID = resolved
+
+		return nil
+	})
+	if err != nil {
+		return gid.Nil, err
+	}
+
+	return deviceID, nil
 }
 
 func (s *Service) GetDevice(
@@ -704,8 +671,15 @@ func (s *Service) RevokeDevices(
 					return fmt.Errorf("cannot load device: %w", err)
 				}
 
-				if err := device.Revoke(ctx, conn, scope); err != nil {
-					return fmt.Errorf("cannot revoke device: %w", err)
+				if device.AgentEnrollmentID != nil && device.RevokedAt == nil {
+					enrollment := coredata.AgentEnrollment{ID: *device.AgentEnrollmentID, DeviceID: device.ID}
+					if err := enrollment.Revoke(ctx, conn, scope); err != nil {
+						return fmt.Errorf("cannot revoke agent enrollment: %w", err)
+					}
+
+					if err := device.LoadByID(ctx, conn, scope, deviceID); err != nil {
+						return fmt.Errorf("cannot reload revoked device: %w", err)
+					}
 				}
 
 				revoked[device.ID] = device
@@ -1021,38 +995,74 @@ func attachPosturesToReports(
 	return nil
 }
 
-// AuthenticateDevice resolves a device API key to its device row.
-// Returns coredata.ErrResourceNotFound when no non-revoked device
-// matches the key. Revoked devices are treated as not found.
-func (s *Service) AuthenticateDevice(
-	ctx context.Context,
-	apiKey string,
-) (*coredata.Device, error) {
+// AuthenticateDevice resolves a credential to one specific installation, not the hardware.
+func (s *Service) AuthenticateDevice(ctx context.Context, apiKey string) (*coredata.AgentEnrollment, error) {
 	if apiKey == "" {
 		return nil, coredata.ErrResourceNotFound
 	}
 
-	hash := hash.SHA256String(apiKey)
-
-	device := &coredata.Device{}
+	var enrollment coredata.AgentEnrollment
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		return device.LoadByAPIKeyHash(ctx, conn, hash)
+		return enrollment.LoadByAPIKeyHash(ctx, conn, hash.SHA256String(apiKey))
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return device, nil
+	return &enrollment, nil
 }
 
-// RecordHeartbeat refreshes the device's last-seen timestamp and any
-// version fields the agent sends. On the first heartbeat for a PENDING
-// device, hardware metadata is recorded and the device is activated.
+func loadEnrolledDevice(
+	ctx context.Context,
+	conn pg.Tx,
+	scope coredata.Scoper,
+	enrollmentID gid.GID,
+) (*coredata.Device, error) {
+	var device coredata.Device
+	if err := device.LoadByAgentEnrollmentIDForUpdate(ctx, conn, scope, enrollmentID); err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, ErrDeviceRevoked
+		}
+
+		return nil, fmt.Errorf("cannot load enrolled device: %w", err)
+	}
+
+	return &device, nil
+}
+
+func activationTarget(
+	ctx context.Context,
+	conn pg.Tx,
+	scope coredata.Scoper,
+	invitation *coredata.Device,
+	hardwareUUID string,
+) (*coredata.Device, error) {
+	if invitation.OwnerID == nil {
+		return invitation, nil
+	}
+
+	var match coredata.Device
+	if err := match.LoadUniqueByHardwareUUIDForUpdate(ctx, conn, scope, invitation.OrganizationID, hardwareUUID); err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return invitation, nil
+		}
+
+		return nil, fmt.Errorf("cannot load re-enrollment candidate: %w", err)
+	}
+
+	if match.State != coredata.DeviceStateRevoked || match.EnrolledAt == nil ||
+		match.OwnerID == nil || *match.OwnerID != *invitation.OwnerID {
+		return invitation, nil
+	}
+
+	return &match, nil
+}
+
 func (s *Service) RecordHeartbeat(
 	ctx context.Context,
 	scope coredata.Scoper,
-	deviceID gid.GID,
+	enrollmentID gid.GID,
 	req RecordHeartbeatRequest,
 ) (*coredata.Device, error) {
 	if req.HardwareUUID == "" {
@@ -1075,55 +1085,53 @@ func (s *Service) RecordHeartbeat(
 		return nil, fmt.Errorf("agent_version is required")
 	}
 
-	device := &coredata.Device{}
+	var device *coredata.Device
 
 	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			if err := device.LoadByIDForUpdate(ctx, conn, scope, deviceID); err != nil {
-				return fmt.Errorf("cannot load device: %w", err)
+			current, err := loadEnrolledDevice(ctx, conn, scope, enrollmentID)
+			if err != nil {
+				return err
 			}
 
-			if device.State == coredata.DeviceStateRevoked {
-				return ErrDeviceRevoked
+			device = current
+			if current.State == coredata.DeviceStatePending {
+				if current.IsAgentInvitation {
+					device, err = activationTarget(ctx, conn, scope, current, req.HardwareUUID)
+					if err != nil {
+						return err
+					}
+				}
+
+				device.HardwareUUID = &req.HardwareUUID
+				if req.SerialNumber != nil {
+					device.SerialNumber = req.SerialNumber
+				}
+
+				device.Platform = &req.Platform
 			}
 
-			hardwareUUID := req.HardwareUUID
-			hostname := req.Hostname
-			platform := req.Platform
-			osVersion := req.OSVersion
-			agentVersion := req.AgentVersion
-
-			device.HardwareUUID = &hardwareUUID
-			device.SerialNumber = req.SerialNumber
-			device.Hostname = &hostname
-			device.Platform = &platform
-			device.OSVersion = &osVersion
-			device.AgentVersion = &agentVersion
-
-			switch device.State {
-			case coredata.DeviceStatePending:
-				if err := device.Activate(ctx, conn, scope); err != nil {
-					if errors.Is(err, coredata.ErrResourceAlreadyExists) {
-						return ErrDeviceHardwareConflict
-					}
-
-					if errors.Is(err, coredata.ErrResourceNotFound) {
-						return ErrDeviceRevoked
-					}
-
-					return fmt.Errorf("cannot activate device: %w", err)
+			enrollment := coredata.AgentEnrollment{ID: enrollmentID, DeviceID: current.ID}
+			if err := enrollment.RecordHeartbeat(ctx, conn, scope, device.ID, req.HardwareUUID, req.AgentVersion); err != nil {
+				if errors.Is(err, coredata.ErrResourceAlreadyExists) {
+					return ErrDeviceHardwareConflict
 				}
-			case coredata.DeviceStateActive:
-				if err := device.UpdateHeartbeat(ctx, conn, scope); err != nil {
-					if errors.Is(err, coredata.ErrResourceNotFound) {
-						return ErrDeviceRevoked
-					}
 
-					return fmt.Errorf("cannot update device heartbeat: %w", err)
+				return fmt.Errorf("cannot update agent heartbeat: %w", err)
+			}
+
+			if device.ID != current.ID {
+				if err := discardInvitation(ctx, conn, scope, current); err != nil {
+					return fmt.Errorf("cannot discard transferred invitation: %w", err)
 				}
-			default:
-				return ErrDeviceRevoked
+			}
+
+			device.Hostname = &req.Hostname
+			device.OSVersion = &req.OSVersion
+
+			if err := device.UpdateInventory(ctx, conn, scope); err != nil {
+				return fmt.Errorf("cannot update inventory: %w", err)
 			}
 
 			if err := device.LoadByID(ctx, conn, scope, device.ID); err != nil {
@@ -1146,7 +1154,7 @@ func (s *Service) RecordHeartbeat(
 	)
 	if err != nil {
 		if errors.Is(err, ErrDeviceHardwareConflict) {
-			if cleanErr := s.discardPendingHardwareConflict(ctx, scope, deviceID); cleanErr != nil {
+			if cleanErr := s.discardPendingHardwareConflict(ctx, scope, enrollmentID); cleanErr != nil {
 				return nil, fmt.Errorf("cannot discard pending device after hardware conflict: %w", cleanErr)
 			}
 		}
@@ -1157,32 +1165,47 @@ func (s *Service) RecordHeartbeat(
 	return device, nil
 }
 
-// discardPendingHardwareConflict clears the API key, then revokes and
-// soft-deletes a pending device whose activation lost the per-organization
-// hardware UUID slot. The conflicting active device is left in place. The
-// exchange transaction has already stored an API key, so this runs in its
-// own transaction after the heartbeat transaction rolls back. The key is
-// cleared because Revoke keeps it, and DeleteOrphans skips any device that
-// still has one.
+func discardInvitation(ctx context.Context, conn pg.Tx, scope coredata.Scoper, device *coredata.Device) error {
+	if err := device.SoftDelete(ctx, conn, scope); err != nil {
+		return fmt.Errorf("cannot delete invitation: %w", err)
+	}
+
+	if err := coredata.DeleteSearchResource(ctx, conn, device.ID); err != nil {
+		return fmt.Errorf("cannot remove invitation from search: %w", err)
+	}
+
+	return nil
+}
+
+// The unique hardware constraint rolls the heartbeat back, so invalidate its key separately.
 func (s *Service) discardPendingHardwareConflict(
 	ctx context.Context,
 	scope coredata.Scoper,
-	deviceID gid.GID,
+	enrollmentID gid.GID,
 ) error {
 	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			device := &coredata.Device{ID: deviceID}
-			if err := device.DiscardPending(ctx, conn, scope); err != nil {
-				if errors.Is(err, coredata.ErrResourceNotFound) {
-					return nil
-				}
-
-				return fmt.Errorf("cannot discard conflicting device: %w", err)
+			device, err := loadEnrolledDevice(ctx, conn, scope, enrollmentID)
+			if errors.Is(err, ErrDeviceRevoked) {
+				return nil
 			}
 
-			if err := coredata.DeleteSearchResource(ctx, conn, device.ID); err != nil {
-				return fmt.Errorf("cannot delete search resource: %w", err)
+			if err != nil {
+				return err
+			}
+
+			if device.State != coredata.DeviceStatePending {
+				return nil
+			}
+
+			enrollment := coredata.AgentEnrollment{ID: enrollmentID, DeviceID: device.ID}
+			if err := enrollment.Revoke(ctx, conn, scope); err != nil {
+				return fmt.Errorf("cannot revoke conflicting enrollment: %w", err)
+			}
+
+			if device.IsAgentInvitation {
+				return discardInvitation(ctx, conn, scope, device)
 			}
 
 			return nil
@@ -1194,7 +1217,7 @@ func (s *Service) discardPendingHardwareConflict(
 func (s *Service) RecordPostures(
 	ctx context.Context,
 	scope coredata.Scoper,
-	deviceID gid.GID,
+	enrollmentID gid.GID,
 	agentVersion string,
 	results []RecordPostureResult,
 ) error {
@@ -1207,9 +1230,9 @@ func (s *Service) RecordPostures(
 	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			device := &coredata.Device{}
-			if err := device.LoadByIDForUpdate(ctx, conn, scope, deviceID); err != nil {
-				return fmt.Errorf("cannot load device: %w", err)
+			device, err := loadEnrolledDevice(ctx, conn, scope, enrollmentID)
+			if err != nil {
+				return err
 			}
 
 			if device.State != coredata.DeviceStateActive {
@@ -1234,17 +1257,18 @@ func (s *Service) RecordPostures(
 				}
 
 				posture := coredata.DevicePosture{
-					ID:             gid.New(device.OrganizationID.TenantID(), coredata.DevicePostureEntityType),
-					OrganizationID: device.OrganizationID,
-					DeviceID:       device.ID,
-					CorrelationID:  r.CorrelationID,
-					CheckKey:       r.CheckKey,
-					Status:         r.Status,
-					Evidence:       r.Evidence,
-					Version:        coredata.DevicePostureVersionV1,
-					AgentVersion:   agentVersion,
-					ObservedAt:     r.ObservedAt,
-					CreatedAt:      now,
+					ID:                gid.New(device.OrganizationID.TenantID(), coredata.DevicePostureEntityType),
+					OrganizationID:    device.OrganizationID,
+					DeviceID:          device.ID,
+					AgentEnrollmentID: enrollmentID,
+					CorrelationID:     r.CorrelationID,
+					CheckKey:          r.CheckKey,
+					Status:            r.Status,
+					Evidence:          r.Evidence,
+					Version:           coredata.DevicePostureVersionV1,
+					AgentVersion:      agentVersion,
+					ObservedAt:        r.ObservedAt,
+					CreatedAt:         now,
 				}
 				if err := posture.Insert(ctx, conn, scope); err != nil {
 					return fmt.Errorf("cannot insert device posture: %w", err)
@@ -1256,23 +1280,19 @@ func (s *Service) RecordPostures(
 	)
 }
 
-// UnenrollDevice revokes the device. The agent invokes this from its
-// uninstaller before wiping its local API key.
-func (s *Service) UnenrollDevice(
-	ctx context.Context,
-	scope coredata.Scoper,
-	deviceID gid.GID,
-) error {
+// UnenrollDevice revokes only the installation that authenticated the request.
+func (s *Service) UnenrollDevice(ctx context.Context, scope coredata.Scoper, enrollmentID gid.GID) error {
 	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			device := &coredata.Device{}
-			if err := device.LoadByID(ctx, conn, scope, deviceID); err != nil {
-				return fmt.Errorf("cannot load device: %w", err)
+			device, err := loadEnrolledDevice(ctx, conn, scope, enrollmentID)
+			if err != nil {
+				return err
 			}
 
-			if err := device.Revoke(ctx, conn, scope); err != nil {
-				return fmt.Errorf("cannot revoke device: %w", err)
+			enrollment := coredata.AgentEnrollment{ID: enrollmentID, DeviceID: device.ID}
+			if err := enrollment.Revoke(ctx, conn, scope); err != nil {
+				return fmt.Errorf("cannot revoke agent enrollment: %w", err)
 			}
 
 			return nil

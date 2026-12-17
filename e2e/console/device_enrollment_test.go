@@ -336,7 +336,7 @@ func connectEnrollPermission(t *testing.T, client *testutil.Client, organization
 	return false
 }
 
-func activateEnrolledDevice(t *testing.T, enrollmentToken, hardwareUUID string) {
+func activateEnrolledDevice(t *testing.T, enrollmentToken, hardwareUUID string) string {
 	t.Helper()
 
 	status, payload := exchangeEnrollmentToken(t, enrollmentToken)
@@ -367,6 +367,13 @@ func activateEnrolledDevice(t *testing.T, enrollmentToken, hardwareUUID string) 
 	defer func() { _ = resp.Body.Close() }()
 
 	require.Equal(t, http.StatusOK, resp.StatusCode)
+
+	var heartbeat struct {
+		DeviceID string `json:"device_id"`
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&heartbeat))
+
+	return heartbeat.DeviceID
 }
 
 func sendHeartbeat(t *testing.T, apiKey, hardwareUUID string) int {
@@ -727,7 +734,8 @@ func TestDeviceEnrollment(t *testing.T) {
 		}{})
 
 		reEnrolled := enrollDevice(t, employee, orgID)
-		activateEnrolledDevice(t, reEnrolled.EnrollDevice.EnrollmentToken, hardwareUUID)
+		deviceID := activateEnrolledDevice(t, reEnrolled.EnrollDevice.EnrollmentToken, hardwareUUID)
+		require.Equal(t, enrolled.EnrollDevice.Device.ID, deviceID)
 
 		var result struct {
 			Node struct {
@@ -735,9 +743,56 @@ func TestDeviceEnrollment(t *testing.T) {
 				State string `json:"state"`
 			} `json:"node"`
 		}
-		employee.MustExecute(getDeviceQuery, map[string]any{"id": reEnrolled.EnrollDevice.Device.ID}, &result)
-		require.Equal(t, reEnrolled.EnrollDevice.Device.ID, result.Node.ID)
+
+		invitation := map[string]any{"id": reEnrolled.EnrollDevice.Device.ID}
+		employee.MustExecute(getDeviceQuery, invitation, &result)
+		require.Equal(t, deviceID, result.Node.ID)
 		require.Equal(t, "ACTIVE", result.Node.State)
+
+		var poll struct {
+			Viewer struct {
+				EnrolledDevice struct {
+					ID    string `json:"id"`
+					State string `json:"state"`
+				} `json:"enrolledDevice"`
+			} `json:"viewer"`
+		}
+		employee.MustExecute(getEnrolledDeviceQuery, invitation, &poll)
+		require.Equal(t, deviceID, poll.Viewer.EnrolledDevice.ID)
+		require.Equal(t, "ACTIVE", poll.Viewer.EnrolledDevice.State)
+
+		_, err := owner.Do(getEnrolledDeviceQuery, invitation)
+		require.Error(t, err)
+	})
+
+	t.Run("different owners and ambiguous hardware keep separate histories", func(t *testing.T) {
+		t.Parallel()
+
+		owner := sharedOwner.ForTest(t)
+		employee := sharedEmployee.ForTest(t)
+		other := testutil.NewClientInOrg(t, testutil.RoleEmployee, owner)
+		first := enrollAndActivateDevice(t, employee, orgID)
+		hardwareUUID := first.EnrollDevice.Device.ID + "-hw"
+
+		revoke := func(id string) {
+			t.Helper()
+
+			owner.MustExecute(revokeDevicesMutation, map[string]any{
+				"input": map[string]any{"deviceIds": []string{id}},
+			}, &struct{}{})
+		}
+		revoke(first.EnrollDevice.Device.ID)
+
+		second := enrollDevice(t, other, orgID)
+		secondID := activateEnrolledDevice(t, second.EnrollDevice.EnrollmentToken, hardwareUUID)
+		require.Equal(t, second.EnrollDevice.Device.ID, secondID)
+		_, err := other.Do(getDeviceQuery, map[string]any{"id": first.EnrollDevice.Device.ID})
+		require.Error(t, err)
+		revoke(secondID)
+
+		third := enrollDevice(t, employee, orgID)
+		thirdID := activateEnrolledDevice(t, third.EnrollDevice.EnrollmentToken, hardwareUUID)
+		require.Equal(t, third.EnrollDevice.Device.ID, thirdID)
 	})
 
 	t.Run("second enrollment of the same hardware is discarded", func(t *testing.T) {
