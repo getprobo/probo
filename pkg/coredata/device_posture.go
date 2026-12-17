@@ -35,18 +35,19 @@ import (
 
 type (
 	DevicePosture struct {
-		ID             gid.GID              `db:"id"`
-		TenantID       gid.TenantID         `db:"tenant_id"`
-		OrganizationID gid.GID              `db:"organization_id"`
-		DeviceID       gid.GID              `db:"device_id"`
-		CorrelationID  gid.GID              `db:"correlation_id"`
-		CheckKey       string               `db:"check_key"`
-		Status         DevicePostureStatus  `db:"status"`
-		Evidence       json.RawMessage      `db:"evidence"`
-		Version        DevicePostureVersion `db:"version"`
-		AgentVersion   string               `db:"agent_version"`
-		ObservedAt     time.Time            `db:"observed_at"`
-		CreatedAt      time.Time            `db:"created_at"`
+		ID                gid.GID              `db:"id"`
+		TenantID          gid.TenantID         `db:"tenant_id"`
+		OrganizationID    gid.GID              `db:"organization_id"`
+		DeviceID          gid.GID              `db:"device_id"`
+		AgentEnrollmentID gid.GID              `db:"agent_enrollment_id"`
+		CorrelationID     gid.GID              `db:"correlation_id"`
+		CheckKey          string               `db:"check_key"`
+		Status            DevicePostureStatus  `db:"status"`
+		Evidence          json.RawMessage      `db:"evidence"`
+		Version           DevicePostureVersion `db:"version"`
+		AgentVersion      string               `db:"agent_version"`
+		ObservedAt        time.Time            `db:"observed_at"`
+		CreatedAt         time.Time            `db:"created_at"`
 	}
 
 	DevicePostures []*DevicePosture
@@ -89,6 +90,7 @@ INSERT INTO device_postures (
     tenant_id,
     organization_id,
     device_id,
+    agent_enrollment_id,
     correlation_id,
     check_key,
     status,
@@ -102,6 +104,7 @@ INSERT INTO device_postures (
     @tenant_id,
     @organization_id,
     @device_id,
+    @agent_enrollment_id,
     @correlation_id,
     @check_key,
     @status,
@@ -113,18 +116,19 @@ INSERT INTO device_postures (
 )
 `
 	args := pgx.StrictNamedArgs{
-		"id":              p.ID,
-		"tenant_id":       scope.GetTenantID(),
-		"organization_id": p.OrganizationID,
-		"device_id":       p.DeviceID,
-		"correlation_id":  p.CorrelationID,
-		"check_key":       p.CheckKey,
-		"status":          p.Status,
-		"evidence":        evidence,
-		"version":         p.Version,
-		"agent_version":   p.AgentVersion,
-		"observed_at":     observedAt,
-		"created_at":      now,
+		"id":                  p.ID,
+		"tenant_id":           scope.GetTenantID(),
+		"organization_id":     p.OrganizationID,
+		"device_id":           p.DeviceID,
+		"agent_enrollment_id": p.AgentEnrollmentID,
+		"correlation_id":      p.CorrelationID,
+		"check_key":           p.CheckKey,
+		"status":              p.Status,
+		"evidence":            evidence,
+		"version":             p.Version,
+		"agent_version":       p.AgentVersion,
+		"observed_at":         observedAt,
+		"created_at":          now,
 	}
 
 	if _, err := conn.Exec(ctx, q, args); err != nil {
@@ -152,7 +156,7 @@ func normalizeObservedAt(observed, now time.Time) time.Time {
 
 // LoadLatestByDeviceID loads the latest posture per check_key by observed_at.
 // A check that errored in the last run keeps its last known result, so the set
-// can span multiple reports.
+// can span multiple reports within the current enrollment.
 func (p *DevicePostures) LoadLatestByDeviceID(
 	ctx context.Context,
 	conn pg.Querier,
@@ -167,6 +171,7 @@ WITH latest AS (
         tenant_id,
         organization_id,
         device_id,
+        agent_enrollment_id,
         correlation_id,
         check_key,
         status,
@@ -180,6 +185,9 @@ WITH latest AS (
     WHERE
         %s
         AND device_id = @device_id
+        AND agent_enrollment_id = (
+            SELECT id FROM agent_enrollments WHERE device_id = @device_id AND revoked_at IS NULL
+        )
     ORDER BY check_key, observed_at DESC
 )
 SELECT * FROM latest WHERE %s
@@ -224,6 +232,7 @@ SELECT
     tenant_id,
     organization_id,
     device_id,
+    agent_enrollment_id,
     correlation_id,
     check_key,
     status,
@@ -285,6 +294,7 @@ SELECT
     tenant_id,
     organization_id,
     device_id,
+    agent_enrollment_id,
     correlation_id,
     check_key,
     status,

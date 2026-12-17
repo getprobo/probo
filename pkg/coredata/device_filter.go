@@ -120,7 +120,7 @@ AND
 (
 	CASE
 		WHEN @filter_has_posture_warning::boolean IS TRUE THEN
-			EXISTS (
+			devices.revoked_at IS NULL AND EXISTS (
 				SELECT 1
 				FROM (
 					SELECT DISTINCT ON (check_key)
@@ -128,6 +128,7 @@ AND
 					FROM device_postures
 					WHERE
 						device_id = devices.id
+						AND agent_enrollment_id = devices.agent_enrollment_id
 						AND tenant_id = devices.tenant_id
 					ORDER BY check_key, observed_at DESC
 				) latest

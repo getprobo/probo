@@ -39,6 +39,28 @@ type devicePostureFixture struct {
 	scope          *coredata.Scope
 	organizationID gid.GID
 	deviceID       gid.GID
+	enrollmentIDs  map[gid.GID]gid.GID
+}
+
+func insertTestEnrollment(
+	t *testing.T,
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	device coredata.Device,
+) coredata.AgentEnrollment {
+	t.Helper()
+
+	enrollment := coredata.AgentEnrollment{
+		ID:             gid.New(scope.GetTenantID(), coredata.AgentEnrollmentEntityType),
+		OrganizationID: device.OrganizationID,
+		DeviceID:       device.ID,
+		CreatedAt:      device.CreatedAt,
+		UpdatedAt:      device.UpdatedAt,
+	}
+	require.NoError(t, enrollment.Insert(ctx, tx, scope))
+
+	return enrollment
 }
 
 func seedDevicePostureFixture(t *testing.T, ctx context.Context, client *pg.Client) devicePostureFixture {
@@ -49,6 +71,8 @@ func seedDevicePostureFixture(t *testing.T, ctx context.Context, client *pg.Clie
 	organizationID := gid.New(tenantID, coredata.OrganizationEntityType)
 	deviceID := gid.New(tenantID, coredata.DeviceEntityType)
 	now := time.Now().UTC().Truncate(time.Microsecond)
+
+	enrollmentIDs := make(map[gid.GID]gid.GID)
 
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		org := &coredata.Organization{
@@ -65,14 +89,14 @@ func seedDevicePostureFixture(t *testing.T, ctx context.Context, client *pg.Clie
 		device := coredata.Device{
 			ID:             deviceID,
 			OrganizationID: organizationID,
-			State:          coredata.DeviceStatePending,
-			APIKeyHash:     []byte("device-posture-test-" + deviceID.String()),
 			CreatedAt:      now,
 			UpdatedAt:      now,
 		}
 		if err := device.Insert(ctx, tx, scope); err != nil {
 			return err
 		}
+
+		enrollmentIDs[deviceID] = insertTestEnrollment(t, ctx, tx, scope, device).ID
 
 		return nil
 	}))
@@ -99,6 +123,7 @@ func seedDevicePostureFixture(t *testing.T, ctx context.Context, client *pg.Clie
 		scope:          scope,
 		organizationID: organizationID,
 		deviceID:       deviceID,
+		enrollmentIDs:  enrollmentIDs,
 	}
 }
 
@@ -114,16 +139,17 @@ func insertDevicePosture(
 	t.Helper()
 
 	posture := coredata.DevicePosture{
-		ID:             gid.New(fx.scope.GetTenantID(), coredata.DevicePostureEntityType),
-		OrganizationID: fx.organizationID,
-		DeviceID:       fx.deviceID,
-		CorrelationID:  gid.New(fx.scope.GetTenantID(), coredata.DevicePostureReportEntityType),
-		CheckKey:       checkKey,
-		Status:         status,
-		Version:        coredata.DevicePostureVersionV1,
-		AgentVersion:   "0.1",
-		ObservedAt:     observedAt,
-		CreatedAt:      observedAt,
+		ID:                gid.New(fx.scope.GetTenantID(), coredata.DevicePostureEntityType),
+		OrganizationID:    fx.organizationID,
+		DeviceID:          fx.deviceID,
+		AgentEnrollmentID: fx.enrollmentIDs[fx.deviceID],
+		CorrelationID:     gid.New(fx.scope.GetTenantID(), coredata.DevicePostureReportEntityType),
+		CheckKey:          checkKey,
+		Status:            status,
+		Version:           coredata.DevicePostureVersionV1,
+		AgentVersion:      "0.1",
+		ObservedAt:        observedAt,
+		CreatedAt:         observedAt,
 	}
 
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
@@ -250,14 +276,15 @@ func insertListedDevice(
 	device := coredata.Device{
 		ID:             deviceID,
 		OrganizationID: fx.organizationID,
-		State:          coredata.DeviceStatePending,
-		APIKeyHash:     []byte("device-list-test-" + deviceID.String()),
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
 
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
-		return device.Insert(ctx, tx, fx.scope)
+		require.NoError(t, device.Insert(ctx, tx, fx.scope))
+		fx.enrollmentIDs[deviceID] = insertTestEnrollment(t, ctx, tx, fx.scope, device).ID
+
+		return nil
 	}))
 
 	t.Cleanup(func() {
@@ -288,16 +315,17 @@ func insertDevicePostureOn(
 	t.Helper()
 
 	posture := coredata.DevicePosture{
-		ID:             gid.New(fx.scope.GetTenantID(), coredata.DevicePostureEntityType),
-		OrganizationID: fx.organizationID,
-		DeviceID:       deviceID,
-		CorrelationID:  gid.New(fx.scope.GetTenantID(), coredata.DevicePostureReportEntityType),
-		CheckKey:       checkKey,
-		Status:         status,
-		Version:        coredata.DevicePostureVersionV1,
-		AgentVersion:   "0.1",
-		ObservedAt:     observedAt,
-		CreatedAt:      observedAt,
+		ID:                gid.New(fx.scope.GetTenantID(), coredata.DevicePostureEntityType),
+		OrganizationID:    fx.organizationID,
+		DeviceID:          deviceID,
+		AgentEnrollmentID: fx.enrollmentIDs[deviceID],
+		CorrelationID:     gid.New(fx.scope.GetTenantID(), coredata.DevicePostureReportEntityType),
+		CheckKey:          checkKey,
+		Status:            status,
+		Version:           coredata.DevicePostureVersionV1,
+		AgentVersion:      "0.1",
+		ObservedAt:        observedAt,
+		CreatedAt:         observedAt,
 	}
 
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {

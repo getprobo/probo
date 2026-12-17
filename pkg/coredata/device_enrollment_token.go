@@ -34,12 +34,13 @@ import (
 )
 
 type DeviceEnrollmentToken struct {
-	ID          gid.GID      `db:"id"`
-	TenantID    gid.TenantID `db:"tenant_id"`
-	DeviceID    gid.GID      `db:"device_id"`
-	HashedValue []byte       `db:"hashed_value"`
-	ExpiresAt   time.Time    `db:"expires_at"`
-	CreatedAt   time.Time    `db:"created_at"`
+	ID                gid.GID      `db:"id"`
+	TenantID          gid.TenantID `db:"tenant_id"`
+	DeviceID          gid.GID      `db:"device_id"`
+	AgentEnrollmentID gid.GID      `db:"agent_enrollment_id"`
+	HashedValue       []byte       `db:"hashed_value"`
+	ExpiresAt         time.Time    `db:"expires_at"`
+	CreatedAt         time.Time    `db:"created_at"`
 }
 
 func (t *DeviceEnrollmentToken) Insert(
@@ -52,6 +53,7 @@ INSERT INTO device_enrollment_tokens (
     id,
     tenant_id,
     device_id,
+    agent_enrollment_id,
     hashed_value,
     expires_at,
     created_at
@@ -59,6 +61,7 @@ INSERT INTO device_enrollment_tokens (
     @id,
     @tenant_id,
     @device_id,
+    @agent_enrollment_id,
     @hashed_value,
     @expires_at,
     @created_at
@@ -66,12 +69,13 @@ INSERT INTO device_enrollment_tokens (
 `
 
 	args := pgx.StrictNamedArgs{
-		"id":           t.ID,
-		"tenant_id":    scope.GetTenantID(),
-		"device_id":    t.DeviceID,
-		"hashed_value": t.HashedValue,
-		"expires_at":   t.ExpiresAt,
-		"created_at":   t.CreatedAt,
+		"id":                  t.ID,
+		"tenant_id":           scope.GetTenantID(),
+		"device_id":           t.DeviceID,
+		"agent_enrollment_id": t.AgentEnrollmentID,
+		"hashed_value":        t.HashedValue,
+		"expires_at":          t.ExpiresAt,
+		"created_at":          t.CreatedAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
@@ -98,6 +102,7 @@ SELECT
     id,
     tenant_id,
     device_id,
+    agent_enrollment_id,
     hashed_value,
     expires_at,
     created_at

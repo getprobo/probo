@@ -43,177 +43,125 @@ func TestDevice_DeleteOrphans(t *testing.T) {
 	scope := coredata.NewScope(tenantID, gid.Nil)
 	organizationID := gid.New(tenantID, coredata.OrganizationEntityType)
 
-	orphanPendingID := gid.New(tenantID, coredata.DeviceEntityType)
-	validTokenID := gid.New(tenantID, coredata.DeviceEntityType)
-	withKeyID := gid.New(tenantID, coredata.DeviceEntityType)
-	orphanRevokedID := gid.New(tenantID, coredata.DeviceEntityType)
-	softDeletedOrphanID := gid.New(tenantID, coredata.DeviceEntityType)
-	softDeletedWithPostureID := gid.New(tenantID, coredata.DeviceEntityType)
-
-	deviceIDs := []string{
-		orphanPendingID.String(),
-		validTokenID.String(),
-		withKeyID.String(),
-		orphanRevokedID.String(),
-		softDeletedOrphanID.String(),
-		softDeletedWithPostureID.String(),
-	}
-
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
-		org := &coredata.Organization{
+		org := coredata.Organization{
 			ID:        organizationID,
 			TenantID:  tenantID,
 			Name:      "Orphan Devices GC Org",
 			CreatedAt: now,
 			UpdatedAt: now,
 		}
-		if err := org.Insert(ctx, tx); err != nil {
-			return err
-		}
+		require.NoError(t, org.Insert(ctx, tx))
 
-		insertPending := func(id gid.GID, apiKeyHash []byte) error {
+		create := func(invitation bool) coredata.Device {
+			t.Helper()
+
 			device := coredata.Device{
-				ID:             id,
-				OrganizationID: organizationID,
-				State:          coredata.DeviceStatePending,
-				APIKeyHash:     apiKeyHash,
-				CreatedAt:      now,
-				UpdatedAt:      now,
+				ID:                gid.New(tenantID, coredata.DeviceEntityType),
+				OrganizationID:    organizationID,
+				IsAgentInvitation: invitation,
+				CreatedAt:         now,
+				UpdatedAt:         now,
 			}
+			require.NoError(t, device.Insert(ctx, tx, scope))
 
-			return device.Insert(ctx, tx, scope)
-		}
-
-		if err := insertPending(orphanPendingID, nil); err != nil {
-			return err
+			return device
 		}
 
-		if err := insertPending(validTokenID, nil); err != nil {
-			return err
+		invite := func(device coredata.Device, expiresAt time.Time) {
+			t.Helper()
+
+			enrollment := insertTestEnrollment(t, ctx, tx, scope, device)
+			token := coredata.DeviceEnrollmentToken{
+				ID:                gid.New(tenantID, coredata.DeviceEnrollmentTokenEntityType),
+				DeviceID:          device.ID,
+				AgentEnrollmentID: enrollment.ID,
+				HashedValue:       device.ID[:],
+				ExpiresAt:         expiresAt,
+				CreatedAt:         now,
+			}
+			require.NoError(t, token.Insert(ctx, tx, scope))
 		}
 
-		if err := insertPending(withKeyID, []byte("orphan-gc-key-"+withKeyID.String())); err != nil {
-			return err
-		}
+		inventory := create(false)
+		durable := create(false)
+		expired := create(true)
+		valid := create(true)
 
-		revokedAt := now
+		invite(durable, now.Add(-time.Hour))
+		invite(expired, now.Add(-time.Hour))
+		invite(valid, now.Add(time.Hour))
 
-		orphanRevoked := coredata.Device{
-			ID:             orphanRevokedID,
-			OrganizationID: organizationID,
-			State:          coredata.DeviceStateRevoked,
-			RevokedAt:      &revokedAt,
-			CreatedAt:      now,
-			UpdatedAt:      now,
-		}
-		if err := orphanRevoked.Insert(ctx, tx, scope); err != nil {
-			return err
-		}
+		// Legacy exchange requires a NULL key until the token is consumed.
+		var canExchange bool
+		require.NoError(t, tx.QueryRow(ctx, `SELECT api_key_hash IS NULL FROM devices WHERE id = $1`, durable.ID).Scan(&canExchange))
+		require.True(t, canExchange)
 
-		softDeletedOrphan := coredata.Device{
-			ID:             softDeletedOrphanID,
-			OrganizationID: organizationID,
-			State:          coredata.DeviceStateRevoked,
-			RevokedAt:      &revokedAt,
-			CreatedAt:      now,
-			UpdatedAt:      now,
-		}
-		if err := softDeletedOrphan.Insert(ctx, tx, scope); err != nil {
-			return err
-		}
+		exchanged := create(true)
+		pending := insertTestEnrollment(t, ctx, tx, scope, exchanged)
+		require.NoError(t, pending.SetAPIKeyHash(ctx, tx, scope, exchanged.ID[:]))
 
-		if err := softDeletedOrphan.SoftDelete(ctx, tx, scope); err != nil {
-			return err
-		}
+		revoked := create(true)
+		agent := insertTestEnrollment(t, ctx, tx, scope, revoked)
+		require.NoError(t, agent.Revoke(ctx, tx, scope))
+		require.NoError(t, revoked.SoftDelete(ctx, tx, scope))
 
-		softDeletedWithPosture := coredata.Device{
-			ID:             softDeletedWithPostureID,
-			OrganizationID: organizationID,
-			State:          coredata.DeviceStateRevoked,
-			RevokedAt:      &revokedAt,
-			CreatedAt:      now,
-			UpdatedAt:      now,
-		}
-		if err := softDeletedWithPosture.Insert(ctx, tx, scope); err != nil {
-			return err
-		}
-
-		if err := softDeletedWithPosture.SoftDelete(ctx, tx, scope); err != nil {
-			return err
-		}
-
+		history := create(true)
+		past := insertTestEnrollment(t, ctx, tx, scope, history)
+		require.NoError(t, past.Revoke(ctx, tx, scope))
+		require.NoError(t, history.SoftDelete(ctx, tx, scope))
 		posture := coredata.DevicePosture{
-			ID:             gid.New(tenantID, coredata.DevicePostureEntityType),
-			OrganizationID: organizationID,
-			DeviceID:       softDeletedWithPostureID,
-			CorrelationID:  gid.New(tenantID, coredata.DevicePostureReportEntityType),
-			CheckKey:       "DISK_ENCRYPTION",
-			Status:         coredata.DevicePostureStatusPass,
-			Version:        coredata.DevicePostureVersionV1,
-			AgentVersion:   "0.1",
-			ObservedAt:     now,
-			CreatedAt:      now,
+			ID:                gid.New(tenantID, coredata.DevicePostureEntityType),
+			OrganizationID:    organizationID,
+			DeviceID:          history.ID,
+			AgentEnrollmentID: past.ID,
+			CorrelationID:     gid.New(tenantID, coredata.DevicePostureReportEntityType),
+			CheckKey:          "DISK_ENCRYPTION",
+			Status:            coredata.DevicePostureStatusPass,
+			Version:           coredata.DevicePostureVersionV1,
+			AgentVersion:      "0.1",
+			ObservedAt:        now,
+			CreatedAt:         now,
 		}
-		if err := posture.Insert(ctx, tx, scope); err != nil {
-			return err
-		}
+		require.NoError(t, posture.Insert(ctx, tx, scope))
 
-		token := coredata.DeviceEnrollmentToken{
-			ID:          gid.New(tenantID, coredata.DeviceEnrollmentTokenEntityType),
-			DeviceID:    validTokenID,
-			HashedValue: []byte("orphan-gc-token-" + validTokenID.String()),
-			ExpiresAt:   now.Add(time.Hour),
-			CreatedAt:   now,
-		}
+		var token coredata.DeviceEnrollmentToken
 
-		return token.Insert(ctx, tx, scope)
-	}))
+		deleted, err := token.DeleteExpired(ctx, tx, scope, now)
+		require.NoError(t, err)
+		require.Equal(t, int64(2), deleted)
 
-	t.Cleanup(func() {
-		_ = client.WithTx(context.Background(), func(ctx context.Context, tx pg.Tx) error {
-			_, _ = tx.Exec(ctx, `DELETE FROM device_postures WHERE device_id = ANY($1)`, deviceIDs)
-			_, _ = tx.Exec(ctx, `DELETE FROM device_enrollment_tokens WHERE device_id = ANY($1)`, deviceIDs)
-			_, _ = tx.Exec(ctx, `DELETE FROM devices WHERE id = ANY($1)`, deviceIDs)
-			_, _ = tx.Exec(ctx, `DELETE FROM organizations WHERE id = $1`, organizationID)
+		// A previous-release GC worker still checks only the old device columns.
+		collected, err := tx.Exec(ctx, `
+DELETE FROM devices WHERE id IN ($1, $2)
+    AND state IN ('PENDING', 'REVOKED') AND api_key_hash IS NULL
+    AND NOT EXISTS (SELECT 1 FROM device_enrollment_tokens WHERE device_id = devices.id)
+    AND NOT EXISTS (SELECT 1 FROM device_postures WHERE device_id = devices.id)`, inventory.ID, durable.ID)
+		require.NoError(t, err)
+		require.Zero(t, collected.RowsAffected())
 
-			return nil
-		})
-	})
-
-	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		var device coredata.Device
 
-		deleted, err := device.DeleteOrphans(ctx, tx, now)
+		_, err = device.DeleteOrphans(ctx, tx, now)
 		require.NoError(t, err)
-		require.Equal(t, int64(3), deleted)
+		require.NoError(t, device.LoadByID(ctx, tx, scope, inventory.ID))
+		require.Nil(t, device.AgentEnrollmentID)
+		require.NoError(t, device.LoadByID(ctx, tx, scope, durable.ID))
+		require.Equal(t, coredata.DeviceStateRevoked, device.State)
+		require.NoError(t, device.LoadByID(ctx, tx, scope, valid.ID))
+		require.NoError(t, device.LoadByID(ctx, tx, scope, exchanged.ID))
+		require.ErrorIs(t, device.LoadByID(ctx, tx, scope, expired.ID), coredata.ErrResourceNotFound)
 
-		var remaining coredata.Device
-		require.ErrorIs(t, remaining.LoadByID(ctx, tx, scope, orphanPendingID), coredata.ErrResourceNotFound)
-		require.ErrorIs(t, remaining.LoadByID(ctx, tx, scope, orphanRevokedID), coredata.ErrResourceNotFound)
-
-		require.NoError(t, remaining.LoadByID(ctx, tx, scope, validTokenID))
-		require.NoError(t, remaining.LoadByID(ctx, tx, scope, withKeyID))
-
-		var softDeletedOrphanCount int
-
-		err = tx.QueryRow(
+		var remaining []string
+		require.NoError(t, tx.QueryRow(
 			ctx,
-			`SELECT COUNT(*) FROM devices WHERE id = $1`,
-			softDeletedOrphanID,
-		).Scan(&softDeletedOrphanCount)
-		require.NoError(t, err)
-		require.Equal(t, 0, softDeletedOrphanCount)
+			`SELECT array_agg(id) FROM devices WHERE organization_id = $1 AND deleted_at IS NOT NULL`,
+			organizationID,
+		).Scan(&remaining))
+		require.Equal(t, []string{history.ID.String()}, remaining)
 
-		var softDeletedWithHistory int
+		_, err = tx.Exec(ctx, `DELETE FROM organizations WHERE id = $1`, organizationID)
 
-		err = tx.QueryRow(
-			ctx,
-			`SELECT COUNT(*) FROM devices WHERE id = $1 AND deleted_at IS NOT NULL`,
-			softDeletedWithPostureID,
-		).Scan(&softDeletedWithHistory)
-		require.NoError(t, err)
-		require.Equal(t, 1, softDeletedWithHistory)
-
-		return nil
+		return err
 	}))
 }

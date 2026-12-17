@@ -103,8 +103,8 @@ func (h *Handler) handleEnroll(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = r.Body.Close() }()
 
-	dev := deviceFromContext(r.Context())
-	if dev == nil {
+	enrollment := enrollmentFromContext(r.Context())
+	if enrollment == nil {
 		jsonx.RenderUnauthorized(w, errors.New("unauthorized"))
 		return
 	}
@@ -120,12 +120,12 @@ func (h *Handler) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	scope := coredata.NewScopeFromObjectID(dev.ID)
+	scope := coredata.NewScopeFromObjectID(enrollment.ID)
 
 	device, err := h.itamSvc.RecordHeartbeat(
 		r.Context(),
 		scope,
-		dev.ID,
+		enrollment.ID,
 		itam.RecordHeartbeatRequest{
 			HardwareUUID: req.HardwareUUID,
 			SerialNumber: req.SerialNumber,
@@ -158,8 +158,8 @@ func (h *Handler) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handlePostures(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = r.Body.Close() }()
 
-	dev := deviceFromContext(r.Context())
-	if dev == nil {
+	enrollment := enrollmentFromContext(r.Context())
+	if enrollment == nil {
 		jsonx.RenderUnauthorized(w, errors.New("unauthorized"))
 		return
 	}
@@ -181,7 +181,7 @@ func (h *Handler) handlePostures(w http.ResponseWriter, r *http.Request) {
 	}
 
 	fallbackCorrelationID := gid.New(
-		dev.ID.TenantID(),
+		enrollment.ID.TenantID(),
 		coredata.DevicePostureReportEntityType,
 	)
 
@@ -211,9 +211,9 @@ func (h *Handler) handlePostures(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	scope := coredata.NewScopeFromObjectID(dev.ID)
+	scope := coredata.NewScopeFromObjectID(enrollment.ID)
 
-	if err := h.itamSvc.RecordPostures(r.Context(), scope, dev.ID, req.AgentVersion, results); err != nil {
+	if err := h.itamSvc.RecordPostures(r.Context(), scope, enrollment.ID, req.AgentVersion, results); err != nil {
 		if errors.Is(err, itam.ErrDeviceRevoked) {
 			jsonx.RenderUnauthorized(w, errors.New("device revoked"))
 			return
@@ -238,15 +238,20 @@ func (h *Handler) handlePostures(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleUnenroll(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = r.Body.Close() }()
 
-	dev := deviceFromContext(r.Context())
-	if dev == nil {
+	enrollment := enrollmentFromContext(r.Context())
+	if enrollment == nil {
 		jsonx.RenderUnauthorized(w, errors.New("unauthorized"))
 		return
 	}
 
-	scope := coredata.NewScopeFromObjectID(dev.ID)
+	scope := coredata.NewScopeFromObjectID(enrollment.ID)
 
-	if err := h.itamSvc.UnenrollDevice(r.Context(), scope, dev.ID); err != nil {
+	if err := h.itamSvc.UnenrollDevice(r.Context(), scope, enrollment.ID); err != nil {
+		if errors.Is(err, itam.ErrDeviceRevoked) {
+			jsonx.RenderUnauthorized(w, errors.New("device revoked"))
+			return
+		}
+
 		h.logger.ErrorCtx(r.Context(), "cannot unenroll device", log.Error(err))
 		jsonx.RenderInternalServerError(w)
 
@@ -258,13 +263,13 @@ func (h *Handler) handleUnenroll(w http.ResponseWriter, r *http.Request) {
 
 type ctxKey struct{ name string }
 
-var deviceContextKey = &ctxKey{name: "device"}
+var enrollmentContextKey = &ctxKey{name: "enrollment"}
 
-func deviceFromContext(ctx context.Context) *coredata.Device {
-	v := ctx.Value(deviceContextKey)
-	d, _ := v.(*coredata.Device)
+func enrollmentFromContext(ctx context.Context) *coredata.AgentEnrollment {
+	v := ctx.Value(enrollmentContextKey)
+	enrollment, _ := v.(*coredata.AgentEnrollment)
 
-	return d
+	return enrollment
 }
 
 func (h *Handler) deviceAuthMiddleware(next http.Handler) http.Handler {
@@ -281,7 +286,7 @@ func (h *Handler) deviceAuthMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		dev, err := h.itamSvc.AuthenticateDevice(r.Context(), token)
+		enrollment, err := h.itamSvc.AuthenticateDevice(r.Context(), token)
 		if err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
 				jsonx.RenderUnauthorized(w, errors.New("unauthorized"))
@@ -294,7 +299,7 @@ func (h *Handler) deviceAuthMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		ctx := contextWithDevice(r.Context(), dev)
+		ctx := contextWithEnrollment(r.Context(), enrollment)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

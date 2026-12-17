@@ -664,6 +664,12 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewAgentExecution(run), nil
 		}
 	case coredata.DeviceEntityType:
+		deviceID, err := r.itam.ResolveDeviceID(ctx, id)
+		if err != nil {
+			return nil, gqlx.MapError(ctx, r.logger, "cannot resolve device", err)
+		}
+
+		id = deviceID
 		action = itam.ActionDeviceGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
 			device, err := r.itam.GetDevice(ctx, scope, id)
