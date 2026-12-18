@@ -25,7 +25,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"time"
 
@@ -107,13 +106,7 @@ type (
 		kinds       []assetKind
 		staleAfter  time.Duration
 		onlyAccount *gid.GID
-
-		// githubLists replaces ListGitHubRepositories in tests. GitHub has no
-		// cloud.Session, so the HTTP client and API base stay on this call.
-		githubLists map[string]githubListFunc
 	}
-
-	githubListFunc func(context.Context, *http.Client, string) ([]AssetObservation, error)
 
 	pendingAsset struct {
 		kind          string
@@ -420,33 +413,13 @@ func (h *assetSyncHandler) syncGitHub(
 		handle.Provider,
 		githubImportedTagPrefix,
 		func(item assetKind) ([]AssetObservation, error) {
-			list := h.githubList(item.key)
-			if list == nil {
+			if item.listHTTP == nil {
 				return nil, fmt.Errorf("cannot list %s: missing lister", item.key)
 			}
 
-			return list(ctx, handle.HTTPClient, apiBase)
+			return item.listHTTP(ctx, handle.HTTPClient, apiBase)
 		},
 	)
-}
-
-func (h *assetSyncHandler) githubList(key string) githubListFunc {
-	if h.githubLists != nil {
-		list, ok := h.githubLists[key]
-		if !ok {
-			return func(context.Context, *http.Client, string) ([]AssetObservation, error) {
-				return nil, nil
-			}
-		}
-
-		return list
-	}
-
-	if key == GitHubRepositoryKind {
-		return ListGitHubRepositories
-	}
-
-	return nil
 }
 
 func (h *assetSyncHandler) syncListed(

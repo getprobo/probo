@@ -37,9 +37,6 @@ const (
 	// awsImportedTagPrefix marks tags this sync owns. Other tags on the asset stay.
 	awsImportedTagPrefix = "aws/"
 
-	// githubImportedTagPrefix marks tags this sync owns. Other tags on the asset stay.
-	githubImportedTagPrefix = "github/"
-
 	// proboTagNameMaxLength matches pkg/tag nameMaxLength. A longer cloud tag is
 	// not a valid catalog name, so the sync leaves it off the asset.
 	proboTagNameMaxLength = 100

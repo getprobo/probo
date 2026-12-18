@@ -157,7 +157,6 @@ func NewAssetSyncHandlerWithGitHubListersForTest(
 	empty := func(context.Context, *http.Client, string) ([]AssetObservation, error) {
 		return nil, nil
 	}
-	handler.githubLists = make(map[string]githubListFunc, len(handler.kinds)+len(listers))
 
 	seen := make(map[string]struct{}, len(listers))
 
@@ -168,12 +167,12 @@ func NewAssetSyncHandlerWithGitHubListersForTest(
 
 		list, ok := listers[handler.kinds[i].key]
 		if !ok {
-			handler.githubLists[handler.kinds[i].key] = empty
+			handler.kinds[i].listHTTP = empty
 
 			continue
 		}
 
-		handler.githubLists[handler.kinds[i].key] = list
+		handler.kinds[i].listHTTP = list
 		seen[handler.kinds[i].key] = struct{}{}
 	}
 
@@ -185,8 +184,8 @@ func NewAssetSyncHandlerWithGitHubListersForTest(
 		handler.kinds = append(handler.kinds, assetKind{
 			key:      key,
 			provider: coredata.ConnectorProviderGitHub,
+			listHTTP: list,
 		})
-		handler.githubLists[key] = list
 	}
 
 	return handler
