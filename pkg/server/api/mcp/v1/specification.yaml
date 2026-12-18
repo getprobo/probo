@@ -10069,6 +10069,12 @@ components:
         status:
           $ref: "#/components/schemas/DocumentStatus"
           description: Document status
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Live document effective date, unset when null
         archived_at:
           type:
             - string
@@ -10139,6 +10145,12 @@ components:
         status:
           $ref: "#/components/schemas/DocumentVersionStatus"
           description: Document version status
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Effective date of this version, copied from the live document at publication
         published_at:
           type:
             - string
@@ -11331,6 +11343,12 @@ components:
           items:
             $ref: "#/components/schemas/GID"
           description: Default approver profile IDs
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Effective date of the document, optional
         starting_major:
           type: integer
           minimum: 0
@@ -11406,6 +11424,13 @@ components:
           items:
             $ref: "#/components/schemas/GID"
           description: Default approver profile IDs
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Effective date of the live document. Pass null to clear it.
+          go.probo.inc/mcpgen/omittable: true
 
     UpdateDocumentOutput:
       type: object

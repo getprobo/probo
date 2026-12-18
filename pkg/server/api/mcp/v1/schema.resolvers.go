@@ -2547,6 +2547,7 @@ func (r *Resolver) AddDocumentTool(ctx context.Context, req *mcp.CallToolRequest
 			Content:            input.Content,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
+			EffectiveDate:      input.EffectiveDate,
 			DefaultApproverIDs: input.DefaultApproverIds,
 			StartingMajor:      input.StartingMajor,
 			StartingMinor:      input.StartingMinor,
@@ -2577,7 +2578,7 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 	}
 
 	if len(input.Edits) > 0 {
-		if input.Title != nil || input.Classification != nil || input.DocumentType != nil || input.DefaultApproverIds != nil {
+		if input.Title != nil || input.Classification != nil || input.DocumentType != nil || input.EffectiveDate.IsSet() || input.DefaultApproverIds != nil {
 			return nil, types.UpdateDocumentOutput{}, fmt.Errorf(
 				"cannot update document: fragment edits cannot be combined with metadata updates",
 			)
@@ -2658,6 +2659,7 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 			Title:              input.Title,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
+			EffectiveDate:      UnwrapOmittable(input.EffectiveDate),
 			DefaultApproverIDs: defaultApproverIDs,
 		},
 	)
