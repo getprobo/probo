@@ -15,7 +15,6 @@ import (
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/accessreview"
 	"go.probo.inc/probo/pkg/agentexecution"
-	"go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
@@ -615,18 +614,6 @@ func (r *organizationResolver) AssetRegions(ctx context.Context, obj *types.Orga
 	}
 
 	return result, nil
-}
-
-func assetRegionKinds(kinds []asset.DiscoveredRegionKind) []*types.AssetRegionKindCount {
-	counts := make([]*types.AssetRegionKindCount, len(kinds))
-	for i, kind := range kinds {
-		counts[i] = &types.AssetRegionKindCount{
-			Kind:  kind.Kind,
-			Count: kind.Count,
-		}
-	}
-
-	return counts
 }
 
 // DataListDocument is the resolver for the dataListDocument field.

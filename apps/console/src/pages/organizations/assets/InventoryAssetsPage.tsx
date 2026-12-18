@@ -60,7 +60,7 @@ import { RefreshAssetInventoryItem } from "./_components/RefreshAssetInventoryIt
 import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
 import { assetKindLabel } from "./_lib/assetKindLabel";
-import { newAssetPath } from "./_lib/assetPath";
+import { assetRegionsPath, newAssetPath } from "./_lib/assetPath";
 import { InventoryAssetSelectionLimitError, loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
 import {
   defaultInventoryAssetListOrder,
@@ -314,7 +314,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
         onVisibleAssetsChange: handleVisibleAssets,
       }
     : undefined;
-  const showActionsMenu = canCreate || canRefresh;
+  const showRegions = view === "active" ? canDelete : canUpdate;
+  const showActionsMenu = canCreate || canRefresh || showRegions;
   const selectLabel = selecting ? t("list.actions.doneSelecting") : t("list.actions.select");
   const kindChoices = kindOptions(organization.inventoryAssetKinds, kinds);
   const knownProviders = organization.inventoryAssetProviders;
@@ -498,6 +499,20 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               />
               <DropdownPopup align="end">
                 {canRefresh && <RefreshAssetInventoryItem onQueued={sync.queue} />}
+                {showRegions && (
+                  <DropdownItem
+                    render={(
+                      <Link
+                        to={{
+                          pathname: assetRegionsPath(organizationId),
+                          search: location.search,
+                        }}
+                      />
+                    )}
+                  >
+                    {t("regions.action")}
+                  </DropdownItem>
+                )}
                 {canCreate && (
                   <DropdownItem
                     iconStart={<PlusIcon />}

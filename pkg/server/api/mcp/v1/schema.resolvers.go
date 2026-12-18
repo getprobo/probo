@@ -14037,32 +14037,3 @@ func (r *Resolver) RestoreAssetRegionTool(ctx context.Context, req *mcp.CallTool
 
 	return nil, types.RestoreAssetRegionOutput{UpdatedCount: updated}, nil
 }
-
-func (r *Resolver) setAssetRegionStatusTool(
-	ctx context.Context,
-	organizationID gid.GID,
-	accountID gid.GID,
-	region string,
-	status coredata.AssetStatus,
-	action iam.Action,
-) (int, error) {
-	scope, err := r.Authorize(ctx, organizationID, action)
-	if err != nil {
-		return 0, err
-	}
-
-	updated, err := r.proboSvc.Assets.SetDiscoveredRegionStatus(
-		ctx,
-		scope,
-		organizationID,
-		accountID,
-		region,
-		status,
-		callerIdentityID(ctx),
-	)
-	if err != nil {
-		return 0, mcpx.MapError(ctx, r.logger, "cannot update asset region", err)
-	}
-
-	return updated, nil
-}

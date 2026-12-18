@@ -106,8 +106,9 @@ func (s *Service) SetDiscoveredRegionStatus(
 	status coredata.AssetStatus,
 	identityID *gid.GID,
 ) (int, error) {
+	region = strings.TrimSpace(region)
 	v := validator.New()
-	v.Check(strings.TrimSpace(region), "region", validator.Required())
+	v.Check(region, "region", validator.Required())
 	v.Check(
 		organizationID,
 		"organization_id",
@@ -161,26 +162,45 @@ func (s *Service) SetDiscoveredRegionStatus(
 			return err
 		}
 
+		actorID, err := actorProfileID(ctx, tx, scope, identityID, organizationID)
+		if err != nil {
+			return err
+		}
+
+		events := make(coredata.AssetChangeEvents, 0, len(updated))
 		for _, asset := range updated {
 			previous := *asset
 			previous.Status = fromStatus
 
-			if err := insertAssetChange(
-				ctx,
-				tx,
-				scope,
+			changeType, beforeJSON, afterJSON, write, err := coredata.DiffAssetChange(
 				&previous,
 				asset,
 				coredata.AssetChangeInput{},
-				identityID,
-				now,
-			); err != nil {
-				return fmt.Errorf("cannot record asset change: %w", err)
+			)
+			if err != nil {
+				return fmt.Errorf("cannot diff asset: %w", err)
+			}
+
+			if write {
+				events = append(events, &coredata.AssetChangeEvent{
+					ID:             gid.New(scope.GetTenantID(), coredata.AssetChangeEventEntityType),
+					OrganizationID: asset.OrganizationID,
+					AssetID:        asset.ID,
+					ObservedAt:     now,
+					ActorID:        actorID,
+					ChangeType:     changeType,
+					Before:         beforeJSON,
+					After:          afterJSON,
+				})
 			}
 
 			if err := syncAssetSearch(ctx, tx, asset); err != nil {
 				return err
 			}
+		}
+
+		if err := events.Insert(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot insert asset change events: %w", err)
 		}
 
 		return nil

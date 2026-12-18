@@ -259,7 +259,7 @@ type Organization implements Node {
     ): AssetConnection @goField(forceResolver: true)
 
     """
-    Discovered regions that already have an asset, one row per account.
+    Discovered regions that already have an asset, one row per account and region.
     Manual assets and blank regions are omitted. List filters do not apply.
     """
     assetRegions: [AssetRegion!]! @goField(forceResolver: true)

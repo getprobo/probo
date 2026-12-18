@@ -28,6 +28,10 @@ export function newAssetPath(organizationId: string) {
   return `${assetsPath(organizationId)}/new`;
 }
 
+export function assetRegionsPath(organizationId: string) {
+  return `${assetsPath(organizationId)}/regions`;
+}
+
 export function deactivatedAssetsPath(organizationId: string) {
   return `${assetsPath(organizationId)}/deactivated`;
 }

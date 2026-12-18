@@ -381,6 +381,34 @@
       "create": "Aanmaken"
     }
   },
+  "regions": {
+    "action": "Regio's",
+    "title": "Regio's",
+    "back": "Assets",
+    "ignoresFilters": "De huidige filters worden genegeerd.",
+    "empty": "Nog geen regio's. Regio's verschijnen wanneer een synchronisatie cloudresources vindt die bij een regio horen.",
+    "nothingToDeactivate": "Niets om te deactiveren.",
+    "nothingToRestore": "Niets om te herstellen.",
+    "manualStay": "Handmatige assets blijven in het register.",
+    "deactivateConfirm_one": "{{region}} op {{account}} deactiveren? 1 asset verlaat het actieve register en kan later worden hersteld.",
+    "deactivateConfirm_other": "{{region}} op {{account}} deactiveren? {{count}} assets verlaten het actieve register en kunnen later worden hersteld.",
+    "restoreConfirm_one": "{{region}} op {{account}} herstellen? 1 asset keert terug naar het actieve register.",
+    "restoreConfirm_other": "{{region}} op {{account}} herstellen? {{count}} assets keren terug naar het actieve register.",
+    "deactivatedToast_one": "1 asset gedeactiveerd in {{region}}.",
+    "deactivatedToast_other": "{{count}} assets gedeactiveerd in {{region}}.",
+    "restoredToast_one": "1 asset hersteld in {{region}}.",
+    "restoredToast_other": "{{count}} assets hersteld in {{region}}.",
+    "deactivateFailed": "De regio kon niet worden gedeactiveerd.",
+    "restoreFailed": "De regio kon niet worden hersteld.",
+    "deactivateName": "{{region}} op {{account}} deactiveren",
+    "restoreName": "{{region}} op {{account}} herstellen",
+    "otherDeactivated_one": "1 asset in deze regio is al gedeactiveerd en blijft dat.",
+    "otherDeactivated_other": "{{count}} assets in deze regio zijn al gedeactiveerd en blijven dat.",
+    "otherActive_one": "1 asset in deze regio is nog actief en blijft dat.",
+    "otherActive_other": "{{count}} assets in deze regio zijn nog actief en blijven dat.",
+    "kindCount_one": "{{count}} {{kind}}",
+    "kindCount_other": "{{count}} {{kind}}"
+  },
   "publishAssetListDialog": {
     "title": "Assetlijst publiceren",
     "errors": {

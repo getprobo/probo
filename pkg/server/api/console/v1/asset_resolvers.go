@@ -438,33 +438,6 @@ func (r *mutationResolver) RestoreAssetRegion(ctx context.Context, input types.S
 	return r.setAssetRegionStatus(ctx, input, coredata.AssetStatusActive, probo.ActionAssetUpdate)
 }
 
-func (r *mutationResolver) setAssetRegionStatus(
-	ctx context.Context,
-	input types.SetAssetRegionStatusInput,
-	status coredata.AssetStatus,
-	action string,
-) (*types.SetAssetRegionStatusPayload, error) {
-	scope, err := r.authorize(ctx, input.OrganizationID, action)
-	if err != nil {
-		return nil, err
-	}
-
-	updated, err := r.probo.Assets.SetDiscoveredRegionStatus(
-		ctx,
-		scope,
-		input.OrganizationID,
-		input.ConnectorAccountID,
-		input.Region,
-		status,
-		callerIdentityID(ctx),
-	)
-	if err != nil {
-		return nil, gqlx.MapError(ctx, r.logger, "cannot update asset region", err)
-	}
-
-	return &types.SetAssetRegionStatusPayload{UpdatedCount: updated}, nil
-}
-
 // DeleteAsset is the resolver for the deleteAsset field.
 func (r *mutationResolver) DeleteAsset(ctx context.Context, input types.DeleteAssetInput) (*types.DeleteAssetPayload, error) {
 	scope, err := r.authorize(ctx, input.AssetID, probo.ActionAssetDelete)

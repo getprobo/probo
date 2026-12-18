@@ -54,6 +54,13 @@ export const assetRoutes = [
     ),
   },
   {
+    path: "assets/regions",
+    Fallback: AssetsPageSkeleton,
+    Component: lazy(
+      () => import("#/pages/organizations/assets/AssetRegionsPageLoader"),
+    ),
+  },
+  {
     path: "assets/:assetId",
     Fallback: AssetDetailsPageSkeleton,
     Component: lazy(
