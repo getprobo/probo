@@ -386,13 +386,6 @@ func (h *assetSyncHandler) syncGitHub(
 	sync *coredata.AssetSync,
 	handle *connector.Handle,
 ) error {
-	if handle.HTTPClient == nil {
-		return &kindListError{
-			kind: h.kindFor(handle.Provider),
-			err:  fmt.Errorf("cannot list assets: missing session"),
-		}
-	}
-
 	registries := (*provider.Registry)(nil)
 	if h.connectors != nil {
 		registries = h.connectors.ProviderRegistry()
