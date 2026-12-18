@@ -31,8 +31,13 @@ import { assetsQuery } from "#/hooks/graph/AssetGraph";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
-import { ASSET_PAGE_SIZE } from "./_components/InventoryAssetList";
 import {
+  assetListPagination,
+  LEGACY_ASSETS_PAGE_SIZE,
+  useAssetListCursors,
+} from "./_lib/assetListCursors";
+import {
+  ASSET_PAGE_SIZE,
   InventoryAssetProvidersProvider,
   useInventoryAssetListFilters,
 } from "./_lib/useInventoryAssetListFilters";
@@ -104,10 +109,36 @@ function AssetsPageSwitch(props: { queryRef: PreloadedQuery<AssetsPageLoaderQuer
 
 function LegacyAssetsLoader(props: { organizationId: string }) {
   const { organizationId } = props;
+  const { graphqlPagination, resetPagination } = useAssetListCursors(LEGACY_ASSETS_PAGE_SIZE);
+  const paginationRef = useRef(graphqlPagination);
+  const resetPaginationRef = useRef(resetPagination);
+  const previousOrganizationId = useRef<string | undefined>(undefined);
   const [queryRef, loadQuery] = useQueryLoader<AssetGraphListQuery>(assetsQuery);
 
   useEffect(() => {
-    loadQuery({ organizationId }, { fetchPolicy: "store-and-network" });
+    paginationRef.current = graphqlPagination;
+  }, [graphqlPagination]);
+
+  useEffect(() => {
+    resetPaginationRef.current = resetPagination;
+  }, [resetPagination]);
+
+  useEffect(() => {
+    const switched = previousOrganizationId.current !== undefined
+      && previousOrganizationId.current !== organizationId;
+    previousOrganizationId.current = organizationId;
+    const pagination = switched
+      ? assetListPagination(null, null, LEGACY_ASSETS_PAGE_SIZE)
+      : paginationRef.current;
+
+    loadQuery({
+      organizationId,
+      ...pagination,
+    }, { fetchPolicy: "store-and-network" });
+
+    if (switched) {
+      resetPaginationRef.current();
+    }
   }, [loadQuery, organizationId]);
 
   const currentQueryRef = queryRef != null && queryRef.variables.organizationId === organizationId
@@ -159,25 +190,49 @@ function InventoryAssetsWithProviders(props: { organizationId: string }) {
 
 function InventoryAssetsQuery(props: { organizationId: string }) {
   const { organizationId } = props;
-  const filters = useInventoryAssetListFilters();
-  const loadedOrganizationId = useRef<string | null>(null);
+  const { filter, order, graphqlPagination, resetPagination } = useInventoryAssetListFilters();
+  const filterRef = useRef(filter);
+  const orderRef = useRef(order);
+  const paginationRef = useRef(graphqlPagination);
+  const resetPaginationRef = useRef(resetPagination);
+  const previousOrganizationId = useRef<string | undefined>(undefined);
   const [queryRef, loadQuery] = useQueryLoader<InventoryAssetsPageQuery>(inventoryAssetsPageQuery);
 
   useEffect(() => {
-    if (loadedOrganizationId.current === organizationId) {
-      return;
-    }
-    loadedOrganizationId.current = organizationId;
+    filterRef.current = filter;
+  }, [filter]);
+
+  useEffect(() => {
+    orderRef.current = order;
+  }, [order]);
+
+  useEffect(() => {
+    paginationRef.current = graphqlPagination;
+  }, [graphqlPagination]);
+
+  useEffect(() => {
+    resetPaginationRef.current = resetPagination;
+  }, [resetPagination]);
+
+  useEffect(() => {
+    const switched = previousOrganizationId.current !== undefined
+      && previousOrganizationId.current !== organizationId;
+    previousOrganizationId.current = organizationId;
+    const pagination = switched
+      ? assetListPagination(null, null, ASSET_PAGE_SIZE)
+      : paginationRef.current;
+
     loadQuery({
       organizationId,
-      first: ASSET_PAGE_SIZE,
-      after: null,
-      last: null,
-      before: null,
-      filter: filters.filter,
-      order: filters.order,
+      ...pagination,
+      filter: filterRef.current,
+      order: orderRef.current,
     }, { fetchPolicy: "store-and-network" });
-  }, [filters.filter, filters.order, loadQuery, organizationId]);
+
+    if (switched) {
+      resetPaginationRef.current();
+    }
+  }, [loadQuery, organizationId]);
 
   const currentQueryRef = queryRef != null && queryRef.variables.organizationId === organizationId
     ? queryRef

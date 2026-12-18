@@ -30,6 +30,13 @@ import { useSearchParams } from "react-router";
 
 import type { ConnectorProvider } from "#/__generated__/core/InventoryAssetsPageQuery.graphql";
 
+import {
+  clearAssetListPagination,
+  replaceAssetListParams,
+  setAssetListParam,
+  useAssetListCursors,
+} from "./assetListCursors";
+
 const noProviders: ConnectorProvider[] = [];
 const noKinds: string[] = [];
 const knownInventoryProviders = createContext<readonly ConnectorProvider[]>(noProviders);
@@ -54,6 +61,8 @@ export type InventoryAssetListFilter = {
   kinds: string[] | null;
   ownerId: string | null;
 };
+
+export const ASSET_PAGE_SIZE = 50;
 
 export const inventoryAssetListSort = "lastSeen";
 
@@ -164,6 +173,12 @@ function normalizedStringSet(values: readonly string[] | null | undefined): Set<
 export function useInventoryAssetListFilters() {
   const knownProviders = useContext(knownInventoryProviders);
   const [searchParams, setSearchParams] = useSearchParams();
+  const {
+    graphqlPagination,
+    setAfter,
+    setBefore,
+    resetPagination,
+  } = useAssetListCursors(ASSET_PAGE_SIZE);
   const query = searchParams.get("q") ?? "";
   const view: InventoryAssetListView = searchParams.get("view") === "deactivated"
     ? "deactivated"
@@ -197,11 +212,7 @@ export function useInventoryAssetListFilters() {
   const setParam = useCallback((name: string, value: string | null) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
-      if (value) {
-        next.set(name, value);
-      } else {
-        next.delete(name);
-      }
+      setAssetListParam(next, name, value);
       return next;
     }, { replace: true });
   }, [setSearchParams]);
@@ -209,10 +220,7 @@ export function useInventoryAssetListFilters() {
   const setListParam = useCallback((name: string, values: readonly string[]) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
-      next.delete(name);
-      for (const value of values) {
-        next.append(name, value);
-      }
+      replaceAssetListParams(next, name, values);
       return next;
     }, { replace: true });
   }, [setSearchParams]);
@@ -229,6 +237,7 @@ export function useInventoryAssetListFilters() {
       } else {
         next.delete("view");
       }
+      clearAssetListPagination(next);
       return next;
     }, { replace: true });
   }, [setSearchParams]);
@@ -250,6 +259,7 @@ export function useInventoryAssetListFilters() {
       const next = new URLSearchParams(previous);
       const current = inventoryAssetListOrder(next.get("sort"), next.get("dir"));
       writeInventoryAssetListOrder(next, current.direction === "DESC" ? "ASC" : "DESC");
+      clearAssetListPagination(next);
       return next;
     }, { replace: true });
   }, [setSearchParams]);
@@ -270,6 +280,10 @@ export function useInventoryAssetListFilters() {
     setKinds,
     setOwnerId,
     setOrder,
+    graphqlPagination,
+    setAfter,
+    setBefore,
+    resetPagination,
   };
 }
 

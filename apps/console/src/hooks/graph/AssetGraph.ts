@@ -33,7 +33,13 @@ import type { AssetGraphUpdateMutation } from "#/__generated__/core/AssetGraphUp
 /* eslint-disable relay/unused-fields, relay/must-colocate-fragment-spreads */
 
 export const assetsQuery = graphql`
-  query AssetGraphListQuery($organizationId: ID!) {
+  query AssetGraphListQuery(
+    $organizationId: ID!
+    $first: Int
+    $after: CursorKey
+    $last: Int
+    $before: CursorKey
+  ) {
     node(id: $organizationId) {
       ... on Organization {
         canCreateAsset: permission(action: "core:asset:create")
@@ -42,6 +48,7 @@ export const assetsQuery = graphql`
           id
         }
         ...AssetsPageFragment
+          @arguments(first: $first, after: $after, last: $last, before: $before)
       }
     }
   }
@@ -160,7 +167,7 @@ export const deleteAssetMutation = graphql`
 
 export const useDeleteAsset = (
   asset: { id?: string; displayName?: string | null },
-  connectionId: string,
+  connectionId?: string,
 ) => {
   const [mutate] = useMutation<AssetGraphDeleteMutation>(deleteAssetMutation);
   const confirm = useConfirm();
@@ -177,7 +184,7 @@ export const useDeleteAsset = (
             input: {
               assetId: asset.id!,
             },
-            connections: [connectionId],
+            connections: connectionId ? [connectionId] : [],
           },
         }),
       {

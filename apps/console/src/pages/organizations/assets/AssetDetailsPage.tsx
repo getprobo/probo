@@ -29,11 +29,7 @@ import {
   Option,
 } from "@probo/ui";
 import { useTranslation } from "react-i18next";
-import {
-  ConnectionHandler,
-  type PreloadedQuery,
-  usePreloadedQuery,
-} from "react-relay";
+import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
 
 import type { AssetGraphNodeQuery } from "#/__generated__/core/AssetGraphNodeQuery.graphql";
 import { ControlledField } from "#/components/form/ControlledField";
@@ -71,11 +67,7 @@ export function AssetDetailsPage(props: Props) {
     thirdPartyIds: z.array(z.string()).optional(),
   });
 
-  const connectionId = ConnectionHandler.getConnectionID(
-    organizationId,
-    "AssetsPage_assets",
-  );
-  const deleteAsset = useDeleteAsset(assetEntry, connectionId);
+  const deleteAsset = useDeleteAsset(assetEntry);
 
   const thirdParties = assetEntry.thirdParties?.edges.map(edge => edge.node) ?? [];
   const thirdPartyIds = thirdParties.map(thirdParty => thirdParty.id);

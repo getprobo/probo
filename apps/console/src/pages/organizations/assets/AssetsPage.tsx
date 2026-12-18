@@ -26,12 +26,13 @@ import {
   IconUpload,
   PageHeader,
 } from "@probo/ui";
+import { useEffect, useRef, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import {
   graphql,
   type PreloadedQuery,
-  usePaginationFragment,
   usePreloadedQuery,
+  useRefetchableFragment,
 } from "react-relay";
 import { Link, useLocation, useNavigate } from "react-router";
 
@@ -44,6 +45,11 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { AssetsTable } from "../../../components/assets/AssetsTable";
 import { ReadOnlyAssetsTable } from "../../../components/assets/ReadOnlyAssetsTable";
 
+import {
+  LEGACY_ASSETS_PAGE_SIZE,
+  sameAssetListPagination,
+  useAssetListCursors,
+} from "./_lib/assetListCursors";
 import { newAssetPath } from "./_lib/assetPath";
 import { PublishAssetListDialog } from "./dialogs/PublishAssetListDialog";
 
@@ -64,8 +70,13 @@ const paginatedAssetsFragment = graphql`
       last: $last
       before: $before
       orderBy: $orderBy
-    ) @connection(key: "AssetsPage_assets") @required(action: THROW) {
-      __id
+    ) @required(action: THROW) {
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
       edges {
         node {
           # eslint-disable-next-line relay/unused-fields
@@ -115,23 +126,55 @@ type Props = {
 
 export function AssetsPage(props: Props) {
   const { t } = useTranslation();
+  const { t: tList } = useTranslation("organizations/assets");
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
   const location = useLocation();
+  const { graphqlPagination, setAfter, setBefore } = useAssetListCursors(LEGACY_ASSETS_PAGE_SIZE);
+  const [isPending, startTransition] = useTransition();
+  const appliedPagination = useRef(graphqlPagination);
 
   const data = usePreloadedQuery<AssetGraphListQuery>(
     assetsQuery,
     props.queryRef,
   );
-  const pagination = usePaginationFragment<AssetsListQuery, AssetsPageFragment$key>(
-    paginatedAssetsFragment,
-    data.node as AssetsPageFragment$key,
-  );
-  const assets = pagination.data.assets?.edges.map(edge => edge.node);
-  const connectionId = pagination.data.assets.__id;
+  const [organization, refetch] = useRefetchableFragment<
+    AssetsListQuery,
+    AssetsPageFragment$key
+  >(paginatedAssetsFragment, data.node as AssetsPageFragment$key);
+  const pageInfo = organization.assets.pageInfo;
+  const assets = organization.assets.edges.map(edge => edge.node);
+
+  useEffect(() => {
+    if (sameAssetListPagination(appliedPagination.current, graphqlPagination)) {
+      return;
+    }
+    appliedPagination.current = graphqlPagination;
+    startTransition(() => {
+      refetch(graphqlPagination, { fetchPolicy: "store-or-network" });
+    });
+  }, [graphqlPagination, refetch]);
 
   const canWrite = assets.some(asset => asset.canDelete || asset.canUpdate);
   usePageTitle(t("assetsPage.title"));
+
+  function refetchCurrent() {
+    startTransition(() => {
+      refetch(graphqlPagination, { fetchPolicy: "network-only" });
+    });
+  }
+
+  function handleDeleted() {
+    if (
+      assets.length === 1
+      && pageInfo.hasPreviousPage
+      && pageInfo.startCursor != null
+    ) {
+      setBefore(pageInfo.startCursor);
+      return;
+    }
+    refetchCurrent();
+  }
 
   return (
     <div className="space-y-6">
@@ -152,7 +195,7 @@ export function AssetsPage(props: Props) {
           )}
           {data.node.canPublishAssets && (
             <PublishAssetListDialog
-              organizationKey={pagination.data}
+              organizationKey={organization}
               onPublished={(documentId) => {
                 void navigate(
                   `/organizations/${organizationId}/governance/documents/${documentId}`,
@@ -179,17 +222,48 @@ export function AssetsPage(props: Props) {
           )}
         </div>
       </PageHeader>
-      {!canWrite
-        ? (
-            <ReadOnlyAssetsTable pagination={pagination} assets={assets} />
-          )
-        : (
-            <AssetsTable
-              connectionId={connectionId}
-              pagination={pagination}
-              assets={assets}
-            />
-          )}
+      <div
+        aria-busy={isPending}
+        className={isPending ? "space-y-6 opacity-60" : "space-y-6"}
+      >
+        {!canWrite
+          ? (
+              <ReadOnlyAssetsTable assets={assets} />
+            )
+          : (
+              <AssetsTable
+                assets={assets}
+                onCreated={refetchCurrent}
+                onDeleted={handleDeleted}
+              />
+            )}
+        {(pageInfo.hasPreviousPage || pageInfo.hasNextPage) && (
+          <div className="flex justify-center gap-2">
+            <Button
+              variant="tertiary"
+              disabled={!pageInfo.hasPreviousPage || isPending}
+              onClick={() => {
+                if (pageInfo.startCursor != null) {
+                  setBefore(pageInfo.startCursor);
+                }
+              }}
+            >
+              {tList("list.actions.previous")}
+            </Button>
+            <Button
+              variant="tertiary"
+              disabled={!pageInfo.hasNextPage || isPending}
+              onClick={() => {
+                if (pageInfo.endCursor != null) {
+                  setAfter(pageInfo.endCursor);
+                }
+              }}
+            >
+              {tList("list.actions.next")}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
