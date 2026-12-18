@@ -77,6 +77,10 @@
         }
       },
       "azure": {
+        "cache": {
+          "redis": "Azure Cache for Redis",
+          "redis_enterprise": "Azure Managed Redis / Redis Enterprise cluster"
+        },
         "compute": {
           "disk": "Managed disk",
           "virtual_machine": "Virtual machine"
@@ -84,12 +88,19 @@
         "containerservice": {
           "managed_cluster": "AKS cluster"
         },
+        "dbforpostgresql": {
+          "flexible_server": "PostgreSQL flexible server"
+        },
+        "keyvault": {
+          "vault": "Key vault"
+        },
         "network": {
           "backend_address_pool": "Backend address pool",
           "dns_zone": "DNS zone",
           "load_balancer": "Load balancer",
           "network_interface": "Network interface",
           "network_security_group": "Network security group",
+          "private_endpoint": "Private endpoint",
           "public_ip_address": "Public IP address",
           "subnet": "Subnet",
           "virtual_network": "Virtual network"

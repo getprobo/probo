@@ -77,6 +77,10 @@
         }
       },
       "azure": {
+        "cache": {
+          "redis": "Azure Cache voor Redis",
+          "redis_enterprise": "Azure Managed Redis- / Redis Enterprise-cluster"
+        },
         "compute": {
           "disk": "Beheerde schijf",
           "virtual_machine": "Virtuele machine"
@@ -84,12 +88,19 @@
         "containerservice": {
           "managed_cluster": "AKS-cluster"
         },
+        "dbforpostgresql": {
+          "flexible_server": "Flexibele PostgreSQL-server"
+        },
+        "keyvault": {
+          "vault": "Sleutelkluis"
+        },
         "network": {
           "backend_address_pool": "Back-endadresgroep",
           "dns_zone": "DNS-zone",
           "load_balancer": "Load balancer",
           "network_interface": "Netwerkinterface",
           "network_security_group": "Netwerkbeveiligingsgroep",
+          "private_endpoint": "Privé-eindpunt",
           "public_ip_address": "Openbaar IP-adres",
           "subnet": "Subnet",
           "virtual_network": "Virtueel netwerk"
