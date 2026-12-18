@@ -411,6 +411,7 @@ func TestAccessInventorySnapshot_MaterialiseFromLiveInventory(t *testing.T) {
 			CaptureRunID:         &captureRunID,
 			CreatedAt:            now,
 		}
+
 		if err := principal.Insert(ctx, tx, fx.scope); err != nil {
 			return err
 		}
@@ -430,6 +431,7 @@ func TestAccessInventorySnapshot_MaterialiseFromLiveInventory(t *testing.T) {
 			CaptureRunID:         &captureRunID,
 			CreatedAt:            now,
 		}
+
 		if err := resource.Insert(ctx, tx, fx.scope); err != nil {
 			return err
 		}
@@ -453,6 +455,7 @@ func TestAccessInventorySnapshot_MaterialiseFromLiveInventory(t *testing.T) {
 			CaptureRunID:            &captureRunID,
 			CreatedAt:               now,
 		}
+
 		if err := grant.Insert(ctx, tx, fx.scope); err != nil {
 			return err
 		}
@@ -464,6 +467,7 @@ func TestAccessInventorySnapshot_MaterialiseFromLiveInventory(t *testing.T) {
 
 		snapshot.CapturedAt = &now
 		snapshot.UpdatedAt = now
+
 		if err := snapshot.Update(ctx, tx, fx.scope); err != nil {
 			return err
 		}
