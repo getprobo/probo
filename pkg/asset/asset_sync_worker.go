@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"time"
 
@@ -36,6 +37,7 @@ import (
 	azure "go.probo.inc/probo/pkg/cloud/azure"
 	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connector"
+	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
@@ -94,7 +96,7 @@ const (
 var (
 	errSyncNotRunning = errors.New("asset sync is no longer running")
 
-	defaultAssetKinds = slices.Concat(awsAssetKinds, gcpAssetKinds, azureAssetKinds)
+	defaultAssetKinds = slices.Concat(awsAssetKinds, gcpAssetKinds, azureAssetKinds, githubAssetKinds)
 )
 
 type (
@@ -105,7 +107,13 @@ type (
 		kinds       []assetKind
 		staleAfter  time.Duration
 		onlyAccount *gid.GID
+
+		// githubLists replaces ListGitHubRepositories in tests. GitHub has no
+		// cloud.Session, so the HTTP client and API base stay on this call.
+		githubLists map[string]githubListFunc
 	}
+
+	githubListFunc func(context.Context, *http.Client, string) ([]AssetObservation, error)
 
 	pendingAsset struct {
 		kind          string
@@ -225,6 +233,7 @@ func (h *assetSyncHandler) claimDueAccount(
 			coredata.ConnectorProviderAWS,
 			coredata.ConnectorProviderAzure,
 			coredata.ConnectorProviderGCP,
+			coredata.ConnectorProviderGitHub,
 		},
 		time.Now().Add(-assetSyncInterval),
 		assetSyncStaleMessage,
@@ -330,6 +339,10 @@ func (h *assetSyncHandler) syncAccount(
 		}
 	}
 
+	if handle.Provider == coredata.ConnectorProviderGitHub {
+		return h.syncGitHub(ctx, account, sync, handle)
+	}
+
 	if handle.Session == nil {
 		return &kindListError{
 			kind: h.kindFor(handle.Provider),
@@ -372,6 +385,68 @@ func importedTagPrefix(provider coredata.ConnectorProvider) (string, error) {
 	default:
 		return "", fmt.Errorf("cannot list assets: unsupported session")
 	}
+}
+
+func (h *assetSyncHandler) syncGitHub(
+	ctx context.Context,
+	account *coredata.ConnectorAccount,
+	sync *coredata.AssetSync,
+	handle *connector.Handle,
+) error {
+	if handle.HTTPClient == nil {
+		return &kindListError{
+			kind: h.kindFor(handle.Provider),
+			err:  fmt.Errorf("cannot list assets: missing session"),
+		}
+	}
+
+	registries := (*provider.Registry)(nil)
+	if h.connectors != nil {
+		registries = h.connectors.ProviderRegistry()
+	}
+
+	apiBase, err := githubAPIBase(handle.Connector, registries)
+	if err != nil {
+		return &kindListError{
+			kind: GitHubRepositoryKind,
+			err:  err,
+		}
+	}
+
+	return h.syncListed(
+		ctx,
+		account,
+		sync,
+		handle.Provider,
+		githubImportedTagPrefix,
+		func(item assetKind) ([]AssetObservation, error) {
+			list := h.githubList(item.key)
+			if list == nil {
+				return nil, fmt.Errorf("cannot list %s: missing lister", item.key)
+			}
+
+			return list(ctx, handle.HTTPClient, apiBase)
+		},
+	)
+}
+
+func (h *assetSyncHandler) githubList(key string) githubListFunc {
+	if h.githubLists != nil {
+		list, ok := h.githubLists[key]
+		if !ok {
+			return func(context.Context, *http.Client, string) ([]AssetObservation, error) {
+				return nil, nil
+			}
+		}
+
+		return list
+	}
+
+	if key == GitHubRepositoryKind {
+		return ListGitHubRepositories
+	}
+
+	return nil
 }
 
 func (h *assetSyncHandler) syncListed(
