@@ -4,6 +4,31 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.377.0] - 2026-12-18
+
+### Added
+
+- Browse live access grants in the console, with source and presence
+  filters, per-grant history, and an organization-wide Access changes
+  feed. The GraphQL API and MCP server expose the inventory and its
+  change history
+- View source sync status, run a sync on demand, and configure how
+  often sources sync and when missing grants are hidden. Existing
+  campaign snapshots seed the inventory before the first sync
+- Create, attach, and remove tags from the asset details page
+
+### Changed
+
+- Access Review opens on Live access. Campaigns are now under
+  Decide & flag, where review decisions and flags still happen
+- Sort the asset list by Last seen. The list defaults to newest first
+  and keeps the sort direction in the URL
+
+### Fixed
+
+- Concurrent OAuth refreshes no longer sign out active sessions, and
+  refreshing a session no longer deadlocks with a password reset
+
 ## [0.376.0] - 2026-12-16
 
 ### Added
