@@ -111,5 +111,6 @@ var githubAssetKinds = []assetKind{
 	{
 		key:      GitHubRepositoryKind,
 		provider: coredata.ConnectorProviderGitHub,
+		listHTTP: ListGitHubRepositories,
 	},
 }

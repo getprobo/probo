@@ -22,6 +22,7 @@ package asset
 
 import (
 	"context"
+	"net/http"
 
 	"go.probo.inc/probo/pkg/cloud"
 	"go.probo.inc/probo/pkg/coredata"
@@ -54,5 +55,8 @@ type (
 		key      string
 		provider coredata.ConnectorProvider
 		list     func(context.Context, cloud.Session) ([]AssetObservation, error)
+		// listHTTP is for a provider with no cloud.Session. The client and
+		// API base stay arguments so another HTTP provider can register too.
+		listHTTP func(context.Context, *http.Client, string) ([]AssetObservation, error)
 	}
 )
