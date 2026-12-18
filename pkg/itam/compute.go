@@ -91,14 +91,6 @@ func storageBucketPath(selfLink string) (string, error) {
 	return path, nil
 }
 
-func stringPtr(value string) *string {
-	if value == "" {
-		return nil
-	}
-
-	return new(value)
-}
-
 func resourceShortName(link string) string {
 	link = strings.TrimSpace(link)
 	if i := strings.Index(link, "?"); i >= 0 {

@@ -26,6 +26,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"google.golang.org/api/compute/v1"
 )
 
@@ -121,7 +122,7 @@ func TestListComputeNetworks_RejectsMissingSession(t *testing.T) {
 
 	listers := []struct {
 		name string
-		list GCPAssetLister
+		list func(context.Context, *gcp.Session) ([]AssetObservation, error)
 	}{
 		{name: "networks", list: ListComputeNetworks},
 		{name: "subnetworks", list: ListComputeSubnetworks},

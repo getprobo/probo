@@ -41,6 +41,7 @@ import (
 	"github.com/aws/smithy-go"
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/pkg/cloud"
 	aws "go.probo.inc/probo/pkg/cloud/aws"
 	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connector"
@@ -51,14 +52,21 @@ import (
 func NewAssetSyncHandlerForTest(
 	pgClient *pg.Client,
 	connectors *connector.Service,
-	list AssetLister,
+	list func(context.Context, *aws.Session) ([]AssetObservation, error),
 ) *assetSyncHandler {
 	h := newAssetSyncHandler(pgClient, connectors, log.NewLogger(log.WithOutput(io.Discard)))
+	wrapped := awsAssetLister(list)
+	noop := func(context.Context, cloud.Session) ([]AssetObservation, error) {
+		return nil, nil
+	}
+
 	for i := range h.kinds {
-		h.kinds[i].list = list
-		h.kinds[i].listGCP = func(context.Context, *gcp.Session) ([]AssetObservation, error) {
-			return nil, nil
+		if h.kinds[i].provider == coredata.ConnectorProviderAWS {
+			h.kinds[i].list = wrapped
+			continue
 		}
+
+		h.kinds[i].list = noop
 	}
 
 	return h
@@ -67,7 +75,7 @@ func NewAssetSyncHandlerForTest(
 func NewAssetSyncHandlerWithListersForTest(
 	pgClient *pg.Client,
 	connectors *connector.Service,
-	listers map[string]AssetLister,
+	listers map[string]func(context.Context, *aws.Session) ([]AssetObservation, error),
 ) *assetSyncHandler {
 	handler := NewAssetSyncHandlerForTest(
 		pgClient,
@@ -81,25 +89,31 @@ func NewAssetSyncHandlerWithListersForTest(
 	return handler
 }
 
-func SetAssetKindListersForTest(h *assetSyncHandler, listers map[string]AssetLister) {
+func SetAssetKindListersForTest(
+	h *assetSyncHandler,
+	listers map[string]func(context.Context, *aws.Session) ([]AssetObservation, error),
+) {
 	for i := range h.kinds {
 		list, ok := listers[h.kinds[i].key]
 		if !ok {
 			continue
 		}
 
-		h.kinds[i].list = list
+		h.kinds[i].list = awsAssetLister(list)
 	}
 }
 
-func SetGCPAssetKindListersForTest(h *assetSyncHandler, listers map[string]GCPAssetLister) {
+func SetGCPAssetKindListersForTest(
+	h *assetSyncHandler,
+	listers map[string]func(context.Context, *gcp.Session) ([]AssetObservation, error),
+) {
 	for i := range h.kinds {
 		list, ok := listers[h.kinds[i].key]
 		if !ok {
 			continue
 		}
 
-		h.kinds[i].listGCP = list
+		h.kinds[i].list = gcpAssetLister(list)
 	}
 }
 

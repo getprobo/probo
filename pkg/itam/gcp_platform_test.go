@@ -26,6 +26,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"google.golang.org/api/container/v1"
 	"google.golang.org/api/dns/v1"
 	"google.golang.org/api/sqladmin/v1"
@@ -182,7 +183,7 @@ func TestListStorageBuckets_RejectsMissingSession(t *testing.T) {
 
 	listers := []struct {
 		name string
-		list GCPAssetLister
+		list func(context.Context, *gcp.Session) ([]AssetObservation, error)
 	}{
 		{name: "buckets", list: ListStorageBuckets},
 		{name: "sql", list: ListSQLInstances},

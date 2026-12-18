@@ -121,7 +121,7 @@ func mapComputeDisk(item *compute.Disk) (AssetObservation, error) {
 	return AssetObservation{
 		ExternalID: path,
 		Name:       item.Name,
-		Region:     stringPtr(diskRegion(item)),
+		Region:     observedRegion(diskRegion(item)),
 		Configuration: ComputeDiskConfiguration{
 			DiskType: resourceShortName(item.Type),
 			SizeGb:   item.SizeGb,
@@ -146,7 +146,7 @@ func mapComputeAddress(item *compute.Address) (AssetObservation, error) {
 	return AssetObservation{
 		ExternalID: path,
 		Name:       item.Name,
-		Region:     stringPtr(resourceShortName(item.Region)),
+		Region:     observedRegion(resourceShortName(item.Region)),
 		Configuration: ComputeAddressConfiguration{
 			Address:     item.Address,
 			AddressType: item.AddressType,

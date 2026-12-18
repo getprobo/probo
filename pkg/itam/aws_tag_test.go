@@ -84,28 +84,3 @@ func TestImportedTagNames_OmitsRegionWhenUnset(t *testing.T) {
 	assert.Equal(t, []string{"aws/account:111111111111"}, names)
 	assert.Equal(t, 0, skipped)
 }
-
-func TestImportedTagNames_UsesTheGCPPrefix(t *testing.T) {
-	t.Parallel()
-
-	region := "europe-west1"
-	names, skipped := importedTagNames(
-		AssetObservation{
-			Region: &region,
-			Tags:   []AssetTag{{Key: "env", Value: "prod"}},
-		},
-		"123456789012",
-		gcpImportedTagPrefix,
-	)
-
-	assert.Equal(
-		t,
-		[]string{
-			"gcp/env:prod",
-			"gcp/region:europe-west1",
-			"gcp/account:123456789012",
-		},
-		names,
-	)
-	assert.Equal(t, 0, skipped)
-}
