@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { createInstance, type Resource, type TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 
-import { assetKindLabel } from "./assetKindLabel";
+import { assetKindLabel, assetKindProvider } from "./assetKindLabel";
 
 const assetKinds = [
   "aws.apigateway.rest_api",
@@ -102,6 +102,21 @@ describe("assetKindLabel", () => {
     expect(assetKindLabel(null, t)).toBeNull();
     expect(assetKindLabel(undefined, t)).toBeNull();
     expect(assetKindLabel("  ", t)).toBeNull();
+  });
+});
+
+describe("assetKindProvider", () => {
+  it("reads the provider from the kind prefix", () => {
+    expect(assetKindProvider("aws.ec2.instance")).toBe("AWS");
+    expect(assetKindProvider("azure.compute.virtual_machine")).toBe("AZURE");
+    expect(assetKindProvider("gcp.compute.instance")).toBe("GCP");
+    expect(assetKindProvider("github.repository")).toBe("GITHUB");
+  });
+
+  it("is empty when the kind has no provider prefix", () => {
+    expect(assetKindProvider("custom")).toBeNull();
+    expect(assetKindProvider(".instance")).toBeNull();
+    expect(assetKindProvider("  ")).toBeNull();
   });
 });
 

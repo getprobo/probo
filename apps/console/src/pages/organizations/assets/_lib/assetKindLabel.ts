@@ -38,3 +38,13 @@ export function assetKindLabel(
 
   return t(`list.kinds.${value}`, { defaultValue: value });
 }
+
+export function assetKindProvider(kind: string): string | null {
+  const value = kind.trim();
+  const separator = value.indexOf(".");
+  if (separator <= 0) {
+    return null;
+  }
+
+  return value.slice(0, separator).toUpperCase();
+}
