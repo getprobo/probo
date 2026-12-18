@@ -43,6 +43,7 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/cloud"
 	aws "go.probo.inc/probo/pkg/cloud/aws"
+	azure "go.probo.inc/probo/pkg/cloud/azure"
 	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/coredata"
@@ -101,6 +102,49 @@ func SetAssetKindListersForTest(
 
 		h.kinds[i].list = awsAssetLister(list)
 	}
+}
+
+func NewAssetSyncHandlerWithAzureListersForTest(
+	pgClient *pg.Client,
+	connectors *connector.Service,
+	listers map[string]func(context.Context, *azure.Session) ([]AssetObservation, error),
+) *assetSyncHandler {
+	handler := newAssetSyncHandler(pgClient, connectors, log.NewLogger(log.WithOutput(io.Discard)))
+	empty := func(context.Context, *azure.Session) ([]AssetObservation, error) {
+		return nil, nil
+	}
+
+	seen := make(map[string]struct{}, len(listers))
+
+	for i := range handler.kinds {
+		if handler.kinds[i].provider != coredata.ConnectorProviderAzure {
+			continue
+		}
+
+		list, ok := listers[handler.kinds[i].key]
+		if !ok {
+			handler.kinds[i].list = azureAssetLister(empty)
+
+			continue
+		}
+
+		handler.kinds[i].list = azureAssetLister(list)
+		seen[handler.kinds[i].key] = struct{}{}
+	}
+
+	for key, list := range listers {
+		if _, ok := seen[key]; ok {
+			continue
+		}
+
+		handler.kinds = append(handler.kinds, assetKind{
+			key:      key,
+			provider: coredata.ConnectorProviderAzure,
+			list:     azureAssetLister(list),
+		})
+	}
+
+	return handler
 }
 
 func SetGCPAssetKindListersForTest(

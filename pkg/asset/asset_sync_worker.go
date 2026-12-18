@@ -33,14 +33,16 @@ import (
 	"go.gearno.de/kit/worker"
 	"go.probo.inc/probo/pkg/cloud"
 	aws "go.probo.inc/probo/pkg/cloud/aws"
+	azure "go.probo.inc/probo/pkg/cloud/azure"
 	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// awsAssetLister and gcpAssetLister assert the concrete session once. A new
-// cloud adds an adapter here instead of another field on assetKind.
+// awsAssetLister, gcpAssetLister, and azureAssetLister assert the concrete
+// session once. A new cloud adds an adapter here instead of another field
+// on assetKind.
 func awsAssetLister(
 	list func(context.Context, *aws.Session) ([]AssetObservation, error),
 ) func(context.Context, cloud.Session) ([]AssetObservation, error) {
@@ -67,6 +69,19 @@ func gcpAssetLister(
 	}
 }
 
+func azureAssetLister(
+	list func(context.Context, *azure.Session) ([]AssetObservation, error),
+) func(context.Context, cloud.Session) ([]AssetObservation, error) {
+	return func(ctx context.Context, session cloud.Session) ([]AssetObservation, error) {
+		azureSession, ok := session.(*azure.Session)
+		if !ok {
+			return nil, fmt.Errorf("cannot list assets: session is for %s", session.Cloud())
+		}
+
+		return list(ctx, azureSession)
+	}
+}
+
 const (
 	assetSyncFailureMessage = "We couldn't list assets from this account."
 	assetSyncStaleMessage   = "The asset sync stopped before it finished."
@@ -79,7 +94,7 @@ const (
 var (
 	errSyncNotRunning = errors.New("asset sync is no longer running")
 
-	defaultAssetKinds = slices.Concat(awsAssetKinds, gcpAssetKinds)
+	defaultAssetKinds = slices.Concat(awsAssetKinds, gcpAssetKinds, azureAssetKinds)
 )
 
 type (
@@ -208,6 +223,7 @@ func (h *assetSyncHandler) claimDueAccount(
 		tx,
 		[]coredata.ConnectorProvider{
 			coredata.ConnectorProviderAWS,
+			coredata.ConnectorProviderAzure,
 			coredata.ConnectorProviderGCP,
 		},
 		time.Now().Add(-assetSyncInterval),
@@ -351,6 +367,8 @@ func importedTagPrefix(provider coredata.ConnectorProvider) (string, error) {
 		return awsImportedTagPrefix, nil
 	case coredata.ConnectorProviderGCP:
 		return gcpImportedTagPrefix, nil
+	case coredata.ConnectorProviderAzure:
+		return azureImportedTagPrefix, nil
 	default:
 		return "", fmt.Errorf("cannot list assets: unsupported session")
 	}

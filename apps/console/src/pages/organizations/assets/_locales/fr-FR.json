@@ -76,6 +76,17 @@
           "bucket": "Compartiment S3"
         }
       },
+      "azure": {
+        "compute": {
+          "virtual_machine": "Machine virtuelle"
+        },
+        "network": {
+          "network_security_group": "Groupe de sécurité réseau",
+          "public_ip_address": "Adresse IP publique",
+          "subnet": "Sous-réseau",
+          "virtual_network": "Réseau virtuel"
+        }
+      },
       "gcp": {
         "compute": {
           "instance": "Instance Compute Engine",

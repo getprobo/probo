@@ -40,6 +40,7 @@ import (
 	inventory "go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/cloud"
 	aws "go.probo.inc/probo/pkg/cloud/aws"
+	cloudazure "go.probo.inc/probo/pkg/cloud/azure"
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
@@ -211,6 +212,48 @@ func TestAssetSync_ImportsAWSTags(t *testing.T) {
 		added,
 	)
 	assert.ElementsMatch(t, []string{"aws/Environment:prod", "aws/Team:web"}, removed)
+}
+
+func TestAssetSync_ImportsAzureTags(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAzureAccount(t)
+	region := "westeurope"
+	externalID := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Compute/virtualMachines/web"
+	handler := inventory.NewAssetSyncHandlerWithAzureListersForTest(
+		seeded.pg,
+		seeded.opener,
+		map[string]func(context.Context, *cloudazure.Session) ([]inventory.AssetObservation, error){
+			inventory.VirtualMachineKind: func(context.Context, *cloudazure.Session) ([]inventory.AssetObservation, error) {
+				return []inventory.AssetObservation{{
+					ExternalID:    externalID,
+					Name:          "web",
+					Region:        &region,
+					Configuration: map[string]string{"vm_size": "Standard_B1s"},
+					SchemaVersion: inventory.VirtualMachineSchemaVersion,
+					Tags:          []inventory.AssetTag{{Key: "Environment", Value: "prod"}},
+				}}, nil
+			},
+		},
+	)
+	_, err := inventory.SyncAccountForTest(handler, t.Context(), seeded.account.ID)
+	require.NoError(t, err)
+
+	asset := loadDiscovered(t, seeded, inventory.VirtualMachineKind, externalID)
+	names := loadAssetTagNames(t, seeded, asset.ID)
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"azure/Environment:prod",
+			"azure/region:westeurope",
+			"azure/account:11111111-1111-1111-1111-111111111111",
+		},
+		names,
+	)
+
+	for _, name := range names {
+		assert.False(t, strings.HasPrefix(name, "aws/"), name)
+	}
 }
 
 func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
@@ -1026,6 +1069,111 @@ func addAccount(t *testing.T, seeded seededAWS, externalID string) seededAWS {
 	copy.account = account
 
 	return copy
+}
+
+func seedAzureAccount(t *testing.T) seededAWS {
+	t.Helper()
+
+	pgClient := test.PGClient(t)
+	tenantID := gid.NewTenantID()
+	scope := coredata.NewScope(tenantID, gid.Nil)
+	now := time.Now().UTC()
+	organizationID := gid.New(tenantID, coredata.OrganizationEntityType)
+	subscriptionID := "11111111-1111-1111-1111-111111111111"
+
+	var key cipher.EncryptionKey
+
+	cnnctr := &coredata.Connector{
+		ID:             gid.New(tenantID, coredata.ConnectorEntityType),
+		OrganizationID: organizationID,
+		Provider:       coredata.ConnectorProviderAzure,
+		Protocol:       coredata.ConnectorProtocolWorkloadIdentity,
+		Name:           "Azure",
+		Connection:     &connectorprotocol.WorkloadIdentityConnection{},
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	account := &coredata.ConnectorAccount{
+		ID:                gid.New(tenantID, coredata.ConnectorAccountEntityType),
+		OrganizationID:    organizationID,
+		ConnectorID:       cnnctr.ID,
+		ExternalAccountID: subscriptionID,
+		Name:              subscriptionID,
+		CreatedAt:         now,
+		UpdatedAt:         now,
+	}
+
+	require.NoError(t, pgClient.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		org := &coredata.Organization{
+			ID:                    organizationID,
+			TenantID:              tenantID,
+			Name:                  "Asset sync test",
+			AssetInventoryEnabled: true,
+			CreatedAt:             now,
+			UpdatedAt:             now,
+		}
+		if err := org.Insert(ctx, tx); err != nil {
+			return err
+		}
+
+		if err := cnnctr.Insert(ctx, tx, scope, key); err != nil {
+			return err
+		}
+
+		_, err := account.Upsert(ctx, tx, scope)
+
+		return err
+	}))
+
+	opener := connector.NewService(
+		pgClient,
+		key,
+		connectorprotocol.NewConnectorRegistry(),
+		azureRegistry(t, subscriptionID),
+		log.NewLogger(log.WithName("asset-sync-test")),
+	)
+
+	return seededAWS{
+		pg:        pgClient,
+		scope:     scope,
+		connector: cnnctr,
+		account:   account,
+		opener:    opener,
+	}
+}
+
+func azureRegistry(t *testing.T, subscriptionID string) *provider.Registry {
+	t.Helper()
+
+	registries := provider.NewRegistry()
+	err := registries.Register(&provider.Registration{
+		Provider:    coredata.ConnectorProviderAzure,
+		DisplayName: "Microsoft Azure",
+		InitialAccountFunc: func(*coredata.Connector) (string, string, error) {
+			return subscriptionID, subscriptionID, nil
+		},
+		WorkloadIdentity: &provider.WorkloadIdentityConfig{
+			NewSession: func(
+				context.Context,
+				*identityfederation.Issuer,
+				*coredata.Connector,
+				string,
+			) (cloud.Session, error) {
+				return cloudazure.NewSessionFromToken(subscriptionID, "token"), nil
+			},
+			NewDriver: func(
+				context.Context,
+				cloud.Session,
+				*coredata.Connector,
+				*log.Logger,
+			) (drivers.Driver, error) {
+				return nil, nil
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	return registries
 }
 
 func awsRegistry(t *testing.T) *provider.Registry {
