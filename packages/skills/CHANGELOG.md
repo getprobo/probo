@@ -5,6 +5,11 @@ this file.
 
 ## Unreleased
 
+### Added
+
+- `architecture-diagrams` skill, which drafts network, data flow and SDLC
+  diagrams in Mermaid for SOC 2, ISO 27001 and GDPR engagements.
+
 ## [0.11.0] - 2026-12-15
 
 ### Added
