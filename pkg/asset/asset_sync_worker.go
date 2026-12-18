@@ -36,6 +36,7 @@ import (
 	azure "go.probo.inc/probo/pkg/cloud/azure"
 	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connector"
+	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
@@ -94,7 +95,7 @@ const (
 var (
 	errSyncNotRunning = errors.New("asset sync is no longer running")
 
-	defaultAssetKinds = slices.Concat(awsAssetKinds, gcpAssetKinds, azureAssetKinds)
+	defaultAssetKinds = slices.Concat(awsAssetKinds, gcpAssetKinds, azureAssetKinds, githubAssetKinds)
 )
 
 type (
@@ -225,6 +226,7 @@ func (h *assetSyncHandler) claimDueAccount(
 			coredata.ConnectorProviderAWS,
 			coredata.ConnectorProviderAzure,
 			coredata.ConnectorProviderGCP,
+			coredata.ConnectorProviderGitHub,
 		},
 		time.Now().Add(-assetSyncInterval),
 		assetSyncStaleMessage,
@@ -330,6 +332,10 @@ func (h *assetSyncHandler) syncAccount(
 		}
 	}
 
+	if handle.Provider == coredata.ConnectorProviderGitHub {
+		return h.syncGitHub(ctx, account, sync, handle)
+	}
+
 	if handle.Session == nil {
 		return &kindListError{
 			kind: h.kindFor(handle.Provider),
@@ -372,6 +378,41 @@ func importedTagPrefix(provider coredata.ConnectorProvider) (string, error) {
 	default:
 		return "", fmt.Errorf("cannot list assets: unsupported session")
 	}
+}
+
+func (h *assetSyncHandler) syncGitHub(
+	ctx context.Context,
+	account *coredata.ConnectorAccount,
+	sync *coredata.AssetSync,
+	handle *connector.Handle,
+) error {
+	registries := (*provider.Registry)(nil)
+	if h.connectors != nil {
+		registries = h.connectors.ProviderRegistry()
+	}
+
+	apiBase, err := githubAPIBase(handle.Connector, registries)
+	if err != nil {
+		return &kindListError{
+			kind: GitHubRepositoryKind,
+			err:  err,
+		}
+	}
+
+	return h.syncListed(
+		ctx,
+		account,
+		sync,
+		handle.Provider,
+		githubImportedTagPrefix,
+		func(item assetKind) ([]AssetObservation, error) {
+			if item.listHTTP == nil {
+				return nil, fmt.Errorf("cannot list %s: missing lister", item.key)
+			}
+
+			return item.listHTTP(ctx, handle.HTTPClient, apiBase)
+		},
+	)
 }
 
 func (h *assetSyncHandler) syncListed(

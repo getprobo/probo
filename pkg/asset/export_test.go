@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"time"
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
@@ -141,6 +142,49 @@ func NewAssetSyncHandlerWithAzureListersForTest(
 			key:      key,
 			provider: coredata.ConnectorProviderAzure,
 			list:     azureAssetLister(list),
+		})
+	}
+
+	return handler
+}
+
+func NewAssetSyncHandlerWithGitHubListersForTest(
+	pgClient *pg.Client,
+	connectors *connector.Service,
+	listers map[string]func(context.Context, *http.Client, string) ([]AssetObservation, error),
+) *assetSyncHandler {
+	handler := newAssetSyncHandler(pgClient, connectors, log.NewLogger(log.WithOutput(io.Discard)))
+	empty := func(context.Context, *http.Client, string) ([]AssetObservation, error) {
+		return nil, nil
+	}
+
+	seen := make(map[string]struct{}, len(listers))
+
+	for i := range handler.kinds {
+		if handler.kinds[i].provider != coredata.ConnectorProviderGitHub {
+			continue
+		}
+
+		list, ok := listers[handler.kinds[i].key]
+		if !ok {
+			handler.kinds[i].listHTTP = empty
+
+			continue
+		}
+
+		handler.kinds[i].listHTTP = list
+		seen[handler.kinds[i].key] = struct{}{}
+	}
+
+	for key, list := range listers {
+		if _, ok := seen[key]; ok {
+			continue
+		}
+
+		handler.kinds = append(handler.kinds, assetKind{
+			key:      key,
+			provider: coredata.ConnectorProviderGitHub,
+			listHTTP: list,
 		})
 	}
 

@@ -24,6 +24,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -254,6 +255,77 @@ func TestAssetSync_ImportsAzureTags(t *testing.T) {
 	for _, name := range names {
 		assert.False(t, strings.HasPrefix(name, "aws/"), name)
 	}
+}
+
+func TestAssetSync_GitHubRepository(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedGitHubAccount(t)
+	externalID := "1296269"
+	handler := inventory.NewAssetSyncHandlerWithGitHubListersForTest(
+		seeded.pg,
+		seeded.opener,
+		map[string]func(context.Context, *http.Client, string) ([]inventory.AssetObservation, error){
+			inventory.GitHubRepositoryKind: func(
+				_ context.Context,
+				client *http.Client,
+				apiBase string,
+			) ([]inventory.AssetObservation, error) {
+				assert.NotNil(t, client)
+				assert.Equal(t, "https://api.github.com", apiBase)
+
+				return []inventory.AssetObservation{{
+					ExternalID: externalID,
+					Name:       "acme/app",
+					Configuration: inventory.GitHubRepositoryConfiguration{
+						Visibility:        "private",
+						DefaultBranch:     "main",
+						Private:           true,
+						ActionSecretNames: []string{"GHA_TOKEN"},
+					},
+					SchemaVersion: inventory.GitHubRepositorySchemaVersion,
+					Tags:          []inventory.AssetTag{{Key: "topic", Value: "payments"}},
+				}}, nil
+			},
+		},
+	)
+	_, err := inventory.SyncAccountForTest(handler, t.Context(), seeded.account.ID)
+	require.NoError(t, err)
+
+	asset := loadDiscovered(t, seeded, inventory.GitHubRepositoryKind, externalID)
+	assert.Equal(t, "acme/app", asset.Name)
+	assert.Nil(t, asset.Region)
+	assert.Contains(t, string(asset.Configuration), "GHA_TOKEN")
+	assert.NotContains(t, string(asset.Configuration), "value")
+	names := loadAssetTagNames(t, seeded, asset.ID)
+	assert.ElementsMatch(t, []string{"gh/topic:payments", "gh/account:42"}, names)
+
+	seen := *asset.LastSeenAt
+
+	makeAccountDue(t, seeded)
+	failed := inventory.NewAssetSyncHandlerWithGitHubListersForTest(
+		seeded.pg,
+		seeded.opener,
+		map[string]func(context.Context, *http.Client, string) ([]inventory.AssetObservation, error){
+			inventory.GitHubRepositoryKind: func(context.Context, *http.Client, string) ([]inventory.AssetObservation, error) {
+				return nil, fmt.Errorf("denied secret-token")
+			},
+		},
+	)
+	_, err = inventory.SyncAccountForTest(failed, t.Context(), seeded.account.ID)
+	require.NoError(t, err)
+
+	kept := loadDiscovered(t, seeded, inventory.GitHubRepositoryKind, externalID)
+	sync := loadLatestSync(t, seeded)
+	require.NotNil(t, kept.LastSeenAt)
+	assert.True(t, kept.LastSeenAt.Equal(seen))
+	assert.Equal(t, "acme/app", kept.Name)
+	assert.JSONEq(t, string(asset.Configuration), string(kept.Configuration))
+	assert.Equal(t, coredata.AssetSyncStatusFailed, sync.Status)
+	require.NotNil(t, sync.Error)
+	assert.Equal(t, inventory.AssetSyncFailureMessageForTest(), *sync.Error)
+	assert.NotContains(t, *sync.Error, "secret-token")
+	assert.NotContains(t, sync.CompletedKinds, inventory.GitHubRepositoryKind)
 }
 
 func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
@@ -1170,6 +1242,90 @@ func azureRegistry(t *testing.T, subscriptionID string) *provider.Registry {
 				return nil, nil
 			},
 		},
+	})
+	require.NoError(t, err)
+
+	return registries
+}
+
+func seedGitHubAccount(t *testing.T) seededAWS {
+	t.Helper()
+
+	pgClient := test.PGClient(t)
+	tenantID := gid.NewTenantID()
+	scope := coredata.NewScope(tenantID, gid.Nil)
+	now := time.Now().UTC()
+	organizationID := gid.New(tenantID, coredata.OrganizationEntityType)
+
+	var key cipher.EncryptionKey
+
+	cnnctr := &coredata.Connector{
+		ID:             gid.New(tenantID, coredata.ConnectorEntityType),
+		OrganizationID: organizationID,
+		Provider:       coredata.ConnectorProviderGitHub,
+		Protocol:       coredata.ConnectorProtocolAPIKey,
+		Name:           "GitHub",
+		Connection:     &connectorprotocol.APIKeyConnection{APIKey: "token"},
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	account := &coredata.ConnectorAccount{
+		ID:                gid.New(tenantID, coredata.ConnectorAccountEntityType),
+		OrganizationID:    organizationID,
+		ConnectorID:       cnnctr.ID,
+		ExternalAccountID: "42",
+		Name:              "acme",
+		CreatedAt:         now,
+		UpdatedAt:         now,
+	}
+
+	require.NoError(t, pgClient.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		org := &coredata.Organization{
+			ID:                    organizationID,
+			TenantID:              tenantID,
+			Name:                  "Asset sync test",
+			AssetInventoryEnabled: true,
+			CreatedAt:             now,
+			UpdatedAt:             now,
+		}
+		if err := org.Insert(ctx, tx); err != nil {
+			return err
+		}
+
+		if err := cnnctr.Insert(ctx, tx, scope, key); err != nil {
+			return err
+		}
+
+		_, err := account.Upsert(ctx, tx, scope)
+
+		return err
+	}))
+
+	opener := connector.NewService(
+		pgClient,
+		key,
+		connectorprotocol.NewConnectorRegistry(),
+		githubRegistry(t),
+		log.NewLogger(log.WithName("asset-sync-test")),
+	)
+
+	return seededAWS{
+		pg:        pgClient,
+		scope:     scope,
+		connector: cnnctr,
+		account:   account,
+		opener:    opener,
+	}
+}
+
+func githubRegistry(t *testing.T) *provider.Registry {
+	t.Helper()
+
+	registries := provider.NewRegistry()
+	err := registries.Register(&provider.Registration{
+		Provider:    coredata.ConnectorProviderGitHub,
+		DisplayName: "GitHub",
+		Endpoints:   provider.Endpoints{APIBase: "https://api.github.com"},
 	})
 	require.NoError(t, err)
 
