@@ -41,9 +41,9 @@ export const agreementAcceptancesPageQuery = graphql`
   ) {
     node(id: $agreementId) @required(action: THROW) {
       __typename
-      ... on DocumentSigningConfig {
+      ... on Agreement {
         name
-        ...AcceptancesList_documentSigningConfig
+        ...AcceptancesList_agreement
           @arguments(first: $first, after: $after, last: $last, before: $before)
       }
     }
@@ -61,7 +61,7 @@ export function AgreementAcceptancesPage({ queryRef }: AgreementAcceptancesPageP
     queryRef,
   );
 
-  if (data.node.__typename !== "DocumentSigningConfig") {
+  if (data.node.__typename !== "Agreement") {
     throw new NotFoundError("invalid type for agreement node");
   }
 

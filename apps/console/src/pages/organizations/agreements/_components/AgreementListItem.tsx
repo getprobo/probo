@@ -30,7 +30,7 @@ import { useFragment } from "react-relay";
 import { useLocation } from "react-router";
 import { graphql } from "relay-runtime";
 
-import type { AgreementListItem_documentSigningConfig$key } from "#/__generated__/core/AgreementListItem_documentSigningConfig.graphql";
+import type { AgreementListItem_agreement$key } from "#/__generated__/core/AgreementListItem_agreement.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
 import {
@@ -42,7 +42,7 @@ import { agreementDetailsPath } from "../_lib/agreementPath";
 import { agreementColumnWidth, agreementsPage } from "./variants";
 
 const agreementListItemFragment = graphql`
-  fragment AgreementListItem_documentSigningConfig on DocumentSigningConfig {
+  fragment AgreementListItem_agreement on Agreement {
     id
     name
     state
@@ -58,7 +58,7 @@ const agreementListItemFragment = graphql`
 `;
 
 interface AgreementListItemProps {
-  agreementKey: AgreementListItem_documentSigningConfig$key;
+  agreementKey: AgreementListItem_agreement$key;
 }
 
 export function AgreementListItem({ agreementKey }: AgreementListItemProps) {

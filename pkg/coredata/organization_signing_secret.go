@@ -34,12 +34,12 @@ import (
 )
 
 type OrganizationSigningSecret struct {
-	ID              gid.GID                   `db:"id"`
-	OrganizationID  gid.GID                   `db:"organization_id"`
-	HashedSecretKey string                    `db:"hashed_secret_key"`
-	Mode            DocumentSigningConfigMode `db:"mode"`
-	CreatedAt       time.Time                 `db:"created_at"`
-	UpdatedAt       time.Time                 `db:"updated_at"`
+	ID              gid.GID       `db:"id"`
+	OrganizationID  gid.GID       `db:"organization_id"`
+	HashedSecretKey string        `db:"hashed_secret_key"`
+	Mode            AgreementMode `db:"mode"`
+	CreatedAt       time.Time     `db:"created_at"`
+	UpdatedAt       time.Time     `db:"updated_at"`
 }
 
 func (s *OrganizationSigningSecret) AuthorizationAttributes(

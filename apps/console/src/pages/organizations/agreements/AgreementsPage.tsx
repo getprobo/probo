@@ -50,13 +50,13 @@ export const agreementsPageQuery = graphql`
     organization: node(id: $organizationId) @required(action: THROW) {
       __typename
       ... on Organization {
-        canCreateDocumentSigningConfig: permission(
-          action: "core:document-signing-config:create"
+        canCreateAgreement: permission(
+          action: "core:agreement:create"
         )
         canGetOrganizationSigningSecret: permission(
           action: "core:organization-signing-secret:get"
         )
-        documentSigningConfigs(
+        agreements(
           first: $first
           after: $after
           last: $last
@@ -91,8 +91,8 @@ export function AgreementsPage({ queryRef }: AgreementsPageProps) {
     throw new NotFoundError("invalid type for organization node");
   }
 
-  const totalCount = organization.documentSigningConfigs?.totalCount;
-  const canCreate = organization.canCreateDocumentSigningConfig ?? false;
+  const totalCount = organization.agreements?.totalCount;
+  const canCreate = organization.canCreateAgreement ?? false;
   const canGetSecret = organization.canGetOrganizationSigningSecret ?? false;
   const { root, header, intro, title, actions, results } = agreementsPage();
 

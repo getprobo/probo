@@ -392,22 +392,22 @@ const (
 	// version signature / compliance portal access).
 	ActionElectronicSignatureGet = "core:electronic-signature:get"
 
-	// DocumentSigningConfig actions.
-	ActionDocumentSigningConfigGet      = "core:document-signing-config:get"
-	ActionDocumentSigningConfigList     = "core:document-signing-config:list"
-	ActionDocumentSigningConfigCreate   = "core:document-signing-config:create"
-	ActionDocumentSigningConfigUpdate   = "core:document-signing-config:update"
-	ActionDocumentSigningConfigActivate = "core:document-signing-config:activate"
-	ActionDocumentSigningConfigArchive  = "core:document-signing-config:archive"
+	// Agreement actions.
+	ActionAgreementGet      = "core:agreement:get"
+	ActionAgreementList     = "core:agreement:list"
+	ActionAgreementCreate   = "core:agreement:create"
+	ActionAgreementUpdate   = "core:agreement:update"
+	ActionAgreementActivate = "core:agreement:activate"
+	ActionAgreementArchive  = "core:agreement:archive"
 
-	// ClickwrapAcceptance actions.
-	ActionClickwrapAcceptanceGet    = "core:clickwrap-acceptance:get"
-	ActionClickwrapAcceptanceList   = "core:clickwrap-acceptance:list"
-	ActionClickwrapAcceptanceRevoke = "core:clickwrap-acceptance:revoke"
+	// AgreementAcceptance actions.
+	ActionAgreementAcceptanceGet    = "core:agreement-acceptance:get"
+	ActionAgreementAcceptanceList   = "core:agreement-acceptance:list"
+	ActionAgreementAcceptanceRevoke = "core:agreement-acceptance:revoke"
 
-	// ClickwrapSubject actions.
-	ActionClickwrapSubjectGet  = "core:clickwrap-subject:get"
-	ActionClickwrapSubjectList = "core:clickwrap-subject:list"
+	// AgreementSubject actions.
+	ActionAgreementSubjectGet  = "core:agreement-subject:get"
+	ActionAgreementSubjectList = "core:agreement-subject:list"
 
 	// OrganizationSigningSecret actions.
 	ActionOrganizationSigningSecretGet    = "core:organization-signing-secret:get"

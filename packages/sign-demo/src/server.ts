@@ -94,8 +94,8 @@ if (process.env.MOCK_API === "true") {
   // In-memory set of subjects who have accepted (resets on server restart)
   const accepted = new Set<string>();
 
-  // GET /api/sign/v1/documents/:signingConfigId/content
-  app.get("/api/sign/v1/documents/:signingConfigId/content", (_req: Request, res: Response) => {
+  // GET /api/sign/v1/agreements/:agreementId/content
+  app.get("/api/sign/v1/agreements/:agreementId/content", (_req: Request, res: Response) => {
     res.json({
       document_version_id: "ver_01jk3mock4n5p6q7r8s9",
       major: 1,
@@ -116,7 +116,7 @@ if (process.env.MOCK_API === "true") {
   app.post("/api/sign/v1/acceptances/batch", (req: Request, res: Response) => {
     const body = req.body as {
       external_user_id?: string;
-      acceptances?: Array<{ signing_config_id: string; document_version_id: string }>;
+      acceptances?: Array<{ agreement_id: string; document_version_id: string }>;
     };
     const sub = body.external_user_id ?? "demo-user";
     accepted.add(sub);
@@ -125,7 +125,7 @@ if (process.env.MOCK_API === "true") {
       acceptances: (body.acceptances ?? []).map((a) => ({
         acceptance_id: `acc_mock_${Date.now()}`,
         subject_id: `sub_${sub.replace(/[^a-z0-9]/g, "")}`,
-        signing_config_id: a.signing_config_id,
+        agreement_id: a.agreement_id,
         document_version_id: a.document_version_id,
         accepted_at: new Date().toISOString(),
         mode: "TEST",
@@ -139,11 +139,11 @@ if (process.env.MOCK_API === "true") {
     const sub = Array.isArray(req.params["externalUserId"])
       ? (req.params["externalUserId"][0] ?? "")
       : (req.params["externalUserId"] ?? "");
-    const body = req.body as { signing_config_ids?: string[] };
+    const body = req.body as { agreement_ids?: string[] };
     const hasAccepted = accepted.has(sub);
     const result: Record<string, unknown> = {};
 
-    for (const id of body.signing_config_ids ?? []) {
+    for (const id of body.agreement_ids ?? []) {
       result[id] = {
         external_user_id: sub,
         status: hasAccepted ? "ACCEPTED" : "REQUIRED",
@@ -280,7 +280,7 @@ app.all("/api/sign/v1/*", async (req: Request, res: Response) => {
   // key the browser carries. Swap the Authorization header here so the
   // browser never needs to know the secret key.
   //
-  // Matches: POST /api/sign/v1/documents/{id}/acceptances
+  // Matches: POST /api/sign/v1/agreements/{id}/acceptances
   //          POST /api/sign/v1/acceptances/batch
   //          POST /api/sign/v1/acceptances/{id}/revoke
   if (req.method === "POST" && req.path.includes("/acceptances")) {

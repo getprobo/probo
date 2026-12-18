@@ -1,7 +1,7 @@
 {
   "list": {
     "title": "Accords",
-    "description": "Gérez les accords clickwrap basés sur vos documents.",
+    "description": "Gérez les accords basés sur vos documents.",
     "columns": {
       "name": "Nom",
       "document": "Document",

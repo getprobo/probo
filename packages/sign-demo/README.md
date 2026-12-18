@@ -9,10 +9,10 @@ A minimal but realistic Express + React app that shows how to integrate
 |------|-------|-----|
 | 1. Mint identity JWT | `src/server.ts` → `POST /token` | `signIdentity(orgSecret, { sub, email, name })` |
 | 2. Create the browser client | `src/client/app.tsx` | `new ProboDocuments({ baseUrl, publishableKey, identityToken })` |
-| 3. Load document content | `src/client/app.tsx` | `probo.loadDocument(signingConfigId)` |
+| 3. Load document content | `src/client/app.tsx` | `probo.loadDocument(agreementId)` |
 | 4. Render consent checkbox | `src/client/app.tsx` | `doc.consentText`, `doc.pdfUrl` |
-| 5. Record acceptance | `src/client/app.tsx` | `probo.accept([signingConfigId])` |
-| 6. Verify acceptance status | `src/client/app.tsx` | `probo.status([signingConfigId])` |
+| 5. Record acceptance | `src/client/app.tsx` | `probo.accept([agreementId])` |
+| 6. Verify acceptance status | `src/client/app.tsx` | `probo.status([agreementId])` |
 
 The proxy in `src/server.ts` forwards `/api/sign/v1/*` to the Probo backend
 and injects `X-Forwarded-For` so the data plane can record the client IP
@@ -40,9 +40,9 @@ npm install
 | `PROBO_API_URL` | `https://app.probo.com` | Base URL of the Probo backend. Change to a local or staging URL during development. |
 | `PORT` | `3000` | Local port for the demo server. |
 
-Also replace `SIGNING_CONFIG_ID` in `src/client/app.tsx` with your publishable
+Also replace `AGREEMENT_ID` in `src/client/app.tsx` with your publishable
 key (`pk_live_...` or `pk_test_...`) from:
-**Console → Document → Signing config → Publishable key**
+**Console → Document → Agreement → Publishable key**
 
 ## Run
 
@@ -78,10 +78,10 @@ Then open **http://localhost:3000** in your browser.
 
 - Replace `POST /token` with your actual auth-gated endpoint that reads the
   user from the session (not from the request body as the demo does).
-- Replace `SIGNING_CONFIG_ID` with your real publishable key.
+- Replace `AGREEMENT_ID` with your real publishable key.
 - Replace `PROBO_SECRET_KEY` with your organization secret key (never commit it).
 - For server-side acceptance (no browser SDK), call
-  `POST /api/sign/v1/documents/{signingConfigId}/acceptances` directly from
+  `POST /api/sign/v1/agreements/{agreementId}/acceptances` directly from
   your backend with the secret key — no identity JWT required.
-- Activate the signing config in the Probo console before going live
+- Activate the agreement in the Probo console before going live
   (DRAFT → ACTIVE); the demo will show a `config_not_active` error otherwise.

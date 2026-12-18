@@ -29,19 +29,19 @@ import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
-import type { AcceptanceListItem_clickwrapAcceptance$key } from "#/__generated__/core/AcceptanceListItem_clickwrapAcceptance.graphql";
+import type { AcceptanceListItem_agreementAcceptance$key } from "#/__generated__/core/AcceptanceListItem_agreementAcceptance.graphql";
 import type { AcceptanceListItemRevokeMutation } from "#/__generated__/core/AcceptanceListItemRevokeMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import { acceptanceColumnWidth } from "./variants";
 
 const acceptanceListItemFragment = graphql`
-  fragment AcceptanceListItem_clickwrapAcceptance on ClickwrapAcceptance {
+  fragment AcceptanceListItem_agreementAcceptance on AgreementAcceptance {
     id
     acceptedEmail
     acceptedAt
     revokedAt
-    canRevoke: permission(action: "core:clickwrap-acceptance:revoke")
+    canRevoke: permission(action: "core:agreement-acceptance:revoke")
     subject {
       externalUserId
     }
@@ -55,7 +55,7 @@ const acceptanceListItemFragment = graphql`
 
 const revokeAcceptanceMutation = graphql`
   mutation AcceptanceListItemRevokeMutation($id: ID!) {
-    revokeClickwrapAcceptance(id: $id) {
+    revokeAgreementAcceptance(id: $id) {
       acceptance {
         id
         revokedAt
@@ -65,7 +65,7 @@ const revokeAcceptanceMutation = graphql`
 `;
 
 interface AcceptanceListItemProps {
-  acceptanceKey: AcceptanceListItem_clickwrapAcceptance$key;
+  acceptanceKey: AcceptanceListItem_agreementAcceptance$key;
 }
 
 export function AcceptanceListItem({ acceptanceKey }: AcceptanceListItemProps) {

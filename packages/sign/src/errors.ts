@@ -63,9 +63,9 @@ export class IdentityTokenMissingError extends Error {
 }
 
 export class DocumentNotLoadedError extends Error {
-  constructor(signingConfigId: string) {
+  constructor(agreementId: string) {
     super(
-      `Document '${signingConfigId}' has not been loaded. ` +
+      `Document '${agreementId}' has not been loaded. ` +
         "Call loadDocument() before accept().",
     );
     this.name = "DocumentNotLoadedError";

@@ -459,25 +459,25 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewTreatmentPlan(plan), nil
 		}
-	case coredata.DocumentSigningConfigEntityType:
-		action = probo.ActionDocumentSigningConfigGet
+	case coredata.AgreementEntityType:
+		action = probo.ActionAgreementGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			cfg, err := r.sign.GetSigningConfig(ctx, scope, id)
+			cfg, err := r.sign.GetAgreement(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
 
-			return types.NewDocumentSigningConfig(cfg), nil
+			return types.NewAgreement(cfg), nil
 		}
-	case coredata.ClickwrapAcceptanceEntityType:
-		action = probo.ActionClickwrapAcceptanceGet
+	case coredata.AgreementAcceptanceEntityType:
+		action = probo.ActionAgreementAcceptanceGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
 			acceptance, err := r.sign.GetAcceptance(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
 
-			return types.NewClickwrapAcceptance(acceptance), nil
+			return types.NewAgreementAcceptance(acceptance), nil
 		}
 	case coredata.OrganizationSigningSecretEntityType:
 		action = probo.ActionOrganizationSigningSecretGet
@@ -499,15 +499,15 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewDataPlaneRequestLogEntry(entry), nil
 		}
-	case coredata.ClickwrapSubjectEntityType:
-		action = probo.ActionClickwrapSubjectGet
+	case coredata.AgreementSubjectEntityType:
+		action = probo.ActionAgreementSubjectGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
 			subject, err := r.sign.GetSubject(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
 
-			return types.NewClickwrapSubject(subject), nil
+			return types.NewAgreementSubject(subject), nil
 		}
 	case coredata.FindingEntityType:
 		action = probo.ActionFindingList

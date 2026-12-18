@@ -1,7 +1,7 @@
 {
   "list": {
     "title": "Agreements",
-    "description": "Manage clickwrap agreements backed by your documents.",
+    "description": "Manage agreements backed by your documents.",
     "columns": {
       "name": "Name",
       "document": "Document",

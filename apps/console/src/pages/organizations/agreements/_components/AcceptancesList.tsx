@@ -29,7 +29,7 @@ import { useTranslation } from "react-i18next";
 import { useRefetchableFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
-import type { AcceptancesList_documentSigningConfig$key } from "#/__generated__/core/AcceptancesList_documentSigningConfig.graphql";
+import type { AcceptancesList_agreement$key } from "#/__generated__/core/AcceptancesList_agreement.graphql";
 import type { AcceptancesListRefetchQuery } from "#/__generated__/core/AcceptancesListRefetchQuery.graphql";
 import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination";
 import { useCursorPagination } from "#/lib/relay/useCursorPagination";
@@ -41,7 +41,7 @@ import { acceptanceColumnWidth, agreementsPage } from "./variants";
 export const ACCEPTANCE_PAGE_SIZE = 25;
 
 export const acceptancesListFragment = graphql`
-  fragment AcceptancesList_documentSigningConfig on DocumentSigningConfig
+  fragment AcceptancesList_agreement on Agreement
   @refetchable(queryName: "AcceptancesListRefetchQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 25 }
@@ -60,7 +60,7 @@ export const acceptancesListFragment = graphql`
       edges {
         node {
           id
-          ...AcceptanceListItem_clickwrapAcceptance
+          ...AcceptanceListItem_agreementAcceptance
         }
       }
     }
@@ -68,14 +68,14 @@ export const acceptancesListFragment = graphql`
 `;
 
 interface AcceptancesListProps {
-  agreementKey: AcceptancesList_documentSigningConfig$key;
+  agreementKey: AcceptancesList_agreement$key;
 }
 
 export function AcceptancesList({ agreementKey }: AcceptancesListProps) {
   const { t } = useTranslation("organizations/agreements");
   const [agreement, refetch] = useRefetchableFragment<
     AcceptancesListRefetchQuery,
-    AcceptancesList_documentSigningConfig$key
+    AcceptancesList_agreement$key
   >(acceptancesListFragment, agreementKey);
 
   const pageVariablesRef = useRef<CursorPaginationVariables>({

@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/crypto/hash"
 )
 
-const clickwrapSealVersion = 2
+const agreementSealVersion = 2
 
 type sealingHandler struct {
 	pg         *pg.Client
@@ -46,7 +46,7 @@ func NewSealingWorker(
 	pgClient *pg.Client,
 	logger *log.Logger,
 	opts ...worker.Option,
-) *worker.Worker[coredata.ClickwrapAcceptance] {
+) *worker.Worker[coredata.AgreementAcceptance] {
 	h := &sealingHandler{
 		pg:         pgClient,
 		logger:     logger,
@@ -54,21 +54,21 @@ func NewSealingWorker(
 	}
 
 	return worker.New(
-		"clickwrap-sealing-worker",
+		"agreement-sealing-worker",
 		h,
 		logger,
 		opts...,
 	)
 }
 
-func (h *sealingHandler) Claim(ctx context.Context) (coredata.ClickwrapAcceptance, error) {
-	var acceptance coredata.ClickwrapAcceptance
+func (h *sealingHandler) Claim(ctx context.Context) (coredata.AgreementAcceptance, error) {
+	var acceptance coredata.AgreementAcceptance
 
 	err := h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := acceptance.LoadNextPendingSealForUpdate(ctx, tx, h.staleAfter); err != nil {
-				return fmt.Errorf("cannot load next pending clickwrap seal: %w", err)
+				return fmt.Errorf("cannot load next pending agreement seal: %w", err)
 			}
 
 			now := time.Now()
@@ -78,7 +78,7 @@ func (h *sealingHandler) Claim(ctx context.Context) (coredata.ClickwrapAcceptanc
 			acceptance.UpdatedAt = now
 
 			if err := acceptance.Update(ctx, tx, coredata.NewScopeFromObjectID(acceptance.ID)); err != nil {
-				return fmt.Errorf("cannot mark clickwrap acceptance as sealing: %w", err)
+				return fmt.Errorf("cannot mark agreement acceptance as sealing: %w", err)
 			}
 
 			return nil
@@ -86,22 +86,22 @@ func (h *sealingHandler) Claim(ctx context.Context) (coredata.ClickwrapAcceptanc
 	)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return coredata.ClickwrapAcceptance{}, worker.ErrNoTask
+			return coredata.AgreementAcceptance{}, worker.ErrNoTask
 		}
 
-		return coredata.ClickwrapAcceptance{}, fmt.Errorf("cannot claim clickwrap acceptance for sealing: %w", err)
+		return coredata.AgreementAcceptance{}, fmt.Errorf("cannot claim agreement acceptance for sealing: %w", err)
 	}
 
 	return acceptance, nil
 }
 
-func (h *sealingHandler) Process(ctx context.Context, acceptance coredata.ClickwrapAcceptance) error {
+func (h *sealingHandler) Process(ctx context.Context, acceptance coredata.AgreementAcceptance) error {
 	if err := h.sealAndCommit(ctx, &acceptance); err != nil {
 		if failErr := h.failSeal(ctx, &acceptance, err); failErr != nil {
-			h.logger.ErrorCtx(ctx, "cannot record clickwrap seal failure", log.Error(failErr))
+			h.logger.ErrorCtx(ctx, "cannot record agreement seal failure", log.Error(failErr))
 		}
 
-		return fmt.Errorf("cannot seal clickwrap acceptance: %w", err)
+		return fmt.Errorf("cannot seal agreement acceptance: %w", err)
 	}
 
 	return nil
@@ -111,15 +111,15 @@ func (h *sealingHandler) RecoverStale(ctx context.Context) error {
 	err := h.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			if err := coredata.ResetStaleClickwrapSeals(ctx, conn, h.staleAfter); err != nil {
-				return fmt.Errorf("cannot reset stale clickwrap seals: %w", err)
+			if err := coredata.ResetStaleAgreementSeals(ctx, conn, h.staleAfter); err != nil {
+				return fmt.Errorf("cannot reset stale agreement seals: %w", err)
 			}
 
 			return nil
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("cannot recover stale clickwrap seals: %w", err)
+		return fmt.Errorf("cannot recover stale agreement seals: %w", err)
 	}
 
 	return nil
@@ -127,16 +127,16 @@ func (h *sealingHandler) RecoverStale(ctx context.Context) error {
 
 func (h *sealingHandler) sealAndCommit(
 	ctx context.Context,
-	acceptance *coredata.ClickwrapAcceptance,
+	acceptance *coredata.AgreementAcceptance,
 ) error {
-	seal, err := computeClickwrapSeal(acceptance)
+	seal, err := computeAgreementSeal(acceptance)
 	if err != nil {
-		return fmt.Errorf("cannot compute clickwrap seal: %w", err)
+		return fmt.Errorf("cannot compute agreement seal: %w", err)
 	}
 
 	now := time.Now()
 	acceptance.Seal = &seal
-	acceptance.SealVersion = clickwrapSealVersion
+	acceptance.SealVersion = agreementSealVersion
 	acceptance.SealedAt = &now
 	acceptance.SealProcessingStartedAt = nil
 	acceptance.SealLastError = nil
@@ -146,14 +146,14 @@ func (h *sealingHandler) sealAndCommit(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := acceptance.Update(ctx, tx, coredata.NewScopeFromObjectID(acceptance.ID)); err != nil {
-				return fmt.Errorf("cannot update sealed clickwrap acceptance: %w", err)
+				return fmt.Errorf("cannot update sealed agreement acceptance: %w", err)
 			}
 
 			return nil
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("cannot commit clickwrap seal: %w", err)
+		return fmt.Errorf("cannot commit agreement seal: %w", err)
 	}
 
 	return nil
@@ -161,7 +161,7 @@ func (h *sealingHandler) sealAndCommit(
 
 func (h *sealingHandler) failSeal(
 	ctx context.Context,
-	acceptance *coredata.ClickwrapAcceptance,
+	acceptance *coredata.AgreementAcceptance,
 	processingError error,
 ) error {
 	msg := "Unable to seal the acceptance."
@@ -171,7 +171,7 @@ func (h *sealingHandler) failSeal(
 
 	h.logger.ErrorCtx(
 		ctx,
-		"clickwrap sealing failed",
+		"agreement sealing failed",
 		log.Error(processingError),
 		log.String("acceptance_id", acceptance.ID.String()),
 	)
@@ -180,24 +180,24 @@ func (h *sealingHandler) failSeal(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := acceptance.Update(ctx, tx, coredata.NewScopeFromObjectID(acceptance.ID)); err != nil {
-				return fmt.Errorf("cannot update failed clickwrap acceptance: %w", err)
+				return fmt.Errorf("cannot update failed agreement acceptance: %w", err)
 			}
 
 			return nil
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("cannot record clickwrap seal failure: %w", err)
+		return fmt.Errorf("cannot record agreement seal failure: %w", err)
 	}
 
 	return nil
 }
 
-func computeClickwrapSeal(acceptance *coredata.ClickwrapAcceptance) (string, error) {
+func computeAgreementSeal(acceptance *coredata.AgreementAcceptance) (string, error) {
 	fields := []string{
 		acceptance.ID.String(),
 		acceptance.OrganizationID.String(),
-		acceptance.SigningConfigID.String(),
+		acceptance.AgreementID.String(),
 		acceptance.DocumentVersionID.String(),
 		acceptance.SubjectID.String(),
 		strings.ToLower(acceptance.AcceptedEmail),
@@ -220,10 +220,10 @@ func computeClickwrapSeal(acceptance *coredata.ClickwrapAcceptance) (string, err
 }
 
 func (s *Service) Run(ctx context.Context) error {
-	worker := NewSealingWorker(s.pg, s.logger.Named("clickwrap-sealing-worker"))
+	worker := NewSealingWorker(s.pg, s.logger.Named("agreement-sealing-worker"))
 
 	if err := worker.Run(ctx); err != nil {
-		return fmt.Errorf("cannot run clickwrap sealing worker: %w", err)
+		return fmt.Errorf("cannot run agreement sealing worker: %w", err)
 	}
 
 	return nil

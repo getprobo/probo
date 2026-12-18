@@ -72,9 +72,9 @@ const (
 	WebhookEventTypeTaskCommentUpdated WebhookEventType = "task-comment:updated"
 	WebhookEventTypeTaskCommentDeleted WebhookEventType = "task-comment:deleted"
 
-	WebhookEventTypeDocumentSigningAcceptanceCreated WebhookEventType = "document:signing-acceptance:created"
-	WebhookEventTypeDocumentSigningAcceptanceRevoked WebhookEventType = "document:signing-acceptance:revoked"
-	WebhookEventTypeDocumentReacceptanceRequired     WebhookEventType = "document:reacceptance-required"
+	WebhookEventTypeAgreementAcceptanceCreated    WebhookEventType = "agreement:acceptance:created"
+	WebhookEventTypeAgreementAcceptanceRevoked    WebhookEventType = "agreement:acceptance:revoked"
+	WebhookEventTypeAgreementReacceptanceRequired WebhookEventType = "agreement:reacceptance-required"
 )
 
 var (
@@ -122,9 +122,9 @@ func (v WebhookEventType) IsValid() bool {
 		WebhookEventTypeTaskCommentCreated,
 		WebhookEventTypeTaskCommentUpdated,
 		WebhookEventTypeTaskCommentDeleted,
-		WebhookEventTypeDocumentSigningAcceptanceCreated,
-		WebhookEventTypeDocumentSigningAcceptanceRevoked,
-		WebhookEventTypeDocumentReacceptanceRequired:
+		WebhookEventTypeAgreementAcceptanceCreated,
+		WebhookEventTypeAgreementAcceptanceRevoked,
+		WebhookEventTypeAgreementReacceptanceRequired:
 		return true
 	}
 

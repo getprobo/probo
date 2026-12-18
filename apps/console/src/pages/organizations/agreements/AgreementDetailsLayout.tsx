@@ -49,12 +49,12 @@ export const agreementDetailsLayoutQuery = graphql`
   query AgreementDetailsLayoutQuery($agreementId: ID!) {
     node(id: $agreementId) @required(action: THROW) {
       __typename
-      ... on DocumentSigningConfig {
+      ... on Agreement {
         id
         name
         state
-        canActivate: permission(action: "core:document-signing-config:activate")
-        canArchive: permission(action: "core:document-signing-config:archive")
+        canActivate: permission(action: "core:agreement:activate")
+        canArchive: permission(action: "core:agreement:archive")
       }
     }
   }
@@ -62,8 +62,8 @@ export const agreementDetailsLayoutQuery = graphql`
 
 const activateAgreementMutation = graphql`
   mutation AgreementDetailsLayoutActivateMutation($id: ID!) {
-    activateDocumentSigningConfig(id: $id) {
-      documentSigningConfig {
+    activateAgreement(id: $id) {
+      agreement {
         id
         state
       }
@@ -73,8 +73,8 @@ const activateAgreementMutation = graphql`
 
 const archiveAgreementMutation = graphql`
   mutation AgreementDetailsLayoutArchiveMutation($id: ID!) {
-    archiveDocumentSigningConfig(id: $id) {
-      documentSigningConfig {
+    archiveAgreement(id: $id) {
+      agreement {
         id
         state
       }
@@ -112,7 +112,7 @@ export function AgreementDetailsLayout({ queryRef }: AgreementDetailsLayoutProps
     },
   );
 
-  if (data.node.__typename !== "DocumentSigningConfig") {
+  if (data.node.__typename !== "Agreement") {
     throw new NotFoundError("invalid type for agreement node");
   }
   if (agreementId == null) {

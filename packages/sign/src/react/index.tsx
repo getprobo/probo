@@ -47,8 +47,8 @@ export type {
   ProboSignOptions,
   SignClientEvents,
   SignEventHandler,
-  SigningConfigKind,
-  SigningConfigMode,
+  AgreementKind,
+  AgreementMode,
 } from "../types";
 
 // ---------------------------------------------------------------------------
@@ -59,15 +59,15 @@ export interface UseSignState {
   statuses: Record<string, AcceptanceStatusInfo>;
   loading: boolean;
   error: Error | null;
-  accept: (signingConfigIds: string[]) => Promise<AcceptanceResult[]>;
+  accept: (agreementIds: string[]) => Promise<AcceptanceResult[]>;
 }
 
 /**
- * Hook that checks acceptance status for one or more signing configs and
+ * Hook that checks acceptance status for one or more agreements and
  * returns a stable accept() function.
  */
 export function useSign(
-  signingConfigIds: string[],
+  agreementIds: string[],
   options: ProboSignOptions,
 ): UseSignState {
   const clientRef = useRef<ProboDocuments | null>(null);
@@ -75,7 +75,7 @@ export function useSign(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const idsKey = signingConfigIds.join(",");
+  const idsKey = agreementIds.join(",");
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
@@ -86,7 +86,7 @@ export function useSign(
   }, []);
 
   useEffect(() => {
-    if (!signingConfigIds.length || !options.identityToken) return;
+    if (!agreementIds.length || !options.identityToken) return;
 
     const client = new ProboDocuments(options);
     clientRef.current = client;
@@ -95,7 +95,7 @@ export function useSign(
     setError(null);
 
     client
-      .status(signingConfigIds)
+      .status(agreementIds)
       .then((s) => setStatuses(s))
       .catch((err: unknown) => setError(err instanceof Error ? err : new Error(String(err))))
       .finally(() => setLoading(false));
@@ -123,7 +123,7 @@ export function useSign(
 // ---------------------------------------------------------------------------
 
 export interface SignCheckboxProps {
-  /** Publishable key (pk_live_... or pk_test_...) for this signing config. */
+  /** Publishable key (pk_live_... or pk_test_...) for this agreement. */
   publishableKey: string;
   /** Identity token minted by your backend. Required to call accept(). */
   identityToken?: string;

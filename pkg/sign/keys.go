@@ -57,14 +57,14 @@ func newSecretKeyPlaintext() (string, error) {
 	return secretKeyLivePfx + hex.EncodeToString(b), nil
 }
 
-func keyMode(key string) (coredata.DocumentSigningConfigMode, bool) {
+func keyMode(key string) (coredata.AgreementMode, bool) {
 	switch {
 	case strings.HasPrefix(key, publishableKeyLivePfx),
 		strings.HasPrefix(key, secretKeyLivePfx):
-		return coredata.DocumentSigningConfigModeLive, true
+		return coredata.AgreementModeLive, true
 	case strings.HasPrefix(key, publishableKeyTestPfx),
 		strings.HasPrefix(key, secretKeyTestPfx):
-		return coredata.DocumentSigningConfigModeTest, true
+		return coredata.AgreementModeTest, true
 	}
 
 	return "", false

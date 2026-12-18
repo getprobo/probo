@@ -36,7 +36,7 @@ import (
 )
 
 type (
-	ClickwrapSubject struct {
+	AgreementSubject struct {
 		ID                gid.GID   `db:"id"`
 		OrganizationID    gid.GID   `db:"organization_id"`
 		ExternalUserID    string    `db:"external_user_id"`
@@ -47,21 +47,21 @@ type (
 		UpdatedAt         time.Time `db:"updated_at"`
 	}
 
-	ClickwrapSubjects []*ClickwrapSubject
+	AgreementSubjects []*AgreementSubject
 )
 
-func (s *ClickwrapSubject) AuthorizationAttributes(
+func (s *AgreementSubject) AuthorizationAttributes(
 	ctx context.Context,
 	conn pg.Querier,
 	resourceIDs []gid.GID,
 ) (policy.AttributesByID, error) {
-	q := `SELECT id, organization_id FROM clickwrap_subjects WHERE id = ANY(@resource_ids::text[])`
+	q := `SELECT id, organization_id FROM agreement_subjects WHERE id = ANY(@resource_ids::text[])`
 
 	args := pgx.StrictNamedArgs{"resource_ids": resourceIDs}
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return nil, fmt.Errorf("cannot query clickwrap subject authorization attributes: %w", err)
+		return nil, fmt.Errorf("cannot query agreement subject authorization attributes: %w", err)
 	}
 	defer rows.Close()
 
@@ -70,7 +70,7 @@ func (s *ClickwrapSubject) AuthorizationAttributes(
 	for rows.Next() {
 		var id, organizationID gid.GID
 		if err := rows.Scan(&id, &organizationID); err != nil {
-			return nil, fmt.Errorf("cannot scan clickwrap subject authorization attributes: %w", err)
+			return nil, fmt.Errorf("cannot scan agreement subject authorization attributes: %w", err)
 		}
 
 		attrsByID[id] = policy.Attributes{
@@ -79,19 +79,19 @@ func (s *ClickwrapSubject) AuthorizationAttributes(
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("cannot iterate clickwrap subject authorization attributes: %w", err)
+		return nil, fmt.Errorf("cannot iterate agreement subject authorization attributes: %w", err)
 	}
 
 	return attrsByID, nil
 }
 
-func (s *ClickwrapSubject) Upsert(
+func (s *AgreementSubject) Upsert(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
 ) (bool, error) {
 	q := `
-INSERT INTO clickwrap_subjects (
+INSERT INTO agreement_subjects (
 	id, tenant_id, organization_id,
 	external_user_id, email, full_name, external_account_id,
 	created_at, updated_at
@@ -123,11 +123,11 @@ RETURNING id, organization_id, external_user_id, email, full_name, external_acco
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return false, fmt.Errorf("cannot upsert clickwrap subject: %w", err)
+		return false, fmt.Errorf("cannot upsert agreement subject: %w", err)
 	}
 	defer rows.Close()
 
-	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ClickwrapSubject])
+	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[AgreementSubject])
 	if err != nil {
 		return false, fmt.Errorf("cannot collect upsert result: %w", err)
 	}
@@ -137,7 +137,7 @@ RETURNING id, organization_id, external_user_id, email, full_name, external_acco
 	return originalID == s.ID, nil
 }
 
-func (s *ClickwrapSubject) LoadByExternalUserID(
+func (s *AgreementSubject) LoadByExternalUserID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
@@ -146,7 +146,7 @@ func (s *ClickwrapSubject) LoadByExternalUserID(
 ) error {
 	q := `
 SELECT id, organization_id, external_user_id, email, full_name, external_account_id, created_at, updated_at
-FROM clickwrap_subjects
+FROM agreement_subjects
 WHERE %s
 	AND organization_id = @organization_id
 	AND external_user_id = @external_user_id
@@ -162,16 +162,16 @@ LIMIT 1
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query clickwrap subject: %w", err)
+		return fmt.Errorf("cannot query agreement subject: %w", err)
 	}
 
-	subject, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ClickwrapSubject])
+	subject, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[AgreementSubject])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect clickwrap subject: %w", err)
+		return fmt.Errorf("cannot collect agreement subject: %w", err)
 	}
 
 	*s = subject
@@ -179,7 +179,7 @@ LIMIT 1
 	return nil
 }
 
-func (s *ClickwrapSubject) LoadByID(
+func (s *AgreementSubject) LoadByID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
@@ -187,7 +187,7 @@ func (s *ClickwrapSubject) LoadByID(
 ) error {
 	q := `
 SELECT id, organization_id, external_user_id, email, full_name, external_account_id, created_at, updated_at
-FROM clickwrap_subjects
+FROM agreement_subjects
 WHERE %s AND id = @id
 LIMIT 1
 `
@@ -198,16 +198,16 @@ LIMIT 1
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query clickwrap subject: %w", err)
+		return fmt.Errorf("cannot query agreement subject: %w", err)
 	}
 
-	subject, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ClickwrapSubject])
+	subject, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[AgreementSubject])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect clickwrap subject: %w", err)
+		return fmt.Errorf("cannot collect agreement subject: %w", err)
 	}
 
 	*s = subject
@@ -216,62 +216,62 @@ LIMIT 1
 }
 
 var (
-	_ page.OrderField          = ClickwrapSubjectOrderField("")
-	_ fmt.Stringer             = ClickwrapSubjectOrderField("")
-	_ encoding.TextMarshaler   = ClickwrapSubjectOrderField("")
-	_ encoding.TextUnmarshaler = (*ClickwrapSubjectOrderField)(nil)
+	_ page.OrderField          = AgreementSubjectOrderField("")
+	_ fmt.Stringer             = AgreementSubjectOrderField("")
+	_ encoding.TextMarshaler   = AgreementSubjectOrderField("")
+	_ encoding.TextUnmarshaler = (*AgreementSubjectOrderField)(nil)
 )
 
-type ClickwrapSubjectOrderField string
+type AgreementSubjectOrderField string
 
-const ClickwrapSubjectOrderFieldCreatedAt ClickwrapSubjectOrderField = "CREATED_AT"
+const AgreementSubjectOrderFieldCreatedAt AgreementSubjectOrderField = "CREATED_AT"
 
-func ClickwrapSubjectOrderFields() []ClickwrapSubjectOrderField {
-	return []ClickwrapSubjectOrderField{ClickwrapSubjectOrderFieldCreatedAt}
+func AgreementSubjectOrderFields() []AgreementSubjectOrderField {
+	return []AgreementSubjectOrderField{AgreementSubjectOrderFieldCreatedAt}
 }
 
-func (f ClickwrapSubjectOrderField) IsValid() bool {
-	return isValidOrderField(f, ClickwrapSubjectOrderFields())
+func (f AgreementSubjectOrderField) IsValid() bool {
+	return isValidOrderField(f, AgreementSubjectOrderFields())
 }
 
-func (f ClickwrapSubjectOrderField) String() string { return string(f) }
+func (f AgreementSubjectOrderField) String() string { return string(f) }
 
-func (f ClickwrapSubjectOrderField) MarshalText() ([]byte, error) {
+func (f AgreementSubjectOrderField) MarshalText() ([]byte, error) {
 	return []byte(f.String()), nil
 }
 
-func (f *ClickwrapSubjectOrderField) UnmarshalText(text []byte) error {
-	return unmarshalOrderField(f, text, ClickwrapSubjectOrderFields())
+func (f *AgreementSubjectOrderField) UnmarshalText(text []byte) error {
+	return unmarshalOrderField(f, text, AgreementSubjectOrderFields())
 }
 
-func (f ClickwrapSubjectOrderField) Column() string {
+func (f AgreementSubjectOrderField) Column() string {
 	switch f {
-	case ClickwrapSubjectOrderFieldCreatedAt:
+	case AgreementSubjectOrderFieldCreatedAt:
 		return "created_at"
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", f))
 }
 
-func (s ClickwrapSubject) CursorKey(orderBy ClickwrapSubjectOrderField) page.CursorKey {
+func (s AgreementSubject) CursorKey(orderBy AgreementSubjectOrderField) page.CursorKey {
 	switch orderBy {
-	case ClickwrapSubjectOrderFieldCreatedAt:
+	case AgreementSubjectOrderFieldCreatedAt:
 		return page.NewCursorKey(s.ID, s.CreatedAt)
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
 }
 
-func (ss *ClickwrapSubjects) LoadByOrganizationID(
+func (ss *AgreementSubjects) LoadByOrganizationID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
 	organizationID gid.GID,
-	cursor *page.Cursor[ClickwrapSubjectOrderField],
+	cursor *page.Cursor[AgreementSubjectOrderField],
 ) error {
 	q := `
 SELECT id, organization_id, external_user_id, email, full_name, external_account_id, created_at, updated_at
-FROM clickwrap_subjects
+FROM agreement_subjects
 WHERE %s
 	AND organization_id = @organization_id
 	AND %s
@@ -286,12 +286,12 @@ LIMIT @limit
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query clickwrap subjects: %w", err)
+		return fmt.Errorf("cannot query agreement subjects: %w", err)
 	}
 
-	subjects, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[ClickwrapSubject])
+	subjects, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[AgreementSubject])
 	if err != nil {
-		return fmt.Errorf("cannot collect clickwrap subjects: %w", err)
+		return fmt.Errorf("cannot collect agreement subjects: %w", err)
 	}
 
 	*ss = subjects

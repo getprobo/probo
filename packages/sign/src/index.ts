@@ -36,6 +36,6 @@ export type {
   ProboSignOptions,
   SignClientEvents,
   SignEventHandler,
-  SigningConfigKind,
-  SigningConfigMode,
+  AgreementKind,
+  AgreementMode,
 } from "./types";

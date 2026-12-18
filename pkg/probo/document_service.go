@@ -4007,20 +4007,20 @@ func fireDocumentReacceptanceRequired(
 	scope coredata.Scoper,
 	version *coredata.DocumentVersion,
 ) error {
-	var configs coredata.DocumentSigningConfigs
+	var configs coredata.Agreements
 	if err := configs.LoadByDocumentID(ctx, tx, scope, version.DocumentID); err != nil {
-		return fmt.Errorf("cannot load signing configs for reacceptance: %w", err)
+		return fmt.Errorf("cannot load agreements for reacceptance: %w", err)
 	}
 
 	for _, cfg := range configs {
-		if cfg.State != coredata.DocumentSigningConfigStateActive {
+		if cfg.State != coredata.AgreementStateActive {
 			continue
 		}
 
 		switch cfg.ReacceptancePolicy {
-		case coredata.DocumentSigningReacceptancePolicyNever:
+		case coredata.AgreementReacceptancePolicyNever:
 			continue
-		case coredata.DocumentSigningReacceptancePolicyOnMajor:
+		case coredata.AgreementReacceptancePolicyOnMajor:
 			if version.Minor != 0 {
 				continue
 			}
@@ -4031,9 +4031,9 @@ func fireDocumentReacceptanceRequired(
 			tx,
 			scope,
 			cfg.OrganizationID,
-			coredata.WebhookEventTypeDocumentReacceptanceRequired,
+			coredata.WebhookEventTypeAgreementReacceptanceRequired,
 			map[string]any{
-				"signing_config_id":   cfg.ID.String(),
+				"agreement_id":        cfg.ID.String(),
 				"document_id":         cfg.DocumentID.String(),
 				"new_version_id":      version.ID.String(),
 				"new_version_major":   version.Major,

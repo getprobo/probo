@@ -58,14 +58,14 @@ func NewMux(
 
 	r := chi.NewMux()
 
-	r.Get("/documents/{signingConfigID}/content", h.handleGetDocumentContent)
-	r.Options("/documents/{signingConfigID}/content", h.handlePreflight)
-	r.Get("/documents/{signingConfigID}/subjects/{externalUserID}/status", h.handleGetSubjectStatus)
-	r.Options("/documents/{signingConfigID}/subjects/{externalUserID}/status", h.handlePreflight)
+	r.Get("/agreements/{agreementID}/content", h.handleGetDocumentContent)
+	r.Options("/agreements/{agreementID}/content", h.handlePreflight)
+	r.Get("/agreements/{agreementID}/subjects/{externalUserID}/status", h.handleGetSubjectStatus)
+	r.Options("/agreements/{agreementID}/subjects/{externalUserID}/status", h.handlePreflight)
 	r.Post("/subjects/{externalUserID}/status", h.handleBatchSubjectStatus)
 	r.Options("/subjects/{externalUserID}/status", h.handlePreflight)
-	r.Post("/documents/{signingConfigID}/acceptances", h.handleRecordAcceptance)
-	r.Options("/documents/{signingConfigID}/acceptances", h.handlePreflight)
+	r.Post("/agreements/{agreementID}/acceptances", h.handleRecordAcceptance)
+	r.Options("/agreements/{agreementID}/acceptances", h.handlePreflight)
 	r.Post("/acceptances/batch", h.handleBatchRecordAcceptances)
 	r.Options("/acceptances/batch", h.handlePreflight)
 	r.Post("/acceptances/{acceptanceID}/revoke", h.handleRevokeAcceptance)
@@ -100,23 +100,23 @@ func (h *Handler) handleGetDocumentContent(w http.ResponseWriter, r *http.Reques
 	reqID := resolveRequestID(r)
 	w.Header().Set("X-Request-ID", reqID)
 
-	signingConfigID := chi.URLParam(r, "signingConfigID")
+	agreementID := chi.URLParam(r, "agreementID")
 
-	auth, err := h.authenticate(r, signingConfigID)
+	auth, err := h.authenticate(r, agreementID)
 	if err != nil {
 		status, code, message := authErrorFields(err)
-		h.logAndRecordRejection(r, signingConfigID, status, code, reqID)
+		h.logAndRecordRejection(r, agreementID, status, code, reqID)
 		renderError(w, status, code, message, reqID)
 
 		return
 	}
 
-	setCORSHeaders(w, r, auth.SigningConfig)
+	setCORSHeaders(w, r, auth.Agreement)
 
-	content, err := h.signSvc.GetDocumentContent(r.Context(), auth.SigningConfig)
+	content, err := h.signSvc.GetDocumentContent(r.Context(), auth.Agreement)
 	if err != nil {
 		if errors.Is(err, sign.ErrDocumentNotPresentable) {
-			h.logAndRecordRejection(r, signingConfigID, http.StatusNotFound, codeDocumentNotPresentable, reqID)
+			h.logAndRecordRejection(r, agreementID, http.StatusNotFound, codeDocumentNotPresentable, reqID)
 			renderError(w, http.StatusNotFound, codeDocumentNotPresentable,
 				"The document has no published PDF yet.", reqID)
 
@@ -158,21 +158,21 @@ func (h *Handler) handleGetSubjectStatus(w http.ResponseWriter, r *http.Request)
 	reqID := resolveRequestID(r)
 	w.Header().Set("X-Request-ID", reqID)
 
-	signingConfigID := chi.URLParam(r, "signingConfigID")
+	agreementID := chi.URLParam(r, "agreementID")
 	externalUserID := chi.URLParam(r, "externalUserID")
 
-	auth, err := h.authenticate(r, signingConfigID)
+	auth, err := h.authenticate(r, agreementID)
 	if err != nil {
 		status, code, message := authErrorFields(err)
-		h.logAndRecordRejection(r, signingConfigID, status, code, reqID)
+		h.logAndRecordRejection(r, agreementID, status, code, reqID)
 		renderError(w, status, code, message, reqID)
 
 		return
 	}
 
-	setCORSHeaders(w, r, auth.SigningConfig)
+	setCORSHeaders(w, r, auth.Agreement)
 
-	result, err := h.signSvc.GetSubjectStatusByExternalUser(r.Context(), auth.SigningConfig, externalUserID)
+	result, err := h.signSvc.GetSubjectStatusByExternalUser(r.Context(), auth.Agreement, externalUserID)
 	if err != nil {
 		if errors.Is(err, sign.ErrSubjectNotFound) {
 			renderError(w, http.StatusNotFound, codeSubjectNotFound, "Subject not found.", reqID)
@@ -189,8 +189,8 @@ func (h *Handler) handleGetSubjectStatus(w http.ResponseWriter, r *http.Request)
 }
 
 type batchStatusRequest struct {
-	SigningConfigIDs []string `json:"signing_config_ids"`
-	AccountID        *string  `json:"account_id,omitempty"`
+	AgreementIDs []string `json:"agreement_ids"`
+	AccountID    *string  `json:"account_id,omitempty"`
 }
 
 func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Request) {
@@ -205,8 +205,8 @@ func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if len(body.SigningConfigIDs) == 0 {
-		renderError(w, http.StatusBadRequest, "invalid_request", "signing_config_ids is required.", reqID)
+	if len(body.AgreementIDs) == 0 {
+		renderError(w, http.StatusBadRequest, "invalid_request", "agreement_ids is required.", reqID)
 		return
 	}
 
@@ -218,11 +218,11 @@ func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	configIDs := make([]gid.GID, 0, len(body.SigningConfigIDs))
-	for _, cfgIDStr := range body.SigningConfigIDs {
+	configIDs := make([]gid.GID, 0, len(body.AgreementIDs))
+	for _, cfgIDStr := range body.AgreementIDs {
 		cfgID, err := gid.ParseGID(cfgIDStr)
 		if err != nil {
-			renderError(w, http.StatusBadRequest, "invalid_request", "Invalid signing config ID.", reqID)
+			renderError(w, http.StatusBadRequest, "invalid_request", "Invalid agreement ID.", reqID)
 			return
 		}
 
@@ -278,7 +278,7 @@ func (h *Handler) handleRecordAcceptance(w http.ResponseWriter, r *http.Request)
 	reqID := resolveRequestID(r)
 	w.Header().Set("X-Request-ID", reqID)
 
-	signingConfigIDStr := chi.URLParam(r, "signingConfigID")
+	agreementIDStr := chi.URLParam(r, "agreementID")
 
 	var body recordAcceptanceRequest
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -286,17 +286,17 @@ func (h *Handler) handleRecordAcceptance(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	auth, err := h.authenticate(r, signingConfigIDStr)
+	auth, err := h.authenticate(r, agreementIDStr)
 	if err != nil {
 		status, code, message := authErrorFields(err)
-		h.logAndRecordRejection(r, signingConfigIDStr, status, code, reqID)
+		h.logAndRecordRejection(r, agreementIDStr, status, code, reqID)
 		renderError(w, status, code, message, reqID)
 
 		return
 	}
 
 	if !auth.IsSecret {
-		h.logAndRecordRejection(r, signingConfigIDStr, http.StatusForbidden, codeInvalidKey, reqID)
+		h.logAndRecordRejection(r, agreementIDStr, http.StatusForbidden, codeInvalidKey, reqID)
 		renderError(w, http.StatusForbidden, codeInvalidKey, "Secret key required for recording acceptances.", reqID)
 
 		return
@@ -312,7 +312,7 @@ func (h *Handler) handleRecordAcceptance(w http.ResponseWriter, r *http.Request)
 
 	result, err := h.signSvc.RecordAcceptance(r.Context(), scope, sign.RecordAcceptanceRequest{
 		OrganizationID:    auth.OrganizationID,
-		SigningConfigID:   auth.SigningConfig.ID,
+		AgreementID:       auth.Agreement.ID,
 		ExternalUserID:    body.ExternalUserID,
 		Email:             body.Email,
 		FullName:          body.FullName,
@@ -327,7 +327,7 @@ func (h *Handler) handleRecordAcceptance(w http.ResponseWriter, r *http.Request)
 		Mode:              auth.Mode,
 	})
 	if err != nil {
-		h.handleAcceptanceError(w, r, err, signingConfigIDStr, reqID)
+		h.handleAcceptanceError(w, r, err, agreementIDStr, reqID)
 		return
 	}
 
@@ -347,7 +347,7 @@ func (h *Handler) handleRecordAcceptance(w http.ResponseWriter, r *http.Request)
 }
 
 type batchAcceptanceItem struct {
-	SigningConfigID   string `json:"signing_config_id"`
+	AgreementID       string `json:"agreement_id"`
 	DocumentVersionID string `json:"document_version_id"`
 	ConsentText       string `json:"consent_text"`
 }
@@ -395,21 +395,21 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 	countryCode := h.resolveCountryCode(r)
 
 	type batchResult struct {
-		AcceptanceID    string    `json:"acceptance_id"`
-		SigningConfigID string    `json:"signing_config_id"`
-		SubjectID       string    `json:"subject_id"`
-		AcceptedAt      time.Time `json:"accepted_at"`
-		Mode            string    `json:"mode"`
-		Status          string    `json:"status"`
+		AcceptanceID string    `json:"acceptance_id"`
+		AgreementID  string    `json:"agreement_id"`
+		SubjectID    string    `json:"subject_id"`
+		AcceptedAt   time.Time `json:"accepted_at"`
+		Mode         string    `json:"mode"`
+		Status       string    `json:"status"`
 	}
 
 	results := make([]batchResult, 0, len(body.Acceptances))
 
 	for _, item := range body.Acceptances {
-		cfgID, err := gid.ParseGID(item.SigningConfigID)
+		cfgID, err := gid.ParseGID(item.AgreementID)
 		if err != nil {
 			renderError(w, http.StatusBadRequest, codeBatchValidationFailed,
-				fmt.Sprintf("invalid signing_config_id: %s", item.SigningConfigID), reqID)
+				fmt.Sprintf("invalid agreement_id: %s", item.AgreementID), reqID)
 
 			return
 		}
@@ -422,7 +422,7 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 			return
 		}
 
-		cfg, mode, err := h.signSvc.AuthorizeSigningConfigSecret(r.Context(), key, cfgID)
+		cfg, mode, err := h.signSvc.AuthorizeAgreementSecret(r.Context(), key, cfgID)
 		if err != nil {
 			status, code, message, known := acceptanceErrorFields(err)
 			if !known {
@@ -441,7 +441,7 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 
 		result, err := h.signSvc.RecordAcceptance(r.Context(), scope, sign.RecordAcceptanceRequest{
 			OrganizationID:    cfg.OrganizationID,
-			SigningConfigID:   cfg.ID,
+			AgreementID:       cfg.ID,
 			ExternalUserID:    body.ExternalUserID,
 			Email:             body.Email,
 			FullName:          body.FullName,
@@ -467,12 +467,12 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 		}
 
 		results = append(results, batchResult{
-			AcceptanceID:    result.Acceptance.ID.String(),
-			SigningConfigID: item.SigningConfigID,
-			SubjectID:       result.Acceptance.SubjectID.String(),
-			AcceptedAt:      result.Acceptance.AcceptedAt,
-			Mode:            result.Acceptance.Mode.String(),
-			Status:          "pending_seal",
+			AcceptanceID: result.Acceptance.ID.String(),
+			AgreementID:  item.AgreementID,
+			SubjectID:    result.Acceptance.SubjectID.String(),
+			AcceptedAt:   result.Acceptance.AcceptedAt,
+			Mode:         result.Acceptance.Mode.String(),
+			Status:       "pending_seal",
 		})
 	}
 
@@ -560,13 +560,13 @@ func (h *Handler) handleRevokeAcceptance(w http.ResponseWriter, r *http.Request)
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-func (h *Handler) authenticate(r *http.Request, signingConfigID string) (*sign.DataPlaneAuth, error) {
+func (h *Handler) authenticate(r *http.Request, agreementID string) (*sign.DataPlaneAuth, error) {
 	key, err := sign.ParseBearerToken(r.Header.Get("Authorization"))
 	if err != nil {
 		return nil, err
 	}
 
-	return h.signSvc.AuthenticateDataPlane(r.Context(), key, signingConfigID, r.Header.Get("Origin"))
+	return h.signSvc.AuthenticateDataPlane(r.Context(), key, agreementID, r.Header.Get("Origin"))
 }
 
 func authErrorFields(err error) (int, string, string) {
@@ -578,9 +578,9 @@ func authErrorFields(err error) (int, string, string) {
 	case errors.Is(err, sign.ErrSecretKeyRequired):
 		return http.StatusForbidden, codeInvalidKey, "Secret key required."
 	case errors.Is(err, sign.ErrConfigNotFound):
-		return http.StatusNotFound, codeConfigNotFound, "Signing config not found."
+		return http.StatusNotFound, codeConfigNotFound, "Agreement not found."
 	case errors.Is(err, sign.ErrConfigNotActive):
-		return http.StatusForbidden, codeConfigNotActive, "Signing config is not active."
+		return http.StatusForbidden, codeConfigNotActive, "Agreement is not active."
 	case errors.Is(err, sign.ErrOriginNotAllowed):
 		return http.StatusForbidden, codeOriginNotAllowed, "Origin is not allowed."
 	case errors.Is(err, sign.ErrTestKeyOnLiveConfig):
@@ -595,9 +595,9 @@ func authErrorFields(err error) (int, string, string) {
 func acceptanceErrorFields(err error) (int, string, string, bool) {
 	switch {
 	case errors.Is(err, sign.ErrConfigNotFound):
-		return http.StatusNotFound, codeConfigNotFound, "Signing config not found.", true
+		return http.StatusNotFound, codeConfigNotFound, "Agreement not found.", true
 	case errors.Is(err, sign.ErrConfigNotActive):
-		return http.StatusForbidden, codeConfigNotActive, "Signing config is not active.", true
+		return http.StatusForbidden, codeConfigNotActive, "Agreement is not active.", true
 	case errors.Is(err, sign.ErrVersionNotPresentable):
 		return http.StatusBadRequest, codeVersionNotPresentable, "Document version has no published PDF yet.", true
 	case errors.Is(err, sign.ErrVersionMismatch):
@@ -623,7 +623,7 @@ func (h *Handler) handleAcceptanceError(
 	w http.ResponseWriter,
 	r *http.Request,
 	err error,
-	signingConfigIDStr string,
+	agreementIDStr string,
 	reqID string,
 ) {
 	status, code, message, known := acceptanceErrorFields(err)
@@ -635,7 +635,7 @@ func (h *Handler) handleAcceptanceError(
 	}
 
 	if code == codeConfigNotFound || code == codeConfigNotActive || code == codeTestKeyOnLiveConfig {
-		h.logAndRecordRejection(r, signingConfigIDStr, status, code, reqID)
+		h.logAndRecordRejection(r, agreementIDStr, status, code, reqID)
 	}
 
 	renderError(w, status, code, message, reqID)
@@ -643,7 +643,7 @@ func (h *Handler) handleAcceptanceError(
 
 func (h *Handler) logAndRecordRejection(
 	r *http.Request,
-	signingConfigIDStr string,
+	agreementIDStr string,
 	statusCode int,
 	errCode string,
 	reqID string,
@@ -667,7 +667,7 @@ func (h *Handler) logAndRecordRejection(
 	go func() {
 		h.signSvc.RecordDataPlaneRejection(
 			context.Background(),
-			signingConfigIDStr,
+			agreementIDStr,
 			route,
 			method,
 			statusCode,
@@ -687,11 +687,11 @@ func (h *Handler) handlePreflight(w http.ResponseWriter, r *http.Request) {
 
 	allowed := true
 
-	if idStr := chi.URLParam(r, "signingConfigID"); idStr != "" {
+	if idStr := chi.URLParam(r, "agreementID"); idStr != "" {
 		allowed = false
 
 		if id, err := gid.ParseGID(idStr); err == nil {
-			allowed = h.signSvc.IsOriginAllowedForSigningConfig(r.Context(), id, origin)
+			allowed = h.signSvc.IsOriginAllowedForAgreement(r.Context(), id, origin)
 		}
 	}
 
@@ -719,7 +719,7 @@ func (h *Handler) resolveCountryCode(r *http.Request) *string {
 	return &cc
 }
 
-func setCORSHeaders(w http.ResponseWriter, r *http.Request, cfg *coredata.DocumentSigningConfig) {
+func setCORSHeaders(w http.ResponseWriter, r *http.Request, cfg *coredata.Agreement) {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
 		return

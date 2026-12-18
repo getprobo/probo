@@ -541,13 +541,13 @@ type Organization implements Node {
         orderBy: TagOrder
     ): TagConnection @goField(forceResolver: true)
 
-    documentSigningConfigs(
+    agreements(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentSigningConfigOrder
-    ): DocumentSigningConfigConnection @goField(forceResolver: true)
+        orderBy: AgreementOrder
+    ): AgreementConnection @goField(forceResolver: true)
 
     signingSecret: OrganizationSigningSecretInfo @goField(forceResolver: true)
 

@@ -23,14 +23,14 @@ package sign
 import "errors"
 
 var (
-	ErrConfigNotFound         = errors.New("signing config not found")
-	ErrConfigNotActive        = errors.New("signing config is not active")
-	ErrConfigAlreadyExists    = errors.New("signing config already exists for this document")
-	ErrConfigStateConflict    = errors.New("signing config state does not allow this change")
+	ErrConfigNotFound         = errors.New("agreement not found")
+	ErrConfigNotActive        = errors.New("agreement is not active")
+	ErrConfigAlreadyExists    = errors.New("agreement already exists for this document")
+	ErrConfigStateConflict    = errors.New("agreement state does not allow this change")
 	ErrDocumentNotPublished   = errors.New("document is not published")
 	ErrDocumentNotFound       = errors.New("document not found")
 	ErrSecretNotFound         = errors.New("organization signing secret not found")
-	ErrSubjectNotFound        = errors.New("clickwrap subject not found")
+	ErrSubjectNotFound        = errors.New("agreement subject not found")
 	ErrAcceptanceNotFound     = errors.New("acceptance not found")
 	ErrAlreadyRevoked         = errors.New("acceptance is already revoked")
 	ErrDocumentNotPresentable = errors.New("document has no presentable version")
@@ -39,7 +39,7 @@ var (
 	ErrConsentTextMismatch    = errors.New("consent text does not match the version canonical text")
 	ErrInvalidEmail           = errors.New("invalid email address")
 	ErrInvalidIPAddress       = errors.New("invalid IP address")
-	ErrTestKeyOnLiveConfig    = errors.New("test key used against a live signing config")
+	ErrTestKeyOnLiveConfig    = errors.New("test key used against a live agreement")
 	ErrOriginNotAllowed       = errors.New("origin not in allowed origins")
 	ErrMissingAuthorization   = errors.New("missing authorization header")
 	ErrInvalidKey             = errors.New("key not recognized or key hash mismatch")

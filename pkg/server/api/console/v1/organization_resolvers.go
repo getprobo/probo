@@ -2382,20 +2382,20 @@ func (r *organizationResolver) Tags(ctx context.Context, obj *types.Organization
 	return types.NewTagConnection(pageResult, r, obj.ID), nil
 }
 
-// DocumentSigningConfigs is the resolver for the documentSigningConfigs field.
-func (r *organizationResolver) DocumentSigningConfigs(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentSigningConfigOrderBy) (*types.DocumentSigningConfigConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentSigningConfigList)
+// Agreements is the resolver for the agreements field.
+func (r *organizationResolver) Agreements(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AgreementOrderBy) (*types.AgreementConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAgreementList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DocumentSigningConfigOrderField]{
-		Field:     coredata.DocumentSigningConfigOrderFieldCreatedAt,
+	pageOrderBy := page.OrderBy[coredata.AgreementOrderField]{
+		Field:     coredata.AgreementOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
 
 	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentSigningConfigOrderField]{
+		pageOrderBy = page.OrderBy[coredata.AgreementOrderField]{
 			Field:     orderBy.Field,
 			Direction: orderBy.Direction,
 		}
@@ -2403,14 +2403,14 @@ func (r *organizationResolver) DocumentSigningConfigs(ctx context.Context, obj *
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	pageResult, err := r.sign.ListSigningConfigs(ctx, scope, obj.ID, cursor)
+	pageResult, err := r.sign.ListAgreements(ctx, scope, obj.ID, cursor)
 	if err != nil {
-		r.logger.ErrorCtx(ctx, "cannot list document signing configs", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot list agreements", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewDocumentSigningConfigConnection(pageResult, r, obj.ID), nil
+	return types.NewAgreementConnection(pageResult, r, obj.ID), nil
 }
 
 // SigningSecret is the resolver for the signingSecret field.

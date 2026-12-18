@@ -47,7 +47,7 @@ export type NavPermission
     | "canListMembers"
     | "canListThirdParties"
     | "canListDocuments"
-    | "canListDocumentSigningConfigs"
+    | "canListAgreements"
     | "canListAssets"
     | "canListDevices"
     | "canListData"

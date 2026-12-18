@@ -37,21 +37,21 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 	publishMajorDocumentVersion(t, owner, documentID)
 
 	var created struct {
-		CreateDocumentSigningConfig struct {
-			DocumentSigningConfig struct {
+		CreateAgreement struct {
+			Agreement struct {
 				ID             string `json:"id"`
 				Name           string `json:"name"`
 				PublishableKey string `json:"publishableKey"`
 				State          string `json:"state"`
-			} `json:"documentSigningConfig"`
-		} `json:"createDocumentSigningConfig"`
+			} `json:"agreement"`
+		} `json:"createAgreement"`
 	}
 
 	err := owner.Execute(
 		`
-		mutation CreateAgreement($input: CreateDocumentSigningConfigInput!) {
-			createDocumentSigningConfig(input: $input) {
-				documentSigningConfig {
+		mutation CreateAgreement($input: CreateAgreementInput!) {
+			createAgreement(input: $input) {
+				agreement {
 					id
 					name
 					publishableKey
@@ -72,21 +72,21 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	agreement := created.CreateDocumentSigningConfig.DocumentSigningConfig
+	agreement := created.CreateAgreement.Agreement
 	assert.Equal(t, "Customer Terms", agreement.Name)
 	assert.Equal(t, "DRAFT", agreement.State)
 	assert.True(t, strings.HasPrefix(agreement.PublishableKey, "pk_live_"))
 
 	var listed struct {
 		Node struct {
-			DocumentSigningConfigs struct {
+			Agreements struct {
 				TotalCount int `json:"totalCount"`
 				Edges      []struct {
 					Node struct {
 						ID string `json:"id"`
 					} `json:"node"`
 				} `json:"edges"`
-			} `json:"documentSigningConfigs"`
+			} `json:"agreements"`
 		} `json:"node"`
 	}
 
@@ -95,7 +95,7 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 		query ListAgreements($organizationId: ID!) {
 			node(id: $organizationId) {
 				... on Organization {
-					documentSigningConfigs(first: 10) {
+					agreements(first: 10) {
 						totalCount
 						edges {
 							node {
@@ -113,9 +113,9 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 		&listed,
 	)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, listed.Node.DocumentSigningConfigs.TotalCount, 1)
-	require.NotEmpty(t, listed.Node.DocumentSigningConfigs.Edges)
-	assert.Equal(t, agreement.ID, listed.Node.DocumentSigningConfigs.Edges[0].Node.ID)
+	require.GreaterOrEqual(t, listed.Node.Agreements.TotalCount, 1)
+	require.NotEmpty(t, listed.Node.Agreements.Edges)
+	assert.Equal(t, agreement.ID, listed.Node.Agreements.Edges[0].Node.ID)
 
 	var rotated struct {
 		RotateOrganizationSigningSecret struct {

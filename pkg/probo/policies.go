@@ -73,9 +73,9 @@ var ViewerPolicy = policy.NewPolicy(
 		ActionDocumentVersionSignatureGet, ActionDocumentVersionSignatureList,
 		ActionDocumentVersionApprovalList,
 		ActionElectronicSignatureGet,
-		ActionDocumentSigningConfigGet, ActionDocumentSigningConfigList,
-		ActionClickwrapAcceptanceGet, ActionClickwrapAcceptanceList,
-		ActionClickwrapSubjectGet, ActionClickwrapSubjectList,
+		ActionAgreementGet, ActionAgreementList,
+		ActionAgreementAcceptanceGet, ActionAgreementAcceptanceList,
+		ActionAgreementSubjectGet, ActionAgreementSubjectList,
 		ActionOrganizationSigningSecretGet,
 		ActionDataPlaneRequestLogGet,
 		ActionRiskGet, ActionRiskList,
@@ -110,7 +110,7 @@ var ViewerPolicy = policy.NewPolicy(
 	policy.Allow(ActionOrganizationContextGet).WithSID("organization-context-read").When(organizationCondition),
 	policy.Allow(
 		ActionDocumentVersionExportPDF, ActionDocumentVersionSign,
-	).WithSID("document-signing").When(organizationCondition),
+	).WithSID("agreements").When(organizationCondition),
 
 	policy.Allow(
 		ActionDocumentVersionApprove, ActionDocumentVersionReject,
@@ -154,9 +154,9 @@ var AuditorPolicy = policy.NewPolicy(
 		ActionDocumentVersionSignatureGet, ActionDocumentVersionSignatureList,
 		ActionDocumentVersionApprovalList,
 		ActionElectronicSignatureGet,
-		ActionDocumentSigningConfigGet, ActionDocumentSigningConfigList,
-		ActionClickwrapAcceptanceGet, ActionClickwrapAcceptanceList,
-		ActionClickwrapSubjectGet, ActionClickwrapSubjectList,
+		ActionAgreementGet, ActionAgreementList,
+		ActionAgreementAcceptanceGet, ActionAgreementAcceptanceList,
+		ActionAgreementSubjectGet, ActionAgreementSubjectList,
 		ActionOrganizationSigningSecretGet,
 		ActionDataPlaneRequestLogGet,
 		ActionRiskGet, ActionRiskList,
@@ -180,7 +180,7 @@ var AuditorPolicy = policy.NewPolicy(
 
 	policy.Allow(
 		ActionDocumentVersionExportPDF, ActionDocumentVersionSign,
-	).WithSID("document-signing").When(organizationCondition),
+	).WithSID("agreements").When(organizationCondition),
 
 	policy.Allow(
 		ActionEmployeeDocumentGet, ActionEmployeeDocumentList,

@@ -61,17 +61,17 @@ import { agreementDetailsPath, agreementListPath } from "./_lib/agreementPath";
 
 const createAgreementMutation = graphql`
   mutation NewAgreementPageCreateMutation(
-    $input: CreateDocumentSigningConfigInput!
+    $input: CreateAgreementInput!
     $connections: [ID!]!
   ) {
-    createDocumentSigningConfig(input: $input) {
-      documentSigningConfig {
+    createAgreement(input: $input) {
+      agreement {
         id
       }
-      documentSigningConfigEdge @prependEdge(connections: $connections) {
+      agreementEdge @prependEdge(connections: $connections) {
         node {
           id
-          ...AgreementListItem_documentSigningConfig
+          ...AgreementListItem_agreement
         }
       }
     }
@@ -83,8 +83,8 @@ export const newAgreementPageQuery = graphql`
     organization: node(id: $organizationId) @required(action: THROW) {
       __typename
       ... on Organization {
-        canCreateDocumentSigningConfig: permission(
-          action: "core:document-signing-config:create"
+        canCreateAgreement: permission(
+          action: "core:agreement:create"
         )
       }
     }
@@ -122,7 +122,7 @@ export function NewAgreementPage({ queryRef }: NewAgreementPageProps) {
     throw new NotFoundError("invalid type for organization node");
   }
 
-  if (!data.organization.canCreateDocumentSigningConfig) {
+  if (!data.organization.canCreateAgreement) {
     return (
       <Navigate
         to={{ pathname: agreementListPath(organizationId), search: location.search }}
@@ -154,13 +154,13 @@ export function NewAgreementPage({ queryRef }: NewAgreementPageProps) {
           connections: [
             ConnectionHandler.getConnectionID(
               organizationId,
-              "AgreementList_documentSigningConfigs",
+              "AgreementList_agreements",
               { orderBy: { direction: "DESC", field: "CREATED_AT" } },
             ),
           ],
         },
       });
-      const agreementId = response.createDocumentSigningConfig?.documentSigningConfig.id;
+      const agreementId = response.createAgreement?.agreement.id;
       if (agreementId != null) {
         void navigate({
           pathname: agreementDetailsPath(organizationId, agreementId),

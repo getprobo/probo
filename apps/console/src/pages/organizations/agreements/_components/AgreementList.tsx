@@ -52,15 +52,15 @@ export const agreementListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
   ) {
-    canCreateDocumentSigningConfig: permission(action: "core:document-signing-config:create")
-    documentSigningConfigs(
+    canCreateAgreement: permission(action: "core:agreement:create")
+    agreements(
       first: $first
       after: $after
       last: $last
       before: $before
       orderBy: { field: CREATED_AT, direction: DESC }
     ) @connection(
-      key: "AgreementList_documentSigningConfigs"
+      key: "AgreementList_agreements"
       filters: ["orderBy"]
     ) @required(action: THROW) {
       pageInfo {
@@ -72,7 +72,7 @@ export const agreementListFragment = graphql`
       edges {
         node {
           id
-          ...AgreementListItem_documentSigningConfig
+          ...AgreementListItem_agreement
         }
       }
     }
@@ -105,13 +105,13 @@ export function AgreementList({ organizationKey, create }: AgreementListProps) {
 
   const { isPending, goPrevious, goNext } = useCursorPagination(
     refetchPage,
-    organization.documentSigningConfigs.pageInfo,
+    organization.agreements.pageInfo,
     AGREEMENT_PAGE_SIZE,
   );
 
-  const edges = organization.documentSigningConfigs.edges;
-  const pageInfo = organization.documentSigningConfigs.pageInfo;
-  const canCreate = organization.canCreateDocumentSigningConfig ?? false;
+  const edges = organization.agreements.edges;
+  const pageInfo = organization.agreements.pageInfo;
+  const canCreate = organization.canCreateAgreement ?? false;
   const { list, pager, nameCell } = agreementsPage({ pending: isPending });
 
   return (

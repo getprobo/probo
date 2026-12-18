@@ -57,19 +57,19 @@ func NewService(
 	}
 }
 
-// ─── Signing Config CRUD ────────────────────────────────────────────────────
+// ─── Agreement CRUD ──────────────────────────────────────────────────────────
 
-type CreateSigningConfigRequest struct {
+type CreateAgreementRequest struct {
 	OrganizationID     gid.GID
 	DocumentID         gid.GID
 	Name               string
-	Kind               coredata.DocumentSigningConfigKind
-	ReacceptancePolicy coredata.DocumentSigningReacceptancePolicy
-	Mode               coredata.DocumentSigningConfigMode
+	Kind               coredata.AgreementKind
+	ReacceptancePolicy coredata.AgreementReacceptancePolicy
+	Mode               coredata.AgreementMode
 	AllowedOrigins     []string
 }
 
-func (req *CreateSigningConfigRequest) Validate() error {
+func (req *CreateAgreementRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(req.OrganizationID, "organization_id",
@@ -86,11 +86,11 @@ func (req *CreateSigningConfigRequest) Validate() error {
 	)
 	v.Check(req.Kind, "kind",
 		validator.Required(),
-		validator.OneOfSlice(coredata.DocumentSigningConfigKinds()),
+		validator.OneOfSlice(coredata.AgreementKinds()),
 	)
 	v.Check(req.ReacceptancePolicy, "reacceptance_policy",
 		validator.Required(),
-		validator.OneOfSlice(coredata.DocumentSigningReacceptancePolicies()),
+		validator.OneOfSlice(coredata.AgreementReacceptancePolicies()),
 	)
 	v.CheckEach(req.AllowedOrigins, "allowed_origins", func(index int, item any) {
 		origin, _ := item.(string)
@@ -103,11 +103,11 @@ func (req *CreateSigningConfigRequest) Validate() error {
 	return v.Error()
 }
 
-func (s *Service) CreateSigningConfig(
+func (s *Service) CreateAgreement(
 	ctx context.Context,
 	scope coredata.Scoper,
-	req CreateSigningConfigRequest,
-) (*coredata.DocumentSigningConfig, error) {
+	req CreateAgreementRequest,
+) (*coredata.Agreement, error) {
 	if err := req.Validate(); err != nil {
 		return nil, err
 	}
@@ -118,14 +118,14 @@ func (s *Service) CreateSigningConfig(
 	}
 
 	now := time.Now()
-	cfg := &coredata.DocumentSigningConfig{
-		ID:                 gid.New(scope.GetTenantID(), coredata.DocumentSigningConfigEntityType),
+	cfg := &coredata.Agreement{
+		ID:                 gid.New(scope.GetTenantID(), coredata.AgreementEntityType),
 		OrganizationID:     req.OrganizationID,
 		DocumentID:         req.DocumentID,
 		Name:               req.Name,
 		PublishableKey:     publishableKey,
-		State:              coredata.DocumentSigningConfigStateDraft,
-		Mode:               coredata.DocumentSigningConfigModeLive,
+		State:              coredata.AgreementStateDraft,
+		Mode:               coredata.AgreementModeLive,
 		Kind:               req.Kind,
 		ReacceptancePolicy: req.ReacceptancePolicy,
 		AllowedOrigins:     req.AllowedOrigins,
@@ -148,41 +148,41 @@ func (s *Service) CreateSigningConfig(
 		}
 
 		if err := cfg.Insert(ctx, tx, scope); err != nil {
-			return fmt.Errorf("cannot insert signing config: %w", err)
+			return fmt.Errorf("cannot insert agreement: %w", err)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot create signing config: %w", err)
+		return nil, fmt.Errorf("cannot create agreement: %w", err)
 	}
 
 	return cfg, nil
 }
 
-type UpdateSigningConfigRequest struct {
+type UpdateAgreementRequest struct {
 	ID                 gid.GID
 	Name               *string
-	Kind               *coredata.DocumentSigningConfigKind
-	ReacceptancePolicy *coredata.DocumentSigningReacceptancePolicy
+	Kind               *coredata.AgreementKind
+	ReacceptancePolicy *coredata.AgreementReacceptancePolicy
 	AllowedOrigins     *[]string
 }
 
-func (req *UpdateSigningConfigRequest) Validate() error {
+func (req *UpdateAgreementRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(req.ID, "id",
 		validator.Required(),
-		validator.GID(coredata.DocumentSigningConfigEntityType),
+		validator.GID(coredata.AgreementEntityType),
 	)
 	v.Check(req.Name, "name",
 		validator.SafeTextNoNewLine(200),
 	)
 	v.Check(req.Kind, "kind",
-		validator.OneOfSlice(coredata.DocumentSigningConfigKinds()),
+		validator.OneOfSlice(coredata.AgreementKinds()),
 	)
 	v.Check(req.ReacceptancePolicy, "reacceptance_policy",
-		validator.OneOfSlice(coredata.DocumentSigningReacceptancePolicies()),
+		validator.OneOfSlice(coredata.AgreementReacceptancePolicies()),
 	)
 
 	if req.AllowedOrigins != nil {
@@ -198,16 +198,16 @@ func (req *UpdateSigningConfigRequest) Validate() error {
 	return v.Error()
 }
 
-func (s *Service) UpdateSigningConfig(
+func (s *Service) UpdateAgreement(
 	ctx context.Context,
 	scope coredata.Scoper,
-	req UpdateSigningConfigRequest,
-) (*coredata.DocumentSigningConfig, error) {
+	req UpdateAgreementRequest,
+) (*coredata.Agreement, error) {
 	if err := req.Validate(); err != nil {
 		return nil, err
 	}
 
-	var cfg coredata.DocumentSigningConfig
+	var cfg coredata.Agreement
 
 	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if err := cfg.LoadByID(ctx, tx, scope, req.ID); err != nil {
@@ -215,7 +215,7 @@ func (s *Service) UpdateSigningConfig(
 				return ErrConfigNotFound
 			}
 
-			return fmt.Errorf("cannot load signing config: %w", err)
+			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
 		if req.Name != nil {
@@ -237,24 +237,24 @@ func (s *Service) UpdateSigningConfig(
 		cfg.UpdatedAt = time.Now()
 
 		if err := cfg.Update(ctx, tx, scope); err != nil {
-			return fmt.Errorf("cannot update signing config: %w", err)
+			return fmt.Errorf("cannot update agreement: %w", err)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot update signing config: %w", err)
+		return nil, fmt.Errorf("cannot update agreement: %w", err)
 	}
 
 	return &cfg, nil
 }
 
-func (s *Service) ActivateSigningConfig(
+func (s *Service) ActivateAgreement(
 	ctx context.Context,
 	scope coredata.Scoper,
 	id gid.GID,
-) (*coredata.DocumentSigningConfig, error) {
-	var cfg coredata.DocumentSigningConfig
+) (*coredata.Agreement, error) {
+	var cfg coredata.Agreement
 
 	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if err := cfg.LoadByID(ctx, tx, scope, id); err != nil {
@@ -262,10 +262,10 @@ func (s *Service) ActivateSigningConfig(
 				return ErrConfigNotFound
 			}
 
-			return fmt.Errorf("cannot load signing config: %w", err)
+			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
-		if cfg.State != coredata.DocumentSigningConfigStateDraft {
+		if cfg.State != coredata.AgreementStateDraft {
 			return ErrConfigStateConflict
 		}
 
@@ -287,28 +287,28 @@ func (s *Service) ActivateSigningConfig(
 			}
 		}
 
-		cfg.State = coredata.DocumentSigningConfigStateActive
+		cfg.State = coredata.AgreementStateActive
 		cfg.UpdatedAt = time.Now()
 
 		if err := cfg.Update(ctx, tx, scope); err != nil {
-			return fmt.Errorf("cannot update signing config: %w", err)
+			return fmt.Errorf("cannot update agreement: %w", err)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot activate signing config: %w", err)
+		return nil, fmt.Errorf("cannot activate agreement: %w", err)
 	}
 
 	return &cfg, nil
 }
 
-func (s *Service) ArchiveSigningConfig(
+func (s *Service) ArchiveAgreement(
 	ctx context.Context,
 	scope coredata.Scoper,
 	id gid.GID,
-) (*coredata.DocumentSigningConfig, error) {
-	var cfg coredata.DocumentSigningConfig
+) (*coredata.Agreement, error) {
+	var cfg coredata.Agreement
 
 	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if err := cfg.LoadByID(ctx, tx, scope, id); err != nil {
@@ -316,24 +316,24 @@ func (s *Service) ArchiveSigningConfig(
 				return ErrConfigNotFound
 			}
 
-			return fmt.Errorf("cannot load signing config: %w", err)
+			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
-		if cfg.State == coredata.DocumentSigningConfigStateArchived {
+		if cfg.State == coredata.AgreementStateArchived {
 			return ErrConfigStateConflict
 		}
 
-		cfg.State = coredata.DocumentSigningConfigStateArchived
+		cfg.State = coredata.AgreementStateArchived
 		cfg.UpdatedAt = time.Now()
 
 		if err := cfg.Update(ctx, tx, scope); err != nil {
-			return fmt.Errorf("cannot update signing config: %w", err)
+			return fmt.Errorf("cannot update agreement: %w", err)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot archive signing config: %w", err)
+		return nil, fmt.Errorf("cannot archive agreement: %w", err)
 	}
 
 	return &cfg, nil
@@ -389,12 +389,12 @@ func (s *Service) GetDataPlaneRequestLog(
 	return &entry, nil
 }
 
-func (s *Service) GetSigningConfig(
+func (s *Service) GetAgreement(
 	ctx context.Context,
 	scope coredata.Scoper,
 	id gid.GID,
-) (*coredata.DocumentSigningConfig, error) {
-	var cfg coredata.DocumentSigningConfig
+) (*coredata.Agreement, error) {
+	var cfg coredata.Agreement
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := cfg.LoadByID(ctx, conn, scope, id); err != nil {
@@ -402,19 +402,19 @@ func (s *Service) GetSigningConfig(
 				return ErrConfigNotFound
 			}
 
-			return fmt.Errorf("cannot load signing config: %w", err)
+			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot get signing config: %w", err)
+		return nil, fmt.Errorf("cannot get agreement: %w", err)
 	}
 
 	return &cfg, nil
 }
 
-func (s *Service) CountSigningConfigs(
+func (s *Service) CountAgreements(
 	ctx context.Context,
 	scope coredata.Scoper,
 	organizationID gid.GID,
@@ -424,61 +424,61 @@ func (s *Service) CountSigningConfigs(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) (err error) {
-			configs := coredata.DocumentSigningConfigs{}
+			configs := coredata.Agreements{}
 
 			count, err = configs.CountByOrganizationID(ctx, conn, scope, organizationID)
 			if err != nil {
-				return fmt.Errorf("cannot count signing configs by organization: %w", err)
+				return fmt.Errorf("cannot count agreements by organization: %w", err)
 			}
 
 			return nil
 		},
 	)
 	if err != nil {
-		return 0, fmt.Errorf("cannot count signing configs: %w", err)
+		return 0, fmt.Errorf("cannot count agreements: %w", err)
 	}
 
 	return count, nil
 }
 
-func (s *Service) ListSigningConfigs(
+func (s *Service) ListAgreements(
 	ctx context.Context,
 	scope coredata.Scoper,
 	organizationID gid.GID,
-	cursor *page.Cursor[coredata.DocumentSigningConfigOrderField],
-) (*page.Page[*coredata.DocumentSigningConfig, coredata.DocumentSigningConfigOrderField], error) {
-	var configs coredata.DocumentSigningConfigs
+	cursor *page.Cursor[coredata.AgreementOrderField],
+) (*page.Page[*coredata.Agreement, coredata.AgreementOrderField], error) {
+	var configs coredata.Agreements
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := configs.LoadByOrganizationID(ctx, conn, scope, organizationID, cursor); err != nil {
-			return fmt.Errorf("cannot load signing configs: %w", err)
+			return fmt.Errorf("cannot load agreements: %w", err)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot list signing configs: %w", err)
+		return nil, fmt.Errorf("cannot list agreements: %w", err)
 	}
 
 	return page.NewPage(configs, cursor), nil
 }
 
-func (s *Service) GetSigningConfigForDocument(
+func (s *Service) GetAgreementForDocument(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
-) (*coredata.DocumentSigningConfig, error) {
-	var configs coredata.DocumentSigningConfigs
+) (*coredata.Agreement, error) {
+	var configs coredata.Agreements
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := configs.LoadByDocumentID(ctx, conn, scope, documentID); err != nil {
-			return fmt.Errorf("cannot load signing configs for document: %w", err)
+			return fmt.Errorf("cannot load agreements for document: %w", err)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot get signing config for document: %w", err)
+		return nil, fmt.Errorf("cannot get agreement for document: %w", err)
 	}
 
 	if len(configs) == 0 {
@@ -496,7 +496,7 @@ func (s *Service) GetSigningConfigForDocument(
 type OrganizationSigningSecretInfo struct {
 	Exists        bool
 	LastRotatedAt *time.Time
-	Mode          *coredata.DocumentSigningConfigMode
+	Mode          *coredata.AgreementMode
 }
 
 func (s *Service) GetOrganizationSigningSecretInfo(
@@ -534,7 +534,7 @@ func (s *Service) RotateOrganizationSigningSecret(
 	ctx context.Context,
 	scope coredata.Scoper,
 	organizationID gid.GID,
-	_ coredata.DocumentSigningConfigMode,
+	_ coredata.AgreementMode,
 ) (string, *coredata.OrganizationSigningSecret, error) {
 	plaintext, err := newSecretKeyPlaintext()
 	if err != nil {
@@ -546,7 +546,7 @@ func (s *Service) RotateOrganizationSigningSecret(
 		ID:              gid.New(scope.GetTenantID(), coredata.OrganizationSigningSecretEntityType),
 		OrganizationID:  organizationID,
 		HashedSecretKey: hashSecretKey(plaintext),
-		Mode:            coredata.DocumentSigningConfigModeLive,
+		Mode:            coredata.AgreementModeLive,
 		CreatedAt:       now,
 		UpdatedAt:       now,
 	}
@@ -587,8 +587,8 @@ type SubjectStatus struct {
 
 func (s *Service) ComputeSubjectStatus(
 	ctx context.Context,
-	cfg *coredata.DocumentSigningConfig,
-	subject *coredata.ClickwrapSubject,
+	cfg *coredata.Agreement,
+	subject *coredata.AgreementSubject,
 ) (*SubjectStatus, error) {
 	scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
 
@@ -615,10 +615,10 @@ func (s *Service) computeSubjectStatus(
 	ctx context.Context,
 	conn pg.Querier,
 	scope coredata.Scoper,
-	cfg *coredata.DocumentSigningConfig,
-	subject *coredata.ClickwrapSubject,
+	cfg *coredata.Agreement,
+	subject *coredata.AgreementSubject,
 ) (*SubjectStatus, error) {
-	if cfg.State == coredata.DocumentSigningConfigStateArchived {
+	if cfg.State == coredata.AgreementStateArchived {
 		return &SubjectStatus{Status: AcceptanceStatusArchived}, nil
 	}
 
@@ -637,7 +637,7 @@ func (s *Service) computeSubjectStatus(
 		CurrentVersionMinor: currentVersion.Minor,
 	}
 
-	var latestAcceptance coredata.ClickwrapAcceptance
+	var latestAcceptance coredata.AgreementAcceptance
 
 	err := latestAcceptance.LoadLatestBySubjectAndConfig(
 		ctx, conn, scope,
@@ -661,11 +661,11 @@ func (s *Service) computeSubjectStatus(
 	}
 
 	switch cfg.ReacceptancePolicy {
-	case coredata.DocumentSigningReacceptancePolicyNever:
+	case coredata.AgreementReacceptancePolicyNever:
 		status.Status = AcceptanceStatusAccepted
-	case coredata.DocumentSigningReacceptancePolicyOnAny:
+	case coredata.AgreementReacceptancePolicyOnAny:
 		status.Status = AcceptanceStatusReacceptanceRequired
-	case coredata.DocumentSigningReacceptancePolicyOnMajor:
+	case coredata.AgreementReacceptancePolicyOnMajor:
 		var acceptedVersion coredata.DocumentVersion
 		if err := acceptedVersion.LoadByID(ctx, conn, scope, latestAcceptance.DocumentVersionID); err != nil {
 			return nil, fmt.Errorf("cannot load accepted version: %w", err)
@@ -687,7 +687,7 @@ func (s *Service) computeSubjectStatus(
 
 type RecordAcceptanceRequest struct {
 	OrganizationID    gid.GID
-	SigningConfigID   gid.GID
+	AgreementID       gid.GID
 	ExternalUserID    string
 	Email             string
 	FullName          *string
@@ -699,11 +699,11 @@ type RecordAcceptanceRequest struct {
 	SdkVersion        *string
 	CountryCode       *string
 	IdempotencyKey    *string
-	Mode              coredata.DocumentSigningConfigMode
+	Mode              coredata.AgreementMode
 }
 
 type RecordAcceptanceResult struct {
-	Acceptance *coredata.ClickwrapAcceptance
+	Acceptance *coredata.AgreementAcceptance
 	IsNew      bool
 }
 
@@ -723,21 +723,21 @@ func (s *Service) RecordAcceptance(
 	var result RecordAcceptanceResult
 
 	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
-		var cfg coredata.DocumentSigningConfig
-		if err := cfg.LoadByID(ctx, tx, scope, req.SigningConfigID); err != nil {
+		var cfg coredata.Agreement
+		if err := cfg.LoadByID(ctx, tx, scope, req.AgreementID); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
 				return ErrConfigNotFound
 			}
 
-			return fmt.Errorf("cannot load signing config: %w", err)
+			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
-		if cfg.State != coredata.DocumentSigningConfigStateActive {
+		if cfg.State != coredata.AgreementStateActive {
 			return ErrConfigNotActive
 		}
 
-		if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
-			req.Mode == coredata.DocumentSigningConfigModeTest {
+		if cfg.Mode == coredata.AgreementModeLive &&
+			req.Mode == coredata.AgreementModeTest {
 			return ErrTestKeyOnLiveConfig
 		}
 
@@ -790,8 +790,8 @@ func (s *Service) RecordAcceptance(
 
 		now := time.Now()
 
-		subject := &coredata.ClickwrapSubject{
-			ID:                gid.New(scope.GetTenantID(), coredata.ClickwrapSubjectEntityType),
+		subject := &coredata.AgreementSubject{
+			ID:                gid.New(scope.GetTenantID(), coredata.AgreementSubjectEntityType),
 			OrganizationID:    req.OrganizationID,
 			ExternalUserID:    req.ExternalUserID,
 			Email:             req.Email,
@@ -805,10 +805,10 @@ func (s *Service) RecordAcceptance(
 			return fmt.Errorf("cannot upsert subject: %w", err)
 		}
 
-		acceptance := &coredata.ClickwrapAcceptance{
-			ID:                gid.New(scope.GetTenantID(), coredata.ClickwrapAcceptanceEntityType),
+		acceptance := &coredata.AgreementAcceptance{
+			ID:                gid.New(scope.GetTenantID(), coredata.AgreementAcceptanceEntityType),
 			OrganizationID:    req.OrganizationID,
-			SigningConfigID:   req.SigningConfigID,
+			AgreementID:       req.AgreementID,
 			DocumentVersionID: req.DocumentVersionID,
 			SubjectID:         subject.ID,
 			AcceptedEmail:     req.Email,
@@ -834,10 +834,10 @@ func (s *Service) RecordAcceptance(
 			if errors.Is(err, coredata.ErrResourceNotFound) {
 				// ON CONFLICT DO NOTHING: idempotent match — load the existing row
 				if req.IdempotencyKey != nil {
-					var existing coredata.ClickwrapAcceptance
+					var existing coredata.AgreementAcceptance
 					if err2 := existing.LoadByIdempotencyKey(
 						ctx, tx, scope,
-						req.OrganizationID, req.SigningConfigID, *req.IdempotencyKey,
+						req.OrganizationID, req.AgreementID, *req.IdempotencyKey,
 					); err2 == nil {
 						result = RecordAcceptanceResult{Acceptance: &existing, IsNew: false}
 						return nil
@@ -850,7 +850,7 @@ func (s *Service) RecordAcceptance(
 
 		result = RecordAcceptanceResult{Acceptance: acceptance, IsNew: true}
 
-		if req.Mode == coredata.DocumentSigningConfigModeLive {
+		if req.Mode == coredata.AgreementModeLive {
 			if err := s.fireAcceptanceCreatedWebhook(ctx, tx, scope, acceptance, subject); err != nil {
 				s.logger.WarnCtx(ctx, "cannot fire acceptance created webhook", log.Error(err))
 			}
@@ -870,8 +870,8 @@ func (s *Service) RevokeAcceptance(
 	scope coredata.Scoper,
 	acceptanceID gid.GID,
 	reason *string,
-) (*coredata.ClickwrapAcceptance, error) {
-	var acceptance coredata.ClickwrapAcceptance
+) (*coredata.AgreementAcceptance, error) {
+	var acceptance coredata.AgreementAcceptance
 
 	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if err := acceptance.LoadByID(ctx, tx, scope, acceptanceID); err != nil {
@@ -895,7 +895,7 @@ func (s *Service) RevokeAcceptance(
 			return fmt.Errorf("cannot update acceptance: %w", err)
 		}
 
-		if acceptance.Mode == coredata.DocumentSigningConfigModeLive {
+		if acceptance.Mode == coredata.AgreementModeLive {
 			if err := s.fireAcceptanceRevokedWebhook(ctx, tx, scope, &acceptance); err != nil {
 				s.logger.WarnCtx(ctx, "cannot fire acceptance revoked webhook", log.Error(err))
 			}
@@ -1011,20 +1011,20 @@ func (s *Service) fireReacceptanceRequired(
 	scope coredata.Scoper,
 	dv *coredata.DocumentVersion,
 ) error {
-	var configs coredata.DocumentSigningConfigs
+	var configs coredata.Agreements
 	if err := configs.LoadByDocumentID(ctx, tx, scope, dv.DocumentID); err != nil {
-		return fmt.Errorf("cannot load signing configs for reacceptance: %w", err)
+		return fmt.Errorf("cannot load agreements for reacceptance: %w", err)
 	}
 
 	for _, cfg := range configs {
-		if cfg.State != coredata.DocumentSigningConfigStateActive {
+		if cfg.State != coredata.AgreementStateActive {
 			continue
 		}
 
 		switch cfg.ReacceptancePolicy {
-		case coredata.DocumentSigningReacceptancePolicyNever:
+		case coredata.AgreementReacceptancePolicyNever:
 			continue
-		case coredata.DocumentSigningReacceptancePolicyOnMajor:
+		case coredata.AgreementReacceptancePolicyOnMajor:
 			if dv.Minor != 0 {
 				continue
 			}
@@ -1041,15 +1041,15 @@ func (s *Service) fireReacceptanceRequired(
 // buildConsentText constructs the canonical consent text the customer must
 // display next to the checkbox. The spec requires the data plane to compare
 // the submitted text against this value case-sensitively.
-func buildConsentText(cfg *coredata.DocumentSigningConfig, dv *coredata.DocumentVersion) string {
+func buildConsentText(cfg *coredata.Agreement, dv *coredata.DocumentVersion) string {
 	kindLabel := "Terms of Service"
 
 	switch cfg.Kind {
-	case coredata.DocumentSigningConfigKindTermsOfService:
+	case coredata.AgreementKindTermsOfService:
 		kindLabel = "Terms of Service"
-	case coredata.DocumentSigningConfigKindAcceptableUsePolicy:
+	case coredata.AgreementKindAcceptableUsePolicy:
 		kindLabel = "Acceptable Use Policy"
-	case coredata.DocumentSigningConfigKindOther:
+	case coredata.AgreementKindOther:
 		kindLabel = "Agreement"
 	}
 
@@ -1059,13 +1059,13 @@ func buildConsentText(cfg *coredata.DocumentSigningConfig, dv *coredata.Document
 	)
 }
 
-// GetAcceptance returns a clickwrap acceptance by ID.
+// GetAcceptance returns a agreement acceptance by ID.
 func (s *Service) GetAcceptance(
 	ctx context.Context,
 	scope coredata.Scoper,
 	id gid.GID,
-) (*coredata.ClickwrapAcceptance, error) {
-	var acceptance coredata.ClickwrapAcceptance
+) (*coredata.AgreementAcceptance, error) {
+	var acceptance coredata.AgreementAcceptance
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := acceptance.LoadByID(ctx, conn, scope, id); err != nil {
@@ -1085,13 +1085,13 @@ func (s *Service) GetAcceptance(
 	return &acceptance, nil
 }
 
-// GetSubject returns a clickwrap subject by ID.
+// GetSubject returns a agreement subject by ID.
 func (s *Service) GetSubject(
 	ctx context.Context,
 	scope coredata.Scoper,
 	id gid.GID,
-) (*coredata.ClickwrapSubject, error) {
-	var subj coredata.ClickwrapSubject
+) (*coredata.AgreementSubject, error) {
+	var subj coredata.AgreementSubject
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := subj.LoadByID(ctx, conn, scope, id); err != nil {
@@ -1111,7 +1111,7 @@ func (s *Service) GetSubject(
 	return &subj, nil
 }
 
-func (s *Service) CountAcceptancesForConfig(
+func (s *Service) CountAcceptancesForAgreement(
 	ctx context.Context,
 	scope coredata.Scoper,
 	configID gid.GID,
@@ -1121,11 +1121,11 @@ func (s *Service) CountAcceptancesForConfig(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) (err error) {
-			acceptances := coredata.ClickwrapAcceptances{}
+			acceptances := coredata.AgreementAcceptances{}
 
-			count, err = acceptances.CountBySigningConfigID(ctx, conn, scope, configID)
+			count, err = acceptances.CountByAgreementID(ctx, conn, scope, configID)
 			if err != nil {
-				return fmt.Errorf("cannot count acceptances by signing config: %w", err)
+				return fmt.Errorf("cannot count acceptances by agreement: %w", err)
 			}
 
 			return nil
@@ -1148,7 +1148,7 @@ func (s *Service) CountAcceptancesForSubject(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) (err error) {
-			acceptances := coredata.ClickwrapAcceptances{}
+			acceptances := coredata.AgreementAcceptances{}
 
 			count, err = acceptances.CountBySubjectID(ctx, conn, scope, subjectID)
 			if err != nil {
@@ -1165,17 +1165,17 @@ func (s *Service) CountAcceptancesForSubject(
 	return count, nil
 }
 
-// ListAcceptancesForConfig returns paginated acceptances for a signing config.
-func (s *Service) ListAcceptancesForConfig(
+// ListAcceptancesForAgreement returns paginated acceptances for a agreement.
+func (s *Service) ListAcceptancesForAgreement(
 	ctx context.Context,
 	scope coredata.Scoper,
 	configID gid.GID,
-	cursor *page.Cursor[coredata.ClickwrapAcceptanceOrderField],
-) (*page.Page[*coredata.ClickwrapAcceptance, coredata.ClickwrapAcceptanceOrderField], error) {
-	var acceptances coredata.ClickwrapAcceptances
+	cursor *page.Cursor[coredata.AgreementAcceptanceOrderField],
+) (*page.Page[*coredata.AgreementAcceptance, coredata.AgreementAcceptanceOrderField], error) {
+	var acceptances coredata.AgreementAcceptances
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		if err := acceptances.LoadBySigningConfigID(ctx, conn, scope, configID, cursor); err != nil {
+		if err := acceptances.LoadByAgreementID(ctx, conn, scope, configID, cursor); err != nil {
 			return fmt.Errorf("cannot load acceptances: %w", err)
 		}
 
@@ -1193,9 +1193,9 @@ func (s *Service) ListAcceptancesForSubject(
 	ctx context.Context,
 	scope coredata.Scoper,
 	subjectID gid.GID,
-	cursor *page.Cursor[coredata.ClickwrapAcceptanceOrderField],
-) (*page.Page[*coredata.ClickwrapAcceptance, coredata.ClickwrapAcceptanceOrderField], error) {
-	var acceptances coredata.ClickwrapAcceptances
+	cursor *page.Cursor[coredata.AgreementAcceptanceOrderField],
+) (*page.Page[*coredata.AgreementAcceptance, coredata.AgreementAcceptanceOrderField], error) {
+	var acceptances coredata.AgreementAcceptances
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := acceptances.LoadBySubjectID(ctx, conn, scope, subjectID, cursor); err != nil {
@@ -1227,24 +1227,24 @@ func (s *Service) GetIntegrationHealth(
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		var logs coredata.DataPlaneRequestLogs
-		if err := logs.LoadBySigningConfigID(ctx, conn, scope, configID, 10); err != nil {
+		if err := logs.LoadByAgreementID(ctx, conn, scope, configID, 10); err != nil {
 			return fmt.Errorf("cannot load rejected requests: %w", err)
 		}
 
 		health.LastRejectedRequests = logs
 
-		var latestAcceptance coredata.ClickwrapAcceptance
+		var latestAcceptance coredata.AgreementAcceptance
 
-		cursor := page.NewCursor[coredata.ClickwrapAcceptanceOrderField](
+		cursor := page.NewCursor[coredata.AgreementAcceptanceOrderField](
 			1, nil, page.Head,
-			page.OrderBy[coredata.ClickwrapAcceptanceOrderField]{
-				Field:     coredata.ClickwrapAcceptanceOrderFieldAcceptedAt,
+			page.OrderBy[coredata.AgreementAcceptanceOrderField]{
+				Field:     coredata.AgreementAcceptanceOrderFieldAcceptedAt,
 				Direction: page.OrderDirectionDesc,
 			},
 		)
 
-		var acceptances coredata.ClickwrapAcceptances
-		if err := acceptances.LoadBySigningConfigID(ctx, conn, scope, configID, cursor); err != nil {
+		var acceptances coredata.AgreementAcceptances
+		if err := acceptances.LoadByAgreementID(ctx, conn, scope, configID, cursor); err != nil {
 			return fmt.Errorf("cannot load last acceptance: %w", err)
 		}
 
@@ -1263,10 +1263,10 @@ func (s *Service) GetIntegrationHealth(
 }
 
 // GetCurrentPresentableVersion returns the current PRESENTABLE version for a
-// signing config's document, or ErrDocumentNotPresentable if none exists.
+// agreement's document, or ErrDocumentNotPresentable if none exists.
 func (s *Service) GetCurrentPresentableVersion(
 	ctx context.Context,
-	cfg *coredata.DocumentSigningConfig,
+	cfg *coredata.Agreement,
 ) (*coredata.DocumentVersion, error) {
 	scope := coredata.NewScopeFromObjectID(cfg.DocumentID)
 
@@ -1346,7 +1346,7 @@ func (s *Service) GeneratePDFURL(
 
 type ResolvedKey struct {
 	OrganizationID gid.GID
-	Mode           coredata.DocumentSigningConfigMode
+	Mode           coredata.AgreementMode
 	IsSecret       bool
 }
 
@@ -1396,27 +1396,27 @@ func (s *Service) ResolveSecretKey(
 // ─── Webhooks ─────────────────────────────────────────────────────────────
 
 type acceptanceCreatedPayload struct {
-	AcceptanceID    string    `json:"acceptance_id"`
-	SigningConfigID string    `json:"signing_config_id"`
-	VersionID       string    `json:"document_version_id"`
-	SubjectID       string    `json:"subject_id"`
-	ExternalUserID  string    `json:"external_user_id"`
-	Email           string    `json:"email"`
-	AcceptedAt      time.Time `json:"accepted_at"`
-	Mode            string    `json:"mode"`
+	AcceptanceID   string    `json:"acceptance_id"`
+	AgreementID    string    `json:"agreement_id"`
+	VersionID      string    `json:"document_version_id"`
+	SubjectID      string    `json:"subject_id"`
+	ExternalUserID string    `json:"external_user_id"`
+	Email          string    `json:"email"`
+	AcceptedAt     time.Time `json:"accepted_at"`
+	Mode           string    `json:"mode"`
 }
 
 type acceptanceRevokedPayload struct {
-	AcceptanceID    string    `json:"acceptance_id"`
-	SigningConfigID string    `json:"signing_config_id"`
-	SubjectID       string    `json:"subject_id"`
-	ExternalUserID  string    `json:"external_user_id"`
-	RevokedAt       time.Time `json:"revoked_at"`
-	Reason          *string   `json:"revocation_reason,omitempty"`
+	AcceptanceID   string    `json:"acceptance_id"`
+	AgreementID    string    `json:"agreement_id"`
+	SubjectID      string    `json:"subject_id"`
+	ExternalUserID string    `json:"external_user_id"`
+	RevokedAt      time.Time `json:"revoked_at"`
+	Reason         *string   `json:"revocation_reason,omitempty"`
 }
 
 type reacceptanceRequiredPayload struct {
-	SigningConfigID    string `json:"signing_config_id"`
+	AgreementID        string `json:"agreement_id"`
 	DocumentID         string `json:"document_id"`
 	NewVersionID       string `json:"new_version_id"`
 	NewVersionMajor    int    `json:"new_version_major"`
@@ -1428,24 +1428,24 @@ func (s *Service) fireAcceptanceCreatedWebhook(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
-	a *coredata.ClickwrapAcceptance,
-	subject *coredata.ClickwrapSubject,
+	a *coredata.AgreementAcceptance,
+	subject *coredata.AgreementSubject,
 ) error {
 	if err := webhook.InsertData(
 		ctx,
 		tx,
 		scope,
 		a.OrganizationID,
-		coredata.WebhookEventTypeDocumentSigningAcceptanceCreated,
+		coredata.WebhookEventTypeAgreementAcceptanceCreated,
 		acceptanceCreatedPayload{
-			AcceptanceID:    a.ID.String(),
-			SigningConfigID: a.SigningConfigID.String(),
-			VersionID:       a.DocumentVersionID.String(),
-			SubjectID:       a.SubjectID.String(),
-			ExternalUserID:  subject.ExternalUserID,
-			Email:           a.AcceptedEmail,
-			AcceptedAt:      a.AcceptedAt,
-			Mode:            a.Mode.String(),
+			AcceptanceID:   a.ID.String(),
+			AgreementID:    a.AgreementID.String(),
+			VersionID:      a.DocumentVersionID.String(),
+			SubjectID:      a.SubjectID.String(),
+			ExternalUserID: subject.ExternalUserID,
+			Email:          a.AcceptedEmail,
+			AcceptedAt:     a.AcceptedAt,
+			Mode:           a.Mode.String(),
 		},
 	); err != nil {
 		return fmt.Errorf("cannot insert acceptance created webhook: %w", err)
@@ -1458,9 +1458,9 @@ func (s *Service) fireAcceptanceRevokedWebhook(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
-	a *coredata.ClickwrapAcceptance,
+	a *coredata.AgreementAcceptance,
 ) error {
-	subject := coredata.ClickwrapSubject{}
+	subject := coredata.AgreementSubject{}
 	if err := subject.LoadByID(ctx, tx, scope, a.SubjectID); err != nil {
 		return fmt.Errorf("cannot load subject for webhook: %w", err)
 	}
@@ -1475,14 +1475,14 @@ func (s *Service) fireAcceptanceRevokedWebhook(
 		tx,
 		scope,
 		a.OrganizationID,
-		coredata.WebhookEventTypeDocumentSigningAcceptanceRevoked,
+		coredata.WebhookEventTypeAgreementAcceptanceRevoked,
 		acceptanceRevokedPayload{
-			AcceptanceID:    a.ID.String(),
-			SigningConfigID: a.SigningConfigID.String(),
-			SubjectID:       a.SubjectID.String(),
-			ExternalUserID:  subject.ExternalUserID,
-			RevokedAt:       revokedAt,
-			Reason:          a.RevocationReason,
+			AcceptanceID:   a.ID.String(),
+			AgreementID:    a.AgreementID.String(),
+			SubjectID:      a.SubjectID.String(),
+			ExternalUserID: subject.ExternalUserID,
+			RevokedAt:      revokedAt,
+			Reason:         a.RevocationReason,
 		},
 	); err != nil {
 		return fmt.Errorf("cannot insert acceptance revoked webhook: %w", err)
@@ -1495,7 +1495,7 @@ func (s *Service) FireReacceptanceRequiredWebhook(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
-	cfg *coredata.DocumentSigningConfig,
+	cfg *coredata.Agreement,
 	newVersion *coredata.DocumentVersion,
 ) error {
 	if err := webhook.InsertData(
@@ -1503,9 +1503,9 @@ func (s *Service) FireReacceptanceRequiredWebhook(
 		tx,
 		scope,
 		cfg.OrganizationID,
-		coredata.WebhookEventTypeDocumentReacceptanceRequired,
+		coredata.WebhookEventTypeAgreementReacceptanceRequired,
 		reacceptanceRequiredPayload{
-			SigningConfigID:    cfg.ID.String(),
+			AgreementID:        cfg.ID.String(),
 			DocumentID:         cfg.DocumentID.String(),
 			NewVersionID:       newVersion.ID.String(),
 			NewVersionMajor:    newVersion.Major,

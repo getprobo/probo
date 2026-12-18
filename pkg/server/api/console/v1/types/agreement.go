@@ -27,37 +27,37 @@ import (
 )
 
 type (
-	DocumentSigningConfigOrderBy OrderBy[coredata.DocumentSigningConfigOrderField]
+	AgreementOrderBy OrderBy[coredata.AgreementOrderField]
 
-	DocumentSigningConfigConnection struct {
+	AgreementConnection struct {
 		TotalCount int
-		Edges      []*DocumentSigningConfigEdge
+		Edges      []*AgreementEdge
 		PageInfo   PageInfo
 
 		Resolver any
 		ParentID gid.GID
 	}
 
-	ClickwrapAcceptanceConnection struct {
+	AgreementAcceptanceConnection struct {
 		TotalCount *int
-		Edges      []*ClickwrapAcceptanceEdge
+		Edges      []*AgreementAcceptanceEdge
 		PageInfo   *PageInfo
 	}
 
-	ClickwrapSubjectConnection struct {
+	AgreementSubjectConnection struct {
 		TotalCount *int
-		Edges      []*ClickwrapSubjectEdge
+		Edges      []*AgreementSubjectEdge
 		PageInfo   *PageInfo
 	}
 )
 
-func NewDocumentSigningConfig(c *coredata.DocumentSigningConfig) *DocumentSigningConfig {
+func NewAgreement(c *coredata.Agreement) *Agreement {
 	origins := c.AllowedOrigins
 	if origins == nil {
 		origins = []string{}
 	}
 
-	return &DocumentSigningConfig{
+	return &Agreement{
 		ID:   c.ID,
 		Name: c.Name,
 		Document: &Document{
@@ -73,27 +73,27 @@ func NewDocumentSigningConfig(c *coredata.DocumentSigningConfig) *DocumentSignin
 	}
 }
 
-func NewDocumentSigningConfigEdge(
-	c *coredata.DocumentSigningConfig,
-	orderField coredata.DocumentSigningConfigOrderField,
-) *DocumentSigningConfigEdge {
-	return &DocumentSigningConfigEdge{
+func NewAgreementEdge(
+	c *coredata.Agreement,
+	orderField coredata.AgreementOrderField,
+) *AgreementEdge {
+	return &AgreementEdge{
 		Cursor: c.CursorKey(orderField),
-		Node:   NewDocumentSigningConfig(c),
+		Node:   NewAgreement(c),
 	}
 }
 
-func NewDocumentSigningConfigConnection(
-	p *page.Page[*coredata.DocumentSigningConfig, coredata.DocumentSigningConfigOrderField],
+func NewAgreementConnection(
+	p *page.Page[*coredata.Agreement, coredata.AgreementOrderField],
 	parentType any,
 	parentID gid.GID,
-) *DocumentSigningConfigConnection {
-	edges := make([]*DocumentSigningConfigEdge, len(p.Data))
+) *AgreementConnection {
+	edges := make([]*AgreementEdge, len(p.Data))
 	for i, cfg := range p.Data {
-		edges[i] = NewDocumentSigningConfigEdge(cfg, p.Cursor.OrderBy.Field)
+		edges[i] = NewAgreementEdge(cfg, p.Cursor.OrderBy.Field)
 	}
 
-	return &DocumentSigningConfigConnection{
+	return &AgreementConnection{
 		Edges:    edges,
 		PageInfo: *NewPageInfo(p),
 
@@ -102,16 +102,16 @@ func NewDocumentSigningConfigConnection(
 	}
 }
 
-func NewClickwrapAcceptance(a *coredata.ClickwrapAcceptance) *ClickwrapAcceptance {
-	return &ClickwrapAcceptance{
+func NewAgreementAcceptance(a *coredata.AgreementAcceptance) *AgreementAcceptance {
+	return &AgreementAcceptance{
 		ID: a.ID,
-		SigningConfig: &DocumentSigningConfig{
-			ID: a.SigningConfigID,
+		Agreement: &Agreement{
+			ID: a.AgreementID,
 		},
 		DocumentVersion: &DocumentVersion{
 			ID: a.DocumentVersionID,
 		},
-		Subject: &ClickwrapSubject{
+		Subject: &AgreementSubject{
 			ID: a.SubjectID,
 		},
 		AcceptedEmail:    a.AcceptedEmail,
@@ -127,25 +127,25 @@ func NewClickwrapAcceptance(a *coredata.ClickwrapAcceptance) *ClickwrapAcceptanc
 	}
 }
 
-func NewClickwrapAcceptanceEdge(
-	a *coredata.ClickwrapAcceptance,
-	orderBy coredata.ClickwrapAcceptanceOrderField,
-) *ClickwrapAcceptanceEdge {
-	return &ClickwrapAcceptanceEdge{
+func NewAgreementAcceptanceEdge(
+	a *coredata.AgreementAcceptance,
+	orderBy coredata.AgreementAcceptanceOrderField,
+) *AgreementAcceptanceEdge {
+	return &AgreementAcceptanceEdge{
 		Cursor: a.CursorKey(orderBy),
-		Node:   NewClickwrapAcceptance(a),
+		Node:   NewAgreementAcceptance(a),
 	}
 }
 
-func NewClickwrapAcceptanceConnection(
-	p *page.Page[*coredata.ClickwrapAcceptance, coredata.ClickwrapAcceptanceOrderField],
-) *ClickwrapAcceptanceConnection {
-	edges := make([]*ClickwrapAcceptanceEdge, len(p.Data))
+func NewAgreementAcceptanceConnection(
+	p *page.Page[*coredata.AgreementAcceptance, coredata.AgreementAcceptanceOrderField],
+) *AgreementAcceptanceConnection {
+	edges := make([]*AgreementAcceptanceEdge, len(p.Data))
 	for i, a := range p.Data {
-		edges[i] = NewClickwrapAcceptanceEdge(a, p.Cursor.OrderBy.Field)
+		edges[i] = NewAgreementAcceptanceEdge(a, p.Cursor.OrderBy.Field)
 	}
 
-	return &ClickwrapAcceptanceConnection{
+	return &AgreementAcceptanceConnection{
 		Edges:    edges,
 		PageInfo: NewPageInfo(p),
 	}
@@ -159,8 +159,8 @@ func NewOrganizationSigningSecret(s *coredata.OrganizationSigningSecret) *Organi
 	}
 }
 
-func NewClickwrapSubject(s *coredata.ClickwrapSubject) *ClickwrapSubject {
-	return &ClickwrapSubject{
+func NewAgreementSubject(s *coredata.AgreementSubject) *AgreementSubject {
+	return &AgreementSubject{
 		ID: s.ID,
 		Organization: &Organization{
 			ID: s.OrganizationID,
@@ -174,25 +174,25 @@ func NewClickwrapSubject(s *coredata.ClickwrapSubject) *ClickwrapSubject {
 	}
 }
 
-func NewClickwrapSubjectEdge(
-	s *coredata.ClickwrapSubject,
-	orderBy coredata.ClickwrapSubjectOrderField,
-) *ClickwrapSubjectEdge {
-	return &ClickwrapSubjectEdge{
+func NewAgreementSubjectEdge(
+	s *coredata.AgreementSubject,
+	orderBy coredata.AgreementSubjectOrderField,
+) *AgreementSubjectEdge {
+	return &AgreementSubjectEdge{
 		Cursor: s.CursorKey(orderBy),
-		Node:   NewClickwrapSubject(s),
+		Node:   NewAgreementSubject(s),
 	}
 }
 
-func NewClickwrapSubjectConnection(
-	p *page.Page[*coredata.ClickwrapSubject, coredata.ClickwrapSubjectOrderField],
-) *ClickwrapSubjectConnection {
-	edges := make([]*ClickwrapSubjectEdge, len(p.Data))
+func NewAgreementSubjectConnection(
+	p *page.Page[*coredata.AgreementSubject, coredata.AgreementSubjectOrderField],
+) *AgreementSubjectConnection {
+	edges := make([]*AgreementSubjectEdge, len(p.Data))
 	for i, s := range p.Data {
-		edges[i] = NewClickwrapSubjectEdge(s, p.Cursor.OrderBy.Field)
+		edges[i] = NewAgreementSubjectEdge(s, p.Cursor.OrderBy.Field)
 	}
 
-	return &ClickwrapSubjectConnection{
+	return &AgreementSubjectConnection{
 		Edges:    edges,
 		PageInfo: NewPageInfo(p),
 	}

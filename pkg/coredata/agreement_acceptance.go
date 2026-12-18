@@ -36,44 +36,44 @@ import (
 )
 
 type (
-	ClickwrapAcceptance struct {
-		ID                      gid.GID                   `db:"id"`
-		OrganizationID          gid.GID                   `db:"organization_id"`
-		SigningConfigID         gid.GID                   `db:"signing_config_id"`
-		DocumentVersionID       gid.GID                   `db:"document_version_id"`
-		SubjectID               gid.GID                   `db:"subject_id"`
-		AcceptedEmail           string                    `db:"accepted_email"`
-		AcceptedFullName        *string                   `db:"accepted_full_name"`
-		AcceptedAccountID       *string                   `db:"accepted_account_id"`
-		ConsentText             string                    `db:"consent_text"`
-		ContentSha256           string                    `db:"content_sha256"`
-		IPAddress               string                    `db:"ip_address"`
-		UserAgent               string                    `db:"user_agent"`
-		SdkVersion              *string                   `db:"sdk_version"`
-		CountryCode             *string                   `db:"country_code"`
-		Mode                    DocumentSigningConfigMode `db:"mode"`
-		IdempotencyKey          *string                   `db:"idempotency_key"`
-		RevokedAt               *time.Time                `db:"revoked_at"`
-		RevocationReason        *string                   `db:"revocation_reason"`
-		Seal                    *string                   `db:"seal"`
-		SealVersion             int                       `db:"seal_version"`
-		TSAToken                []byte                    `db:"tsa_token"`
-		SealedAt                *time.Time                `db:"sealed_at"`
-		SealAttemptCount        int                       `db:"seal_attempt_count"`
-		SealMaxAttempts         int                       `db:"seal_max_attempts"`
-		SealLastAttemptedAt     *time.Time                `db:"seal_last_attempted_at"`
-		SealLastError           *string                   `db:"seal_last_error"`
-		SealProcessingStartedAt *time.Time                `db:"seal_processing_started_at"`
-		AcceptedAt              time.Time                 `db:"accepted_at"`
-		CreatedAt               time.Time                 `db:"created_at"`
-		UpdatedAt               time.Time                 `db:"updated_at"`
+	AgreementAcceptance struct {
+		ID                      gid.GID       `db:"id"`
+		OrganizationID          gid.GID       `db:"organization_id"`
+		AgreementID             gid.GID       `db:"agreement_id"`
+		DocumentVersionID       gid.GID       `db:"document_version_id"`
+		SubjectID               gid.GID       `db:"subject_id"`
+		AcceptedEmail           string        `db:"accepted_email"`
+		AcceptedFullName        *string       `db:"accepted_full_name"`
+		AcceptedAccountID       *string       `db:"accepted_account_id"`
+		ConsentText             string        `db:"consent_text"`
+		ContentSha256           string        `db:"content_sha256"`
+		IPAddress               string        `db:"ip_address"`
+		UserAgent               string        `db:"user_agent"`
+		SdkVersion              *string       `db:"sdk_version"`
+		CountryCode             *string       `db:"country_code"`
+		Mode                    AgreementMode `db:"mode"`
+		IdempotencyKey          *string       `db:"idempotency_key"`
+		RevokedAt               *time.Time    `db:"revoked_at"`
+		RevocationReason        *string       `db:"revocation_reason"`
+		Seal                    *string       `db:"seal"`
+		SealVersion             int           `db:"seal_version"`
+		TSAToken                []byte        `db:"tsa_token"`
+		SealedAt                *time.Time    `db:"sealed_at"`
+		SealAttemptCount        int           `db:"seal_attempt_count"`
+		SealMaxAttempts         int           `db:"seal_max_attempts"`
+		SealLastAttemptedAt     *time.Time    `db:"seal_last_attempted_at"`
+		SealLastError           *string       `db:"seal_last_error"`
+		SealProcessingStartedAt *time.Time    `db:"seal_processing_started_at"`
+		AcceptedAt              time.Time     `db:"accepted_at"`
+		CreatedAt               time.Time     `db:"created_at"`
+		UpdatedAt               time.Time     `db:"updated_at"`
 	}
 
-	ClickwrapAcceptances []*ClickwrapAcceptance
+	AgreementAcceptances []*AgreementAcceptance
 )
 
-var clickwrapAcceptanceColumns = `
-	id, organization_id, signing_config_id, document_version_id, subject_id,
+var agreementAcceptanceColumns = `
+	id, organization_id, agreement_id, document_version_id, subject_id,
 	accepted_email, accepted_full_name, accepted_account_id,
 	consent_text, content_sha256, ip_address, user_agent, sdk_version, country_code,
 	mode, idempotency_key,
@@ -84,18 +84,18 @@ var clickwrapAcceptanceColumns = `
 	accepted_at, created_at, updated_at
 `
 
-func (a *ClickwrapAcceptance) AuthorizationAttributes(
+func (a *AgreementAcceptance) AuthorizationAttributes(
 	ctx context.Context,
 	conn pg.Querier,
 	resourceIDs []gid.GID,
 ) (policy.AttributesByID, error) {
-	q := `SELECT id, organization_id FROM clickwrap_acceptances WHERE id = ANY(@resource_ids::text[])`
+	q := `SELECT id, organization_id FROM agreement_acceptances WHERE id = ANY(@resource_ids::text[])`
 
 	args := pgx.StrictNamedArgs{"resource_ids": resourceIDs}
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return nil, fmt.Errorf("cannot query clickwrap acceptance authorization attributes: %w", err)
+		return nil, fmt.Errorf("cannot query agreement acceptance authorization attributes: %w", err)
 	}
 	defer rows.Close()
 
@@ -104,7 +104,7 @@ func (a *ClickwrapAcceptance) AuthorizationAttributes(
 	for rows.Next() {
 		var id, organizationID gid.GID
 		if err := rows.Scan(&id, &organizationID); err != nil {
-			return nil, fmt.Errorf("cannot scan clickwrap acceptance authorization attributes: %w", err)
+			return nil, fmt.Errorf("cannot scan agreement acceptance authorization attributes: %w", err)
 		}
 
 		attrsByID[id] = policy.Attributes{
@@ -113,21 +113,21 @@ func (a *ClickwrapAcceptance) AuthorizationAttributes(
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("cannot iterate clickwrap acceptance authorization attributes: %w", err)
+		return nil, fmt.Errorf("cannot iterate agreement acceptance authorization attributes: %w", err)
 	}
 
 	return attrsByID, nil
 }
 
-func (a *ClickwrapAcceptance) Insert(
+func (a *AgreementAcceptance) Insert(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
-INSERT INTO clickwrap_acceptances (
+INSERT INTO agreement_acceptances (
 	id, tenant_id, organization_id,
-	signing_config_id, document_version_id, subject_id,
+	agreement_id, document_version_id, subject_id,
 	accepted_email, accepted_full_name, accepted_account_id,
 	consent_text, content_sha256, ip_address, user_agent, sdk_version, country_code,
 	mode, idempotency_key,
@@ -135,21 +135,21 @@ INSERT INTO clickwrap_acceptances (
 	accepted_at, created_at, updated_at
 ) VALUES (
 	@id, @tenant_id, @organization_id,
-	@signing_config_id, @document_version_id, @subject_id,
+	@agreement_id, @document_version_id, @subject_id,
 	@accepted_email, @accepted_full_name, @accepted_account_id,
 	@consent_text, @content_sha256, @ip_address, @user_agent, @sdk_version, @country_code,
 	@mode, @idempotency_key,
 	@seal_version, @seal_attempt_count, @seal_max_attempts,
 	@accepted_at, @created_at, @updated_at
 )
-ON CONFLICT (organization_id, signing_config_id, idempotency_key) DO NOTHING
-RETURNING ` + clickwrapAcceptanceColumns
+ON CONFLICT (organization_id, agreement_id, idempotency_key) DO NOTHING
+RETURNING ` + agreementAcceptanceColumns
 
 	args := pgx.StrictNamedArgs{
 		"id":                  a.ID,
 		"tenant_id":           scope.GetTenantID(),
 		"organization_id":     a.OrganizationID,
-		"signing_config_id":   a.SigningConfigID,
+		"agreement_id":        a.AgreementID,
 		"document_version_id": a.DocumentVersionID,
 		"subject_id":          a.SubjectID,
 		"accepted_email":      a.AcceptedEmail,
@@ -173,17 +173,17 @@ RETURNING ` + clickwrapAcceptanceColumns
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot insert clickwrap acceptance: %w", err)
+		return fmt.Errorf("cannot insert agreement acceptance: %w", err)
 	}
 	defer rows.Close()
 
-	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ClickwrapAcceptance])
+	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[AgreementAcceptance])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect clickwrap acceptance insert: %w", err)
+		return fmt.Errorf("cannot collect agreement acceptance insert: %w", err)
 	}
 
 	*a = row
@@ -191,13 +191,13 @@ RETURNING ` + clickwrapAcceptanceColumns
 	return nil
 }
 
-func (a *ClickwrapAcceptance) Update(
+func (a *AgreementAcceptance) Update(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
-UPDATE clickwrap_acceptances SET
+UPDATE agreement_acceptances SET
 	revoked_at               = @revoked_at,
 	revocation_reason        = @revocation_reason,
 	seal                     = @seal,
@@ -231,7 +231,7 @@ WHERE %s AND id = @id
 
 	result, err := conn.Exec(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot update clickwrap acceptance: %w", err)
+		return fmt.Errorf("cannot update agreement acceptance: %w", err)
 	}
 
 	if result.RowsAffected() == 0 {
@@ -241,15 +241,15 @@ WHERE %s AND id = @id
 	return nil
 }
 
-func (a *ClickwrapAcceptance) LoadByID(
+func (a *AgreementAcceptance) LoadByID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
 	id gid.GID,
 ) error {
 	q := `
-SELECT ` + clickwrapAcceptanceColumns + `
-FROM clickwrap_acceptances
+SELECT ` + agreementAcceptanceColumns + `
+FROM agreement_acceptances
 WHERE %s AND id = @id
 LIMIT 1
 `
@@ -260,16 +260,16 @@ LIMIT 1
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query clickwrap acceptance: %w", err)
+		return fmt.Errorf("cannot query agreement acceptance: %w", err)
 	}
 
-	acc, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ClickwrapAcceptance])
+	acc, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[AgreementAcceptance])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect clickwrap acceptance: %w", err)
+		return fmt.Errorf("cannot collect agreement acceptance: %w", err)
 	}
 
 	*a = acc
@@ -277,44 +277,44 @@ LIMIT 1
 	return nil
 }
 
-func (a *ClickwrapAcceptance) LoadByIdempotencyKey(
+func (a *AgreementAcceptance) LoadByIdempotencyKey(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
 	organizationID gid.GID,
-	signingConfigID gid.GID,
+	agreementID gid.GID,
 	idempotencyKey string,
 ) error {
 	q := `
-SELECT ` + clickwrapAcceptanceColumns + `
-FROM clickwrap_acceptances
+SELECT ` + agreementAcceptanceColumns + `
+FROM agreement_acceptances
 WHERE %s
 	AND organization_id   = @organization_id
-	AND signing_config_id = @signing_config_id
+	AND agreement_id = @agreement_id
 	AND idempotency_key   = @idempotency_key
 LIMIT 1
 `
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{
-		"organization_id":   organizationID,
-		"signing_config_id": signingConfigID,
-		"idempotency_key":   idempotencyKey,
+		"organization_id": organizationID,
+		"agreement_id":    agreementID,
+		"idempotency_key": idempotencyKey,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query clickwrap acceptance by idempotency key: %w", err)
+		return fmt.Errorf("cannot query agreement acceptance by idempotency key: %w", err)
 	}
 
-	acc, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ClickwrapAcceptance])
+	acc, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[AgreementAcceptance])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect clickwrap acceptance: %w", err)
+		return fmt.Errorf("cannot collect agreement acceptance: %w", err)
 	}
 
 	*a = acc
@@ -322,20 +322,20 @@ LIMIT 1
 	return nil
 }
 
-func (a *ClickwrapAcceptance) LoadLatestBySubjectAndConfig(
+func (a *AgreementAcceptance) LoadLatestBySubjectAndConfig(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
 	organizationID gid.GID,
-	signingConfigID gid.GID,
+	agreementID gid.GID,
 	subjectID gid.GID,
 ) error {
 	q := `
-SELECT ` + clickwrapAcceptanceColumns + `
-FROM clickwrap_acceptances
+SELECT ` + agreementAcceptanceColumns + `
+FROM agreement_acceptances
 WHERE %s
 	AND organization_id   = @organization_id
-	AND signing_config_id = @signing_config_id
+	AND agreement_id = @agreement_id
 	AND subject_id        = @subject_id
 	AND revoked_at IS NULL
 ORDER BY accepted_at DESC
@@ -344,24 +344,24 @@ LIMIT 1
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{
-		"organization_id":   organizationID,
-		"signing_config_id": signingConfigID,
-		"subject_id":        subjectID,
+		"organization_id": organizationID,
+		"agreement_id":    agreementID,
+		"subject_id":      subjectID,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query latest clickwrap acceptance: %w", err)
+		return fmt.Errorf("cannot query latest agreement acceptance: %w", err)
 	}
 
-	acc, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ClickwrapAcceptance])
+	acc, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[AgreementAcceptance])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect latest clickwrap acceptance: %w", err)
+		return fmt.Errorf("cannot collect latest agreement acceptance: %w", err)
 	}
 
 	*a = acc
@@ -370,79 +370,79 @@ LIMIT 1
 }
 
 var (
-	_ page.OrderField          = ClickwrapAcceptanceOrderField("")
-	_ fmt.Stringer             = ClickwrapAcceptanceOrderField("")
-	_ encoding.TextMarshaler   = ClickwrapAcceptanceOrderField("")
-	_ encoding.TextUnmarshaler = (*ClickwrapAcceptanceOrderField)(nil)
+	_ page.OrderField          = AgreementAcceptanceOrderField("")
+	_ fmt.Stringer             = AgreementAcceptanceOrderField("")
+	_ encoding.TextMarshaler   = AgreementAcceptanceOrderField("")
+	_ encoding.TextUnmarshaler = (*AgreementAcceptanceOrderField)(nil)
 )
 
-type ClickwrapAcceptanceOrderField string
+type AgreementAcceptanceOrderField string
 
-const ClickwrapAcceptanceOrderFieldAcceptedAt ClickwrapAcceptanceOrderField = "ACCEPTED_AT"
+const AgreementAcceptanceOrderFieldAcceptedAt AgreementAcceptanceOrderField = "ACCEPTED_AT"
 
-func ClickwrapAcceptanceOrderFields() []ClickwrapAcceptanceOrderField {
-	return []ClickwrapAcceptanceOrderField{ClickwrapAcceptanceOrderFieldAcceptedAt}
+func AgreementAcceptanceOrderFields() []AgreementAcceptanceOrderField {
+	return []AgreementAcceptanceOrderField{AgreementAcceptanceOrderFieldAcceptedAt}
 }
 
-func (f ClickwrapAcceptanceOrderField) IsValid() bool {
-	return isValidOrderField(f, ClickwrapAcceptanceOrderFields())
+func (f AgreementAcceptanceOrderField) IsValid() bool {
+	return isValidOrderField(f, AgreementAcceptanceOrderFields())
 }
 
-func (f ClickwrapAcceptanceOrderField) String() string { return string(f) }
+func (f AgreementAcceptanceOrderField) String() string { return string(f) }
 
-func (f ClickwrapAcceptanceOrderField) MarshalText() ([]byte, error) {
+func (f AgreementAcceptanceOrderField) MarshalText() ([]byte, error) {
 	return []byte(f.String()), nil
 }
 
-func (f *ClickwrapAcceptanceOrderField) UnmarshalText(text []byte) error {
-	return unmarshalOrderField(f, text, ClickwrapAcceptanceOrderFields())
+func (f *AgreementAcceptanceOrderField) UnmarshalText(text []byte) error {
+	return unmarshalOrderField(f, text, AgreementAcceptanceOrderFields())
 }
 
-func (f ClickwrapAcceptanceOrderField) Column() string {
+func (f AgreementAcceptanceOrderField) Column() string {
 	switch f {
-	case ClickwrapAcceptanceOrderFieldAcceptedAt:
+	case AgreementAcceptanceOrderFieldAcceptedAt:
 		return "accepted_at"
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", f))
 }
 
-func (a ClickwrapAcceptance) CursorKey(orderBy ClickwrapAcceptanceOrderField) page.CursorKey {
+func (a AgreementAcceptance) CursorKey(orderBy AgreementAcceptanceOrderField) page.CursorKey {
 	switch orderBy {
-	case ClickwrapAcceptanceOrderFieldAcceptedAt:
+	case AgreementAcceptanceOrderFieldAcceptedAt:
 		return page.NewCursorKey(a.ID, a.AcceptedAt)
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
 }
 
-func (as *ClickwrapAcceptances) CountBySigningConfigID(
+func (as *AgreementAcceptances) CountByAgreementID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
-	signingConfigID gid.GID,
+	agreementID gid.GID,
 ) (int, error) {
 	q := `
 SELECT
 	COUNT(id)
-FROM clickwrap_acceptances
+FROM agreement_acceptances
 WHERE %s
-	AND signing_config_id = @signing_config_id
+	AND agreement_id = @agreement_id
 `
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	args := pgx.StrictNamedArgs{"signing_config_id": signingConfigID}
+	args := pgx.StrictNamedArgs{"agreement_id": agreementID}
 	maps.Copy(args, scope.SQLArguments())
 
 	var count int
 	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
-		return 0, fmt.Errorf("cannot count clickwrap acceptances: %w", err)
+		return 0, fmt.Errorf("cannot count agreement acceptances: %w", err)
 	}
 
 	return count, nil
 }
 
-func (as *ClickwrapAcceptances) CountBySubjectID(
+func (as *AgreementAcceptances) CountBySubjectID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
@@ -451,7 +451,7 @@ func (as *ClickwrapAcceptances) CountBySubjectID(
 	q := `
 SELECT
 	COUNT(id)
-FROM clickwrap_acceptances
+FROM agreement_acceptances
 WHERE %s
 	AND subject_id = @subject_id
 `
@@ -462,40 +462,40 @@ WHERE %s
 
 	var count int
 	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
-		return 0, fmt.Errorf("cannot count clickwrap acceptances: %w", err)
+		return 0, fmt.Errorf("cannot count agreement acceptances: %w", err)
 	}
 
 	return count, nil
 }
 
-func (as *ClickwrapAcceptances) LoadBySigningConfigID(
+func (as *AgreementAcceptances) LoadByAgreementID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
-	signingConfigID gid.GID,
-	cursor *page.Cursor[ClickwrapAcceptanceOrderField],
+	agreementID gid.GID,
+	cursor *page.Cursor[AgreementAcceptanceOrderField],
 ) error {
 	q := `
-SELECT ` + clickwrapAcceptanceColumns + `
-FROM clickwrap_acceptances
+SELECT ` + agreementAcceptanceColumns + `
+FROM agreement_acceptances
 WHERE %s
-	AND signing_config_id = @signing_config_id
+	AND agreement_id = @agreement_id
 	AND %s
 `
 	q = fmt.Sprintf(q, scope.SQLFragment(), cursor.SQLFragment())
 
-	args := pgx.StrictNamedArgs{"signing_config_id": signingConfigID}
+	args := pgx.StrictNamedArgs{"agreement_id": agreementID}
 	maps.Copy(args, scope.SQLArguments())
 	maps.Copy(args, cursor.SQLArguments())
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query clickwrap acceptances: %w", err)
+		return fmt.Errorf("cannot query agreement acceptances: %w", err)
 	}
 
-	acceptances, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[ClickwrapAcceptance])
+	acceptances, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[AgreementAcceptance])
 	if err != nil {
-		return fmt.Errorf("cannot collect clickwrap acceptances: %w", err)
+		return fmt.Errorf("cannot collect agreement acceptances: %w", err)
 	}
 
 	*as = acceptances
@@ -503,16 +503,16 @@ WHERE %s
 	return nil
 }
 
-func (as *ClickwrapAcceptances) LoadBySubjectID(
+func (as *AgreementAcceptances) LoadBySubjectID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
 	subjectID gid.GID,
-	cursor *page.Cursor[ClickwrapAcceptanceOrderField],
+	cursor *page.Cursor[AgreementAcceptanceOrderField],
 ) error {
 	q := `
-SELECT ` + clickwrapAcceptanceColumns + `
-FROM clickwrap_acceptances
+SELECT ` + agreementAcceptanceColumns + `
+FROM agreement_acceptances
 WHERE %s
 	AND subject_id = @subject_id
 	AND %s
@@ -525,12 +525,12 @@ WHERE %s
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query clickwrap acceptances: %w", err)
+		return fmt.Errorf("cannot query agreement acceptances: %w", err)
 	}
 
-	acceptances, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[ClickwrapAcceptance])
+	acceptances, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[AgreementAcceptance])
 	if err != nil {
-		return fmt.Errorf("cannot collect clickwrap acceptances: %w", err)
+		return fmt.Errorf("cannot collect agreement acceptances: %w", err)
 	}
 
 	*as = acceptances
@@ -538,14 +538,14 @@ WHERE %s
 	return nil
 }
 
-func (a *ClickwrapAcceptance) LoadNextPendingSealForUpdate(
+func (a *AgreementAcceptance) LoadNextPendingSealForUpdate(
 	ctx context.Context,
 	conn pg.Tx,
 	staleAfter time.Duration,
 ) error {
 	q := `
-SELECT ` + clickwrapAcceptanceColumns + `
-FROM clickwrap_acceptances
+SELECT ` + agreementAcceptanceColumns + `
+FROM agreement_acceptances
 WHERE seal IS NULL
 	AND revoked_at IS NULL
 	AND seal_attempt_count < seal_max_attempts
@@ -560,16 +560,16 @@ FOR UPDATE SKIP LOCKED
 
 	rows, err := conn.Query(ctx, q, pgx.StrictNamedArgs{"stale_after": staleAfter.String()})
 	if err != nil {
-		return fmt.Errorf("cannot query pending seal clickwrap acceptances: %w", err)
+		return fmt.Errorf("cannot query pending seal agreement acceptances: %w", err)
 	}
 
-	acc, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ClickwrapAcceptance])
+	acc, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[AgreementAcceptance])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect pending seal clickwrap acceptance: %w", err)
+		return fmt.Errorf("cannot collect pending seal agreement acceptance: %w", err)
 	}
 
 	*a = acc
@@ -577,13 +577,13 @@ FOR UPDATE SKIP LOCKED
 	return nil
 }
 
-func ResetStaleClickwrapSeals(
+func ResetStaleAgreementSeals(
 	ctx context.Context,
 	conn pg.Querier,
 	staleAfter time.Duration,
 ) error {
 	q := `
-UPDATE clickwrap_acceptances
+UPDATE agreement_acceptances
 SET seal_processing_started_at = NULL,
 	updated_at = NOW()
 WHERE seal IS NULL
@@ -593,7 +593,7 @@ WHERE seal IS NULL
 
 	_, err := conn.Exec(ctx, q, pgx.StrictNamedArgs{"stale_after": staleAfter.String()})
 	if err != nil {
-		return fmt.Errorf("cannot reset stale clickwrap seals: %w", err)
+		return fmt.Errorf("cannot reset stale agreement seals: %w", err)
 	}
 
 	return nil

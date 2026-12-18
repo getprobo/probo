@@ -35,15 +35,15 @@ import (
 
 type (
 	DataPlaneRequestLog struct {
-		ID              gid.GID   `db:"id"`
-		OrganizationID  gid.GID   `db:"organization_id"`
-		SigningConfigID *gid.GID  `db:"signing_config_id"`
-		RequestPath     string    `db:"request_path"`
-		Method          string    `db:"method"`
-		StatusCode      int       `db:"status_code"`
-		ErrorCode       string    `db:"error_code"`
-		RequestID       string    `db:"request_id"`
-		OccurredAt      time.Time `db:"occurred_at"`
+		ID             gid.GID   `db:"id"`
+		OrganizationID gid.GID   `db:"organization_id"`
+		AgreementID    *gid.GID  `db:"agreement_id"`
+		RequestPath    string    `db:"request_path"`
+		Method         string    `db:"method"`
+		StatusCode     int       `db:"status_code"`
+		ErrorCode      string    `db:"error_code"`
+		RequestID      string    `db:"request_id"`
+		OccurredAt     time.Time `db:"occurred_at"`
 	}
 
 	DataPlaneRequestLogs []*DataPlaneRequestLog
@@ -91,7 +91,7 @@ func (l *DataPlaneRequestLog) LoadByID(
 	id gid.GID,
 ) error {
 	q := `
-SELECT id, organization_id, signing_config_id, request_path, method, status_code, error_code, request_id, occurred_at
+SELECT id, organization_id, agreement_id, request_path, method, status_code, error_code, request_id, occurred_at
 FROM data_plane_request_log
 WHERE %s AND id = @id
 LIMIT 1
@@ -127,24 +127,24 @@ func (l *DataPlaneRequestLog) Insert(
 ) error {
 	q := `
 INSERT INTO data_plane_request_log (
-	id, tenant_id, organization_id, signing_config_id,
+	id, tenant_id, organization_id, agreement_id,
 	request_path, method, status_code, error_code, request_id, occurred_at
 ) VALUES (
-	@id, @tenant_id, @organization_id, @signing_config_id,
+	@id, @tenant_id, @organization_id, @agreement_id,
 	@request_path, @method, @status_code, @error_code, @request_id, @occurred_at
 )
 `
 	args := pgx.StrictNamedArgs{
-		"id":                l.ID,
-		"tenant_id":         scope.GetTenantID(),
-		"organization_id":   l.OrganizationID,
-		"signing_config_id": l.SigningConfigID,
-		"request_path":      l.RequestPath,
-		"method":            l.Method,
-		"status_code":       l.StatusCode,
-		"error_code":        l.ErrorCode,
-		"request_id":        l.RequestID,
-		"occurred_at":       l.OccurredAt,
+		"id":              l.ID,
+		"tenant_id":       scope.GetTenantID(),
+		"organization_id": l.OrganizationID,
+		"agreement_id":    l.AgreementID,
+		"request_path":    l.RequestPath,
+		"method":          l.Method,
+		"status_code":     l.StatusCode,
+		"error_code":      l.ErrorCode,
+		"request_id":      l.RequestID,
+		"occurred_at":     l.OccurredAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
@@ -155,25 +155,25 @@ INSERT INTO data_plane_request_log (
 	return nil
 }
 
-func (ls *DataPlaneRequestLogs) LoadBySigningConfigID(
+func (ls *DataPlaneRequestLogs) LoadByAgreementID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
-	signingConfigID gid.GID,
+	agreementID gid.GID,
 	limit int,
 ) error {
 	q := `
-SELECT id, organization_id, signing_config_id, request_path, method, status_code, error_code, request_id, occurred_at
+SELECT id, organization_id, agreement_id, request_path, method, status_code, error_code, request_id, occurred_at
 FROM data_plane_request_log
-WHERE %s AND signing_config_id = @signing_config_id
+WHERE %s AND agreement_id = @agreement_id
 ORDER BY occurred_at DESC
 LIMIT @limit
 `
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{
-		"signing_config_id": signingConfigID,
-		"limit":             limit,
+		"agreement_id": agreementID,
+		"limit":        limit,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
@@ -196,15 +196,15 @@ func PruneDataPlaneRequestLog(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
-	signingConfigID gid.GID,
+	agreementID gid.GID,
 ) error {
 	q := `
 DELETE FROM data_plane_request_log
 WHERE %s
-	AND signing_config_id = @signing_config_id
+	AND agreement_id = @agreement_id
 	AND id NOT IN (
 		SELECT id FROM data_plane_request_log
-		WHERE signing_config_id = @signing_config_id
+		WHERE agreement_id = @agreement_id
 		ORDER BY occurred_at DESC
 		LIMIT @max_per_config
 	)
@@ -212,8 +212,8 @@ WHERE %s
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{
-		"signing_config_id": signingConfigID,
-		"max_per_config":    dataPlaneRequestLogMaxPerConfig,
+		"agreement_id":   agreementID,
+		"max_per_config": dataPlaneRequestLogMaxPerConfig,
 	}
 	maps.Copy(args, scope.SQLArguments())
 

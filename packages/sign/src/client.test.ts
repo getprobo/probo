@@ -66,7 +66,7 @@ const ACCEPTANCE_RESPONSE = {
     {
       acceptance_id: "acc_xyz",
       subject_id: "sub_1",
-      signing_config_id: PK,
+      agreement_id: PK,
       document_version_id: "dv_abc",
       accepted_at: "2026-11-20T10:00:00Z",
       mode: "LIVE",
@@ -158,7 +158,7 @@ describe("ProboDocuments.loadDocument", () => {
 describe("ProboDocuments.status", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("returns a map of status info keyed by signing config ID", async () => {
+  it("returns a map of status info keyed by agreement ID", async () => {
     mockFetch(async () => jsonResponse(STATUS_RESPONSE));
     const client = new ProboDocuments({
       publishableKey: PK,

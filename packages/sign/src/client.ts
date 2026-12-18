@@ -58,14 +58,14 @@ interface RawStatusResponse {
 }
 
 interface RawBatchStatusResponse {
-  [signingConfigId: string]: RawStatusResponse;
+  [agreementId: string]: RawStatusResponse;
 }
 
 interface RawBatchAcceptanceResponse {
   acceptances: Array<{
     acceptance_id: string;
     subject_id: string;
-    signing_config_id: string;
+    agreement_id: string;
     document_version_id: string;
     accepted_at: string;
     mode: string;
@@ -148,8 +148,8 @@ export class ProboDocuments {
    * Fetch the current PRESENTABLE version of a document.
    * Result is cached locally so accept() can use it without re-fetching.
    */
-  async loadDocument(signingConfigId: string): Promise<DocumentContent> {
-    const url = `${this.baseUrl}${API_BASE.slice(1)}/documents/${signingConfigId}/content`;
+  async loadDocument(agreementId: string): Promise<DocumentContent> {
+    const url = `${this.baseUrl}${API_BASE.slice(1)}/agreements/${agreementId}/content`;
     const raw = await fetchJSON<RawDocumentContent>(url, {
       headers: this.authHeader(),
     });
@@ -165,23 +165,23 @@ export class ProboDocuments {
       kind: raw.kind as DocumentContent["kind"],
     };
 
-    this.docCache.set(signingConfigId, doc);
+    this.docCache.set(agreementId, doc);
     return doc;
   }
 
   /**
-   * Check acceptance status for one or more signing configs.
+   * Check acceptance status for one or more agreements.
    * Requires an identity token to identify the subject.
    */
   async status(
-    signingConfigIds: string[],
+    agreementIds: string[],
   ): Promise<Record<string, AcceptanceStatusInfo>> {
     const claims = this.requireIdentityClaims();
     const url = `${this.baseUrl}${API_BASE.slice(1)}/subjects/${encodeURIComponent(claims.sub)}/status`;
     const raw = await fetchJSON<RawBatchStatusResponse>(url, {
       method: "POST",
       headers: this.authHeader(),
-      body: { signing_config_ids: signingConfigIds },
+      body: { agreement_ids: agreementIds },
     });
 
     const result: Record<string, AcceptanceStatusInfo> = {};
@@ -201,18 +201,18 @@ export class ProboDocuments {
   }
 
   /**
-   * Batch-accept one or more signing configs atomically.
+   * Batch-accept one or more agreements atomically.
    * loadDocument() must have been called for each config beforehand.
    * Requires an identity token.
    */
-  async accept(signingConfigIds: string[]): Promise<AcceptanceResult[]> {
+  async accept(agreementIds: string[]): Promise<AcceptanceResult[]> {
     const claims = this.requireIdentityClaims();
 
-    const acceptances = signingConfigIds.map((id) => {
+    const acceptances = agreementIds.map((id) => {
       const doc = this.docCache.get(id);
       if (!doc) throw new DocumentNotLoadedError(id);
       return {
-        signing_config_id: id,
+        agreement_id: id,
         document_version_id: doc.documentVersionId,
         consent_text: doc.consentText,
       };
@@ -236,7 +236,7 @@ export class ProboDocuments {
     const results: AcceptanceResult[] = raw.acceptances.map((a) => ({
       acceptanceId: a.acceptance_id,
       subjectId: a.subject_id,
-      signingConfigId: a.signing_config_id,
+      agreementId: a.agreement_id,
       documentVersionId: a.document_version_id,
       acceptedAt: a.accepted_at,
       mode: a.mode as AcceptanceResult["mode"],

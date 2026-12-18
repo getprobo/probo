@@ -1,7 +1,7 @@
 {
   "list": {
     "title": "Overeenkomsten",
-    "description": "Beheer clickwrap-overeenkomsten gekoppeld aan je documenten.",
+    "description": "Beheer overeenkomsten gekoppeld aan je documenten.",
     "columns": {
       "name": "Naam",
       "document": "Document",

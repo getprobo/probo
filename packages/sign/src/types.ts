@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-export type SigningConfigMode = "LIVE" | "TEST";
+export type AgreementMode = "LIVE" | "TEST";
 
 export type AcceptanceStatus =
   | "REQUIRED"
@@ -26,7 +26,7 @@ export type AcceptanceStatus =
   | "REACCEPTANCE_REQUIRED"
   | "ARCHIVED";
 
-export type SigningConfigKind =
+export type AgreementKind =
   | "TERMS_OF_SERVICE"
   | "ACCEPTABLE_USE_POLICY"
   | "OTHER";
@@ -54,7 +54,7 @@ export type ErrorCode =
   | "document_not_presentable"
   | "server_error";
 
-/** Document content returned by GET /documents/{signingConfigId}/content */
+/** Document content returned by GET /agreements/{agreementId}/content */
 export interface DocumentContent {
   documentVersionId: string;
   major: number;
@@ -63,7 +63,7 @@ export interface DocumentContent {
   contentSha256: string;
   pdfUrl: string;
   consentText: string;
-  kind: SigningConfigKind;
+  kind: AgreementKind;
 }
 
 /** Per-document acceptance status returned by the status endpoints. */
@@ -82,16 +82,16 @@ export interface AcceptanceStatusInfo {
 export interface AcceptanceResult {
   acceptanceId: string;
   subjectId: string;
-  signingConfigId: string;
+  agreementId: string;
   documentVersionId: string;
   acceptedAt: string;
-  mode: SigningConfigMode;
+  mode: AgreementMode;
   status: "pending_seal";
 }
 
 /** Options for initializing the ProboSign client. */
 export interface ProboSignOptions {
-  /** Publishable key (pk_live_... or pk_test_...) for this signing config. */
+  /** Publishable key (pk_live_... or pk_test_...) for this agreement. */
   publishableKey: string;
   /**
    * Short-lived identity JWT minted by your backend via signIdentity().

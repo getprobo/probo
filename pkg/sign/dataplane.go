@@ -36,9 +36,9 @@ import (
 // DataPlaneAuth is the resolved authorization context for a data-plane request.
 type DataPlaneAuth struct {
 	OrganizationID gid.GID
-	Mode           coredata.DocumentSigningConfigMode
+	Mode           coredata.AgreementMode
 	IsSecret       bool
-	SigningConfig  *coredata.DocumentSigningConfig
+	Agreement      *coredata.Agreement
 }
 
 // DocumentContent is the presentable document payload for the data plane.
@@ -81,7 +81,7 @@ func IsSecretKey(key string) bool {
 }
 
 // KeyMode returns the LIVE/TEST mode encoded in a publishable or secret key.
-func KeyMode(key string) (coredata.DocumentSigningConfigMode, bool) {
+func KeyMode(key string) (coredata.AgreementMode, bool) {
 	return keyMode(key)
 }
 
@@ -102,12 +102,12 @@ func OriginAllowed(origin string, allowedOrigins []string) bool {
 }
 
 // AuthenticateDataPlane authenticates a Bearer key for a data-plane request.
-// When signingConfigIDParam is set, the key must authorize that config.
+// When agreementIDParam is set, the key must authorize that config.
 // Origin is checked for publishable keys when non-empty.
 func (s *Service) AuthenticateDataPlane(
 	ctx context.Context,
 	key string,
-	signingConfigIDParam string,
+	agreementIDParam string,
 	origin string,
 ) (*DataPlaneAuth, error) {
 	mode, ok := keyMode(key)
@@ -121,7 +121,7 @@ func (s *Service) AuthenticateDataPlane(
 		var err error
 
 		if isPublishableKey(key) {
-			auth, err = s.resolvePublishableKey(ctx, conn, key, mode, signingConfigIDParam, origin)
+			auth, err = s.resolvePublishableKey(ctx, conn, key, mode, agreementIDParam, origin)
 			if err != nil {
 				return fmt.Errorf("cannot authenticate publishable key: %w", err)
 			}
@@ -129,7 +129,7 @@ func (s *Service) AuthenticateDataPlane(
 			return nil
 		}
 
-		auth, err = s.resolveSecretKeyForConfig(ctx, conn, key, mode, signingConfigIDParam)
+		auth, err = s.resolveSecretKeyForConfig(ctx, conn, key, mode, agreementIDParam)
 		if err != nil {
 			return fmt.Errorf("cannot authenticate secret key: %w", err)
 		}
@@ -147,29 +147,29 @@ func (s *Service) resolvePublishableKey(
 	ctx context.Context,
 	conn pg.Querier,
 	key string,
-	mode coredata.DocumentSigningConfigMode,
-	signingConfigIDParam string,
+	mode coredata.AgreementMode,
+	agreementIDParam string,
 	origin string,
 ) (*DataPlaneAuth, error) {
-	var cfg coredata.DocumentSigningConfig
+	var cfg coredata.Agreement
 	if err := cfg.LoadByPublishableKey(ctx, conn, key); err != nil {
 		return nil, ErrInvalidKey
 	}
 
-	if signingConfigIDParam != "" {
-		reqID, err := gid.ParseGID(signingConfigIDParam)
+	if agreementIDParam != "" {
+		reqID, err := gid.ParseGID(agreementIDParam)
 		if err != nil || reqID != cfg.ID {
 			return nil, ErrConfigNotFound
 		}
 	}
 
-	if cfg.State == coredata.DocumentSigningConfigStateArchived ||
-		cfg.State != coredata.DocumentSigningConfigStateActive {
+	if cfg.State == coredata.AgreementStateArchived ||
+		cfg.State != coredata.AgreementStateActive {
 		return nil, ErrConfigNotActive
 	}
 
-	if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
-		mode == coredata.DocumentSigningConfigModeTest {
+	if cfg.Mode == coredata.AgreementModeLive &&
+		mode == coredata.AgreementModeTest {
 		return nil, ErrTestKeyOnLiveConfig
 	}
 
@@ -181,7 +181,7 @@ func (s *Service) resolvePublishableKey(
 		OrganizationID: cfg.OrganizationID,
 		Mode:           mode,
 		IsSecret:       false,
-		SigningConfig:  &cfg,
+		Agreement:      &cfg,
 	}, nil
 }
 
@@ -189,21 +189,21 @@ func (s *Service) resolveSecretKeyForConfig(
 	ctx context.Context,
 	conn pg.Querier,
 	key string,
-	mode coredata.DocumentSigningConfigMode,
-	signingConfigIDParam string,
+	mode coredata.AgreementMode,
+	agreementIDParam string,
 ) (*DataPlaneAuth, error) {
-	if signingConfigIDParam == "" {
+	if agreementIDParam == "" {
 		return nil, ErrInvalidKey
 	}
 
-	cfgID, err := gid.ParseGID(signingConfigIDParam)
+	cfgID, err := gid.ParseGID(agreementIDParam)
 	if err != nil {
 		return nil, ErrConfigNotFound
 	}
 
 	scope := coredata.NewScopeFromObjectID(cfgID)
 
-	var cfg coredata.DocumentSigningConfig
+	var cfg coredata.Agreement
 	if err := cfg.LoadByID(ctx, conn, scope, cfgID); err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, ErrConfigNotFound
@@ -216,8 +216,8 @@ func (s *Service) resolveSecretKeyForConfig(
 		return nil, err
 	}
 
-	if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
-		mode == coredata.DocumentSigningConfigModeTest {
+	if cfg.Mode == coredata.AgreementModeLive &&
+		mode == coredata.AgreementModeTest {
 		return nil, ErrTestKeyOnLiveConfig
 	}
 
@@ -225,7 +225,7 @@ func (s *Service) resolveSecretKeyForConfig(
 		OrganizationID: cfg.OrganizationID,
 		Mode:           mode,
 		IsSecret:       true,
-		SigningConfig:  &cfg,
+		Agreement:      &cfg,
 	}, nil
 }
 
@@ -253,11 +253,11 @@ func (s *Service) verifyOrganizationSecret(
 	return nil
 }
 
-// AuthenticateConfigKey verifies that key authorizes the given signing config.
+// AuthenticateConfigKey verifies that key authorizes the given agreement.
 func (s *Service) AuthenticateConfigKey(
 	ctx context.Context,
 	key string,
-	cfg *coredata.DocumentSigningConfig,
+	cfg *coredata.Agreement,
 ) error {
 	mode, ok := keyMode(key)
 	if !ok {
@@ -283,8 +283,8 @@ func (s *Service) AuthenticateConfigKey(
 		return fmt.Errorf("cannot authenticate config key: %w", err)
 	}
 
-	if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
-		mode == coredata.DocumentSigningConfigModeTest {
+	if cfg.Mode == coredata.AgreementModeLive &&
+		mode == coredata.AgreementModeTest {
 		return ErrTestKeyOnLiveConfig
 	}
 
@@ -294,7 +294,7 @@ func (s *Service) AuthenticateConfigKey(
 // GetDocumentContent loads the presentable version and related fields for cfg.
 func (s *Service) GetDocumentContent(
 	ctx context.Context,
-	cfg *coredata.DocumentSigningConfig,
+	cfg *coredata.Agreement,
 ) (*DocumentContent, error) {
 	dv, err := s.GetCurrentPresentableVersion(ctx, cfg)
 	if err != nil {
@@ -322,13 +322,13 @@ func (s *Service) GetDocumentContent(
 // GetSubjectStatusByExternalUser loads the subject and computes acceptance status.
 func (s *Service) GetSubjectStatusByExternalUser(
 	ctx context.Context,
-	cfg *coredata.DocumentSigningConfig,
+	cfg *coredata.Agreement,
 	externalUserID string,
 ) (*SubjectStatusResult, error) {
 	scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
 
 	var (
-		subject coredata.ClickwrapSubject
+		subject coredata.AgreementSubject
 		status  *SubjectStatus
 	)
 
@@ -362,21 +362,21 @@ func (s *Service) BatchGetSubjectStatuses(
 	ctx context.Context,
 	key string,
 	externalUserID string,
-	signingConfigIDs []gid.GID,
+	agreementIDs []gid.GID,
 ) (map[string]*SubjectStatusResult, error) {
-	results := make(map[string]*SubjectStatusResult, len(signingConfigIDs))
+	results := make(map[string]*SubjectStatusResult, len(agreementIDs))
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		for _, cfgID := range signingConfigIDs {
+		for _, cfgID := range agreementIDs {
 			cfgScope := coredata.NewScopeFromObjectID(cfgID)
 
-			var cfg coredata.DocumentSigningConfig
+			var cfg coredata.Agreement
 			if err := cfg.LoadByID(ctx, conn, cfgScope, cfgID); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					return ErrConfigNotFound
 				}
 
-				return fmt.Errorf("cannot load signing config: %w", err)
+				return fmt.Errorf("cannot load agreement: %w", err)
 			}
 
 			if err := s.authenticateConfigKeyConn(ctx, conn, key, &cfg); err != nil {
@@ -385,7 +385,7 @@ func (s *Service) BatchGetSubjectStatuses(
 
 			scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
 
-			var subject coredata.ClickwrapSubject
+			var subject coredata.AgreementSubject
 			if err := subject.LoadByExternalUserID(ctx, conn, scope, cfg.OrganizationID, externalUserID); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					results[cfgID.String()] = &SubjectStatusResult{
@@ -420,7 +420,7 @@ func (s *Service) authenticateConfigKeyConn(
 	ctx context.Context,
 	conn pg.Querier,
 	key string,
-	cfg *coredata.DocumentSigningConfig,
+	cfg *coredata.Agreement,
 ) error {
 	mode, ok := keyMode(key)
 	if !ok {
@@ -439,20 +439,20 @@ func (s *Service) authenticateConfigKeyConn(
 		return ErrInvalidKey
 	}
 
-	if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
-		mode == coredata.DocumentSigningConfigModeTest {
+	if cfg.Mode == coredata.AgreementModeLive &&
+		mode == coredata.AgreementModeTest {
 		return ErrTestKeyOnLiveConfig
 	}
 
 	return nil
 }
 
-// AuthorizeSigningConfigSecret loads cfgID and verifies the org secret key.
-func (s *Service) AuthorizeSigningConfigSecret(
+// AuthorizeAgreementSecret loads cfgID and verifies the org secret key.
+func (s *Service) AuthorizeAgreementSecret(
 	ctx context.Context,
 	key string,
 	cfgID gid.GID,
-) (*coredata.DocumentSigningConfig, coredata.DocumentSigningConfigMode, error) {
+) (*coredata.Agreement, coredata.AgreementMode, error) {
 	mode, ok := keyMode(key)
 	if !ok {
 		return nil, "", ErrInvalidKey
@@ -462,7 +462,7 @@ func (s *Service) AuthorizeSigningConfigSecret(
 		return nil, "", ErrSecretKeyRequired
 	}
 
-	var cfg coredata.DocumentSigningConfig
+	var cfg coredata.Agreement
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		cfgScope := coredata.NewScopeFromObjectID(cfgID)
@@ -471,7 +471,7 @@ func (s *Service) AuthorizeSigningConfigSecret(
 				return ErrConfigNotFound
 			}
 
-			return fmt.Errorf("cannot load signing config: %w", err)
+			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
 		if err := s.verifyOrganizationSecret(ctx, conn, key, cfg.OrganizationID); err != nil {
@@ -481,11 +481,11 @@ func (s *Service) AuthorizeSigningConfigSecret(
 		return nil
 	})
 	if err != nil {
-		return nil, "", fmt.Errorf("cannot authorize signing config secret: %w", err)
+		return nil, "", fmt.Errorf("cannot authorize agreement secret: %w", err)
 	}
 
-	if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
-		mode == coredata.DocumentSigningConfigModeTest {
+	if cfg.Mode == coredata.AgreementModeLive &&
+		mode == coredata.AgreementModeTest {
 		return nil, "", ErrTestKeyOnLiveConfig
 	}
 
@@ -493,12 +493,12 @@ func (s *Service) AuthorizeSigningConfigSecret(
 }
 
 // AuthorizeAcceptanceRevocation loads the acceptance and verifies the secret key
-// against its organization and signing config.
+// against its organization and agreement.
 func (s *Service) AuthorizeAcceptanceRevocation(
 	ctx context.Context,
 	key string,
 	acceptanceID gid.GID,
-) (*coredata.ClickwrapAcceptance, error) {
+) (*coredata.AgreementAcceptance, error) {
 	mode, ok := keyMode(key)
 	if !ok {
 		return nil, ErrInvalidKey
@@ -508,7 +508,7 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 		return nil, ErrSecretKeyRequired
 	}
 
-	var stored coredata.ClickwrapAcceptance
+	var stored coredata.AgreementAcceptance
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		scope := coredata.NewScopeFromObjectID(acceptanceID)
@@ -524,23 +524,23 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 			return fmt.Errorf("cannot verify organization secret: %w", err)
 		}
 
-		var cfg coredata.DocumentSigningConfig
+		var cfg coredata.Agreement
 
-		cfgScope := coredata.NewScopeFromObjectID(stored.SigningConfigID)
-		if err := cfg.LoadByID(ctx, conn, cfgScope, stored.SigningConfigID); err != nil {
+		cfgScope := coredata.NewScopeFromObjectID(stored.AgreementID)
+		if err := cfg.LoadByID(ctx, conn, cfgScope, stored.AgreementID); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
 				return ErrAcceptanceNotFound
 			}
 
-			return fmt.Errorf("cannot load signing config: %w", err)
+			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
 		if cfg.OrganizationID != stored.OrganizationID {
 			return ErrAcceptanceNotFound
 		}
 
-		if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
-			mode == coredata.DocumentSigningConfigModeTest {
+		if cfg.Mode == coredata.AgreementModeLive &&
+			mode == coredata.AgreementModeTest {
 			return ErrTestKeyOnLiveConfig
 		}
 
@@ -553,18 +553,18 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 	return &stored, nil
 }
 
-// IsOriginAllowedForSigningConfig loads the config and checks Origin against its allow-list.
-func (s *Service) IsOriginAllowedForSigningConfig(
+// IsOriginAllowedForAgreement loads the config and checks Origin against its allow-list.
+func (s *Service) IsOriginAllowedForAgreement(
 	ctx context.Context,
-	signingConfigID gid.GID,
+	agreementID gid.GID,
 	origin string,
 ) bool {
-	var cfg coredata.DocumentSigningConfig
+	var cfg coredata.Agreement
 
-	scope := coredata.NewScopeFromObjectID(signingConfigID)
+	scope := coredata.NewScopeFromObjectID(agreementID)
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		if err := cfg.LoadByID(ctx, conn, scope, signingConfigID); err != nil {
-			return fmt.Errorf("cannot load signing config: %w", err)
+		if err := cfg.LoadByID(ctx, conn, scope, agreementID); err != nil {
+			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
 		return nil
@@ -604,36 +604,36 @@ func (s *Service) RecordDataPlaneRejection(
 		)
 
 		switch id.EntityType() {
-		case coredata.DocumentSigningConfigEntityType:
-			var cfg coredata.DocumentSigningConfig
+		case coredata.AgreementEntityType:
+			var cfg coredata.Agreement
 			if err := cfg.LoadByID(ctx, tx, scope, id); err != nil {
 				return nil
 			}
 
 			orgID = cfg.OrganizationID
 			cfgID = &cfg.ID
-		case coredata.ClickwrapAcceptanceEntityType:
-			var acceptance coredata.ClickwrapAcceptance
+		case coredata.AgreementAcceptanceEntityType:
+			var acceptance coredata.AgreementAcceptance
 			if err := acceptance.LoadByID(ctx, tx, scope, id); err != nil {
 				return nil
 			}
 
 			orgID = acceptance.OrganizationID
-			cfgID = &acceptance.SigningConfigID
+			cfgID = &acceptance.AgreementID
 		default:
 			return nil
 		}
 
 		entry := &coredata.DataPlaneRequestLog{
-			ID:              gid.New(scope.GetTenantID(), coredata.DataPlaneRequestLogEntityType),
-			OrganizationID:  orgID,
-			SigningConfigID: cfgID,
-			RequestPath:     route,
-			Method:          method,
-			StatusCode:      statusCode,
-			ErrorCode:       errCode,
-			RequestID:       requestID,
-			OccurredAt:      time.Now(),
+			ID:             gid.New(scope.GetTenantID(), coredata.DataPlaneRequestLogEntityType),
+			OrganizationID: orgID,
+			AgreementID:    cfgID,
+			RequestPath:    route,
+			Method:         method,
+			StatusCode:     statusCode,
+			ErrorCode:      errCode,
+			RequestID:      requestID,
+			OccurredAt:     time.Now(),
 		}
 
 		if err := entry.Insert(ctx, tx, scope); err != nil {
@@ -646,7 +646,7 @@ func (s *Service) RecordDataPlaneRejection(
 
 func subjectStatusResult(
 	externalUserID string,
-	subject *coredata.ClickwrapSubject,
+	subject *coredata.AgreementSubject,
 	status *SubjectStatus,
 ) *SubjectStatusResult {
 	result := &SubjectStatusResult{

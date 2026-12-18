@@ -30,8 +30,8 @@ import type { AcceptanceResult, AcceptanceStatusInfo, DocumentContent } from "@p
 // Configuration
 // ---------------------------------------------------------------------------
 
-// The GID of the signing config (URL path parameter) — from the Probo console.
-const SIGNING_CONFIG_ID = "6No_GDflAAEAlgAAAaJWnLJextZrw_WQ";
+// The agreement ID (URL path parameter) — from the Probo console.
+const AGREEMENT_ID = "6No_GDflAAEAlgAAAaJWnLJextZrw_WQ";
 // The publishable key (Authorization bearer) — from the Probo console.
 const PUBLISHABLE_KEY = "pk_test_7f255755e737c9157e297bb53ab262233c65fedf7716e413";
 
@@ -101,7 +101,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
   const [password, setPassword] = useState("");
 
   // Document loading (no identity token needed — loadDocument only uses
-  // the publishable key to call GET /api/sign/v1/documents/{id}/content)
+  // the publishable key to call GET /api/sign/v1/agreements/{id}/content)
   const [docState, setDocState] = useState<DocState>({ phase: "loading" });
 
   // Acceptance state — transitions when the user checks the consent checkbox
@@ -121,7 +121,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
   useEffect(() => {
     const probo = new ProboDocuments({ publishableKey: PUBLISHABLE_KEY });
     probo
-      .loadDocument(SIGNING_CONFIG_ID)
+      .loadDocument(AGREEMENT_ID)
       .then((doc) => { if (mountedRef.current) setDocState({ phase: "ready", doc }); })
       .catch((err: unknown) => {
         if (mountedRef.current) {
@@ -167,12 +167,12 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
 
       // 3. Load the document again on this instance to populate the doc cache.
       //    accept() reads consent_text and document_version_id from that cache.
-      await probo.loadDocument(SIGNING_CONFIG_ID);
+      await probo.loadDocument(AGREEMENT_ID);
 
       // 5. Record acceptance — sends consent_text, document_version_id,
       //    user_agent, and identity_jwt to POST /api/sign/v1/acceptances/batch.
       //    The proxy injects X-Forwarded-For → data plane records the client IP.
-      const [result] = await probo.accept([SIGNING_CONFIG_ID]);
+      const [result] = await probo.accept([AGREEMENT_ID]);
 
       if (!mountedRef.current) return;
       setAcceptState({ phase: "accepted", result, identityToken: token });
@@ -181,10 +181,10 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
       //    Gate downstream actions (account creation) on status === "ACCEPTED".
       setStatusState({ phase: "checking" });
       probo
-        .status([SIGNING_CONFIG_ID])
+        .status([AGREEMENT_ID])
         .then((statuses) => {
           if (!mountedRef.current) return;
-          setStatusState({ phase: "done", info: statuses[SIGNING_CONFIG_ID] });
+          setStatusState({ phase: "done", info: statuses[AGREEMENT_ID] });
         })
         .catch(() => {
           if (mountedRef.current) setStatusState({ phase: "error" });
@@ -402,7 +402,7 @@ function DocumentPage() {
   useEffect(() => {
     const probo = new ProboDocuments({ publishableKey: PUBLISHABLE_KEY });
     probo
-      .loadDocument(SIGNING_CONFIG_ID)
+      .loadDocument(AGREEMENT_ID)
       .then((doc) => { if (mountedRef.current) setDocState({ phase: "ready", doc }); })
       .catch((err: unknown) => {
         if (mountedRef.current) {
