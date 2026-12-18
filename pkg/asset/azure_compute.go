@@ -46,6 +46,7 @@ func ListVirtualMachines(ctx context.Context, session *azure.Session) ([]AssetOb
 	}
 
 	pager := client.NewListAllPager(nil)
+
 	listed, err := listAzurePages(
 		ctx,
 		"virtual machines",
@@ -141,4 +142,110 @@ func virtualMachineNICs(vm *armcompute.VirtualMachine) []string {
 	}
 
 	return ids
+}
+
+// ListManagedDisks lists Microsoft.Compute/disks in the session's
+// subscription. Snapshots are a different ARM type and are not returned.
+func ListManagedDisks(ctx context.Context, session *azure.Session) ([]AssetObservation, error) {
+	if err := requireAzureSubscription(session, "managed disks"); err != nil {
+		return nil, err
+	}
+
+	client, err := armcompute.NewDisksClient(
+		session.AccountID(),
+		session.TokenCredential(),
+		session.ARMClientOptions(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot list managed disks: %w", err)
+	}
+
+	pager := client.NewListPager(nil)
+
+	listed, err := listAzurePages(
+		ctx,
+		"managed disks",
+		pager.More,
+		func(ctx context.Context) ([]*armcompute.Disk, error) {
+			page, err := pager.NextPage(ctx)
+			if err != nil {
+				return nil, err
+			}
+
+			return page.Value, nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return mapAzureList(listed, mapManagedDisk)
+}
+
+func mapManagedDisk(disk *armcompute.Disk) (AssetObservation, error) {
+	if disk == nil {
+		return AssetObservation{}, fmt.Errorf("cannot map managed disk: missing resource id")
+	}
+
+	identity, err := azureIdentityFrom(
+		azureString(disk.ID),
+		disk.Name,
+		disk.Location,
+		disk.Tags,
+		"managed disk",
+	)
+	if err != nil {
+		return AssetObservation{}, err
+	}
+
+	return AssetObservation{
+		ExternalID:    identity.id,
+		Name:          identity.name,
+		Region:        identity.region,
+		Configuration: managedDiskConfiguration(disk, identity.group),
+		SchemaVersion: ManagedDiskSchemaVersion,
+		Tags:          identity.tags,
+	}, nil
+}
+
+func managedDiskConfiguration(disk *armcompute.Disk, group string) ManagedDiskConfiguration {
+	return ManagedDiskConfiguration{
+		SKU:           managedDiskSKU(disk),
+		SizeGB:        managedDiskSize(disk),
+		DiskState:     managedDiskState(disk),
+		OSType:        managedDiskOS(disk),
+		ResourceGroup: group,
+	}
+}
+
+func managedDiskSKU(disk *armcompute.Disk) string {
+	if disk.SKU == nil {
+		return ""
+	}
+
+	return azureEnum(disk.SKU.Name)
+}
+
+func managedDiskSize(disk *armcompute.Disk) int64 {
+	if disk.Properties == nil {
+		return 0
+	}
+
+	return azureInt32(disk.Properties.DiskSizeGB)
+}
+
+func managedDiskState(disk *armcompute.Disk) string {
+	if disk.Properties == nil {
+		return ""
+	}
+
+	return azureEnum(disk.Properties.DiskState)
+}
+
+func managedDiskOS(disk *armcompute.Disk) string {
+	if disk.Properties == nil {
+		return ""
+	}
+
+	return azureEnum(disk.Properties.OSType)
 }

@@ -78,13 +78,27 @@
       },
       "azure": {
         "compute": {
+          "disk": "Beheerde schijf",
           "virtual_machine": "Virtuele machine"
         },
+        "containerservice": {
+          "managed_cluster": "AKS-cluster"
+        },
         "network": {
+          "backend_address_pool": "Back-endadresgroep",
+          "dns_zone": "DNS-zone",
+          "load_balancer": "Load balancer",
+          "network_interface": "Netwerkinterface",
           "network_security_group": "Netwerkbeveiligingsgroep",
           "public_ip_address": "Openbaar IP-adres",
           "subnet": "Subnet",
           "virtual_network": "Virtueel netwerk"
+        },
+        "sql": {
+          "server": "SQL-server"
+        },
+        "storage": {
+          "storage_account": "Opslagaccount"
         }
       },
       "gcp": {

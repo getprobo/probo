@@ -230,6 +230,7 @@ func ListNetworkSecurityGroups(ctx context.Context, session *azure.Session) ([]A
 	}
 
 	pager := client.NewListAllPager(nil)
+
 	listed, err := listAzurePages(
 		ctx,
 		"network security groups",
@@ -267,6 +268,7 @@ func ListPublicIPAddresses(ctx context.Context, session *azure.Session) ([]Asset
 	}
 
 	pager := client.NewListAllPager(nil)
+
 	listed, err := listAzurePages(
 		ctx,
 		"public IP addresses",
@@ -414,4 +416,332 @@ func publicIPSKU(ip *armnetwork.PublicIPAddress) string {
 	}
 
 	return azureEnum(ip.SKU.Name)
+}
+
+// ListNetworkInterfaces lists Microsoft.Network/networkInterfaces in the
+// session's subscription. Scale-set interfaces use a different list and
+// are not returned here.
+func ListNetworkInterfaces(ctx context.Context, session *azure.Session) ([]AssetObservation, error) {
+	if err := requireAzureSubscription(session, "network interfaces"); err != nil {
+		return nil, err
+	}
+
+	client, err := armnetwork.NewInterfacesClient(
+		session.AccountID(),
+		session.TokenCredential(),
+		session.ARMClientOptions(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot list network interfaces: %w", err)
+	}
+
+	pager := client.NewListAllPager(nil)
+
+	listed, err := listAzurePages(
+		ctx,
+		"network interfaces",
+		pager.More,
+		func(ctx context.Context) ([]*armnetwork.Interface, error) {
+			page, err := pager.NextPage(ctx)
+			if err != nil {
+				return nil, err
+			}
+
+			return page.Value, nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return mapAzureList(listed, mapNetworkInterface)
+}
+
+func mapNetworkInterface(nic *armnetwork.Interface) (AssetObservation, error) {
+	if nic == nil {
+		return AssetObservation{}, fmt.Errorf("cannot map network interface: missing resource id")
+	}
+
+	identity, err := azureIdentityFrom(
+		azureString(nic.ID),
+		nic.Name,
+		nic.Location,
+		nic.Tags,
+		"network interface",
+	)
+	if err != nil {
+		return AssetObservation{}, err
+	}
+
+	return AssetObservation{
+		ExternalID:    identity.id,
+		Name:          identity.name,
+		Region:        identity.region,
+		Configuration: networkInterfaceConfiguration(nic, identity.group),
+		SchemaVersion: NetworkInterfaceSchemaVersion,
+		Tags:          identity.tags,
+	}, nil
+}
+
+func networkInterfaceConfiguration(nic *armnetwork.Interface, group string) NetworkInterfaceConfiguration {
+	return NetworkInterfaceConfiguration{
+		ProvisioningState:      networkInterfaceState(nic),
+		MacAddress:             networkInterfaceMAC(nic),
+		VirtualMachineID:       networkInterfaceVM(nic),
+		NetworkSecurityGroupID: networkInterfaceNSG(nic),
+		PrivateIPAddresses:     networkInterfacePrivateIPs(nic),
+		ResourceGroup:          group,
+	}
+}
+
+func networkInterfaceState(nic *armnetwork.Interface) string {
+	if nic.Properties == nil {
+		return ""
+	}
+
+	return azureEnum(nic.Properties.ProvisioningState)
+}
+
+func networkInterfaceMAC(nic *armnetwork.Interface) string {
+	if nic.Properties == nil {
+		return ""
+	}
+
+	return azureString(nic.Properties.MacAddress)
+}
+
+func networkInterfaceVM(nic *armnetwork.Interface) string {
+	if nic.Properties == nil || nic.Properties.VirtualMachine == nil {
+		return ""
+	}
+
+	return azureString(nic.Properties.VirtualMachine.ID)
+}
+
+func networkInterfaceNSG(nic *armnetwork.Interface) string {
+	if nic.Properties == nil || nic.Properties.NetworkSecurityGroup == nil {
+		return ""
+	}
+
+	return azureString(nic.Properties.NetworkSecurityGroup.ID)
+}
+
+func networkInterfacePrivateIPs(nic *armnetwork.Interface) []string {
+	ips := make([]string, 0)
+	if nic.Properties == nil {
+		return ips
+	}
+
+	for _, config := range nic.Properties.IPConfigurations {
+		if config == nil || config.Properties == nil {
+			continue
+		}
+
+		ip := azureString(config.Properties.PrivateIPAddress)
+		if ip == "" {
+			continue
+		}
+
+		ips = append(ips, ip)
+	}
+
+	return ips
+}
+
+// ListAzureLoadBalancers lists Microsoft.Network/loadBalancers. Backend
+// pools stay on the load balancer resource and are not emitted here.
+func ListAzureLoadBalancers(ctx context.Context, session *azure.Session) ([]AssetObservation, error) {
+	listed, err := listAllLoadBalancers(ctx, session, "load balancers")
+	if err != nil {
+		return nil, err
+	}
+
+	return mapAzureList(listed, mapAzureLoadBalancer)
+}
+
+// ListBackendAddressPools lists pools by walking the same load-balancer
+// pager. Pools have no subscription-wide list client of their own.
+func ListBackendAddressPools(ctx context.Context, session *azure.Session) ([]AssetObservation, error) {
+	listed, err := listAllLoadBalancers(ctx, session, "backend address pools")
+	if err != nil {
+		return nil, err
+	}
+
+	observations := make([]AssetObservation, 0)
+
+	for _, lb := range listed {
+		if lb == nil || lb.Properties == nil {
+			continue
+		}
+
+		parentID := azureString(lb.ID)
+
+		for _, pool := range lb.Properties.BackendAddressPools {
+			if pool == nil {
+				continue
+			}
+
+			observed, err := mapBackendAddressPool(parentID, pool)
+			if err != nil {
+				return nil, err
+			}
+
+			observations = append(observations, observed)
+		}
+	}
+
+	return observations, nil
+}
+
+func listAllLoadBalancers(
+	ctx context.Context,
+	session *azure.Session,
+	label string,
+) ([]*armnetwork.LoadBalancer, error) {
+	if err := requireAzureSubscription(session, label); err != nil {
+		return nil, err
+	}
+
+	client, err := armnetwork.NewLoadBalancersClient(
+		session.AccountID(),
+		session.TokenCredential(),
+		session.ARMClientOptions(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot list %s: %w", label, err)
+	}
+
+	pager := client.NewListAllPager(nil)
+
+	return listAzurePages(
+		ctx,
+		label,
+		pager.More,
+		func(ctx context.Context) ([]*armnetwork.LoadBalancer, error) {
+			page, err := pager.NextPage(ctx)
+			if err != nil {
+				return nil, err
+			}
+
+			return page.Value, nil
+		},
+	)
+}
+
+func mapAzureLoadBalancer(lb *armnetwork.LoadBalancer) (AssetObservation, error) {
+	if lb == nil {
+		return AssetObservation{}, fmt.Errorf("cannot map load balancer: missing resource id")
+	}
+
+	identity, err := azureIdentityFrom(
+		azureString(lb.ID),
+		lb.Name,
+		lb.Location,
+		lb.Tags,
+		"load balancer",
+	)
+	if err != nil {
+		return AssetObservation{}, err
+	}
+
+	return AssetObservation{
+		ExternalID: identity.id,
+		Name:       identity.name,
+		Region:     identity.region,
+		Configuration: AzureLoadBalancerConfiguration{
+			SKU:               azureLoadBalancerSKU(lb),
+			ProvisioningState: azureLoadBalancerState(lb),
+			ResourceGroup:     identity.group,
+		},
+		SchemaVersion: AzureLoadBalancerSchemaVersion,
+		Tags:          identity.tags,
+	}, nil
+}
+
+func azureLoadBalancerSKU(lb *armnetwork.LoadBalancer) string {
+	if lb.SKU == nil {
+		return ""
+	}
+
+	return azureEnum(lb.SKU.Name)
+}
+
+func azureLoadBalancerState(lb *armnetwork.LoadBalancer) string {
+	if lb.Properties == nil {
+		return ""
+	}
+
+	return azureEnum(lb.Properties.ProvisioningState)
+}
+
+func mapBackendAddressPool(parentID string, pool *armnetwork.BackendAddressPool) (AssetObservation, error) {
+	if pool == nil {
+		return AssetObservation{}, fmt.Errorf("cannot map backend address pool: missing resource id")
+	}
+
+	identity, err := azureIdentityFrom(
+		azureString(pool.ID),
+		pool.Name,
+		backendPoolLocation(pool),
+		nil,
+		"backend address pool",
+	)
+	if err != nil {
+		return AssetObservation{}, err
+	}
+
+	return AssetObservation{
+		ExternalID: identity.id,
+		Name:       identity.name,
+		Region:     identity.region,
+		Configuration: BackendAddressPoolConfiguration{
+			LoadBalancerID:      parentID,
+			ProvisioningState:   backendPoolState(pool),
+			BackendAddressCount: backendAddressCount(pool),
+			ResourceGroup:       identity.group,
+		},
+		SchemaVersion: BackendAddressPoolSchemaVersion,
+	}, nil
+}
+
+func backendPoolLocation(pool *armnetwork.BackendAddressPool) *string {
+	if pool.Properties == nil {
+		return nil
+	}
+
+	return pool.Properties.Location
+}
+
+func backendPoolState(pool *armnetwork.BackendAddressPool) string {
+	if pool.Properties == nil {
+		return ""
+	}
+
+	return azureEnum(pool.Properties.ProvisioningState)
+}
+
+func backendAddressCount(pool *armnetwork.BackendAddressPool) int {
+	if pool.Properties == nil {
+		return 0
+	}
+
+	count := 0
+
+	for _, address := range pool.Properties.LoadBalancerBackendAddresses {
+		if address == nil {
+			continue
+		}
+
+		count++
+	}
+
+	for _, ip := range pool.Properties.BackendIPConfigurations {
+		if ip == nil {
+			continue
+		}
+
+		count++
+	}
+
+	return count
 }
