@@ -57,6 +57,15 @@ type (
 		Password    string
 		TLSRequired bool
 		HelloName   string
+		// TokenSource, when set, signs in as User with XOAUTH2 and
+		// Password is ignored.
+		TokenSource TokenSource
+	}
+
+	// TokenSource provides the access token for XOAUTH2. Token is called for
+	// every message, so implementations should cache tokens.
+	TokenSource interface {
+		Token(ctx context.Context) (string, error)
 	}
 
 	SendingWorkerOption func(*sendingHandler)
@@ -305,6 +314,12 @@ func (h *sendingHandler) sendMail(ctx context.Context, to []string, msg []byte) 
 		return fmt.Errorf("invalid address: %w", err)
 	}
 
+	// Fetched before dialing so that no SMTP connection idles meanwhile.
+	auth, err := h.smtpAuth(ctx, host)
+	if err != nil {
+		return fmt.Errorf("cannot set up SMTP authentication: %w", err)
+	}
+
 	var d net.Dialer
 
 	conn, err := d.DialContext(ctx, "tcp", h.smtp.Addr)
@@ -344,8 +359,7 @@ func (h *sendingHandler) sendMail(ctx context.Context, to []string, msg []byte) 
 		}
 	}
 
-	if h.smtp.User != "" && h.smtp.Password != "" {
-		auth := smtp.PlainAuth("", h.smtp.User, h.smtp.Password, host)
+	if auth != nil {
 		if err = c.Auth(auth); err != nil {
 			return fmt.Errorf("SMTP authentication error: %w", err)
 		}

@@ -27,10 +27,30 @@ type MailerConfig struct {
 	SMTP           SMTPConfig `json:"smtp,omitzero"`
 }
 
+const (
+	// SMTPAuthPassword signs in with User and Password (AUTH PLAIN). It is the
+	// default when Auth is empty.
+	SMTPAuthPassword = "password"
+	// SMTPAuthMicrosoftOAuth2 signs in to Exchange Online as User with a
+	// Microsoft Entra token (AUTH XOAUTH2).
+	SMTPAuthMicrosoftOAuth2 = "microsoft-oauth2"
+)
+
 type SMTPConfig struct {
 	Addr        string `json:"addr,omitempty"`
 	User        string `json:"user,omitempty"`
 	Password    string `json:"password,omitempty"`
 	TLSRequired bool   `json:"tls-required"`
 	HelloName   string `json:"hello-name,omitempty"`
+	Auth        string `json:"auth,omitempty"`
+	// Microsoft only applies when Auth is SMTPAuthMicrosoftOAuth2.
+	Microsoft SMTPMicrosoftConfig `json:"microsoft,omitzero"`
+}
+
+// SMTPMicrosoftConfig identifies a Microsoft Entra application. Leave it empty
+// to use the Azure default credential chain (e.g. a managed identity).
+type SMTPMicrosoftConfig struct {
+	TenantID     string `json:"tenant-id,omitempty"`
+	ClientID     string `json:"client-id,omitempty"`
+	ClientSecret string `json:"client-secret,omitempty"`
 }
