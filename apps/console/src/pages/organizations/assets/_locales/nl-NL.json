@@ -76,6 +76,17 @@
           "bucket": "S3-bucket"
         }
       },
+      "azure": {
+        "compute": {
+          "virtual_machine": "Virtuele machine"
+        },
+        "network": {
+          "network_security_group": "Netwerkbeveiligingsgroep",
+          "public_ip_address": "Openbaar IP-adres",
+          "subnet": "Subnet",
+          "virtual_network": "Virtueel netwerk"
+        }
+      },
       "gcp": {
         "compute": {
           "instance": "Compute Engine-instantie",
