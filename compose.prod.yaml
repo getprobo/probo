@@ -33,6 +33,9 @@ services:
       PROBOD_AWS_ACCESS_KEY_ID: "probod"
       PROBOD_AWS_SECRET_ACCESS_KEY: "thisisnotasecret"
       PROBOD_AWS_ENDPOINT: "http://seaweedfs:8333"
+      # Browsers cannot reach seaweedfs:8333. Set a public endpoint that
+      # proxies to SeaweedFS so download links are signed against it.
+      # PROBOD_AWS_PRESIGN_ENDPOINT: "https://files.example.com"
       PROBOD_AWS_USE_PATH_STYLE: "true"
 
       # Observability - Metrics & Tracing

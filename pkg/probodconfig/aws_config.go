@@ -26,5 +26,8 @@ type AWSConfig struct {
 	AccessKeyID     string `json:"access-key-id,omitempty"`
 	SecretAccessKey string `json:"secret-access-key,omitempty"`
 	Endpoint        string `json:"endpoint,omitempty"`
+	// PresignEndpoint, when set, is the endpoint browser-facing presigned
+	// URLs are signed against. Object operations keep using Endpoint.
+	PresignEndpoint string `json:"presign-endpoint,omitempty"`
 	UsePathStyle    bool   `json:"use-path-style"`
 }

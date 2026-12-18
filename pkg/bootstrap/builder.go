@@ -262,6 +262,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 				AccessKeyID:     b.resolver.getEnv("PROBOD_AWS_ACCESS_KEY_ID"),
 				SecretAccessKey: b.resolver.getEnv("PROBOD_AWS_SECRET_ACCESS_KEY"),
 				Endpoint:        b.resolver.getEnv("PROBOD_AWS_ENDPOINT"),
+				PresignEndpoint: b.resolver.getEnv("PROBOD_AWS_PRESIGN_ENDPOINT"),
 				UsePathStyle:    b.resolver.getEnvBoolOrDefault("PROBOD_AWS_USE_PATH_STYLE", false),
 			},
 			Notifications: probodconfig.NotificationsConfig{

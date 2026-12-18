@@ -285,6 +285,10 @@ spec:
             - name: PROBOD_AWS_ENDPOINT
               value: {{ $s3Endpoint | quote }}
             {{- end }}
+            {{- if .Values.s3.presignEndpoint }}
+            - name: PROBOD_AWS_PRESIGN_ENDPOINT
+              value: {{ .Values.s3.presignEndpoint | quote }}
+            {{- end }}
             {{- if .Values.s3.usePathStyle }}
             - name: PROBOD_AWS_USE_PATH_STYLE
               value: "true"
