@@ -95,6 +95,7 @@ export async function execute(
 					status
 					currentPublishedMajor
 					currentPublishedMinor
+					effectiveDate
 					createdAt
 					updatedAt
 				}
@@ -110,6 +111,7 @@ export async function execute(
 					changelog
 					classification
 					documentType
+					effectiveDate
 					publishedAt
 					createdAt
 					updatedAt

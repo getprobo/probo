@@ -96,6 +96,13 @@ export const description: INodeProperties[] = [
 				description: 'The type of the document. Updating it edits the current draft version, creating one from the latest published version if none exists.',
 			},
 			{
+				displayName: 'Effective Date',
+				name: 'effectiveDate',
+				type: 'dateTime',
+				default: '',
+				description: 'The effective date of the document. Clear the field to remove it.',
+			},
+			{
 				displayName: 'Title',
 				name: 'title',
 				type: 'string',
@@ -117,6 +124,7 @@ export async function execute(
 		classification?: string;
 		documentType?: string;
 		defaultApproverIds?: string;
+		effectiveDate?: string;
 	};
 
 	const query = `
@@ -127,6 +135,7 @@ export async function execute(
 					status
 					currentPublishedMajor
 					currentPublishedMinor
+					effectiveDate
 					archivedAt
 					createdAt
 					updatedAt
@@ -143,6 +152,7 @@ export async function execute(
 					changelog
 					classification
 					documentType
+					effectiveDate
 					publishedAt
 					createdAt
 					updatedAt
@@ -156,6 +166,7 @@ export async function execute(
 	if (updateFields.content !== undefined && updateFields.content !== '') input.content = updateFields.content;
 	if (updateFields.classification !== undefined) input.classification = updateFields.classification;
 	if (updateFields.documentType !== undefined) input.documentType = updateFields.documentType;
+	if (updateFields.effectiveDate !== undefined) input.effectiveDate = updateFields.effectiveDate || null;
 	if (updateFields.defaultApproverIds !== undefined && updateFields.defaultApproverIds !== '') {
 		input.defaultApproverIds = updateFields.defaultApproverIds.split(',').map(id => id.trim()).filter(Boolean);
 	}
