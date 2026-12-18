@@ -1626,6 +1626,7 @@ WHERE
 RETURNING
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,

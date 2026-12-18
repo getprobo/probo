@@ -2069,11 +2069,13 @@ func TestAssetSync_DeactivatedRegionStillFindsNewAssets(t *testing.T) {
 	assert.Equal(t, coredata.AssetStatusActive, loadAsset(t, seeded, manualID).Status)
 
 	deactivated := false
+
 	for _, event := range loadAssetChangeEvents(t, seeded, web.ID) {
 		if event.ChangeType == coredata.AssetChangeTypeDeactivated {
 			deactivated = true
 		}
 	}
+
 	assert.True(t, deactivated)
 
 	makeAccountDue(t, seeded)
@@ -2113,6 +2115,7 @@ func loadAsset(t *testing.T, seeded seededAWS, assetID gid.GID) *coredata.Asset 
 	t.Helper()
 
 	asset := &coredata.Asset{}
+
 	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
 		return asset.LoadByID(ctx, conn, seeded.scope, assetID)
 	}))

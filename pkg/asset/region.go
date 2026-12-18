@@ -63,8 +63,10 @@ func (s *Service) ListDiscoveredRegions(
 	scope coredata.Scoper,
 	organizationID gid.GID,
 ) ([]DiscoveredRegion, error) {
-	var counts coredata.AssetRegionCounts
-	var accounts coredata.ConnectorAccounts
+	var (
+		counts   coredata.AssetRegionCounts
+		accounts coredata.ConnectorAccounts
+	)
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := counts.LoadByOrganizationID(ctx, conn, scope, organizationID); err != nil {
@@ -73,6 +75,7 @@ func (s *Service) ListDiscoveredRegions(
 
 		ids := make([]gid.GID, 0, len(counts))
 		seen := make(map[gid.GID]struct{}, len(counts))
+
 		for _, count := range counts {
 			if _, ok := seen[count.ConnectorAccountID]; ok {
 				continue
@@ -231,6 +234,7 @@ func groupDiscoveredRegions(
 	for _, count := range counts {
 		id := key{account: count.ConnectorAccountID, region: count.Region}
 		region, ok := grouped[id]
+
 		if !ok {
 			region = &DiscoveredRegion{
 				ConnectorAccountID: count.ConnectorAccountID,
@@ -283,6 +287,7 @@ func groupDiscoveredRegions(
 
 		left := connectorAccountLabel(regions[i].Account.Name, regions[i].Account.ExternalAccountID)
 		right := connectorAccountLabel(regions[j].Account.Name, regions[j].Account.ExternalAccountID)
+
 		if left != right {
 			return left < right
 		}
@@ -296,6 +301,7 @@ func groupDiscoveredRegions(
 func connectorAccountLabel(name string, externalID string) string {
 	name = strings.TrimSpace(name)
 	externalID = strings.TrimSpace(externalID)
+
 	if name != "" && name != externalID {
 		return name
 	}

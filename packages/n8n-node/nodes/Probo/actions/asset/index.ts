@@ -48,16 +48,16 @@ export const description: INodeProperties[] = [
 				action: 'Create an asset',
 			},
 			{
-				name: 'Delete',
-				value: 'delete',
-				description: 'Deactivate an asset. The row stays and can be restored.',
-				action: 'Deactivate an asset',
-			},
-			{
 				name: 'Deactivate Region',
 				value: 'deactivateRegion',
 				description: 'Deactivate every discovered asset in one region of one account',
 				action: 'Deactivate a region',
+			},
+			{
+				name: 'Delete',
+				value: 'delete',
+				description: 'Deactivate an asset. The row stays and can be restored.',
+				action: 'Deactivate an asset',
 			},
 			{
 				name: 'Get',

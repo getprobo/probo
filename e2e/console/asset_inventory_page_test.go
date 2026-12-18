@@ -686,6 +686,7 @@ func TestAsset_DeactivateAndRestoreRegion(t *testing.T) {
 		WithExternalAccountID("222222222222").
 		WithName("Other account").
 		Create()
+
 	retireConnectorAccountNameSync(t, accountID)
 	retireConnectorAccountNameSync(t, otherAccountID)
 
