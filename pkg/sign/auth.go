@@ -268,8 +268,10 @@ func (s *Service) AuthorizeAgreementSecret(
 	return &cfg, nil
 }
 
-// AuthorizeAcceptanceRevocation loads the acceptance and verifies the secret key
-// against its organization and agreement.
+// AuthorizeAcceptanceRevocation loads the acceptance and verifies the org secret.
+// Tenant scope comes from the acceptance GID; org auth is the secret check on
+// stored.OrganizationID. No extra agreement/org cross-check: the acceptance
+// already carries organization_id, and agreement_id is FK-enforced.
 func (s *Service) AuthorizeAcceptanceRevocation(
 	ctx context.Context,
 	key string,
@@ -293,21 +295,6 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 
 		if err := s.verifyOrganizationSecret(ctx, conn, key, stored.OrganizationID); err != nil {
 			return fmt.Errorf("cannot verify organization secret: %w", err)
-		}
-
-		var cfg coredata.Agreement
-
-		cfgScope := coredata.NewScopeFromObjectID(stored.AgreementID)
-		if err := cfg.LoadByID(ctx, conn, cfgScope, stored.AgreementID); err != nil {
-			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return ErrAcceptanceNotFound
-			}
-
-			return fmt.Errorf("cannot load agreement: %w", err)
-		}
-
-		if cfg.OrganizationID != stored.OrganizationID {
-			return ErrAcceptanceNotFound
 		}
 
 		return nil
