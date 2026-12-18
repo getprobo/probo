@@ -121,7 +121,7 @@ func mapComputeForwardingRule(item *compute.ForwardingRule) (AssetObservation, e
 	return AssetObservation{
 		ExternalID: path,
 		Name:       item.Name,
-		Region:     stringPtr(resourceShortName(item.Region)),
+		Region:     observedRegion(resourceShortName(item.Region)),
 		Configuration: ComputeForwardingRuleConfiguration{
 			IPAddress:           item.IPAddress,
 			IPProtocol:          item.IPProtocol,
@@ -148,7 +148,7 @@ func mapComputeBackendService(item *compute.BackendService) (AssetObservation, e
 	return AssetObservation{
 		ExternalID: path,
 		Name:       item.Name,
-		Region:     stringPtr(resourceShortName(item.Region)),
+		Region:     observedRegion(resourceShortName(item.Region)),
 		Configuration: ComputeBackendServiceConfiguration{
 			Protocol:            item.Protocol,
 			LoadBalancingScheme: item.LoadBalancingScheme,

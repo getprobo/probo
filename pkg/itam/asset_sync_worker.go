@@ -30,12 +30,41 @@ import (
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	"go.gearno.de/kit/worker"
+	"go.probo.inc/probo/pkg/cloud"
 	aws "go.probo.inc/probo/pkg/cloud/aws"
 	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
+
+// awsAssetLister and gcpAssetLister assert the concrete session once. A new
+// cloud adds an adapter here instead of another field on assetKind.
+func awsAssetLister(
+	list func(context.Context, *aws.Session) ([]AssetObservation, error),
+) func(context.Context, cloud.Session) ([]AssetObservation, error) {
+	return func(ctx context.Context, session cloud.Session) ([]AssetObservation, error) {
+		awsSession, ok := session.(*aws.Session)
+		if !ok {
+			return nil, fmt.Errorf("cannot list assets: session is for %s", session.Cloud())
+		}
+
+		return list(ctx, awsSession)
+	}
+}
+
+func gcpAssetLister(
+	list func(context.Context, *gcp.Session) ([]AssetObservation, error),
+) func(context.Context, cloud.Session) ([]AssetObservation, error) {
+	return func(ctx context.Context, session cloud.Session) ([]AssetObservation, error) {
+		gcpSession, ok := session.(*gcp.Session)
+		if !ok {
+			return nil, fmt.Errorf("cannot list assets: session is for %s", session.Cloud())
+		}
+
+		return list(ctx, gcpSession)
+	}
+}
 
 const (
 	assetSyncFailureMessage = "We couldn't list assets from this account."
@@ -53,192 +82,192 @@ var (
 		{
 			key:      CloudFrontDistributionKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListCloudFrontDistributions,
+			list:     awsAssetLister(ListCloudFrontDistributions),
 		},
 		{
 			key:      EC2InstanceKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2Instances,
+			list:     awsAssetLister(ListEC2Instances),
 		},
 		{
 			key:      RDSDBInstanceKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListRDSDBInstances,
+			list:     awsAssetLister(ListRDSDBInstances),
 		},
 		{
 			key:      RDSDBSnapshotKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListRDSDBSnapshots,
+			list:     awsAssetLister(ListRDSDBSnapshots),
 		},
 		{
 			key:      RDSDBSubnetGroupKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListRDSDBSubnetGroups,
+			list:     awsAssetLister(ListRDSDBSubnetGroups),
 		},
 		{
 			key:      RDSDBParameterGroupKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListRDSDBParameterGroups,
+			list:     awsAssetLister(ListRDSDBParameterGroups),
 		},
 		{
 			key:      RDSDBAutomatedBackupKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListRDSDBAutomatedBackups,
+			list:     awsAssetLister(ListRDSDBAutomatedBackups),
 		},
 		{
 			key:      S3BucketKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListS3Buckets,
+			list:     awsAssetLister(ListS3Buckets),
 		},
 		{
 			key:      LambdaFunctionKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListLambdaFunctions,
+			list:     awsAssetLister(ListLambdaFunctions),
 		},
 		{
 			key:      LoadBalancerKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListLoadBalancers,
+			list:     awsAssetLister(ListLoadBalancers),
 		},
 		{
 			key:      DynamoDBTableKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListDynamoDBTables,
+			list:     awsAssetLister(ListDynamoDBTables),
 		},
 		{
 			key:      EKSClusterKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEKSClusters,
+			list:     awsAssetLister(ListEKSClusters),
 		},
 		{
 			key:      ECSServiceKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListECSServices,
+			list:     awsAssetLister(ListECSServices),
 		},
 		{
 			key:      APIGatewayRestAPIKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListAPIGatewayRestAPIs,
+			list:     awsAssetLister(ListAPIGatewayRestAPIs),
 		},
 		{
 			key:      EC2VPCKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2VPCs,
+			list:     awsAssetLister(ListEC2VPCs),
 		},
 		{
 			key:      EC2SubnetKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2Subnets,
+			list:     awsAssetLister(ListEC2Subnets),
 		},
 		{
 			key:      EC2NatGatewayKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2NatGateways,
+			list:     awsAssetLister(ListEC2NatGateways),
 		},
 		{
 			key:      EC2InternetGatewayKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2InternetGateways,
+			list:     awsAssetLister(ListEC2InternetGateways),
 		},
 		{
 			key:      EC2AddressKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2Addresses,
+			list:     awsAssetLister(ListEC2Addresses),
 		},
 		{
 			key:      EC2TransitGatewayKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2TransitGateways,
+			list:     awsAssetLister(ListEC2TransitGateways),
 		},
 		{
 			key:      EC2VPCPeeringConnectionKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2VPCPeeringConnections,
+			list:     awsAssetLister(ListEC2VPCPeeringConnections),
 		},
 		{
 			key:      EC2VPNConnectionKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2VPNConnections,
+			list:     awsAssetLister(ListEC2VPNConnections),
 		},
 		{
 			key:      EC2VPCEndpointKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2VPCEndpoints,
+			list:     awsAssetLister(ListEC2VPCEndpoints),
 		},
 		{
 			key:      EC2SecurityGroupKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListEC2SecurityGroups,
+			list:     awsAssetLister(ListEC2SecurityGroups),
 		},
 		{
 			key:      Route53HostedZoneKind,
 			provider: coredata.ConnectorProviderAWS,
-			list:     ListRoute53HostedZones,
+			list:     awsAssetLister(ListRoute53HostedZones),
 		},
 		{
 			key:      ComputeInstanceKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListComputeInstances,
+			list:     gcpAssetLister(ListComputeInstances),
 		},
 		{
 			key:      ComputeNetworkKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListComputeNetworks,
+			list:     gcpAssetLister(ListComputeNetworks),
 		},
 		{
 			key:      ComputeSubnetworkKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListComputeSubnetworks,
+			list:     gcpAssetLister(ListComputeSubnetworks),
 		},
 		{
 			key:      ComputeFirewallKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListComputeFirewalls,
+			list:     gcpAssetLister(ListComputeFirewalls),
 		},
 		{
 			key:      ComputeRouteKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListComputeRoutes,
+			list:     gcpAssetLister(ListComputeRoutes),
 		},
 		{
 			key:      ComputeDiskKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListComputeDisks,
+			list:     gcpAssetLister(ListComputeDisks),
 		},
 		{
 			key:      ComputeAddressKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListComputeAddresses,
+			list:     gcpAssetLister(ListComputeAddresses),
 		},
 		{
 			key:      ComputeForwardingRuleKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListComputeForwardingRules,
+			list:     gcpAssetLister(ListComputeForwardingRules),
 		},
 		{
 			key:      ComputeBackendServiceKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListComputeBackendServices,
+			list:     gcpAssetLister(ListComputeBackendServices),
 		},
 		{
 			key:      StorageBucketKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListStorageBuckets,
+			list:     gcpAssetLister(ListStorageBuckets),
 		},
 		{
 			key:      SQLInstanceKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListSQLInstances,
+			list:     gcpAssetLister(ListSQLInstances),
 		},
 		{
 			key:      ContainerClusterKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListContainerClusters,
+			list:     gcpAssetLister(ListContainerClusters),
 		},
 		{
 			key:      DNSManagedZoneKind,
 			provider: coredata.ConnectorProviderGCP,
-			listGCP:  ListDNSManagedZones,
+			list:     gcpAssetLister(ListDNSManagedZones),
 		},
 	}
 )
@@ -475,52 +504,45 @@ func (h *assetSyncHandler) syncAccount(
 		}
 	}
 
-	switch session := handle.Session.(type) {
-	case *aws.Session:
-		if session == nil {
-			return &kindListError{
-				kind: h.kindFor(handle.Provider),
-				err:  fmt.Errorf("cannot list assets: missing session"),
-			}
-		}
-
-		return h.syncListed(
-			ctx,
-			account,
-			sync,
-			handle.Provider,
-			awsImportedTagPrefix,
-			func(item assetKind) ([]AssetObservation, error) {
-				return item.list(ctx, session)
-			},
-		)
-	case *gcp.Session:
-		if session == nil {
-			return &kindListError{
-				kind: h.kindFor(handle.Provider),
-				err:  fmt.Errorf("cannot list assets: missing session"),
-			}
-		}
-
-		return h.syncListed(
-			ctx,
-			account,
-			sync,
-			handle.Provider,
-			gcpImportedTagPrefix,
-			func(item assetKind) ([]AssetObservation, error) {
-				if item.listGCP == nil {
-					return nil, fmt.Errorf("cannot list %s: missing lister", item.key)
-				}
-
-				return item.listGCP(ctx, session)
-			},
-		)
-	default:
+	if handle.Session == nil {
 		return &kindListError{
 			kind: h.kindFor(handle.Provider),
-			err:  fmt.Errorf("cannot list assets: unsupported session"),
+			err:  fmt.Errorf("cannot list assets: missing session"),
 		}
+	}
+
+	prefix, err := importedTagPrefix(handle.Provider)
+	if err != nil {
+		return &kindListError{
+			kind: h.kindFor(handle.Provider),
+			err:  err,
+		}
+	}
+
+	return h.syncListed(
+		ctx,
+		account,
+		sync,
+		handle.Provider,
+		prefix,
+		func(item assetKind) ([]AssetObservation, error) {
+			if item.list == nil {
+				return nil, fmt.Errorf("cannot list %s: missing lister", item.key)
+			}
+
+			return item.list(ctx, handle.Session)
+		},
+	)
+}
+
+func importedTagPrefix(provider coredata.ConnectorProvider) (string, error) {
+	switch provider {
+	case coredata.ConnectorProviderAWS:
+		return awsImportedTagPrefix, nil
+	case coredata.ConnectorProviderGCP:
+		return gcpImportedTagPrefix, nil
+	default:
+		return "", fmt.Errorf("cannot list assets: unsupported session")
 	}
 }
 

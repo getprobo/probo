@@ -23,8 +23,7 @@ package itam
 import (
 	"context"
 
-	aws "go.probo.inc/probo/pkg/cloud/aws"
-	gcp "go.probo.inc/probo/pkg/cloud/gcp"
+	"go.probo.inc/probo/pkg/cloud"
 	"go.probo.inc/probo/pkg/coredata"
 )
 
@@ -517,13 +516,9 @@ type (
 		Tags          []AssetTag
 	}
 
-	AssetLister    func(context.Context, *aws.Session) ([]AssetObservation, error)
-	GCPAssetLister func(context.Context, *gcp.Session) ([]AssetObservation, error)
-
 	assetKind struct {
 		key      string
 		provider coredata.ConnectorProvider
-		list     AssetLister
-		listGCP  GCPAssetLister
+		list     func(context.Context, cloud.Session) ([]AssetObservation, error)
 	}
 )

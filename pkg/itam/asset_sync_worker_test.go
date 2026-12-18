@@ -69,7 +69,7 @@ func TestAssetSync_ImportsAWSTags(t *testing.T) {
 
 	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-tags"
 	region := "us-east-1"
-	listers := map[string]itam.AssetLister{
+	listers := map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.EC2InstanceKind: observations(itam.AssetObservation{
 			ExternalID:    externalID,
 			Name:          "web",
@@ -224,7 +224,7 @@ func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
 	syncAccount(
 		t,
 		seeded,
-		map[string]itam.AssetLister{
+		map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 			itam.CloudFrontDistributionKind: observations(
 				itam.AssetObservation{
 					ExternalID: externalID,
@@ -274,7 +274,7 @@ func TestAssetSync_RefreshKeepsManualFields(t *testing.T) {
 	seeded := seedAWSAccount(t)
 	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-1"
 	region := "us-east-1"
-	listers := map[string]itam.AssetLister{
+	listers := map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.EC2InstanceKind: observations(itam.AssetObservation{
 			ExternalID:    externalID,
 			Name:          "web",
@@ -325,7 +325,7 @@ func TestAssetSync_RenameSetsDisplayName(t *testing.T) {
 	seeded := seedAWSAccount(t)
 	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-display-name"
 	region := "us-east-1"
-	syncAccount(t, seeded, map[string]itam.AssetLister{
+	syncAccount(t, seeded, map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.EC2InstanceKind: observations(itam.AssetObservation{
 			ExternalID:    externalID,
 			Name:          "web",
@@ -382,7 +382,7 @@ func TestAssetSync_CloudRenameKeepsDisplayName(t *testing.T) {
 	seeded := seedAWSAccount(t)
 	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-keep-display"
 	region := "us-east-1"
-	listers := map[string]itam.AssetLister{
+	listers := map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.EC2InstanceKind: observations(itam.AssetObservation{
 			ExternalID:    externalID,
 			Name:          "web",
@@ -502,7 +502,7 @@ func TestAssetSync_SameNameSaveStillTakesCloudName(t *testing.T) {
 	seeded := seedAWSAccount(t)
 	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-same-name"
 	region := "us-east-1"
-	listers := map[string]itam.AssetLister{
+	listers := map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.EC2InstanceKind: observations(itam.AssetObservation{
 			ExternalID:    externalID,
 			Name:          "web",
@@ -549,7 +549,7 @@ func TestAssetSync_SecondAccountUpdatesSameConnectorRow(t *testing.T) {
 	externalID := "arn:aws:rds:eu-west-1:222222222222:db:app"
 	region := "eu-west-1"
 
-	syncAccount(t, seeded, map[string]itam.AssetLister{
+	syncAccount(t, seeded, map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.RDSDBInstanceKind: observations(itam.AssetObservation{
 			ExternalID:    externalID,
 			Name:          "app",
@@ -558,7 +558,7 @@ func TestAssetSync_SecondAccountUpdatesSameConnectorRow(t *testing.T) {
 			SchemaVersion: itam.RDSDBInstanceSchemaVersion,
 		}),
 	})
-	syncAccount(t, second, map[string]itam.AssetLister{
+	syncAccount(t, second, map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.RDSDBInstanceKind: observations(itam.AssetObservation{
 			ExternalID:    externalID,
 			Name:          "app-from-second-account",
@@ -583,7 +583,7 @@ func TestAssetSync_MissingAssetKeepsLastSeen(t *testing.T) {
 	seeded := seedAWSAccount(t)
 	externalID := "arn:aws:cloudfront::222222222222:distribution/E2"
 
-	syncAccount(t, seeded, map[string]itam.AssetLister{
+	syncAccount(t, seeded, map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.CloudFrontDistributionKind: observations(itam.AssetObservation{
 			ExternalID:    externalID,
 			Name:          "old",
@@ -597,7 +597,7 @@ func TestAssetSync_MissingAssetKeepsLastSeen(t *testing.T) {
 	setLastSeen(t, seeded, asset.ID, seen)
 	makeAccountDue(t, seeded)
 
-	syncAccount(t, seeded, map[string]itam.AssetLister{})
+	syncAccount(t, seeded, map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){})
 
 	kept := loadDiscovered(t, seeded, itam.CloudFrontDistributionKind, externalID)
 
@@ -614,7 +614,7 @@ func TestAssetSync_FailedKindDoesNotMoveLastSeen(t *testing.T) {
 	instanceID := "arn:aws:ec2:us-east-1:222222222222:instance/i-2"
 	region := "us-east-1"
 
-	syncAccount(t, seeded, map[string]itam.AssetLister{
+	syncAccount(t, seeded, map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.CloudFrontDistributionKind: observations(itam.AssetObservation{
 			ExternalID:    distributionID,
 			Name:          "cdn",
@@ -637,7 +637,7 @@ func TestAssetSync_FailedKindDoesNotMoveLastSeen(t *testing.T) {
 	setLastSeen(t, seeded, instance.ID, seen)
 	makeAccountDue(t, seeded)
 
-	syncAccount(t, seeded, map[string]itam.AssetLister{
+	syncAccount(t, seeded, map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.CloudFrontDistributionKind: failingLister(fmt.Errorf("denied secret-token")),
 		itam.EC2InstanceKind: observations(itam.AssetObservation{
 			ExternalID:    instanceID,
@@ -892,7 +892,7 @@ func TestAssetSync_ExistingListOmitsDiscoveredRows(t *testing.T) {
 	syncAccount(
 		t,
 		seeded,
-		map[string]itam.AssetLister{
+		map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 			itam.CloudFrontDistributionKind: observations(
 				itam.AssetObservation{
 					ExternalID: externalID,
@@ -1113,19 +1113,19 @@ func awsSyncKinds(skip ...string) coredata.AssetSyncCompletedKinds {
 	return kept
 }
 
-func observations(items ...itam.AssetObservation) itam.AssetLister {
+func observations(items ...itam.AssetObservation) func(context.Context, *aws.Session) ([]itam.AssetObservation, error) {
 	return func(context.Context, *aws.Session) ([]itam.AssetObservation, error) {
 		return items, nil
 	}
 }
 
-func failingLister(err error) itam.AssetLister {
+func failingLister(err error) func(context.Context, *aws.Session) ([]itam.AssetObservation, error) {
 	return func(context.Context, *aws.Session) ([]itam.AssetObservation, error) {
 		return nil, err
 	}
 }
 
-func syncAccount(t *testing.T, seeded seededAWS, listers map[string]itam.AssetLister) {
+func syncAccount(t *testing.T, seeded seededAWS, listers map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error)) {
 	t.Helper()
 
 	handler := itam.NewAssetSyncHandlerWithListersForTest(seeded.pg, seeded.opener, listers)
@@ -1148,7 +1148,7 @@ func TestAssetSync_UnchangedListWritesChangeEvent(t *testing.T) {
 		},
 		SchemaVersion: itam.CloudFrontDistributionSchemaVersion,
 	}
-	listers := map[string]itam.AssetLister{
+	listers := map[string]func(context.Context, *aws.Session) ([]itam.AssetObservation, error){
 		itam.CloudFrontDistributionKind: observations(observation),
 	}
 

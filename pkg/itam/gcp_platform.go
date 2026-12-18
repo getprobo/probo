@@ -228,7 +228,7 @@ func mapSQLInstance(item *sqladmin.DatabaseInstance) (AssetObservation, error) {
 	return AssetObservation{
 		ExternalID: path,
 		Name:       item.Name,
-		Region:     stringPtr(item.Region),
+		Region:     observedRegion(item.Region),
 		Configuration: SQLInstanceConfiguration{
 			DatabaseVersion: item.DatabaseVersion,
 			State:           item.State,
@@ -259,7 +259,7 @@ func mapContainerCluster(item *container.Cluster) (AssetObservation, error) {
 	return AssetObservation{
 		ExternalID: path,
 		Name:       item.Name,
-		Region:     stringPtr(regionFromZone(item.Location)),
+		Region:     observedRegion(regionFromZone(item.Location)),
 		Configuration: ContainerClusterConfiguration{
 			Version:         item.CurrentMasterVersion,
 			Status:          item.Status,
@@ -298,7 +298,7 @@ func bucketRegion(item *storage.Bucket) *string {
 		return nil
 	}
 
-	return stringPtr(strings.ToLower(item.Location))
+	return observedRegion(strings.ToLower(item.Location))
 }
 
 func sqlPublicIP(item *sqladmin.DatabaseInstance) string {

@@ -36,7 +36,7 @@ func TestAWSListers_RejectMissingSession(t *testing.T) {
 
 	listers := []struct {
 		name string
-		list itam.AssetLister
+		list func(context.Context, *aws.Session) ([]itam.AssetObservation, error)
 	}{
 		{name: "rds snapshot", list: itam.ListRDSDBSnapshots},
 		{name: "rds subnet group", list: itam.ListRDSDBSubnetGroups},

@@ -38,7 +38,7 @@ func TestNetworkListers_RejectMissingSession(t *testing.T) {
 
 	listers := []struct {
 		name string
-		list AssetLister
+		list func(context.Context, *aws.Session) ([]AssetObservation, error)
 	}{
 		{name: "vpc", list: ListEC2VPCs},
 		{name: "subnet", list: ListEC2Subnets},
