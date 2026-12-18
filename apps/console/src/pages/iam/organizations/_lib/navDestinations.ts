@@ -204,6 +204,20 @@ const NAV_DESTINATIONS = [
     isVisible: permissions => permissions.canGetEmployeePortal && permissions.canListDocuments,
   },
   {
+    id: "live-access",
+    group: "accessReview",
+    labelKey: "nav.liveAccess",
+    path: "grants",
+    isVisible: permissions => permissions.canListAccessInventoryGrants,
+  },
+  {
+    id: "access-changes",
+    group: "accessReview",
+    labelKey: "nav.accessChanges",
+    path: "changes",
+    isVisible: permissions => permissions.canListAccessInventoryChangeEvents,
+  },
+  {
     id: "campaigns",
     group: "accessReview",
     labelKey: "nav.campaigns",

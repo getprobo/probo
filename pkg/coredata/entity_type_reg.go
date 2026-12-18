@@ -186,11 +186,18 @@ const (
 	ConnectorHealthProbeEntityType                   uint16 = 154
 	ConnectorHealthEventEntityType                   uint16 = 155
 	TreatmentPlanEntityType                          uint16 = 156
-	AgreementEntityType                              uint16 = 157
-	OrganizationSigningSecretEntityType              uint16 = 158
-	AgreementSubjectEntityType                       uint16 = 159
-	AgreementAcceptanceEntityType                    uint16 = 160
-	DataPlaneRequestLogEntityType                    uint16 = 161
+	AccessInventoryPrincipalEntityType               uint16 = 157
+	AccessInventoryResourceEntityType                uint16 = 158
+	AccessInventoryGrantEntityType                   uint16 = 159
+	AccessInventoryChangeEventEntityType             uint16 = 160
+	AccessSourceSyncRunEntityType                    uint16 = 161
+	AccessInventorySettingsEntityType                uint16 = 162
+	AccessInventoryProviderSyncConfigEntityType      uint16 = 163
+	AgreementEntityType                              uint16 = 164
+	OrganizationSigningSecretEntityType              uint16 = 165
+	AgreementSubjectEntityType                       uint16 = 166
+	AgreementAcceptanceEntityType                    uint16 = 167
+	DataPlaneRequestLogEntityType                    uint16 = 168
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -475,6 +482,20 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &ConnectorHealthProbe{ID: id}, true
 	case ConnectorHealthEventEntityType:
 		return &ConnectorHealthEvent{ID: id}, true
+	case AccessInventoryPrincipalEntityType:
+		return &AccessInventoryPrincipal{ID: id}, true
+	case AccessInventoryResourceEntityType:
+		return &AccessInventoryResource{ID: id}, true
+	case AccessInventoryGrantEntityType:
+		return &AccessInventoryGrant{ID: id}, true
+	case AccessInventoryChangeEventEntityType:
+		return &AccessInventoryChangeEvent{ID: id}, true
+	case AccessSourceSyncRunEntityType:
+		return &AccessSourceSyncRun{ID: id}, true
+	case AccessInventorySettingsEntityType:
+		return &AccessInventorySettings{ID: id}, true
+	case AccessInventoryProviderSyncConfigEntityType:
+		return &AccessInventoryProviderSyncConfig{ID: id}, true
 	case AgreementEntityType:
 		return &Agreement{ID: id}, true
 	case OrganizationSigningSecretEntityType:

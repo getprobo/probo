@@ -118,6 +118,12 @@ export class Probo implements INodeType {
 				noDataExpression: true,
 				options: [
 					{
+						name: 'Access Inventory',
+						value: 'accessInventory',
+						description:
+							'Browse live access inventory grants, principals, resources, and change events',
+					},
+					{
 						name: 'Access Review',
 						value: 'accessReview',
 						description: 'Manage access review campaigns',

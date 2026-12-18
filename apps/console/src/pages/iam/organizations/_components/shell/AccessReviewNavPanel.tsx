@@ -25,6 +25,7 @@ import type { AccessReviewNavPanelQuery } from "#/__generated__/iam/AccessReview
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { navHref } from "#/pages/iam/organizations/_lib/navigation";
 
+import { NavPanelGroup } from "./NavPanelGroup";
 import { NavPanelItem } from "./NavPanelItem";
 import { NavPanelQuery } from "./NavPanelQuery";
 import type { NavPanelBodyProps } from "./navPanels";
@@ -34,6 +35,8 @@ const accessReviewNavPanelQuery = graphql`
     organization: node(id: $organizationId) @required(action: THROW) {
       __typename
       ... on Organization {
+        canListAccessInventoryGrants: permission(action: "access-review:inventory-grant:list")
+        canListAccessInventoryChangeEvents: permission(action: "access-review:inventory-change-event:list")
         canListAccessReviewCampaigns: permission(action: "access-review:campaign:list")
         canListAccessReviewSources: permission(action: "access-review:source:list")
       }
@@ -64,11 +67,25 @@ function AccessReviewNavPanelInner({ queryRef, group }: AccessReviewNavPanelInne
 
   return (
     <>
-      {organization.canListAccessReviewCampaigns && (
+      {organization.canListAccessInventoryGrants && (
         <NavPanelItem
-          label={t("nav.campaigns")}
-          to={navHref(organizationId, group, "campaigns")}
+          label={t("nav.liveAccess")}
+          to={navHref(organizationId, group, "grants")}
         />
+      )}
+      {organization.canListAccessInventoryChangeEvents && (
+        <NavPanelItem
+          label={t("nav.accessChanges")}
+          to={navHref(organizationId, group, "changes")}
+        />
+      )}
+      {organization.canListAccessReviewCampaigns && (
+        <NavPanelGroup label={t("nav.decideAndFlag")}>
+          <NavPanelItem
+            label={t("nav.campaigns")}
+            to={navHref(organizationId, group, "campaigns")}
+          />
+        </NavPanelGroup>
       )}
       {organization.canListAccessReviewSources && (
         <NavPanelItem

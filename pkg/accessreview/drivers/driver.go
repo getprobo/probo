@@ -63,6 +63,9 @@ type AccountRecord struct {
 	LastLogin   *time.Time
 	CreatedAt   *time.Time
 	ExternalID  string // system-specific user ID
+	// ProviderChangedAt is the provider audit timestamp for this account's
+	// access, when the driver can supply one. Nil means observation time.
+	ProviderChangedAt *time.Time
 }
 
 // maxPaginationPages is the upper bound on the number of pages a driver will

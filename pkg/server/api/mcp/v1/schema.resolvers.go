@@ -4123,6 +4123,10 @@ func (r *Resolver) ListAccessReviewSourcesTool(ctx context.Context, req *mcp.Cal
 		return nil, types.ListAccessReviewSourcesOutput{}, err
 	}
 
+	if err := r.fillSourceLatestSyncRuns(ctx, scope, p.Data, out.AccessReviewSources); err != nil {
+		return nil, types.ListAccessReviewSourcesOutput{}, mcpx.MapError(ctx, r.logger, "cannot load latest sync runs", err)
+	}
+
 	return nil, out, nil
 }
 
@@ -4181,6 +4185,10 @@ func (r *Resolver) UpdateAccessReviewSourceTool(ctx context.Context, req *mcp.Ca
 	mapped := types.NewAccessReviewSource(source)
 	if err := r.fillSourceConnectorIDs(ctx, scope, []*coredata.AccessReviewSource{source}, []*types.AccessReviewSource{mapped}); err != nil {
 		return nil, types.UpdateAccessReviewSourceOutput{}, err
+	}
+
+	if err := r.fillSourceLatestSyncRuns(ctx, scope, []*coredata.AccessReviewSource{source}, []*types.AccessReviewSource{mapped}); err != nil {
+		return nil, types.UpdateAccessReviewSourceOutput{}, mcpx.MapError(ctx, r.logger, "cannot load latest sync run", err)
 	}
 
 	return nil, types.UpdateAccessReviewSourceOutput{
@@ -11184,6 +11192,20 @@ func (r *Resolver) CreateAccessReviewSourcesTool(ctx context.Context, req *mcp.C
 		// unconfigured, and a later add returns Created=false.
 		r.accessReview.AutoSelectDefaultOrganization(ctx, scope, item.Source)
 
+		// Enqueue after org defaulting so the first sync sees a configured
+		// connector org. Retry when recreate finds Created=false but the
+		// source still has no successful sync (failed SyncNow after insert).
+		if accessreview.NeedsInitialInventorySync(item) {
+			if _, err := r.accessReview.SyncNow(ctx, scope, item.Source.ID); err != nil {
+				return nil, types.CreateAccessReviewSourcesOutput{}, mcpx.MapError(
+					ctx,
+					r.logger,
+					"cannot enqueue inventory sync on connect",
+					err,
+				)
+			}
+		}
+
 		rows[i] = item.Source
 		mapped[i] = types.NewAccessReviewSource(item.Source)
 		results[i] = &types.CreateAccessReviewSourceResultMCPOutput{
@@ -11194,6 +11216,10 @@ func (r *Resolver) CreateAccessReviewSourcesTool(ctx context.Context, req *mcp.C
 
 	if err := r.fillSourceConnectorIDs(ctx, scope, rows, mapped); err != nil {
 		return nil, types.CreateAccessReviewSourcesOutput{}, mcpx.MapError(ctx, r.logger, "cannot load source connectors", err)
+	}
+
+	if err := r.fillSourceLatestSyncRuns(ctx, scope, rows, mapped); err != nil {
+		return nil, types.CreateAccessReviewSourcesOutput{}, mcpx.MapError(ctx, r.logger, "cannot load latest sync runs", err)
 	}
 
 	return nil, types.CreateAccessReviewSourcesOutput{Results: results}, nil
@@ -13610,4 +13636,386 @@ func newMCPTags(rows []*coredata.Tag) []*types.Tag {
 	}
 
 	return tags
+}
+
+func (r *Resolver) ListAccessInventoryGrantsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryGrantsInput) (*mcp.CallToolResult, types.ListAccessInventoryGrantsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryGrantList)
+	if err != nil {
+		return nil, types.ListAccessInventoryGrantsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryGrantOrderField]{
+		Field:     coredata.AccessInventoryGrantOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryGrantOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryGrantFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryGrantFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+			PrincipalID:          input.Filter.PrincipalID,
+			ResourceID:           input.Filter.ResourceID,
+			Presence:             input.Filter.Presence,
+			IncludeDisappeared:   input.Filter.IncludeDisappeared,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryGrantsForOrganizationID(
+		ctx,
+		scope,
+		input.OrganizationID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory grants: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryGrantsOutput(p), nil
+}
+
+func (r *Resolver) GetAccessInventoryGrantTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAccessInventoryGrantInput) (*mcp.CallToolResult, types.GetAccessInventoryGrantOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessInventoryGrantID, accessreview.ActionInventoryGrantGet)
+	if err != nil {
+		return nil, types.GetAccessInventoryGrantOutput{}, err
+	}
+
+	grant, err := r.accessReview.GetInventoryGrant(ctx, scope, input.AccessInventoryGrantID)
+	if err != nil {
+		return nil, types.GetAccessInventoryGrantOutput{}, fmt.Errorf("cannot get access inventory grant: %w", err)
+	}
+
+	return nil, types.GetAccessInventoryGrantOutput{
+		Grant: types.NewAccessInventoryGrant(grant),
+	}, nil
+}
+
+func (r *Resolver) ListAccessInventoryPrincipalsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryPrincipalsInput) (*mcp.CallToolResult, types.ListAccessInventoryPrincipalsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryPrincipalList)
+	if err != nil {
+		return nil, types.ListAccessInventoryPrincipalsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryPrincipalOrderField]{
+		Field:     coredata.AccessInventoryPrincipalOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryPrincipalOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryPrincipalFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryPrincipalFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryPrincipalsForOrganizationID(
+		ctx,
+		scope,
+		input.OrganizationID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory principals: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryPrincipalsOutput(p), nil
+}
+
+func (r *Resolver) ListAccessInventoryResourcesTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryResourcesInput) (*mcp.CallToolResult, types.ListAccessInventoryResourcesOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryResourceList)
+	if err != nil {
+		return nil, types.ListAccessInventoryResourcesOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryResourceOrderField]{
+		Field:     coredata.AccessInventoryResourceOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryResourceOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryResourceFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryResourceFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryResourcesForOrganizationID(
+		ctx,
+		scope,
+		input.OrganizationID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory resources: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryResourcesOutput(p), nil
+}
+
+func (r *Resolver) GetAccessInventorySettingsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAccessInventorySettingsInput) (*mcp.CallToolResult, types.GetAccessInventorySettingsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventorySettingsGet)
+	if err != nil {
+		return nil, types.GetAccessInventorySettingsOutput{}, err
+	}
+
+	settings, err := r.accessReview.GetInventorySettings(ctx, scope, input.OrganizationID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, types.GetAccessInventorySettingsOutput{}, nil
+		}
+
+		return nil, types.GetAccessInventorySettingsOutput{}, fmt.Errorf("cannot get access inventory settings: %w", err)
+	}
+
+	return nil, types.GetAccessInventorySettingsOutput{
+		Settings: types.NewAccessInventorySettings(settings),
+	}, nil
+}
+
+func (r *Resolver) UpdateAccessInventorySettingsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateAccessInventorySettingsInput) (*mcp.CallToolResult, types.UpdateAccessInventorySettingsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventorySettingsUpdate)
+	if err != nil {
+		return nil, types.UpdateAccessInventorySettingsOutput{}, err
+	}
+
+	settings, err := r.accessReview.UpdateInventorySettings(
+		ctx,
+		scope,
+		&accessreview.UpdateInventorySettingsRequest{
+			OrganizationID:        input.OrganizationID,
+			HideAfterMissingSyncs: input.HideAfterMissingSyncs,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateAccessInventorySettingsOutput{}, fmt.Errorf("cannot update access inventory settings: %w", err)
+	}
+
+	return nil, types.UpdateAccessInventorySettingsOutput{
+		Settings: types.NewAccessInventorySettings(settings),
+	}, nil
+}
+
+func (r *Resolver) ListAccessInventoryProviderSyncConfigsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryProviderSyncConfigsInput) (*mcp.CallToolResult, types.ListAccessInventoryProviderSyncConfigsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryProviderSyncConfigList)
+	if err != nil {
+		return nil, types.ListAccessInventoryProviderSyncConfigsOutput{}, err
+	}
+
+	cursor := types.NewCursor(
+		input.Size,
+		input.Cursor,
+		page.OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]{
+			Field:     coredata.AccessInventoryProviderSyncConfigOrderFieldCreatedAt,
+			Direction: page.OrderDirectionDesc,
+		},
+	)
+
+	p, err := r.accessReview.ListInventoryProviderSyncConfigs(ctx, scope, input.OrganizationID, cursor)
+	if err != nil {
+		return nil, types.ListAccessInventoryProviderSyncConfigsOutput{}, fmt.Errorf("cannot list access inventory provider sync configs: %w", err)
+	}
+
+	return nil, types.NewListAccessInventoryProviderSyncConfigsOutput(p), nil
+}
+
+func (r *Resolver) UpdateAccessInventoryProviderSyncConfigTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateAccessInventoryProviderSyncConfigInput) (*mcp.CallToolResult, types.UpdateAccessInventoryProviderSyncConfigOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryProviderSyncConfigUpdate)
+	if err != nil {
+		return nil, types.UpdateAccessInventoryProviderSyncConfigOutput{}, err
+	}
+
+	config, err := r.accessReview.UpdateInventoryProviderSyncConfig(
+		ctx,
+		scope,
+		&accessreview.UpdateInventoryProviderSyncConfigRequest{
+			OrganizationID: input.OrganizationID,
+			ProviderKey:    coredata.AccessInventoryProviderKey(input.ProviderKey),
+			SyncCadence:    input.SyncCadence,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateAccessInventoryProviderSyncConfigOutput{}, fmt.Errorf("cannot update access inventory provider sync config: %w", err)
+	}
+
+	return nil, types.UpdateAccessInventoryProviderSyncConfigOutput{
+		Config: types.NewAccessInventoryProviderSyncConfig(config),
+	}, nil
+}
+
+func (r *Resolver) SyncAccessInventoryTool(ctx context.Context, req *mcp.CallToolRequest, input *types.SyncAccessInventoryInput) (*mcp.CallToolResult, types.SyncAccessInventoryOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessReviewSourceID, accessreview.ActionSourceSync)
+	if err != nil {
+		return nil, types.SyncAccessInventoryOutput{}, err
+	}
+
+	run, err := r.accessReview.SyncNow(ctx, scope, input.AccessReviewSourceID)
+	if err != nil {
+		return nil, types.SyncAccessInventoryOutput{}, mcpx.MapError(ctx, r.logger, "cannot sync access inventory", err)
+	}
+
+	source, err := r.accessReview.GetSource(ctx, scope, input.AccessReviewSourceID)
+	if err != nil {
+		return nil, types.SyncAccessInventoryOutput{}, mcpx.MapError(ctx, r.logger, "cannot get access review source after sync", err)
+	}
+
+	mapped := types.NewAccessReviewSource(source)
+	mapped.LatestSyncRun = types.NewAccessSourceSyncRun(run)
+
+	if err := r.fillSourceConnectorIDs(ctx, scope, []*coredata.AccessReviewSource{source}, []*types.AccessReviewSource{mapped}); err != nil {
+		return nil, types.SyncAccessInventoryOutput{}, mcpx.MapError(ctx, r.logger, "cannot load source connectors", err)
+	}
+
+	return nil, types.SyncAccessInventoryOutput{
+		AccessReviewSource:  mapped,
+		AccessSourceSyncRun: mapped.LatestSyncRun,
+	}, nil
+}
+
+func (r *Resolver) GetAccessSourceSyncRunTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAccessSourceSyncRunInput) (*mcp.CallToolResult, types.GetAccessSourceSyncRunOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessSourceSyncRunID, accessreview.ActionSourceGet)
+	if err != nil {
+		return nil, types.GetAccessSourceSyncRunOutput{}, err
+	}
+
+	run, err := r.accessReview.GetAccessSourceSyncRun(ctx, scope, input.AccessSourceSyncRunID)
+	if err != nil {
+		return nil, types.GetAccessSourceSyncRunOutput{}, mcpx.MapError(ctx, r.logger, "cannot get access source sync run", err)
+	}
+
+	return nil, types.GetAccessSourceSyncRunOutput{
+		AccessSourceSyncRun: types.NewAccessSourceSyncRun(run),
+	}, nil
+}
+
+func (r *Resolver) ListAccessInventoryChangeEventsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryChangeEventsInput) (*mcp.CallToolResult, types.ListAccessInventoryChangeEventsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryChangeEventList)
+	if err != nil {
+		return nil, types.ListAccessInventoryChangeEventsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+		Field:     coredata.AccessInventoryChangeEventOrderFieldEffectiveAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryChangeEventFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryChangeEventFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+			ChangeTypes:          input.Filter.ChangeTypes,
+			ObservedAtOnOrAfter:  input.Filter.ObservedAtOnOrAfter,
+			ObservedAtOnOrBefore: input.Filter.ObservedAtOnOrBefore,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryChangeEventsForOrganizationID(
+		ctx,
+		scope,
+		input.OrganizationID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory change events: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryChangeEventsOutput(p), nil
+}
+
+func (r *Resolver) ListAccessInventoryGrantChangeEventsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryGrantChangeEventsInput) (*mcp.CallToolResult, types.ListAccessInventoryGrantChangeEventsOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessInventoryGrantID, accessreview.ActionInventoryChangeEventList)
+	if err != nil {
+		return nil, types.ListAccessInventoryGrantChangeEventsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+		Field:     coredata.AccessInventoryChangeEventOrderFieldEffectiveAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryChangeEventFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryChangeEventFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+			ChangeTypes:          input.Filter.ChangeTypes,
+			ObservedAtOnOrAfter:  input.Filter.ObservedAtOnOrAfter,
+			ObservedAtOnOrBefore: input.Filter.ObservedAtOnOrBefore,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryChangeEventsForGrantID(
+		ctx,
+		scope,
+		input.AccessInventoryGrantID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory grant change events: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryGrantChangeEventsOutput(p), nil
+}
+
+func (r *Resolver) GetAccessInventoryChangeEventTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAccessInventoryChangeEventInput) (*mcp.CallToolResult, types.GetAccessInventoryChangeEventOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessInventoryChangeEventID, accessreview.ActionInventoryChangeEventGet)
+	if err != nil {
+		return nil, types.GetAccessInventoryChangeEventOutput{}, err
+	}
+
+	event, err := r.accessReview.GetInventoryChangeEvent(ctx, scope, input.AccessInventoryChangeEventID)
+	if err != nil {
+		return nil, types.GetAccessInventoryChangeEventOutput{}, fmt.Errorf("cannot get access inventory change event: %w", err)
+	}
+
+	return nil, types.GetAccessInventoryChangeEventOutput{
+		ChangeEvent: types.NewAccessInventoryChangeEvent(event),
+	}, nil
 }

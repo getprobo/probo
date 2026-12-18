@@ -753,6 +753,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewAccessReviewSource(source), nil
 		}
+	case coredata.AccessSourceSyncRunEntityType:
+		action = accessreview.ActionSourceGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			run, err := r.accessReview.GetAccessSourceSyncRun(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAccessSourceSyncRun(run), nil
+		}
 	case coredata.ConnectorEntityType:
 		action = probo.ActionConnectorGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
@@ -782,6 +792,66 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			}
 
 			return types.NewAccessReviewEntry(entry), nil
+		}
+	case coredata.AccessInventoryGrantEntityType:
+		action = accessreview.ActionInventoryGrantGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			grant, err := r.accessReview.GetInventoryGrant(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAccessInventoryGrant(grant), nil
+		}
+	case coredata.AccessInventoryPrincipalEntityType:
+		action = accessreview.ActionInventoryPrincipalGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			principal, err := r.accessReview.GetInventoryPrincipal(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAccessInventoryPrincipal(principal), nil
+		}
+	case coredata.AccessInventorySettingsEntityType:
+		action = accessreview.ActionInventorySettingsGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			settings, err := r.accessReview.GetInventorySettingsByID(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAccessInventorySettings(settings), nil
+		}
+	case coredata.AccessInventoryProviderSyncConfigEntityType:
+		action = accessreview.ActionInventoryProviderSyncConfigGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			config, err := r.accessReview.GetInventoryProviderSyncConfig(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAccessInventoryProviderSyncConfig(config), nil
+		}
+	case coredata.AccessInventoryResourceEntityType:
+		action = accessreview.ActionInventoryResourceGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			resource, err := r.accessReview.GetInventoryResource(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAccessInventoryResource(resource), nil
+		}
+	case coredata.AccessInventoryChangeEventEntityType:
+		action = accessreview.ActionInventoryChangeEventGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			event, err := r.accessReview.GetInventoryChangeEvent(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAccessInventoryChangeEvent(event), nil
 		}
 	case coredata.CookieBannerEntityType:
 		action = probo.ActionCookieBannerGet
