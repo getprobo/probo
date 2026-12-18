@@ -29,12 +29,38 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/validator"
+)
+
+const (
+	snapshotNameMaxLength = 255
+	snapshotNoteMaxLength = 2000
+
+	snapshotCaptureFailureMessage = "We couldn't capture this inventory snapshot. Try again."
 )
 
 type RequestAccessInventorySnapshotInput struct {
 	OrganizationID gid.GID
 	Name           string
 	Note           *string
+}
+
+func (input *RequestAccessInventorySnapshotInput) Validate() error {
+	v := validator.New()
+
+	v.Check(
+		input.OrganizationID,
+		"organization_id",
+		validator.Required(),
+		validator.GID(coredata.OrganizationEntityType),
+	)
+	v.Check(input.Name, "name", validator.SafeTextNoNewLine(snapshotNameMaxLength))
+
+	if input.Note != nil {
+		v.Check(*input.Note, "note", validator.SafeTextNoNewLine(snapshotNoteMaxLength))
+	}
+
+	return v.Error()
 }
 
 // RequestAccessInventorySnapshot inserts named snapshot metadata and a QUEUED
@@ -45,6 +71,10 @@ func (s *Service) RequestAccessInventorySnapshot(
 	scope *coredata.Scope,
 	input RequestAccessInventorySnapshotInput,
 ) (*coredata.AccessInventorySnapshot, *coredata.AccessInventorySnapshotCapture, error) {
+	if err := input.Validate(); err != nil {
+		return nil, nil, fmt.Errorf("cannot validate snapshot request: %w", err)
+	}
+
 	now := time.Now()
 	tenantID := scope.GetTenantID()
 
@@ -94,11 +124,18 @@ func (s *Service) CaptureAccessInventorySnapshot(
 	scope *coredata.Scope,
 	capture *coredata.AccessInventorySnapshotCapture,
 ) error {
-	now := time.Now()
+	capturedAt := time.Now()
 
 	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			if _, err := tx.Exec(
+				ctx,
+				`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`,
+			); err != nil {
+				return fmt.Errorf("cannot set snapshot capture isolation: %w", err)
+			}
+
 			snapshot := &coredata.AccessInventorySnapshot{}
 			if err := snapshot.LoadByID(ctx, tx, scope, capture.SnapshotID); err != nil {
 				return fmt.Errorf("cannot load access inventory snapshot: %w", err)
@@ -110,7 +147,7 @@ func (s *Service) CaptureAccessInventorySnapshot(
 				scope,
 				snapshot,
 				capture.ID,
-				now,
+				capturedAt,
 			)
 			if err != nil {
 				return err
@@ -122,7 +159,7 @@ func (s *Service) CaptureAccessInventorySnapshot(
 				scope,
 				snapshot,
 				capture.ID,
-				now,
+				capturedAt,
 			)
 			if err != nil {
 				return err
@@ -134,7 +171,7 @@ func (s *Service) CaptureAccessInventorySnapshot(
 				scope,
 				snapshot,
 				capture.ID,
-				now,
+				capturedAt,
 				principalIDs,
 				resourceIDs,
 			)
@@ -142,8 +179,10 @@ func (s *Service) CaptureAccessInventorySnapshot(
 				return err
 			}
 
-			snapshot.CapturedAt = &now
-			snapshot.UpdatedAt = now
+			completedAt := time.Now()
+
+			snapshot.CapturedAt = &capturedAt
+			snapshot.UpdatedAt = completedAt
 
 			if err := snapshot.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot update access inventory snapshot: %w", err)
@@ -154,8 +193,8 @@ func (s *Service) CaptureAccessInventorySnapshot(
 			capture.ResourcesCapturedCount = resourcesCaptured
 			capture.GrantsCapturedCount = grantsCaptured
 			capture.Error = nil
-			capture.CompletedAt = &now
-			capture.UpdatedAt = now
+			capture.CompletedAt = &completedAt
+			capture.UpdatedAt = completedAt
 
 			if err := capture.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot update access inventory snapshot capture: %w", err)

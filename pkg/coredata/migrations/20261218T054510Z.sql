@@ -81,7 +81,8 @@ CREATE TABLE access_inventory_snapshot_principals (
     capture_run_id TEXT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     UNIQUE (snapshot_id, id),
-    UNIQUE (snapshot_id, access_review_source_id, principal_key)
+    UNIQUE (snapshot_id, access_review_source_id, principal_key),
+    UNIQUE (snapshot_id, access_review_source_id, id, principal_key)
 );
 
 CREATE TABLE access_inventory_snapshot_resources (
@@ -99,7 +100,8 @@ CREATE TABLE access_inventory_snapshot_resources (
     capture_run_id TEXT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     UNIQUE (snapshot_id, id),
-    UNIQUE (snapshot_id, access_review_source_id, resource_key)
+    UNIQUE (snapshot_id, access_review_source_id, resource_key),
+    UNIQUE (snapshot_id, access_review_source_id, id, resource_key)
 );
 
 CREATE TABLE access_inventory_snapshot_grants (
@@ -129,10 +131,20 @@ CREATE TABLE access_inventory_snapshot_grants (
         resource_key,
         entitlement_key
     ),
-    FOREIGN KEY (snapshot_id, principal_id)
-        REFERENCES access_inventory_snapshot_principals (snapshot_id, id)
+    FOREIGN KEY (snapshot_id, access_review_source_id, principal_id, principal_key)
+        REFERENCES access_inventory_snapshot_principals (
+            snapshot_id,
+            access_review_source_id,
+            id,
+            principal_key
+        )
         ON UPDATE CASCADE ON DELETE CASCADE,
-    FOREIGN KEY (snapshot_id, resource_id)
-        REFERENCES access_inventory_snapshot_resources (snapshot_id, id)
+    FOREIGN KEY (snapshot_id, access_review_source_id, resource_id, resource_key)
+        REFERENCES access_inventory_snapshot_resources (
+            snapshot_id,
+            access_review_source_id,
+            id,
+            resource_key
+        )
         ON UPDATE CASCADE ON DELETE CASCADE
 );

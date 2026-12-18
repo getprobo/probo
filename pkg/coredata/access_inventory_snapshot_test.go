@@ -359,6 +359,9 @@ func TestAccessInventorySnapshotCapture_LoadStaleRunningForUpdateSkipLocked(t *t
 
 func TestAccessInventorySnapshot_MaterialiseFromLiveInventory(t *testing.T) {
 	t.Parallel()
+	// Shares the cross-tenant capture queue with claim tests; drain must not
+	// delete this RUNNING row mid-test.
+	lockAccessInventorySnapshotCaptureClaimQueue(t)
 
 	client := test.PGClient(t)
 	ctx := context.Background()

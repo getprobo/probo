@@ -23,6 +23,7 @@ package accessreview
 import (
 	"context"
 	"io"
+	"sync"
 	"testing"
 	"time"
 
@@ -37,6 +38,14 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 )
+
+var inventorySnapshotCaptureClaimQueueMu sync.Mutex
+
+func lockInventorySnapshotCaptureClaimQueue(t *testing.T) {
+	t.Helper()
+	inventorySnapshotCaptureClaimQueueMu.Lock()
+	t.Cleanup(inventorySnapshotCaptureClaimQueueMu.Unlock)
+}
 
 func newSnapshotCaptureService(t *testing.T, client *pg.Client) *Service {
 	t.Helper()
@@ -96,7 +105,7 @@ func seedSnapshotCaptureFixture(
 	}))
 
 	t.Cleanup(func() {
-		_ = client.WithTx(context.Background(), func(ctx context.Context, tx pg.Tx) error {
+		require.NoError(t, client.WithTx(context.Background(), func(ctx context.Context, tx pg.Tx) error {
 			if _, err := tx.Exec(
 				ctx,
 				`DELETE FROM access_inventory_snapshots WHERE organization_id = $1`,
@@ -138,7 +147,7 @@ func seedSnapshotCaptureFixture(
 			}
 
 			return nil
-		})
+		}))
 	})
 
 	return fx
@@ -146,6 +155,7 @@ func seedSnapshotCaptureFixture(
 
 func TestService_RequestAndCaptureAccessInventorySnapshot(t *testing.T) {
 	t.Parallel()
+	lockInventorySnapshotCaptureClaimQueue(t)
 
 	client := test.PGClient(t)
 	ctx := context.Background()
@@ -249,16 +259,35 @@ func TestService_RequestAndCaptureAccessInventorySnapshot(t *testing.T) {
 	assert.Equal(t, coredata.AccessInventorySnapshotCaptureStatusQueued, capture.Status)
 	assert.Nil(t, snapshot.CapturedAt)
 
-	startedAt := time.Now().UTC()
-	capture.Status = coredata.AccessInventorySnapshotCaptureStatusRunning
-	capture.StartedAt = &startedAt
-	capture.UpdatedAt = startedAt
-
+	// Far-past created_at wins ORDER BY against leftover QUEUED rows.
+	early := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
-		return capture.Update(ctx, tx, fx.scope)
+		_, err := tx.Exec(
+			ctx,
+			`UPDATE access_inventory_snapshot_captures
+SET created_at = $2, updated_at = $2
+WHERE id = $1`,
+			capture.ID,
+			early,
+		)
+
+		return err
 	}))
 
-	require.NoError(t, svc.CaptureAccessInventorySnapshot(ctx, fx.scope, capture))
+	logger := log.NewLogger(log.WithOutput(io.Discard))
+	h := &inventorySnapshotCaptureHandler{
+		svc:    svc,
+		pg:     client,
+		logger: logger,
+	}
+
+	claimed, err := h.Claim(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, capture.ID, claimed.ID)
+	assert.Equal(t, coredata.AccessInventorySnapshotCaptureStatusRunning, claimed.Status)
+
+	scope := coredata.NewScopeFromObjectID(claimed.ID)
+	require.NoError(t, svc.CaptureAccessInventorySnapshot(ctx, scope, &claimed))
 
 	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		loadedSnapshot := &coredata.AccessInventorySnapshot{}
@@ -279,6 +308,44 @@ func TestService_RequestAndCaptureAccessInventorySnapshot(t *testing.T) {
 		assert.Equal(t, 1, loadedCapture.ResourcesCapturedCount)
 		assert.Equal(t, 1, loadedCapture.GrantsCapturedCount)
 
+		principalCursor := page.NewCursor(
+			10,
+			nil,
+			page.Head,
+			page.OrderBy[coredata.AccessInventorySnapshotPrincipalOrderField]{
+				Field:     coredata.AccessInventorySnapshotPrincipalOrderFieldCreatedAt,
+				Direction: page.OrderDirectionAsc,
+			},
+		)
+
+		var principals coredata.AccessInventorySnapshotPrincipals
+		if err := principals.LoadBySnapshotID(ctx, conn, fx.scope, snapshot.ID, principalCursor); err != nil {
+			return err
+		}
+
+		require.Len(t, principals, 1)
+		assert.Equal(t, "capture@example.com", principals[0].Email)
+		assert.Equal(t, "capture@example.com", principals[0].PrincipalKey)
+
+		resourceCursor := page.NewCursor(
+			10,
+			nil,
+			page.Head,
+			page.OrderBy[coredata.AccessInventorySnapshotResourceOrderField]{
+				Field:     coredata.AccessInventorySnapshotResourceOrderFieldCreatedAt,
+				Direction: page.OrderDirectionAsc,
+			},
+		)
+
+		var resources coredata.AccessInventorySnapshotResources
+		if err := resources.LoadBySnapshotID(ctx, conn, fx.scope, snapshot.ID, resourceCursor); err != nil {
+			return err
+		}
+
+		require.Len(t, resources, 1)
+		assert.Equal(t, "system", resources[0].ResourceKey)
+		assert.Equal(t, fx.sourceID, resources[0].AccessReviewSourceID)
+
 		grantCursor := page.NewCursor(
 			10,
 			nil,
@@ -296,6 +363,8 @@ func TestService_RequestAndCaptureAccessInventorySnapshot(t *testing.T) {
 
 		require.Len(t, grants, 1)
 		assert.Equal(t, "member", grants[0].EntitlementKey)
+		assert.Equal(t, principals[0].ID, grants[0].PrincipalID)
+		assert.Equal(t, resources[0].ID, grants[0].ResourceID)
 		require.NotNil(t, grants[0].CaptureRunID)
 		assert.Equal(t, capture.ID, *grants[0].CaptureRunID)
 

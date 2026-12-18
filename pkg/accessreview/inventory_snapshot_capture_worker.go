@@ -52,10 +52,13 @@ func NewInventorySnapshotCaptureWorker(
 	opts ...worker.Option,
 ) *worker.Worker[coredata.AccessInventorySnapshotCapture] {
 	h := &inventorySnapshotCaptureHandler{
-		svc:        svc,
-		pg:         pgClient,
-		logger:     logger,
-		staleAfter: 15 * time.Minute,
+		svc:    svc,
+		pg:     pgClient,
+		logger: logger,
+		// Capture runs in one REPEATABLE READ transaction and cannot renew
+		// the lease mid-flight without a serialization conflict. Bound the
+		// stale window to large-org capture time instead.
+		staleAfter: 2 * time.Hour,
 	}
 
 	return worker.New(
@@ -195,7 +198,7 @@ func (h *inventorySnapshotCaptureHandler) commitFailedCapture(
 		log.Error(failureErr),
 	)
 
-	return h.failCapture(ctx, capture, fetchFailureMessage(failureErr))
+	return h.failCapture(ctx, capture, snapshotCaptureFailureMessage)
 }
 
 func (h *inventorySnapshotCaptureHandler) failCapture(
