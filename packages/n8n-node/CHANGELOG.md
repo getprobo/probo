@@ -4,6 +4,16 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.289.0] - 2026-12-18
+
+### Added
+
+- Get and Get Many operations for live access grants, principals,
+  resources, and change events. Filter change events by observation
+  time and inspect their before and after values
+- Operations to view source sync status, trigger a sync, and configure
+  sync cadence and when missing grants are hidden
+
 ## [0.288.0] - 2026-12-16
 
 ### Added
