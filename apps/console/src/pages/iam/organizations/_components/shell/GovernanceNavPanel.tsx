@@ -40,6 +40,7 @@ const governanceNavPanelQuery = graphql`
         canListAudits: permission(action: "core:audit:list")
         canListFindings: permission(action: "core:finding:list")
         canListDocuments: permission(action: "core:document:list")
+        canListDocumentSigningConfigs: permission(action: "core:document-signing-config:list")
         canListStatementsOfApplicability: permission(action: "core:statement-of-applicability:list")
       }
     }
@@ -103,6 +104,12 @@ function GovernanceNavPanelInner({ queryRef, group }: GovernanceNavPanelInnerPro
         <NavPanelItem
           label={t("nav.documents")}
           to={navHref(organizationId, group, "documents")}
+        />
+      )}
+      {organization.canListDocumentSigningConfigs && (
+        <NavPanelItem
+          label={t("nav.agreements")}
+          to={navHref(organizationId, group, "agreements")}
         />
       )}
       {organization.canListStatementsOfApplicability && (

@@ -1,0 +1,171 @@
+{
+  "list": {
+    "title": "Accords",
+    "description": "Gérez les accords clickwrap basés sur vos documents.",
+    "columns": {
+      "name": "Nom",
+      "document": "Document",
+      "state": "Statut",
+      "acceptances": "Acceptations",
+      "updated": "Mis à jour"
+    },
+    "states": {
+      "draft": "Brouillon",
+      "active": "Actif",
+      "archived": "Archivé"
+    },
+    "kinds": {
+      "terms_of_service": "Conditions d'utilisation",
+      "acceptable_use_policy": "Politique d'utilisation acceptable",
+      "other": "Autre"
+    },
+    "reacceptance": {
+      "on_major": "À chaque version majeure",
+      "on_any": "À chaque version",
+      "never": "Jamais"
+    },
+    "actions": {
+      "new": "Nouvel accord",
+      "signingSecret": "Secret de signature",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "empty": {
+      "title": "Aucun accord",
+      "description": "Créez un accord à partir d'un document publié pour collecter des acceptations."
+    },
+    "messages": {
+      "created": "Accord créé",
+      "activated": "Accord activé",
+      "archived": "Accord archivé"
+    },
+    "errors": {
+      "create": "Échec de la création de l'accord",
+      "activate": "Échec de l'activation de l'accord",
+      "archive": "Échec de l'archivage de l'accord"
+    }
+  },
+  "create": {
+    "title": "Nouvel accord",
+    "back": "Accords",
+    "fields": {
+      "name": "Nom",
+      "document": "Document",
+      "kind": "Type",
+      "reacceptance": "Politique de réacceptation"
+    },
+    "placeholders": {
+      "name": "Conditions client — Production",
+      "document": "Sélectionner un document publié"
+    },
+    "document": {
+      "empty": "Aucun document publié trouvé",
+      "loadError": "Échec du chargement des documents",
+      "loadMore": "Charger plus"
+    },
+    "actions": {
+      "create": "Créer l'accord",
+      "cancel": "Annuler"
+    },
+    "validation": {
+      "nameRequired": "Le nom est requis",
+      "documentRequired": "Sélectionnez un document"
+    }
+  },
+  "details": {
+    "back": "Accords",
+    "tabs": {
+      "overview": "Vue d'ensemble",
+      "acceptances": "Acceptations"
+    },
+    "actions": {
+      "activate": "Activer",
+      "archive": "Archiver"
+    },
+    "activateConfirmation": "Activer cet accord ? Il commencera à accepter les signatures.",
+    "archiveConfirmation": "Archiver cet accord ? Les nouvelles acceptations seront refusées.",
+    "fields": {
+      "document": "Document",
+      "publishableKey": "Clé publiable",
+      "reacceptance": "Politique de réacceptation",
+      "kind": "Type",
+      "version": "Version publiée"
+    },
+    "values": {
+      "noVersion": "Aucune version publiée"
+    }
+  },
+  "acceptances": {
+    "title": "Acceptations",
+    "columns": {
+      "email": "E-mail",
+      "externalUserId": "ID utilisateur externe",
+      "acceptedAt": "Accepté le",
+      "version": "Version",
+      "status": "Statut"
+    },
+    "status": {
+      "active": "Actif",
+      "revoked": "Révoqué"
+    },
+    "actions": {
+      "revoke": "Révoquer",
+      "previous": "Précédent",
+      "next": "Suivant"
+    },
+    "empty": {
+      "title": "Aucune acceptation",
+      "description": "Les acceptations apparaissent ici après que les utilisateurs ont accepté ce document."
+    },
+    "revokeConfirmation": "Révoquer l'acceptation de {{email}} ? Cette action est irréversible.",
+    "messages": {
+      "revoked": "Acceptation révoquée"
+    },
+    "errors": {
+      "revoke": "Échec de la révocation de l'acceptation"
+    }
+  },
+  "signingSecret": {
+    "title": "Secret de signature",
+    "back": "Accords",
+    "description": "Secret côté serveur utilisé pour authentifier les requêtes d'écriture de l'API de signature.",
+    "fields": {
+      "status": "Statut",
+      "lastRotated": "Dernière rotation",
+      "secret": "Clé secrète"
+    },
+    "status": {
+      "configured": "Configuré",
+      "missing": "Non configuré"
+    },
+    "values": {
+      "neverRotated": "Jamais",
+      "masked": "••••••••••••••••"
+    },
+    "actions": {
+      "rotate": "Faire tourner le secret",
+      "copy": "Copier le secret",
+      "done": "Terminé"
+    },
+    "rotateConfirmation": "Faire tourner le secret de signature de l'organisation ? Les clés existantes cesseront de fonctionner pour les écritures.",
+    "rotateDialog": {
+      "title": "Nouveau secret de signature",
+      "description": "Copiez ce secret maintenant. Il ne sera plus affiché."
+    },
+    "messages": {
+      "rotated": "Secret de signature renouvelé",
+      "copied": "Copié dans le presse-papiers"
+    },
+    "errors": {
+      "rotate": "Échec de la rotation du secret",
+      "copy": "Échec de la copie du secret"
+    }
+  },
+  "copy": {
+    "copied": "Copié dans le presse-papiers",
+    "copyAria": "Copier la valeur",
+    "errors": {
+      "copy": "Échec de la copie"
+    }
+  }
+}

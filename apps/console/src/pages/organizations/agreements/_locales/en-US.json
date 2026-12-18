@@ -1,0 +1,171 @@
+{
+  "list": {
+    "title": "Agreements",
+    "description": "Manage clickwrap agreements backed by your documents.",
+    "columns": {
+      "name": "Name",
+      "document": "Document",
+      "state": "Status",
+      "acceptances": "Acceptances",
+      "updated": "Updated"
+    },
+    "states": {
+      "draft": "Draft",
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "kinds": {
+      "terms_of_service": "Terms of service",
+      "acceptable_use_policy": "Acceptable use policy",
+      "other": "Other"
+    },
+    "reacceptance": {
+      "on_major": "On major version",
+      "on_any": "On any version",
+      "never": "Never"
+    },
+    "actions": {
+      "new": "New agreement",
+      "signingSecret": "Signing secret",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "empty": {
+      "title": "No agreements yet",
+      "description": "Create an agreement from a published document to start collecting acceptances."
+    },
+    "messages": {
+      "created": "Agreement created",
+      "activated": "Agreement activated",
+      "archived": "Agreement archived"
+    },
+    "errors": {
+      "create": "Failed to create agreement",
+      "activate": "Failed to activate agreement",
+      "archive": "Failed to archive agreement"
+    }
+  },
+  "create": {
+    "title": "New agreement",
+    "back": "Agreements",
+    "fields": {
+      "name": "Name",
+      "document": "Document",
+      "kind": "Kind",
+      "reacceptance": "Re-acceptance policy"
+    },
+    "placeholders": {
+      "name": "Customer Terms — Production",
+      "document": "Select a published document"
+    },
+    "document": {
+      "empty": "No published documents found",
+      "loadError": "Failed to load documents",
+      "loadMore": "Load more"
+    },
+    "actions": {
+      "create": "Create agreement",
+      "cancel": "Cancel"
+    },
+    "validation": {
+      "nameRequired": "Name is required",
+      "documentRequired": "Select a document"
+    }
+  },
+  "details": {
+    "back": "Agreements",
+    "tabs": {
+      "overview": "Overview",
+      "acceptances": "Acceptances"
+    },
+    "actions": {
+      "activate": "Activate",
+      "archive": "Archive"
+    },
+    "activateConfirmation": "Activate this agreement? It will start accepting signatures.",
+    "archiveConfirmation": "Archive this agreement? New acceptances will be rejected.",
+    "fields": {
+      "document": "Document",
+      "publishableKey": "Publishable key",
+      "reacceptance": "Re-acceptance policy",
+      "kind": "Kind",
+      "version": "Published version"
+    },
+    "values": {
+      "noVersion": "No published version"
+    }
+  },
+  "acceptances": {
+    "title": "Acceptances",
+    "columns": {
+      "email": "Email",
+      "externalUserId": "External user ID",
+      "acceptedAt": "Accepted at",
+      "version": "Version",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "revoked": "Revoked"
+    },
+    "actions": {
+      "revoke": "Revoke",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "empty": {
+      "title": "No acceptances yet",
+      "description": "Acceptances appear here after end users agree to this document."
+    },
+    "revokeConfirmation": "Revoke acceptance for {{email}}? This cannot be undone.",
+    "messages": {
+      "revoked": "Acceptance revoked"
+    },
+    "errors": {
+      "revoke": "Failed to revoke acceptance"
+    }
+  },
+  "signingSecret": {
+    "title": "Signing secret",
+    "back": "Agreements",
+    "description": "Server-side secret used to authenticate write requests to the signing API.",
+    "fields": {
+      "status": "Status",
+      "lastRotated": "Last rotated",
+      "secret": "Secret key"
+    },
+    "status": {
+      "configured": "Configured",
+      "missing": "Not configured"
+    },
+    "values": {
+      "neverRotated": "Never",
+      "masked": "••••••••••••••••"
+    },
+    "actions": {
+      "rotate": "Rotate secret",
+      "copy": "Copy secret",
+      "done": "Done"
+    },
+    "rotateConfirmation": "Rotate the organization signing secret? Existing secret keys will stop working for write endpoints.",
+    "rotateDialog": {
+      "title": "New signing secret",
+      "description": "Copy this secret now. It will not be shown again."
+    },
+    "messages": {
+      "rotated": "Signing secret rotated",
+      "copied": "Copied to clipboard"
+    },
+    "errors": {
+      "rotate": "Failed to rotate signing secret",
+      "copy": "Failed to copy signing secret"
+    }
+  },
+  "copy": {
+    "copied": "Copied to clipboard",
+    "copyAria": "Copy value",
+    "errors": {
+      "copy": "Failed to copy"
+    }
+  }
+}

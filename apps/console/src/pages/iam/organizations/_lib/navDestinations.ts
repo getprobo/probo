@@ -78,6 +78,13 @@ const NAV_DESTINATIONS = [
     isVisible: permissions => permissions.canListDocuments,
   },
   {
+    id: "agreements",
+    group: "governance",
+    labelKey: "nav.agreements",
+    path: "agreements",
+    isVisible: permissions => permissions.canListDocumentSigningConfigs,
+  },
+  {
     id: "statements-of-applicability",
     group: "governance",
     labelKey: "nav.statementsOfApplicability",

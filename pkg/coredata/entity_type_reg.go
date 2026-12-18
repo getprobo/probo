@@ -186,6 +186,11 @@ const (
 	ConnectorHealthProbeEntityType                   uint16 = 154
 	ConnectorHealthEventEntityType                   uint16 = 155
 	TreatmentPlanEntityType                          uint16 = 156
+	DocumentSigningConfigEntityType                  uint16 = 157
+	OrganizationSigningSecretEntityType              uint16 = 158
+	ClickwrapSubjectEntityType                       uint16 = 159
+	ClickwrapAcceptanceEntityType                    uint16 = 160
+	DataPlaneRequestLogEntityType                    uint16 = 161
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -470,6 +475,16 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &ConnectorHealthProbe{ID: id}, true
 	case ConnectorHealthEventEntityType:
 		return &ConnectorHealthEvent{ID: id}, true
+	case DocumentSigningConfigEntityType:
+		return &DocumentSigningConfig{ID: id}, true
+	case OrganizationSigningSecretEntityType:
+		return &OrganizationSigningSecret{ID: id}, true
+	case ClickwrapSubjectEntityType:
+		return &ClickwrapSubject{ID: id}, true
+	case ClickwrapAcceptanceEntityType:
+		return &ClickwrapAcceptance{ID: id}, true
+	case DataPlaneRequestLogEntityType:
+		return &DataPlaneRequestLog{ID: id}, true
 	default:
 		return nil, false
 	}

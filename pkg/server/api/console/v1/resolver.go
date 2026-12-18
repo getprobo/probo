@@ -63,6 +63,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/sign"
 	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
 	"go.probo.inc/probo/pkg/thirdparty"
@@ -88,6 +89,7 @@ type (
 		tag                     *tag.Service
 		iam                     *iam.Service
 		esign                   *esign.Service
+		sign                    *sign.Service
 		management              *management.Service
 		certManager             *certmanager.Service
 		accessReview            *accessreview.Service
@@ -125,6 +127,7 @@ func NewMux(
 	tagSvc *tag.Service,
 	iamSvc *iam.Service,
 	esignSvc *esign.Service,
+	signSvc *sign.Service,
 	managementSvc *management.Service,
 	certManagerSvc *certmanager.Service,
 	accessReviewSvc *accessreview.Service,
@@ -165,6 +168,7 @@ func NewMux(
 		resourceAliasSvc,
 		tagSvc,
 		esignSvc,
+		signSvc,
 		managementSvc,
 		certManagerSvc,
 		accessReviewSvc,
