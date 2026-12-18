@@ -206,7 +206,7 @@ go-fmt:
 
 .PHONY: go-fix
 go-fix: generate embed
-	@output="$$($(GO_BASE) fix -diff -omitzero=false ./apps/... ./cmd/... ./packages/... ./pkg/... ./e2e/...)"; \
+	@output="$$($(GO_BASE) fix -diff ./apps/... ./cmd/... ./packages/... ./pkg/... ./e2e/...)"; \
 	if [ -n "$$output" ]; then \
 		echo "error: 'go fix' suggests changes; please apply them"; \
 		echo "$$output"; \
@@ -630,7 +630,7 @@ fix: fix-go ## Auto-fix Go code
 .PHONY: fix-go
 fix-go: generate embed ## Auto-fix Go code (format, go fix, lint --fix)
 	gofmt -w apps cmd packages pkg e2e
-	$(GO_BASE) fix -omitzero=false ./apps/... ./cmd/... ./packages/... ./pkg/... ./e2e/...
+	$(GO_BASE) fix ./apps/... ./cmd/... ./packages/... ./pkg/... ./e2e/...
 	$(GOLINTCMD) run --fix ./...
 
 .PHONY: fmt

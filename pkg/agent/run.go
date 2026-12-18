@@ -433,7 +433,7 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 		// The filtered history is what the new agent starts from, and what
 		// a later handoff's filter sees as its input. The capacity keeps a
 		// filter that appends to it from writing into s.messages.
-		s.inputMessages = s.messages[:len(s.messages):len(s.messages)]
+		s.inputMessages = slices.Clip(s.messages)
 	}
 
 	s.agent = handoffTarget.Agent

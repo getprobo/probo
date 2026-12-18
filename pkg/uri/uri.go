@@ -182,8 +182,8 @@ func ICANNRegistrableDomain(host string) string {
 	}
 
 	prefix := host[:len(host)-len(suffix)-1]
-	if i := strings.LastIndexByte(prefix, '.'); i >= 0 {
-		return prefix[i+1:] + "." + suffix
+	if _, after, ok := strings.CutLast(prefix, "."); ok {
+		return after + "." + suffix
 	}
 
 	return prefix + "." + suffix

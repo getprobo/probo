@@ -345,7 +345,7 @@ jobs:
           fi
       - name: "Run go fix"
         run: |
-          output="$(CGO_ENABLED=0 go fix -diff -omitzero=false ./apps/... ./cmd/... ./packages/... ./pkg/... ./e2e/...)"
+          output="$(CGO_ENABLED=0 go fix -diff ./apps/... ./cmd/... ./packages/... ./pkg/... ./e2e/...)"
           if [ -n "$output" ]; then
             echo "error: 'go fix' suggests changes; please apply them"
             echo "$output"

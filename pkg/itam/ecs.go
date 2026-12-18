@@ -239,12 +239,12 @@ func mapECSService(region string, item types.Service) (AssetObservation, error) 
 func ecsClusterName(cluster string) string {
 	const marker = "cluster/"
 
-	index := strings.LastIndex(cluster, marker)
-	if index < 0 {
+	_, after, ok := strings.CutLast(cluster, marker)
+	if !ok {
 		return cluster
 	}
 
-	name := cluster[index+len(marker):]
+	name := after
 	if name == "" {
 		return cluster
 	}
