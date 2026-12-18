@@ -75,6 +75,59 @@
         "s3": {
           "bucket": "S3 bucket"
         }
+      },
+      "azure": {
+        "compute": {
+          "disk": "Managed disk",
+          "virtual_machine": "Virtual machine"
+        },
+        "containerservice": {
+          "managed_cluster": "AKS cluster"
+        },
+        "network": {
+          "backend_address_pool": "Backend address pool",
+          "dns_zone": "DNS zone",
+          "load_balancer": "Load balancer",
+          "network_interface": "Network interface",
+          "network_security_group": "Network security group",
+          "public_ip_address": "Public IP address",
+          "subnet": "Subnet",
+          "virtual_network": "Virtual network"
+        },
+        "sql": {
+          "server": "SQL server"
+        },
+        "storage": {
+          "storage_account": "Storage account"
+        }
+      },
+      "gcp": {
+        "compute": {
+          "instance": "Compute Engine instance",
+          "network": "VPC network",
+          "subnetwork": "Subnet",
+          "firewall": "Firewall rule",
+          "route": "Route",
+          "disk": "Persistent disk",
+          "address": "Static IP address",
+          "forwarding_rule": "Forwarding rule",
+          "backend_service": "Backend service"
+        },
+        "storage": {
+          "bucket": "Cloud Storage bucket"
+        },
+        "sql": {
+          "instance": "Cloud SQL instance"
+        },
+        "container": {
+          "cluster": "GKE cluster"
+        },
+        "dns": {
+          "managed_zone": "Cloud DNS zone"
+        }
+      },
+      "github": {
+        "repository": "Repository"
       }
     },
     "views": {

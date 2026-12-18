@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { BadgeSkeleton } from "@probo/ui/src/v2/Badge/BadgeSkeleton";
 import { Card } from "@probo/ui/src/v2/Card/Card";
 import { ListSkeleton } from "@probo/ui/src/v2/List/ListSkeleton";
 import { HeadingSkeleton } from "@probo/ui/src/v2/typography/HeadingSkeleton";
@@ -26,40 +27,59 @@ import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 import { accessInventoryGrantPageSkeleton } from "./_components/variants";
 
 export function AccessInventoryGrantPageSkeleton() {
-  const { root, header, intro, titleRow, properties, fields, history }
-    = accessInventoryGrantPageSkeleton();
+  const {
+    root,
+    back,
+    header,
+    intro,
+    titleRow,
+    title,
+    presenceBadge,
+    entitlementBadge,
+    resourceName,
+    properties,
+    sectionHeading,
+    fields,
+    fieldItem,
+    history,
+    historyHeading,
+    historyDescription,
+  } = accessInventoryGrantPageSkeleton();
 
   return (
     <div className={root()}>
-      <TextSkeleton size={2} className="w-28" />
+      <TextSkeleton size={2} className={back()} />
       <div className={header()}>
         <div className={intro()}>
           <div className={titleRow()}>
-            <HeadingSkeleton size={6} className="w-56" />
-            <TextSkeleton size={1} className="h-5 w-20" />
+            <HeadingSkeleton size={6} className={title()} />
+            <BadgeSkeleton size={1} className={presenceBadge()} />
           </div>
-          <TextSkeleton size={2} className="w-48" />
+          <div className={titleRow()}>
+            <BadgeSkeleton size={1} className={entitlementBadge()} />
+            <TextSkeleton size={2} className={resourceName()} />
+          </div>
         </div>
       </div>
       <section className={properties()}>
-        <HeadingSkeleton size={4} className="w-24" />
+        <HeadingSkeleton size={4} className={sectionHeading()} />
         <Card variant="soft" size={2}>
           <div className={fields()}>
-            <TextSkeleton size={2} className="h-10 w-full" />
-            <TextSkeleton size={2} className="h-10 w-full" />
-            <TextSkeleton size={2} className="h-10 w-full" />
-            <TextSkeleton size={2} className="h-10 w-full" />
-            <TextSkeleton size={2} className="h-10 w-full" />
-            <TextSkeleton size={2} className="h-10 w-full" />
-            <TextSkeleton size={2} className="h-10 w-full" />
-            <TextSkeleton size={2} className="h-10 w-full" />
-            <TextSkeleton size={2} className="h-10 w-full" />
+            <TextSkeleton size={2} className={fieldItem()} />
+            <TextSkeleton size={2} className={fieldItem()} />
+            <TextSkeleton size={2} className={fieldItem()} />
+            <TextSkeleton size={2} className={fieldItem()} />
+            <TextSkeleton size={2} className={fieldItem()} />
+            <TextSkeleton size={2} className={fieldItem()} />
+            <TextSkeleton size={2} className={fieldItem()} />
+            <TextSkeleton size={2} className={fieldItem()} />
+            <TextSkeleton size={2} className={fieldItem()} />
           </div>
         </Card>
       </section>
       <div className={history()}>
-        <HeadingSkeleton size={4} className="w-28" />
-        <TextSkeleton size={2} className="w-72" />
+        <HeadingSkeleton size={4} className={historyHeading()} />
+        <TextSkeleton size={2} className={historyDescription()} />
         <ListSkeleton count={4} />
       </div>
     </div>

@@ -18,10 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
 import { Card } from "@probo/ui/src/v2/Card/Card";
-import { List } from "@probo/ui/src/v2/List/List";
-import { ListItem } from "@probo/ui/src/v2/List/ListItem";
 import { Pagination } from "@probo/ui/src/v2/Pagination/Pagination";
+import { Timeline } from "@probo/ui/src/v2/Timeline/Timeline";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useCallback } from "react";
@@ -107,11 +107,12 @@ export function AccessInventoryGrantChangeEventList({
     startCursor: null,
     endCursor: null,
   };
-  const { root, heading, results, empty, item, pager }
+  const showPager = pageInfo.hasPreviousPage || pageInfo.hasNextPage;
+  const { root, heading, results, empty, emptyIcon, emptyBody, pager }
     = accessInventoryGrantChangeEventList({ pending: isPending });
 
   return (
-    <div className={root()}>
+    <section className={root()}>
       <div className={heading()}>
         <Heading level={2} size={4} weight="medium" highContrast>
           {t("grantDetail.changelog.title", {
@@ -125,40 +126,51 @@ export function AccessInventoryGrantChangeEventList({
       {edges.length === 0
         ? (
             <Card variant="soft" size={2}>
-              <div className={empty()}>
-                <Text size={2} color="faint">
-                  {t("grantDetail.changelog.empty")}
-                </Text>
+              <div className={empty()} role="status">
+                <span aria-hidden className={emptyIcon()}>
+                  <ClockCounterClockwiseIcon size={32} weight="duotone" />
+                </span>
+                <div className={emptyBody()}>
+                  <Heading level={3} size={3} weight="medium" highContrast>
+                    {t("grantDetail.changelog.empty")}
+                  </Heading>
+                  <Text size={2} color="neutral">
+                    {t("grantDetail.changelog.emptyDescription")}
+                  </Text>
+                </div>
               </div>
             </Card>
           )
         : (
             <>
               <div aria-busy={isPending} className={results()}>
-                <List>
-                  {edges.map(({ node }) => (
-                    <ListItem key={node.id} className={item()}>
+                <Card variant="surface" size={2}>
+                  <Timeline>
+                    {edges.map(({ node }) => (
                       <AccessInventoryGrantChangeEventListItem
+                        key={node.id}
                         eventKey={node}
                       />
-                    </ListItem>
-                  ))}
-                </List>
+                    ))}
+                  </Timeline>
+                </Card>
               </div>
-              <div className={pager()}>
-                <Pagination
-                  hasPrevious={pageInfo.hasPreviousPage}
-                  hasNext={pageInfo.hasNextPage}
-                  previousLabel={t("grants.actions.previous")}
-                  nextLabel={t("grants.actions.next")}
-                  showLabels
-                  disabled={isPending}
-                  onPrevious={goPrevious}
-                  onNext={goNext}
-                />
-              </div>
+              {showPager && (
+                <div className={pager()}>
+                  <Pagination
+                    hasPrevious={pageInfo.hasPreviousPage}
+                    hasNext={pageInfo.hasNextPage}
+                    previousLabel={t("grants.actions.previous")}
+                    nextLabel={t("grants.actions.next")}
+                    showLabels
+                    disabled={isPending}
+                    onPrevious={goPrevious}
+                    onNext={goNext}
+                  />
+                </div>
+              )}
             </>
           )}
-    </div>
+    </section>
   );
 }

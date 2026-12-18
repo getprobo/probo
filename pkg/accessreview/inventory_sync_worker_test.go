@@ -63,7 +63,8 @@ WHERE access_review_source_id = @access_review_source_id
 
 // holdDueInventorySyncSchedulesExcept parks every other due source so the
 // unscoped scheduler claim can see only exceptSourceID. Shared CI DBs may
-// still carry NULL/past next_sync_at from parallel suites.
+// still carry NULL/past next_sync_at from parallel suites; SKIP LOCKED avoids
+// deadlocking with concurrent tests mutating their own sources.
 func holdDueInventorySyncSchedulesExcept(
 	t *testing.T,
 	ctx context.Context,
@@ -76,10 +77,18 @@ func holdDueInventorySyncSchedulesExcept(
 		_, err := tx.Exec(
 			ctx,
 			`
+WITH due AS (
+	SELECT id
+	FROM access_review_sources
+	WHERE id <> @except_source_id
+	  AND (next_sync_at IS NULL OR next_sync_at <= NOW())
+	ORDER BY id
+	FOR UPDATE SKIP LOCKED
+)
 UPDATE access_review_sources
 SET next_sync_at = NOW() + INTERVAL '30 days'
-WHERE id <> @except_source_id
-  AND (next_sync_at IS NULL OR next_sync_at <= NOW())
+FROM due
+WHERE access_review_sources.id = due.id
 `,
 			pgx.NamedArgs{"except_source_id": exceptSourceID},
 		)

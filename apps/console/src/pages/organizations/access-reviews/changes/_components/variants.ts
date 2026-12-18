@@ -23,35 +23,47 @@ import { tv } from "tailwind-variants/lite";
 export const accessInventoryChangeEventsPage = tv({
   slots: {
     root: "flex flex-col gap-6",
-    header: "flex items-start justify-between gap-4",
+    header: "flex flex-wrap items-start justify-between gap-4",
     intro: "flex min-w-0 flex-col gap-2",
+    actions: "flex shrink-0 items-center gap-2",
   },
 });
 
 export const accessInventoryChangeEventsPageSkeleton = tv({
   slots: {
     root: "flex flex-col gap-6",
-    header: "flex items-start justify-between gap-4",
+    header: "flex flex-wrap items-start justify-between gap-4",
     intro: "flex min-w-0 flex-col gap-2",
-    tools: "flex flex-wrap items-center justify-end gap-2",
-    filters: "flex flex-wrap items-center justify-end gap-2",
-    filter: "w-44 shrink-0",
-    dateFilter: "w-40 shrink-0",
+    title: "w-40",
+    description: "w-96 max-w-full",
+    actions: "flex shrink-0 items-center gap-2",
+    action: "w-32",
+    tools: "flex flex-wrap items-center justify-between gap-2",
+    filters: "flex flex-wrap items-center gap-2",
+    filter: "w-44 shrink-0 max-sm:w-full",
+    select: "w-full",
+    dateFilter: "w-40 shrink-0 max-sm:w-full",
+    dateField: "w-full",
   },
 });
 
 export const accessInventoryChangeEventsList = tv({
   slots: {
     root: "flex flex-col gap-4",
-    tools: "flex flex-wrap items-center justify-end gap-2",
-    filters: "flex flex-wrap items-center justify-end gap-2",
-    filter: "w-44 shrink-0",
-    dateFilter: "w-40 shrink-0",
+    tools: "flex flex-wrap items-center justify-between gap-2",
+    filters: "flex flex-wrap items-center gap-2",
+    filter: "w-44 shrink-0 max-sm:w-full",
+    dateFilter: "w-40 shrink-0 max-sm:w-full",
     results: "transition-opacity",
-    empty: "flex flex-col items-center py-8 text-center",
+    empty: "flex flex-col items-center gap-3 py-12 text-center",
+    emptyIcon: "text-sand-11",
+    emptyBody: "flex max-w-md flex-col items-center gap-1",
+    emptyActions: "mt-1 flex flex-wrap items-center justify-center gap-2",
     pager: "flex justify-center",
     principal: "flex min-w-0 flex-col gap-0.5",
     resource: "flex min-w-0 flex-col gap-0.5",
+    cellText: "block truncate",
+    dateText: "whitespace-nowrap",
   },
   variants: {
     pending: {

@@ -75,6 +75,59 @@
         "s3": {
           "bucket": "Compartiment S3"
         }
+      },
+      "azure": {
+        "compute": {
+          "disk": "Disque managé",
+          "virtual_machine": "Machine virtuelle"
+        },
+        "containerservice": {
+          "managed_cluster": "Cluster AKS"
+        },
+        "network": {
+          "backend_address_pool": "Pool d'adresses back-end",
+          "dns_zone": "Zone DNS",
+          "load_balancer": "Équilibreur de charge",
+          "network_interface": "Interface réseau",
+          "network_security_group": "Groupe de sécurité réseau",
+          "public_ip_address": "Adresse IP publique",
+          "subnet": "Sous-réseau",
+          "virtual_network": "Réseau virtuel"
+        },
+        "sql": {
+          "server": "Serveur SQL"
+        },
+        "storage": {
+          "storage_account": "Compte de stockage"
+        }
+      },
+      "gcp": {
+        "compute": {
+          "instance": "Instance Compute Engine",
+          "network": "Réseau VPC",
+          "subnetwork": "Sous-réseau",
+          "firewall": "Règle de pare-feu",
+          "route": "Route",
+          "disk": "Disque persistant",
+          "address": "Adresse IP statique",
+          "forwarding_rule": "Règle de transfert",
+          "backend_service": "Service de backend"
+        },
+        "storage": {
+          "bucket": "Compartiment Cloud Storage"
+        },
+        "sql": {
+          "instance": "Instance Cloud SQL"
+        },
+        "container": {
+          "cluster": "Cluster GKE"
+        },
+        "dns": {
+          "managed_zone": "Zone Cloud DNS"
+        }
+      },
+      "github": {
+        "repository": "Dépôt"
       }
     },
     "views": {

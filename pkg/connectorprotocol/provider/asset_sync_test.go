@@ -38,9 +38,26 @@ func TestRegistration_AssetSyncCapability(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, aws.SupportsAssetSync())
 
+	azureReg, ok := registry.Get(coredata.ConnectorProviderAzure)
+	require.True(t, ok)
+	assert.True(t, azureReg.SupportsAssetSync())
+
 	gcp, ok := registry.Get(coredata.ConnectorProviderGCP)
 	require.True(t, ok)
-	assert.False(t, gcp.SupportsAssetSync())
+	assert.True(t, gcp.SupportsAssetSync())
 
-	assert.Equal(t, []coredata.ConnectorProvider{coredata.ConnectorProviderAWS}, registry.AssetSyncProviders())
+	github, ok := registry.Get(coredata.ConnectorProviderGitHub)
+	require.True(t, ok)
+	assert.True(t, github.SupportsAssetSync())
+
+	assert.Equal(
+		t,
+		[]coredata.ConnectorProvider{
+			coredata.ConnectorProviderAWS,
+			coredata.ConnectorProviderAzure,
+			coredata.ConnectorProviderGCP,
+			coredata.ConnectorProviderGitHub,
+		},
+		registry.AssetSyncProviders(),
+	)
 }

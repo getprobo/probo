@@ -512,3 +512,51 @@ func BenchmarkGenerateHTML(b *testing.B) {
 		}
 	}
 }
+
+func TestRenderHTML_EffectiveDate(t *testing.T) {
+	t.Parallel()
+
+	effectiveDate := time.Date(2026, time.March, 15, 0, 0, 0, 0, time.UTC)
+
+	t.Run(
+		"present",
+		func(t *testing.T) {
+			t.Parallel()
+
+			htmlBytes, err := RenderHTML(
+				DocumentData{
+					Title:          "Policy",
+					Major:          1,
+					Minor:          0,
+					Classification: ClassificationInternal,
+					EffectiveDate:  &effectiveDate,
+				},
+			)
+			require.NoError(t, err)
+
+			htmlStr := string(htmlBytes)
+			assert.Contains(t, htmlStr, "<td>Effective Date</td>")
+			assert.Contains(t, htmlStr, "<td>March 15, 2026</td>")
+		},
+	)
+
+	t.Run(
+		"absent",
+		func(t *testing.T) {
+			t.Parallel()
+
+			htmlBytes, err := RenderHTML(
+				DocumentData{
+					Title:          "Policy",
+					Major:          1,
+					Minor:          0,
+					Classification: ClassificationInternal,
+				},
+			)
+			require.NoError(t, err)
+
+			htmlStr := string(htmlBytes)
+			assert.NotContains(t, htmlStr, "Effective Date")
+		},
+	)
+}

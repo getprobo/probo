@@ -18,9 +18,19 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import {
+  CheckCircleIcon,
+  InfoIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { dateTimeFormat } from "@probo/i18n";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Field } from "@probo/ui/src/v2/form/Field";
+import { Tooltip } from "@probo/ui/src/v2/Tooltip/Tooltip";
+import { TooltipPopup } from "@probo/ui/src/v2/Tooltip/TooltipPopup";
+import { TooltipTrigger } from "@probo/ui/src/v2/Tooltip/TooltipTrigger";
+import { Code } from "@probo/ui/src/v2/typography/Code";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
@@ -73,7 +83,8 @@ export function AccessInventoryGrantPropertiesSection({
     accessInventoryGrantPropertiesSectionFragment,
     grantKey,
   );
-  const { root, intro, fields, stack } = accessInventoryGrantPropertiesSection();
+  const { root, intro, fields, stack, labelWithHelp, helpTrigger, codeValue }
+    = accessInventoryGrantPropertiesSection();
 
   const fullName = grant.principal.fullName.trim();
   const email = grant.principal.email.trim();
@@ -109,9 +120,12 @@ export function AccessInventoryGrantPropertiesSection({
                   {email}
                 </Text>
               )}
-              <Text size={1} color="faint">
-                {grant.principal.principalKey}
-              </Text>
+              {grant.principal.principalKey.trim() !== ""
+                && grant.principal.principalKey !== principalTitle && (
+                <Code size={1} variant="soft" className={codeValue()}>
+                  {grant.principal.principalKey}
+                </Code>
+              )}
             </div>
           </Field>
           <Field label={t("grantDetail.fields.resource")}>
@@ -124,9 +138,12 @@ export function AccessInventoryGrantPropertiesSection({
                   {grant.resource.kind}
                 </Text>
               )}
-              <Text size={1} color="faint">
-                {grant.resource.resourceKey}
-              </Text>
+              {grant.resource.resourceKey.trim() !== ""
+                && grant.resource.resourceKey !== resourceName && (
+                <Code size={1} variant="soft" className={codeValue()}>
+                  {grant.resource.resourceKey}
+                </Code>
+              )}
             </div>
           </Field>
           <Field label={t("grantDetail.fields.entitlement")}>
@@ -134,9 +151,12 @@ export function AccessInventoryGrantPropertiesSection({
               <Text size={2} highContrast>
                 {entitlement}
               </Text>
-              <Text size={1} color="faint">
-                {grant.entitlementKey}
-              </Text>
+              {grant.entitlementKey.trim() !== ""
+                && grant.entitlementKey !== entitlement && (
+                <Code size={1} variant="soft" className={codeValue()}>
+                  {grant.entitlementKey}
+                </Code>
+              )}
             </div>
           </Field>
           <Field label={t("grantDetail.fields.source")}>
@@ -145,18 +165,53 @@ export function AccessInventoryGrantPropertiesSection({
             </Text>
           </Field>
           <Field label={t("grantDetail.fields.presence")}>
-            <Text size={2} highContrast>
-              {t(
-                disappeared
-                  ? "grants.presence.disappeared"
-                  : "grants.presence.present",
-              )}
-            </Text>
+            <div className={stack()}>
+              <Badge
+                size={1}
+                variant="soft"
+                color={disappeared ? "amber" : "green"}
+                iconStart={disappeared ? <WarningCircleIcon /> : <CheckCircleIcon />}
+              >
+                {t(
+                  disappeared
+                    ? "grants.presence.disappeared"
+                    : "grants.presence.present",
+                )}
+              </Badge>
+            </div>
           </Field>
-          <Field label={t("grantDetail.fields.missingSyncs")}>
-            <Text size={2} highContrast>
-              {grant.consecutiveMissingSyncs}
-            </Text>
+          <Field
+            label={(
+              <span className={labelWithHelp()}>
+                {t("grantDetail.fields.missingSyncs")}
+                <Tooltip>
+                  <TooltipTrigger
+                    type="button"
+                    className={helpTrigger()}
+                    aria-label={t("grantDetail.fields.missingSyncsHelp")}
+                  >
+                    <InfoIcon size={14} />
+                  </TooltipTrigger>
+                  <TooltipPopup>
+                    {t("grantDetail.fields.missingSyncsHelp")}
+                  </TooltipPopup>
+                </Tooltip>
+              </span>
+            )}
+          >
+            {grant.consecutiveMissingSyncs > 0
+              ? (
+                  <div className={stack()}>
+                    <Badge size={1} variant="soft" color="amber">
+                      {grant.consecutiveMissingSyncs}
+                    </Badge>
+                  </div>
+                )
+              : (
+                  <Text size={2} highContrast>
+                    {grant.consecutiveMissingSyncs}
+                  </Text>
+                )}
           </Field>
           <Field label={t("grantDetail.fields.firstSeen")}>
             <Text size={2} highContrast>

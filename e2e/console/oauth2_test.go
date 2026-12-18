@@ -30,6 +30,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -849,6 +850,10 @@ func TestOAuth2_RefreshToken(t *testing.T) {
 			require.Equal(t, http.StatusOK, raw.StatusCode)
 			require.NotNil(t, secondTokens)
 
+			// Reuse inside the concurrent-refresh overlap is coordinated.
+			// Replay detection applies once that overlap has passed.
+			time.Sleep(3 * time.Second)
+
 			_, replayRaw, err := testutil.OAuth2TokenWithRefreshToken(
 				owner,
 				client.ClientID,
@@ -871,6 +876,155 @@ func TestOAuth2_RefreshToken(t *testing.T) {
 				newRaw.StatusCode,
 				"new refresh token should also be revoked after replay detection",
 			)
+		},
+	)
+
+	t.Run(
+		"concurrent refresh keeps every session signed in",
+		func(t *testing.T) {
+			t.Parallel()
+
+			client := factory.CreateOAuth2Client(owner, nil)
+			redirectURI := "http://localhost:9999/callback"
+
+			firstTokens := testutil.OAuth2PerformAuthorizationCodeFlow(
+				t,
+				owner,
+				client.ClientID,
+				client.ClientSecret,
+				redirectURI,
+			)
+
+			const refreshers = 4
+
+			var (
+				wg      sync.WaitGroup
+				mu      sync.Mutex
+				results []*testutil.OAuth2TokenResponse
+				bodies  []string
+			)
+
+			wg.Add(refreshers)
+
+			for range refreshers {
+				go func() {
+					defer wg.Done()
+
+					refreshed, raw, err := testutil.OAuth2TokenWithRefreshToken(
+						owner,
+						client.ClientID,
+						client.ClientSecret,
+						firstTokens.RefreshToken,
+					)
+
+					mu.Lock()
+					defer mu.Unlock()
+
+					if err != nil {
+						bodies = append(bodies, err.Error())
+						return
+					}
+
+					if raw.StatusCode != http.StatusOK || refreshed == nil {
+						bodies = append(bodies, string(raw.Body))
+						return
+					}
+
+					results = append(results, refreshed)
+				}()
+			}
+
+			wg.Wait()
+			require.Empty(t, bodies, "concurrent refreshes should succeed")
+			require.Len(t, results, refreshers)
+
+			seen := map[string]struct{}{}
+
+			for _, refreshed := range results {
+				assert.NotEmpty(t, refreshed.AccessToken)
+				assert.NotEmpty(t, refreshed.RefreshToken)
+				assert.NotEqual(t, firstTokens.RefreshToken, refreshed.RefreshToken)
+
+				_, duplicate := seen[refreshed.RefreshToken]
+				assert.False(t, duplicate, "each concurrent refresh should receive its own refresh token")
+
+				seen[refreshed.RefreshToken] = struct{}{}
+
+				next, raw, err := testutil.OAuth2TokenWithRefreshToken(
+					owner,
+					client.ClientID,
+					client.ClientSecret,
+					refreshed.RefreshToken,
+				)
+				require.NoError(t, err)
+				require.Equal(t, http.StatusOK, raw.StatusCode, "concurrent refresh token should stay usable: %s", string(raw.Body))
+				require.NotNil(t, next)
+			}
+		},
+	)
+
+	t.Run(
+		"replay of one grant leaves a separate grant signed in",
+		func(t *testing.T) {
+			t.Parallel()
+
+			client := factory.CreateOAuth2Client(owner, nil)
+			redirectURI := "http://localhost:9999/callback"
+
+			firstGrant := testutil.OAuth2PerformAuthorizationCodeFlow(
+				t,
+				owner,
+				client.ClientID,
+				client.ClientSecret,
+				redirectURI,
+			)
+			secondGrant := testutil.OAuth2PerformAuthorizationCodeFlow(
+				t,
+				owner,
+				client.ClientID,
+				client.ClientSecret,
+				redirectURI,
+			)
+
+			rotated, raw, err := testutil.OAuth2TokenWithRefreshToken(
+				owner,
+				client.ClientID,
+				client.ClientSecret,
+				firstGrant.RefreshToken,
+			)
+			require.NoError(t, err)
+			require.Equal(t, http.StatusOK, raw.StatusCode, string(raw.Body))
+			require.NotNil(t, rotated)
+
+			time.Sleep(3 * time.Second)
+
+			_, replayRaw, err := testutil.OAuth2TokenWithRefreshToken(
+				owner,
+				client.ClientID,
+				client.ClientSecret,
+				firstGrant.RefreshToken,
+			)
+			require.NoError(t, err)
+			assert.NotEqual(t, http.StatusOK, replayRaw.StatusCode)
+
+			_, revokedRaw, err := testutil.OAuth2TokenWithRefreshToken(
+				owner,
+				client.ClientID,
+				client.ClientSecret,
+				rotated.RefreshToken,
+			)
+			require.NoError(t, err)
+			assert.NotEqual(t, http.StatusOK, revokedRaw.StatusCode, "replayed grant should be revoked")
+
+			kept, keptRaw, err := testutil.OAuth2TokenWithRefreshToken(
+				owner,
+				client.ClientID,
+				client.ClientSecret,
+				secondGrant.RefreshToken,
+			)
+			require.NoError(t, err)
+			require.Equal(t, http.StatusOK, keptRaw.StatusCode, "separate grant should survive replay of another grant: %s", string(keptRaw.Body))
+			require.NotNil(t, kept)
 		},
 	)
 

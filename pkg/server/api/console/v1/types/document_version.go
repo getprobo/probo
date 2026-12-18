@@ -49,6 +49,7 @@ func NewDocumentVersion(documentVersion *coredata.DocumentVersion) *DocumentVers
 		Classification: documentVersion.Classification,
 		DocumentType:   documentVersion.DocumentType,
 		Orientation:    documentVersion.Orientation,
+		EffectiveDate:  documentVersion.EffectiveDate,
 		PublishedAt:    documentVersion.PublishedAt,
 		Changelog:      documentVersion.Changelog,
 		CreatedAt:      documentVersion.CreatedAt,

@@ -18,14 +18,24 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import {
+  ArrowRightIcon,
+  CheckCircleIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { dateTimeFormat } from "@probo/i18n";
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { TimelineContent } from "@probo/ui/src/v2/Timeline/TimelineContent";
+import { TimelineItem } from "@probo/ui/src/v2/Timeline/TimelineItem";
+import { TimelineMarker } from "@probo/ui/src/v2/Timeline/TimelineMarker";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
 import type { AccessInventoryGrantChangeEventListItem_event$key } from "#/__generated__/core/AccessInventoryGrantChangeEventListItem_event.graphql";
+
+import { accessInventoryChangeTypeMeta } from "../../_lib/changeTypeMeta";
 
 import { accessInventoryGrantChangeEventListItem } from "./variants";
 
@@ -51,30 +61,23 @@ interface AccessInventoryGrantChangeEventListItemProps {
   eventKey: AccessInventoryGrantChangeEventListItem_event$key;
 }
 
-function changeTypeBadgeColor(
-  changeType: "APPEARED" | "DISAPPEARED" | "ATTRIBUTE_CHANGED",
-): "green" | "amber" | "sky" {
-  if (changeType === "APPEARED") {
-    return "green";
-  }
-  if (changeType === "DISAPPEARED") {
-    return "amber";
-  }
-  return "sky";
-}
-
-function presenceLabel(
+function presenceBadge(
   presence: "PRESENT" | "DISAPPEARED" | null | undefined,
   t: (key: string) => string,
-): string {
+) {
   if (presence == null) {
-    return "";
+    return null;
   }
-
-  return t(
-    presence === "DISAPPEARED"
-      ? "grants.presence.disappeared"
-      : "grants.presence.present",
+  const disappeared = presence === "DISAPPEARED";
+  return (
+    <Badge
+      size={1}
+      variant="soft"
+      color={disappeared ? "amber" : "green"}
+      iconStart={disappeared ? <WarningCircleIcon /> : <CheckCircleIcon />}
+    >
+      {t(disappeared ? "grants.presence.disappeared" : "grants.presence.present")}
+    </Badge>
   );
 }
 
@@ -87,96 +90,104 @@ export function AccessInventoryGrantChangeEventListItem({
     eventKey,
   );
   const {
-    root,
+    content,
     header,
     meta,
     snapshots,
     snapshot,
-    snapshotTitle,
     snapshotBody,
+    snapshotArrow,
   } = accessInventoryGrantChangeEventListItem();
 
   const showSnapshots = event.before != null || event.after != null;
   const entitlementFallback = event.entitlementKey.trim() !== ""
     ? event.entitlementKey
     : t("grants.values.unknown");
+  const typeMeta = accessInventoryChangeTypeMeta(event.changeType);
+  const ChangeTypeIcon = typeMeta.icon;
 
   return (
-    <div className={root()}>
-      <div className={header()}>
-        <Badge
-          size={1}
-          variant="soft"
-          color={changeTypeBadgeColor(event.changeType)}
-        >
-          {t(`grantDetail.changeTypes.${event.changeType}`)}
-        </Badge>
-        <Text size={2} highContrast>
-          {dateTimeFormat(i18n.language, event.effectiveAt)}
-        </Text>
-      </div>
-      <div className={meta()}>
-        <Text size={1} color="faint">
-          {t("grantDetail.changelog.observedAt", {
-            value: dateTimeFormat(i18n.language, event.observedAt),
-          })}
-        </Text>
-        {event.providerOccurredAt != null && (
-          <Text size={1} color="faint">
-            {t("grantDetail.changelog.providerOccurredAt", {
-              value: dateTimeFormat(i18n.language, event.providerOccurredAt),
-            })}
-          </Text>
-        )}
-      </div>
-      {showSnapshots && (
-        <div className={snapshots()}>
-          <div className={snapshot()}>
-            <Text size={1} className={snapshotTitle()}>
-              {t("grantDetail.changelog.before")}
+    <TimelineItem>
+      <TimelineMarker color={typeMeta.markerColor}>
+        <ChangeTypeIcon />
+      </TimelineMarker>
+      <TimelineContent>
+        <div className={content()}>
+          <div className={header()}>
+            <Badge
+              size={1}
+              variant="soft"
+              color={typeMeta.badgeColor}
+            >
+              {t(`grantDetail.changeTypes.${event.changeType}`)}
+            </Badge>
+            <Text size={2} weight="medium" highContrast>
+              {dateTimeFormat(i18n.language, event.effectiveAt)}
             </Text>
-            {event.before == null
-              ? (
-                  <Text size={2} color="faint">
-                    {t("grantDetail.values.empty")}
-                  </Text>
-                )
-              : (
-                  <div className={snapshotBody()}>
-                    <Text size={2} highContrast>
-                      {event.before.entitlementDisplayName?.trim()
-                        || entitlementFallback}
-                    </Text>
-                    <Text size={1} color="faint">
-                      {presenceLabel(event.before.presence, t)}
-                    </Text>
-                  </div>
-                )}
           </div>
-          <div className={snapshot()}>
-            <Text size={1} className={snapshotTitle()}>
-              {t("grantDetail.changelog.after")}
+          <div className={meta()}>
+            <Text size={1} color="faint">
+              {t("grantDetail.changelog.observedAt", {
+                value: dateTimeFormat(i18n.language, event.observedAt),
+              })}
             </Text>
-            {event.after == null
-              ? (
-                  <Text size={2} color="faint">
-                    {t("grantDetail.values.empty")}
-                  </Text>
-                )
-              : (
-                  <div className={snapshotBody()}>
-                    <Text size={2} highContrast>
-                      {event.after.entitlementDisplayName?.trim()
-                        || entitlementFallback}
-                    </Text>
-                    <Text size={1} color="faint">
-                      {presenceLabel(event.after.presence, t)}
-                    </Text>
-                  </div>
-                )}
+            {event.providerOccurredAt != null && (
+              <Text size={1} color="faint">
+                {t("grantDetail.changelog.providerOccurredAt", {
+                  value: dateTimeFormat(i18n.language, event.providerOccurredAt),
+                })}
+              </Text>
+            )}
           </div>
+          {showSnapshots && (
+            <div className={snapshots()}>
+              <div className={snapshot()}>
+                <Text size={1} weight="medium" color="neutral">
+                  {t("grantDetail.changelog.before")}
+                </Text>
+                {event.before == null
+                  ? (
+                      <Text size={2} color="faint">
+                        {t("grantDetail.values.empty")}
+                      </Text>
+                    )
+                  : (
+                      <div className={snapshotBody()}>
+                        <Text size={2} highContrast>
+                          {event.before.entitlementDisplayName?.trim()
+                            || entitlementFallback}
+                        </Text>
+                        {presenceBadge(event.before.presence, t)}
+                      </div>
+                    )}
+              </div>
+              <div aria-hidden className={snapshotArrow()}>
+                <ArrowRightIcon size={16} />
+              </div>
+              <div className={snapshot()}>
+                <Text size={1} weight="medium" color="neutral">
+                  {t("grantDetail.changelog.after")}
+                </Text>
+                {event.after == null
+                  ? (
+                      <Text size={2} color="faint">
+                        {t("grantDetail.values.empty")}
+                      </Text>
+                    )
+                  : (
+                      <div className={snapshotBody()}>
+                        <Text size={2} highContrast>
+                          {event.after.entitlementDisplayName?.trim()
+                            || entitlementFallback}
+                        </Text>
+                        {presenceBadge(event.after.presence, t)}
+                      </div>
+                    )}
+              </div>
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      </TimelineContent>
+    </TimelineItem>
   );
 }

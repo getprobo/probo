@@ -90,6 +90,12 @@ func TestAsset_RefreshInventory_QueuesRecentAccount(t *testing.T) {
 	aws := loadAccountSyncState(t, awsAccountID)
 	assert.Equal(t, 2, aws.Total)
 
+	// A refresh queues the GCP account along with the AWS account.
+	// Read it before the second refresh below: that call inserts
+	// another row once the worker finishes the first GCP sync.
+	gcp := loadAccountSyncState(t, gcpAccountID)
+	assert.Equal(t, 2, gcp.Total)
+
 	if aws.Queued == 1 {
 		require.NoError(t, owner.Execute(
 			refreshAssetInventoryMutation,
@@ -101,12 +107,6 @@ func TestAsset_RefreshInventory_QueuesRecentAccount(t *testing.T) {
 		assert.Equal(t, 2, again.Total)
 		assert.Equal(t, 1, again.Queued)
 	}
-
-	// GCP has no asset-sync capability, so a refresh does not queue it.
-	gcp := loadAccountSyncState(t, gcpAccountID)
-	assert.Equal(t, 0, gcp.Queued)
-	assert.Equal(t, 1, gcp.Total)
-	assert.Equal(t, 0, gcp.Running)
 }
 
 func TestAsset_RefreshInventory_RefusesRunningSync(t *testing.T) {

@@ -36,8 +36,9 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// Shared-queue claim tests opt into parallel execution, then serialize on
-// this mutex so they cannot claim each other's QUEUED rows.
+// Any test that inserts QUEUED or RUNNING rows or claims from the global
+// queue must serialize on this mutex so parallel tests cannot claim or drain
+// each other's in-flight rows.
 var accessSourceSyncRunClaimQueueMu sync.Mutex
 
 func lockAccessSourceSyncRunClaimQueue(t *testing.T) {
@@ -545,6 +546,7 @@ func TestAccessInventoryChangeEvent_SyncRunForeignKey(t *testing.T) {
 
 func TestAccessSourceSyncRun_LoadLatestBySourceID(t *testing.T) {
 	t.Parallel()
+	lockAccessSourceSyncRunClaimQueue(t)
 
 	client := test.PGClient(t)
 	ctx := context.Background()
@@ -574,6 +576,7 @@ func TestAccessSourceSyncRun_LoadLatestBySourceID(t *testing.T) {
 
 func TestAccessSourceSyncRuns_LoadLatestBySourceIDs(t *testing.T) {
 	t.Parallel()
+	lockAccessSourceSyncRunClaimQueue(t)
 
 	client := test.PGClient(t)
 	ctx := context.Background()

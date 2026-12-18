@@ -57,6 +57,7 @@ type (
 		CollaborationHeads []byte     `db:"collaboration_heads"`
 		ContentSha256      *string    `db:"content_sha256"`
 		PresentableAt      *time.Time `db:"presentable_at"`
+		EffectiveDate      *time.Time `db:"effective_date"`
 		PublishedAt        *time.Time `db:"published_at"`
 		CreatedAt          time.Time  `db:"created_at"`
 		UpdatedAt          time.Time  `db:"updated_at"`
@@ -132,6 +133,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -192,6 +194,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -260,6 +263,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -322,6 +326,7 @@ INSERT INTO document_versions (
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -345,6 +350,7 @@ VALUES (
 	@collaboration_heads,
 	@content_sha256,
 	@presentable_at,
+	@effective_date,
 	@published_at,
 	@created_at,
 	@updated_at
@@ -369,6 +375,7 @@ VALUES (
 		"collaboration_heads": dv.CollaborationHeads,
 		"content_sha256":      dv.ContentSha256,
 		"presentable_at":      dv.PresentableAt,
+		"effective_date":      dv.EffectiveDate,
 		"published_at":        dv.PublishedAt,
 		"created_at":          dv.CreatedAt,
 		"updated_at":          dv.UpdatedAt,
@@ -417,6 +424,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -485,6 +493,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -547,6 +556,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -611,6 +621,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -662,6 +673,7 @@ UPDATE document_versions SET
 	changelog = @changelog,
 	status = @status,
 	content = @content,
+	effective_date = @effective_date,
 	published_at = @published_at,
 	classification = @classification,
 	document_type = @document_type,
@@ -685,6 +697,7 @@ WHERE %s
 		"changelog":           dv.Changelog,
 		"status":              dv.Status,
 		"content":             dv.Content,
+		"effective_date":      dv.EffectiveDate,
 		"published_at":        dv.PublishedAt,
 		"classification":      dv.Classification,
 		"document_type":       dv.DocumentType,
@@ -755,6 +768,7 @@ SELECT
 	dv.collaboration_heads,
 	dv.content_sha256,
 	dv.presentable_at,
+	dv.effective_date,
 	dv.published_at,
 	dv.created_at,
 	dv.updated_at
@@ -941,6 +955,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -999,6 +1014,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -1063,6 +1079,7 @@ SELECT
 	collaboration_heads,
 	content_sha256,
 	presentable_at,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at

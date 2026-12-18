@@ -29,6 +29,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	"go.gearno.de/x/ref"
@@ -61,6 +62,10 @@ const (
 
 	// userCodeAlphabet excludes ambiguous characters: 0/O, 1/I/L.
 	userCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+	// Concurrent clients that share a refresh token can present it again
+	// just after rotation. A later reuse is still treated as a replay.
+	refreshRotationOverlap = 2 * time.Second
 )
 
 type (
@@ -442,8 +447,9 @@ func (s *Service) ExchangeAuthorizationCode(
 			if client.HasGrantType(coredata.OAuth2GrantTypeRefreshToken) && code.Scopes.Contains(ScopeOfflineAccess) {
 				refreshTokenValue = rand.MustHexString(refreshTokenByteLength)
 
+				refreshTokenID := gid.New(client.ID.TenantID(), coredata.OAuth2RefreshTokenEntityType)
 				refreshToken := &coredata.OAuth2RefreshToken{
-					ID:            gid.New(client.ID.TenantID(), coredata.OAuth2RefreshTokenEntityType),
+					ID:            refreshTokenID,
 					HashedValue:   hash.SHA256String(refreshTokenValue),
 					ClientID:      client.ID,
 					IdentityID:    code.IdentityID,
@@ -452,6 +458,7 @@ func (s *Service) ExchangeAuthorizationCode(
 					AccessTokenID: accessToken.ID,
 					CreatedAt:     now,
 					ExpiresAt:     now.Add(s.refreshTokenDuration),
+					FamilyID:      new(refreshTokenID),
 				}
 
 				if err := refreshToken.Insert(ctx, tx); err != nil {
@@ -501,7 +508,10 @@ func (s *Service) RefreshToken(
 	if err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			if err := previousRefreshToken.LoadByHashedValueForUpdate(
+			// Password reset locks the identity, then revokes refresh tokens.
+			// Read the token without a lock so this transaction can take the
+			// identity lock first and avoid waiting in the opposite order.
+			if err := previousRefreshToken.LoadByHashedValueAndClientID(
 				ctx,
 				tx,
 				hashedValue,
@@ -517,47 +527,106 @@ func (s *Service) RefreshToken(
 				return fmt.Errorf("cannot load refresh token: %w", err)
 			}
 
-			if err := identity.LoadByID(ctx, tx, previousRefreshToken.IdentityID); err != nil {
-				return fmt.Errorf("cannot load identity: %w", err)
+			// Capture this before the identity lock. A concurrent rotation can
+			// commit while this request waits, and the later locked read then
+			// sees the token already revoked.
+			seenActive := previousRefreshToken.RevokedAt == nil
+
+			if err := identity.LoadByIDForUpdate(ctx, tx, previousRefreshToken.IdentityID); err != nil {
+				return fmt.Errorf("cannot lock identity: %w", err)
+			}
+
+			waited, err := loadRefreshTokenForUpdate(ctx, tx, &previousRefreshToken, hashedValue, client.ID)
+			if err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return NewError(
+						ErrInvalidGrant,
+						WithDescription("refresh token not found"),
+					)
+				}
+
+				return fmt.Errorf("cannot load refresh token: %w", err)
 			}
 
 			if previousRefreshToken.RevokedAt != nil {
+				if concurrentRefreshReuse(&previousRefreshToken, waited, seenActive, now) {
+					tokenResources, err := refreshResources(requestedResources, previousRefreshToken.Resources)
+					if err != nil {
+						return err
+					}
+
+					if now.After(previousRefreshToken.ExpiresAt) {
+						return NewError(
+							ErrInvalidGrant,
+							WithDescription("refresh token expired"),
+						)
+					}
+
+					active, err := previousRefreshToken.HasActiveFamily(ctx, tx, *previousRefreshToken.FamilyID)
+					if err != nil {
+						return fmt.Errorf("cannot check refresh token family: %w", err)
+					}
+
+					if !active {
+						return NewError(
+							ErrInvalidGrant,
+							WithDescription("refresh token revoked"),
+						)
+					}
+
+					if err := identity.LoadByIDForUpdate(ctx, tx, previousRefreshToken.IdentityID); err != nil {
+						return fmt.Errorf("cannot lock identity: %w", err)
+					}
+
+					active, err = previousRefreshToken.HasActiveFamily(ctx, tx, *previousRefreshToken.FamilyID)
+					if err != nil {
+						return fmt.Errorf("cannot recheck refresh token family: %w", err)
+					}
+
+					if !active {
+						return NewError(
+							ErrInvalidGrant,
+							WithDescription("refresh token revoked"),
+						)
+					}
+
+					if previousRefreshToken.Scopes.Contains(ScopeOpenID) {
+						idToken, err = s.signRefreshIDToken(identity, previousRefreshToken, client.ID, accessTokenValue)
+						if err != nil {
+							return err
+						}
+					}
+
+					if err := s.insertRotatedRefreshGrant(
+						ctx,
+						tx,
+						client,
+						&previousRefreshToken,
+						tokenResources,
+						accessTokenValue,
+						refreshTokenValueNew,
+						now,
+						accessTokenExpiresAt,
+						gid.New(client.ID.TenantID(), coredata.OAuth2RefreshTokenEntityType),
+						*previousRefreshToken.FamilyID,
+					); err != nil {
+						return err
+					}
+
+					requestedResources = tokenResources
+
+					return nil
+				}
+
 				s.logger.WarnCtx(
 					ctx,
-					"refresh token replay detected, revoking all tokens",
+					"refresh token replay detected, revoking token family",
 					log.String("client_id", client.ID.String()),
 					log.String("identity_id", previousRefreshToken.IdentityID.String()),
 				)
 
-				accessToken := &coredata.OAuth2AccessToken{}
-				if _, err := accessToken.DeleteByClientAndIdentity(
-					ctx,
-					tx,
-					client.ID,
-					previousRefreshToken.IdentityID,
-				); err != nil {
-					s.logger.ErrorCtx(
-						ctx,
-						"cannot delete access tokens",
-						log.String("access_token_id", previousRefreshToken.AccessTokenID.String()),
-						log.Error(err),
-					)
-				}
-
-				refreshToken := &coredata.OAuth2RefreshToken{}
-				if _, err := refreshToken.RevokeByClientAndIdentity(
-					ctx,
-					tx,
-					client.ID,
-					previousRefreshToken.IdentityID,
-					now,
-				); err != nil {
-					s.logger.ErrorCtx(
-						ctx,
-						"cannot revoke refresh tokens",
-						log.String("refresh_token_id", previousRefreshToken.ID.String()),
-						log.Error(err),
-					)
+				if err := s.revokeReplayedRefreshToken(ctx, tx, client.ID, &previousRefreshToken, now); err != nil {
+					return err
 				}
 
 				return pg.NoRollback(
@@ -568,56 +637,27 @@ func (s *Service) RefreshToken(
 				)
 			}
 
-			return nil
-		},
-	); err != nil {
-		return nil, err
-	}
+			if now.After(previousRefreshToken.ExpiresAt) {
+				return NewError(
+					ErrInvalidGrant,
+					WithDescription("refresh token expired"),
+				)
+			}
 
-	if now.After(previousRefreshToken.ExpiresAt) {
-		return nil, NewError(
-			ErrInvalidGrant,
-			WithDescription("refresh token expired"),
-		)
-	}
+			tokenResources, err := refreshResources(requestedResources, previousRefreshToken.Resources)
+			if err != nil {
+				return err
+			}
 
-	if len(requestedResources) == 0 {
-		requestedResources = slices.Clone(previousRefreshToken.Resources)
-	}
+			requestedResources = tokenResources
 
-	if !resourcesSubset(requestedResources, previousRefreshToken.Resources) {
-		return nil, NewError(
-			ErrInvalidTarget,
-			WithDescription("resource does not match refresh token"),
-		)
-	}
+			if previousRefreshToken.Scopes.Contains(ScopeOpenID) {
+				idToken, err = s.signRefreshIDToken(identity, previousRefreshToken, client.ID, accessTokenValue)
+				if err != nil {
+					return err
+				}
+			}
 
-	if previousRefreshToken.Scopes.Contains(ScopeOpenID) {
-		claims := NewIDTokenClaims(
-			s.baseURL,
-			previousRefreshToken.IdentityID,
-			client.ID,
-			time.Now(),
-			previousRefreshToken.Scopes,
-			"",
-			accessTokenValue,
-			identity.EmailAddress.String(),
-			identity.EmailAddressVerified,
-			identity.FullName,
-			s.accessTokenDuration,
-		)
-
-		var err error
-
-		idToken, err = s.keyRing.Sign(claims)
-		if err != nil {
-			return nil, fmt.Errorf("cannot sign id token: %w", err)
-		}
-	}
-
-	if err := s.pg.WithTx(
-		ctx,
-		func(ctx context.Context, tx pg.Tx) error {
 			// Password reset locks the identity row, then revokes refresh tokens.
 			// Take that lock first so its revoke starts after this transaction
 			// commits and sees any pair inserted below.
@@ -625,14 +665,21 @@ func (s *Service) RefreshToken(
 				return fmt.Errorf("cannot lock identity: %w", err)
 			}
 
-			// Revoke updates a row only while revoked_at is null. Zero rows
+			familyID := previousRefreshToken.ID
+			if previousRefreshToken.FamilyID != nil {
+				familyID = *previousRefreshToken.FamilyID
+			}
+
+			successorID := gid.New(client.ID.TenantID(), coredata.OAuth2RefreshTokenEntityType)
+
+			// MarkRotated updates a row only while revoked_at is null. Zero rows
 			// means password reset or another refresh already revoked it.
-			revoked, err := previousRefreshToken.Revoke(ctx, tx, now)
+			rotated, err := previousRefreshToken.MarkRotated(ctx, tx, now, successorID, familyID)
 			if err != nil {
 				return fmt.Errorf("cannot revoke previous refresh token: %w", err)
 			}
 
-			if revoked == 0 {
+			if rotated == 0 {
 				return fmt.Errorf("refresh token already revoked")
 			}
 
@@ -649,34 +696,20 @@ func (s *Service) RefreshToken(
 				)
 			}
 
-			accessToken := &coredata.OAuth2AccessToken{
-				ID:          gid.New(client.ID.TenantID(), coredata.OAuth2AccessTokenEntityType),
-				Name:        oauthGrantAccessTokenName,
-				HashedValue: hash.SHA256String(accessTokenValue),
-				ClientID:    new(client.ID),
-				IdentityID:  previousRefreshToken.IdentityID,
-				Resources:   requestedResources,
-				Scopes:      previousRefreshToken.Scopes,
-				CreatedAt:   now,
-				ExpiresAt:   accessTokenExpiresAt,
-			}
-			if err := accessToken.Insert(ctx, tx); err != nil {
-				return fmt.Errorf("cannot create access token: %w", err)
-			}
-
-			refreshToken := &coredata.OAuth2RefreshToken{
-				ID:            gid.New(client.ID.TenantID(), coredata.OAuth2RefreshTokenEntityType),
-				HashedValue:   hash.SHA256String(refreshTokenValueNew),
-				ClientID:      client.ID,
-				IdentityID:    previousRefreshToken.IdentityID,
-				Resources:     previousRefreshToken.Resources,
-				Scopes:        previousRefreshToken.Scopes,
-				AccessTokenID: accessToken.ID,
-				CreatedAt:     now,
-				ExpiresAt:     now.Add(s.refreshTokenDuration),
-			}
-			if err := refreshToken.Insert(ctx, tx); err != nil {
-				return fmt.Errorf("cannot create refresh token: %w", err)
+			if err := s.insertRotatedRefreshGrant(
+				ctx,
+				tx,
+				client,
+				&previousRefreshToken,
+				tokenResources,
+				accessTokenValue,
+				refreshTokenValueNew,
+				now,
+				accessTokenExpiresAt,
+				successorID,
+				familyID,
+			); err != nil {
+				return err
 			}
 
 			return nil
@@ -694,6 +727,202 @@ func (s *Service) RefreshToken(
 		IDToken:      idToken,
 		ClientID:     client.ID,
 	}, nil
+}
+
+func loadRefreshTokenForUpdate(
+	ctx context.Context,
+	tx pg.Tx,
+	token *coredata.OAuth2RefreshToken,
+	hashedValue []byte,
+	clientID gid.GID,
+) (bool, error) {
+	err := tx.Savepoint(
+		ctx,
+		func(ctx context.Context, sp pg.Tx) error {
+			return token.LoadByHashedValueForUpdateNoWait(ctx, sp, hashedValue, clientID)
+		},
+	)
+	if err == nil {
+		return false, nil
+	}
+
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "55P03" {
+		if err := token.LoadByHashedValueForUpdate(ctx, tx, hashedValue, clientID); err != nil {
+			return true, err
+		}
+
+		return true, nil
+	}
+
+	return false, err
+}
+
+func concurrentRefreshReuse(
+	token *coredata.OAuth2RefreshToken,
+	waited bool,
+	seenActive bool,
+	now time.Time,
+) bool {
+	if token.ReplacedByID == nil || token.FamilyID == nil || token.RevokedAt == nil {
+		return false
+	}
+
+	if waited || seenActive {
+		return true
+	}
+
+	// revoked_at is the rotating request's start time. A request that began
+	// before that rotation began overlapped it, even if it waited longer
+	// than the overlap window for the identity lock.
+	if !token.RevokedAt.Before(now) {
+		return true
+	}
+
+	return now.Sub(*token.RevokedAt) <= refreshRotationOverlap
+}
+
+func refreshResources(requested []uri.URI, granted []uri.URI) ([]uri.URI, error) {
+	if len(requested) == 0 {
+		requested = slices.Clone(granted)
+	}
+
+	if !resourcesSubset(requested, granted) {
+		return nil, NewError(
+			ErrInvalidTarget,
+			WithDescription("resource does not match refresh token"),
+		)
+	}
+
+	return requested, nil
+}
+
+func (s *Service) signRefreshIDToken(
+	identity coredata.Identity,
+	refreshToken coredata.OAuth2RefreshToken,
+	clientID gid.GID,
+	accessTokenValue string,
+) (string, error) {
+	claims := NewIDTokenClaims(
+		s.baseURL,
+		refreshToken.IdentityID,
+		clientID,
+		time.Now(),
+		refreshToken.Scopes,
+		"",
+		accessTokenValue,
+		identity.EmailAddress.String(),
+		identity.EmailAddressVerified,
+		identity.FullName,
+		s.accessTokenDuration,
+	)
+
+	idToken, err := s.keyRing.Sign(claims)
+	if err != nil {
+		return "", fmt.Errorf("cannot sign id token: %w", err)
+	}
+
+	return idToken, nil
+}
+
+func (s *Service) insertRotatedRefreshGrant(
+	ctx context.Context,
+	tx pg.Tx,
+	client *coredata.OAuth2Client,
+	previous *coredata.OAuth2RefreshToken,
+	resources []uri.URI,
+	accessTokenValue string,
+	refreshTokenValue string,
+	now time.Time,
+	accessTokenExpiresAt time.Time,
+	refreshTokenID gid.GID,
+	familyID gid.GID,
+) error {
+	accessToken := &coredata.OAuth2AccessToken{
+		ID:          gid.New(client.ID.TenantID(), coredata.OAuth2AccessTokenEntityType),
+		Name:        oauthGrantAccessTokenName,
+		HashedValue: hash.SHA256String(accessTokenValue),
+		ClientID:    new(client.ID),
+		IdentityID:  previous.IdentityID,
+		Resources:   resources,
+		Scopes:      previous.Scopes,
+		CreatedAt:   now,
+		ExpiresAt:   accessTokenExpiresAt,
+	}
+	if err := accessToken.Insert(ctx, tx); err != nil {
+		return fmt.Errorf("cannot create access token: %w", err)
+	}
+
+	refreshToken := &coredata.OAuth2RefreshToken{
+		ID:            refreshTokenID,
+		HashedValue:   hash.SHA256String(refreshTokenValue),
+		ClientID:      client.ID,
+		IdentityID:    previous.IdentityID,
+		Resources:     previous.Resources,
+		Scopes:        previous.Scopes,
+		AccessTokenID: accessToken.ID,
+		CreatedAt:     now,
+		ExpiresAt:     now.Add(s.refreshTokenDuration),
+		FamilyID:      new(familyID),
+	}
+	if err := refreshToken.Insert(ctx, tx); err != nil {
+		return fmt.Errorf("cannot create refresh token: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Service) revokeReplayedRefreshToken(
+	ctx context.Context,
+	tx pg.Tx,
+	clientID gid.GID,
+	token *coredata.OAuth2RefreshToken,
+	now time.Time,
+) error {
+	if token.FamilyID == nil {
+		accessToken := &coredata.OAuth2AccessToken{}
+		if _, err := accessToken.DeleteByClientAndIdentity(ctx, tx, clientID, token.IdentityID); err != nil {
+			s.logger.ErrorCtx(
+				ctx,
+				"cannot delete access tokens",
+				log.String("access_token_id", token.AccessTokenID.String()),
+				log.Error(err),
+			)
+		}
+
+		refreshToken := &coredata.OAuth2RefreshToken{}
+		if _, err := refreshToken.RevokeByClientAndIdentity(ctx, tx, clientID, token.IdentityID, now); err != nil {
+			s.logger.ErrorCtx(
+				ctx,
+				"cannot revoke refresh tokens",
+				log.String("refresh_token_id", token.ID.String()),
+				log.Error(err),
+			)
+		}
+
+		return nil
+	}
+
+	accessToken := &coredata.OAuth2AccessToken{}
+	if _, err := accessToken.DeleteByRefreshTokenFamilyID(ctx, tx, *token.FamilyID); err != nil {
+		s.logger.ErrorCtx(
+			ctx,
+			"cannot delete access tokens for refresh token family",
+			log.String("refresh_token_id", token.ID.String()),
+			log.Error(err),
+		)
+	}
+
+	refreshToken := &coredata.OAuth2RefreshToken{}
+	if _, err := refreshToken.RevokeByFamilyID(ctx, tx, *token.FamilyID, now); err != nil {
+		s.logger.ErrorCtx(
+			ctx,
+			"cannot revoke refresh token family",
+			log.String("refresh_token_id", token.ID.String()),
+			log.Error(err),
+		)
+	}
+
+	return nil
 }
 
 func (s *Service) CreateDeviceCode(
@@ -936,8 +1165,9 @@ func (s *Service) PollDeviceCode(
 			if client.HasGrantType(coredata.OAuth2GrantTypeRefreshToken) && deviceCode.Scopes.Contains(ScopeOfflineAccess) {
 				refreshTokenValue = rand.MustHexString(refreshTokenByteLength)
 
+				refreshTokenID := gid.New(clientID.TenantID(), coredata.OAuth2RefreshTokenEntityType)
 				refreshToken := &coredata.OAuth2RefreshToken{
-					ID:            gid.New(clientID.TenantID(), coredata.OAuth2RefreshTokenEntityType),
+					ID:            refreshTokenID,
 					HashedValue:   hash.SHA256String(refreshTokenValue),
 					ClientID:      clientID,
 					IdentityID:    *deviceCode.IdentityID,
@@ -946,6 +1176,7 @@ func (s *Service) PollDeviceCode(
 					AccessTokenID: accessToken.ID,
 					CreatedAt:     now,
 					ExpiresAt:     now.Add(s.refreshTokenDuration),
+					FamilyID:      new(refreshTokenID),
 				}
 
 				if err := refreshToken.Insert(ctx, tx); err != nil {

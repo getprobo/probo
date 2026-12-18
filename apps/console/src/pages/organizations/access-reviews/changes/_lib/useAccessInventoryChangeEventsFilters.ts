@@ -155,6 +155,7 @@ export interface AccessInventoryChangeEventsFilters {
   setChangeType: (value: AccessInventoryChangeTypeFilter | null) => void;
   setObservedAfter: (value: string | null) => void;
   setObservedBefore: (value: string | null) => void;
+  clearFilters: () => void;
 }
 
 export function useAccessInventoryChangeEventsFilters(): AccessInventoryChangeEventsFilters {
@@ -226,6 +227,17 @@ export function useAccessInventoryChangeEventsFilters(): AccessInventoryChangeEv
     }, { replace: true });
   }, [setSearchParams]);
 
+  const clearFilters = useCallback(() => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.delete("source");
+      next.delete("changeType");
+      next.delete("observedAfter");
+      next.delete("observedBefore");
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
   return {
     sourceId,
     changeType,
@@ -240,5 +252,6 @@ export function useAccessInventoryChangeEventsFilters(): AccessInventoryChangeEv
     setChangeType,
     setObservedAfter,
     setObservedBefore,
+    clearFilters,
   };
 }

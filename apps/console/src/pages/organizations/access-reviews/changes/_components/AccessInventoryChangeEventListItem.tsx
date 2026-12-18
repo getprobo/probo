@@ -32,6 +32,7 @@ import { graphql } from "relay-runtime";
 
 import type { AccessInventoryChangeEventListItem_event$key } from "#/__generated__/core/AccessInventoryChangeEventListItem_event.graphql";
 
+import { accessInventoryChangeTypeMeta } from "../../_lib/changeTypeMeta";
 import { accessReviewSourceLabel } from "../../_lib/sourceLabel";
 
 import { accessInventoryChangeEventsList } from "./variants";
@@ -69,18 +70,6 @@ interface AccessInventoryChangeEventListItemProps {
   eventKey: AccessInventoryChangeEventListItem_event$key;
 }
 
-function changeTypeBadgeColor(
-  changeType: "APPEARED" | "DISAPPEARED" | "ATTRIBUTE_CHANGED",
-): "green" | "amber" | "sky" {
-  if (changeType === "APPEARED") {
-    return "green";
-  }
-  if (changeType === "DISAPPEARED") {
-    return "amber";
-  }
-  return "sky";
-}
-
 export function AccessInventoryChangeEventListItem({
   eventKey,
 }: AccessInventoryChangeEventListItemProps) {
@@ -90,7 +79,8 @@ export function AccessInventoryChangeEventListItem({
     accessInventoryChangeEventListItemFragment,
     eventKey,
   );
-  const { principal, resource } = accessInventoryChangeEventsList();
+  const { principal, resource, cellText, dateText }
+    = accessInventoryChangeEventsList();
 
   const grant = event.grant;
   const fullName = grant?.principal.fullName.trim() ?? "";
@@ -110,14 +100,16 @@ export function AccessInventoryChangeEventListItem({
     name: event.source.name,
     accountName: event.source.connectorAccount?.name,
   });
+  const typeMeta = accessInventoryChangeTypeMeta(event.changeType);
+  const ChangeTypeIcon = typeMeta.icon;
 
   const principalContent = (
     <div className={principal()}>
-      <Text size={2} weight="medium" highContrast className="truncate">
+      <Text size={2} weight="medium" highContrast className={cellText()}>
         {principalTitle}
       </Text>
       {fullName !== "" && email !== "" && (
-        <Text size={1} color="faint" className="truncate">
+        <Text size={1} color="faint" className={cellText()}>
           {email}
         </Text>
       )}
@@ -130,7 +122,8 @@ export function AccessInventoryChangeEventListItem({
         <Badge
           size={1}
           variant="soft"
-          color={changeTypeBadgeColor(event.changeType)}
+          color={typeMeta.badgeColor}
+          iconStart={<ChangeTypeIcon />}
         >
           {t(`changes.changeTypes.${event.changeType}`)}
         </Badge>
@@ -152,28 +145,28 @@ export function AccessInventoryChangeEventListItem({
       </TableRowHeaderCell>
       <TableCell overflow="truncate">
         <div className={resource()}>
-          <Text size={2} highContrast className="truncate">
+          <Text size={2} highContrast className={cellText()}>
             {resourceName}
           </Text>
           {resourceKind !== "" && (
-            <Text size={1} color="faint" className="truncate">
+            <Text size={1} color="faint" className={cellText()}>
               {resourceKind}
             </Text>
           )}
         </div>
       </TableCell>
-      <TableCell overflow="truncate">
-        <Text size={2} className="truncate">
+      <TableCell width="8rem" minWidth="8rem">
+        <Text size={2} className={cellText()}>
           {entitlement}
         </Text>
       </TableCell>
-      <TableCell overflow="truncate">
-        <Text size={2} className="truncate">
+      <TableCell width="10rem" minWidth="10rem">
+        <Text size={2} className={cellText()}>
           {sourceLabel}
         </Text>
       </TableCell>
-      <TableCell>
-        <Text size={2} color="neutral" className="whitespace-nowrap">
+      <TableCell width="10rem" minWidth="10rem">
+        <Text size={2} color="neutral" className={dateText()}>
           {dateTimeFormat(i18n.language, event.effectiveAt)}
         </Text>
       </TableCell>

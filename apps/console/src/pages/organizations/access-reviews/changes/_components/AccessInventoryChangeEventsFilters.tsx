@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { XIcon } from "@phosphor-icons/react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
 import { DateField } from "@probo/ui/src/v2/form/DateField";
 import { Select } from "@probo/ui/src/v2/Select/Select";
 import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
@@ -42,10 +44,16 @@ export interface AccessInventoryChangeEventsFilterSource {
 
 interface AccessInventoryChangeEventsFiltersProps {
   sources: readonly AccessInventoryChangeEventsFilterSource[];
+  hasMoreSources?: boolean;
+  loadingSources?: boolean;
+  onLoadMoreSources?: () => void;
 }
 
 export function AccessInventoryChangeEventsFilters({
   sources,
+  hasMoreSources = false,
+  loadingSources = false,
+  onLoadMoreSources,
 }: AccessInventoryChangeEventsFiltersProps) {
   const { i18n, t } = useTranslation("organizations/access-reviews");
   const {
@@ -53,10 +61,12 @@ export function AccessInventoryChangeEventsFilters({
     changeType,
     observedAfter,
     observedBefore,
+    hasActiveFilters,
     setSourceId,
     setChangeType,
     setObservedAfter,
     setObservedBefore,
+    clearFilters,
   } = useAccessInventoryChangeEventsFilters();
   const { tools, filters, filter, dateFilter } = accessInventoryChangeEventsList();
   const allSourcesLabel = t("changes.filters.allSources");
@@ -72,7 +82,7 @@ export function AccessInventoryChangeEventsFilters({
   );
 
   return (
-    <div className={tools()}>
+    <div role="group" aria-label={t("changes.filters.label")} className={tools()}>
       <div className={filters()}>
         <div className={filter()}>
           <Select
@@ -92,7 +102,7 @@ export function AccessInventoryChangeEventsFilters({
                   : allSourcesLabel
               )}
             </SelectTrigger>
-            <SelectPopup align="end">
+            <SelectPopup align="start">
               <SelectItem value={null}>{allSourcesLabel}</SelectItem>
               {sources.map(source => (
                 <SelectItem key={source.id} value={source.id}>
@@ -129,7 +139,7 @@ export function AccessInventoryChangeEventsFilters({
                   : allChangeTypesLabel
               )}
             </SelectTrigger>
-            <SelectPopup align="end">
+            <SelectPopup align="start">
               <SelectItem value={null}>{allChangeTypesLabel}</SelectItem>
               {accessInventoryChangeTypes.map(option => (
                 <SelectItem key={option} value={option}>
@@ -167,7 +177,30 @@ export function AccessInventoryChangeEventsFilters({
             }}
           />
         </div>
+        {hasMoreSources && onLoadMoreSources != null && (
+          <Button
+            size={2}
+            variant="soft"
+            color="neutral"
+            loading={loadingSources}
+            disabled={loadingSources}
+            onClick={onLoadMoreSources}
+          >
+            {t("changes.actions.loadMoreSources")}
+          </Button>
+        )}
       </div>
+      {hasActiveFilters && (
+        <Button
+          size={2}
+          variant="ghost"
+          color="neutral"
+          iconStart={<XIcon />}
+          onClick={clearFilters}
+        >
+          {t("changes.actions.clearFilters")}
+        </Button>
+      )}
     </div>
   );
 }

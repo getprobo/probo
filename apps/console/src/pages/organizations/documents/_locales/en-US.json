@@ -98,6 +98,10 @@
       "addApprover": "Add approver",
       "removeApprover": "Remove {{name}}"
     },
+    "moreDetails": {
+      "title": "More details",
+      "effectiveDate": "Effective date"
+    },
     "controls": {
       "title": "Controls",
       "search": "Search linked controls",

@@ -200,6 +200,7 @@ type (
 		Classification              Classification
 		Approvers                   []string
 		Description                 string
+		EffectiveDate               *time.Time
 		PublishedAt                 *time.Time
 		Signatures                  []SignatureData
 		CompanyHorizontalLogoBase64 string

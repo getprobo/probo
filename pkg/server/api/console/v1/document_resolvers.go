@@ -1182,6 +1182,7 @@ func (r *mutationResolver) CreateDocument(ctx context.Context, input types.Creat
 			Content:            content,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
+			EffectiveDate:      input.EffectiveDate,
 			DefaultApproverIDs: input.DefaultApproverIds,
 			StartingMajor:      input.StartingMajor,
 			StartingMinor:      input.StartingMinor,
@@ -1226,6 +1227,7 @@ func (r *mutationResolver) UpdateDocument(ctx context.Context, input types.Updat
 			Content:            input.Content,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
+			EffectiveDate:      gqlx.UnwrapOmittable(input.EffectiveDate),
 			DefaultApproverIDs: defaultApproverIDs,
 		},
 	)

@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ErrorLayout } from "@probo/ui";
 import { Button } from "@probo/ui/src/v2/Button/Button";
+import { ErrorState } from "@probo/ui/src/v2/ErrorState/ErrorState";
 import { useTranslation } from "react-i18next";
 
 interface AccessInventoryChangeEventsPageErrorProps {
@@ -32,7 +32,7 @@ export function AccessInventoryChangeEventsPageError({
   const { t } = useTranslation("organizations/access-reviews");
 
   return (
-    <ErrorLayout
+    <ErrorState
       fullPage={false}
       title={t("changes.error.title")}
       description={t("changes.error.description")}

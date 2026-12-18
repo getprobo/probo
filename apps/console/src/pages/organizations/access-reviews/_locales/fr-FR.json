@@ -3,7 +3,9 @@
     "title": "Changements d'accès",
     "description": "Flux permanent des changements d'inventaire sur vos sources connectées.",
     "empty": "Aucun changement d'accès pour le moment",
+    "emptyDescription": "Les changements apparaissent automatiquement à mesure que vos sources synchronisent les droits ajoutés, modifiés ou retirés.",
     "emptyFiltered": "Aucun changement ne correspond à ces filtres",
+    "emptyFilteredDescription": "Modifiez ou effacez vos filtres pour afficher davantage de changements d'inventaire.",
     "openGrant": "Ouvrir le droit d'accès pour {{name}}",
     "columns": {
       "changeType": "Changement",
@@ -19,6 +21,7 @@
       "ATTRIBUTE_CHANGED": "Attribut modifié"
     },
     "filters": {
+      "label": "Filtrer les changements d'accès",
       "source": "Source",
       "allSources": "Toutes les sources",
       "changeType": "Type de changement",
@@ -28,10 +31,17 @@
     },
     "actions": {
       "previous": "Précédent",
-      "next": "Suivant"
+      "next": "Suivant",
+      "clearFilters": "Effacer les filtres",
+      "loadMoreSources": "Charger plus de sources",
+      "manageSources": "Gérer les sources",
+      "viewGrants": "Accès en direct"
     },
     "values": {
       "unknown": "Inconnu"
+    },
+    "errors": {
+      "loadSources": "Impossible de charger plus de sources"
     },
     "error": {
       "title": "Impossible de charger les changements",
@@ -43,7 +53,10 @@
     "title": "Accès en direct",
     "description": "Droits d'accès actuels synchronisés depuis vos sources connectées.",
     "empty": "Aucun droit d'accès pour le moment",
+    "emptyDescription": "Connectez une source de revue d'accès pour synchroniser en continu qui a accès à quoi dans vos outils.",
+    "emptyWithSourcesDescription": "Vos sources connectées n'ont encore synchronisé aucun droit d'accès. Lancez une synchronisation ci-dessus ou gérez vos sources.",
     "emptyFiltered": "Aucun droit ne correspond à ces filtres",
+    "emptyFilteredDescription": "Modifiez ou effacez vos filtres pour afficher les droits d'accès correspondants.",
     "columns": {
       "principal": "Principal",
       "resource": "Ressource",
@@ -57,15 +70,20 @@
       "disappeared": "Disparu"
     },
     "filters": {
+      "label": "Filtrer l'accès en direct",
       "source": "Source",
       "allSources": "Toutes les sources",
       "presence": "Présence",
-      "allPresence": "Toutes les présences"
+      "allPresence": "Tous"
     },
     "actions": {
       "previous": "Précédent",
       "next": "Suivant",
-      "loadMoreSources": "Charger plus de sources"
+      "clearFilters": "Effacer les filtres",
+      "loadMoreSources": "Charger plus de sources",
+      "connectSource": "Connecter une source",
+      "manageSources": "Gérer les sources",
+      "viewChanges": "Changements d'accès"
     },
     "values": {
       "unknown": "Inconnu"
@@ -77,11 +95,23 @@
     },
     "sync": {
       "title": "État de synchronisation",
+      "summary_one": "{{count}} source connectée",
+      "summary_other": "{{count}} sources connectées",
+      "summaryPartial": "{{loaded}} sur {{total}} sources connectées affichées",
+      "summaryLoaded": "{{count}} sources connectées affichées",
+      "failingBadge_one": "{{count}} en échec",
+      "failingBadge_other": "{{count}} en échec",
+      "syncingBadge_one": "{{count}} en cours",
+      "syncingBadge_other": "{{count}} en cours",
+      "failureCallout_one": "{{count}} source a échoué lors de sa dernière synchronisation. Ses droits peuvent ne plus être à jour.",
+      "failureCallout_other": "{{count}} sources ont échoué lors de leur dernière synchronisation. Leurs droits peuvent ne plus être à jour.",
       "action": "Synchroniser",
-      "never": "Jamais",
-      "lastSuccess": "Dernière synchronisation réussie : {{time}}",
-      "next": "Prochaine synchronisation : {{time}}",
-      "failures": "Échecs consécutifs : {{count}}",
+      "started": "Synchronisation lancée",
+      "never": "Jamais synchronisée",
+      "lastSuccess": "Dernière synchro {{time}}",
+      "next": "Prochaine synchro {{time}}",
+      "failures_one": "{{count}} échec consécutif",
+      "failures_other": "{{count}} échecs consécutifs",
       "latest": "Dernière exécution : {{status}}",
       "statuses": {
         "queued": "En file d'attente",
@@ -99,6 +129,8 @@
     "back": "Accès en direct",
     "open": "Ouvrir le droit d'accès pour {{name}}",
     "notFound": "Droit d'accès introuvable",
+    "disappearedCallout": "Ce droit n'a pas été observé lors de la dernière synchronisation et est marqué comme disparu.",
+    "viewDisappearedChanges": "Voir les changements disparus",
     "properties": {
       "title": "Détails"
     },
@@ -109,6 +141,7 @@
       "source": "Source",
       "presence": "Présence",
       "missingSyncs": "Synchronisations manquantes",
+      "missingSyncsHelp": "Nombre de synchronisations réussies consécutives au cours desquelles ce droit était absent chez le fournisseur.",
       "firstSeen": "Première observation",
       "lastSeen": "Dernière observation",
       "providerChanged": "Fournisseur modifié"
@@ -120,6 +153,7 @@
       "title": "Journal ({{count}})",
       "description": "Changements observés pour ce droit, du plus récent au plus ancien.",
       "empty": "Aucun changement enregistré pour le moment",
+      "emptyDescription": "Les futurs événements d'apparition, de modification d'attribut ou de disparition apparaîtront ici.",
       "before": "Avant",
       "after": "Après",
       "observedAt": "Observé {{value}}",

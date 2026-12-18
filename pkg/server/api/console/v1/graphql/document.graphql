@@ -358,6 +358,7 @@ type Document implements Node & Taggable {
 
     writeMode: DocumentWriteMode!
     status: DocumentStatus!
+    effectiveDate: Datetime
     archivedAt: Datetime
 
     createdAt: Datetime!
@@ -409,6 +410,7 @@ type DocumentVersion implements Node {
         orderBy: DocumentVersionApprovalQuorumOrder
     ): DocumentVersionApprovalQuorumConnection @goField(forceResolver: true)
 
+    effectiveDate: Datetime
     publishedAt: Datetime
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -745,6 +747,7 @@ input CreateDocumentInput {
     content: String
     documentType: DocumentType!
     classification: DocumentClassification!
+    effectiveDate: Datetime
     defaultApproverIds: [ID!]
     """
     The version number the first published version takes, for a document that
@@ -762,6 +765,7 @@ input UpdateDocumentInput {
     content: String
     classification: DocumentClassification
     documentType: DocumentType
+    effectiveDate: Datetime @goField(omittable: true)
     defaultApproverIds: [ID!]
 }
 
