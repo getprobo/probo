@@ -55,6 +55,7 @@ type (
 		// taken at: the version is a tag on that revision of the document
 		// history. Nil for a version that predates the link.
 		CollaborationHeads []byte     `db:"collaboration_heads"`
+		EffectiveDate      *time.Time `db:"effective_date"`
 		PublishedAt        *time.Time `db:"published_at"`
 		CreatedAt          time.Time  `db:"created_at"`
 		UpdatedAt          time.Time  `db:"updated_at"`
@@ -128,6 +129,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -186,6 +188,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -252,6 +255,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -312,6 +316,7 @@ INSERT INTO document_versions (
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -333,6 +338,7 @@ VALUES (
 	@file_id,
 	@pdf_attempt_count,
 	@collaboration_heads,
+	@effective_date,
 	@published_at,
 	@created_at,
 	@updated_at
@@ -355,6 +361,7 @@ VALUES (
 		"file_id":             dv.FileID,
 		"pdf_attempt_count":   dv.PdfAttemptCount,
 		"collaboration_heads": dv.CollaborationHeads,
+		"effective_date":      dv.EffectiveDate,
 		"published_at":        dv.PublishedAt,
 		"created_at":          dv.CreatedAt,
 		"updated_at":          dv.UpdatedAt,
@@ -401,6 +408,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -467,6 +475,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -527,6 +536,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -589,6 +599,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -640,6 +651,7 @@ UPDATE document_versions SET
 	changelog = @changelog,
 	status = @status,
 	content = @content,
+	effective_date = @effective_date,
 	published_at = @published_at,
 	classification = @classification,
 	document_type = @document_type,
@@ -661,6 +673,7 @@ WHERE %s
 		"changelog":           dv.Changelog,
 		"status":              dv.Status,
 		"content":             dv.Content,
+		"effective_date":      dv.EffectiveDate,
 		"published_at":        dv.PublishedAt,
 		"classification":      dv.Classification,
 		"document_type":       dv.DocumentType,
@@ -727,6 +740,7 @@ SELECT
 	dv.file_id,
 	dv.pdf_attempt_count,
 	dv.collaboration_heads,
+	dv.effective_date,
 	dv.published_at,
 	dv.created_at,
 	dv.updated_at
@@ -911,6 +925,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at
@@ -967,6 +982,7 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	effective_date,
 	published_at,
 	created_at,
 	updated_at

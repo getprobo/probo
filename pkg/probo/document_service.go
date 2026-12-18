@@ -99,6 +99,7 @@ type (
 		Content            string
 		Classification     coredata.DocumentClassification
 		DocumentType       coredata.DocumentType
+		EffectiveDate      *time.Time
 		DefaultApproverIDs []gid.GID
 		// StartingMajor and StartingMinor set the version number the first
 		// published version takes, for a document that already has a version
@@ -113,6 +114,7 @@ type (
 		Content            *string
 		Classification     *coredata.DocumentClassification
 		DocumentType       *coredata.DocumentType
+		EffectiveDate      **time.Time
 		DefaultApproverIDs *[]gid.GID
 	}
 
@@ -728,6 +730,7 @@ func (s *DocumentService) Create(
 		DocumentType:   req.DocumentType,
 		Orientation:    coredata.DocumentVersionOrientationPortrait,
 		Content:        content,
+		EffectiveDate:  req.EffectiveDate,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
@@ -2272,6 +2275,11 @@ func (s *DocumentService) Update(
 				changed = true
 			}
 
+			if req.EffectiveDate != nil && !equalTimePtr(*req.EffectiveDate, document.EffectiveDate) {
+				document.EffectiveDate = *req.EffectiveDate
+				changed = true
+			}
+
 			var sanitizedContent string
 
 			if req.Content != nil {
@@ -2342,6 +2350,7 @@ func (s *DocumentService) Update(
 			metadataChanged := req.Title != nil ||
 				req.Classification != nil ||
 				req.DocumentType != nil ||
+				req.EffectiveDate != nil ||
 				req.DefaultApproverIDs != nil
 			if metadataChanged {
 				document.UpdatedAt = now
@@ -2921,6 +2930,7 @@ func (s *DocumentService) prepareLiveDocumentExport(
 		DocumentType:   document.DocumentType,
 		Content:        content,
 		Orientation:    document.Orientation,
+		EffectiveDate:  document.EffectiveDate,
 		CreatedAt:      document.UpdatedAt,
 		UpdatedAt:      document.UpdatedAt,
 	}
@@ -3275,6 +3285,7 @@ func renderDocumentPDF(
 		Minor:                       version.Minor,
 		Classification:              classification,
 		Approvers:                   input.approverNames,
+		EffectiveDate:               version.EffectiveDate,
 		PublishedAt:                 version.PublishedAt,
 		CompanyHorizontalLogoBase64: horizontalLogoBase64,
 		Landscape:                   isLandscape,
@@ -3577,9 +3588,22 @@ func (s *DocumentService) liveDocumentChanged(
 		document.Title != published.Title ||
 		document.Classification != published.Classification ||
 		document.DocumentType != published.DocumentType ||
-		document.Orientation != published.Orientation
+		document.Orientation != published.Orientation ||
+		!equalTimePtr(document.EffectiveDate, published.EffectiveDate)
 
 	return changed, nil
+}
+
+func equalTimePtr(a, b *time.Time) bool {
+	if a == nil && b == nil {
+		return true
+	}
+
+	if a == nil || b == nil {
+		return false
+	}
+
+	return a.Equal(*b)
 }
 
 func (s *DocumentService) insertSnapshot(
@@ -3639,6 +3663,7 @@ func (s *DocumentService) insertSnapshot(
 		DocumentType:   document.DocumentType,
 		Content:        content,
 		Orientation:    document.Orientation,
+		EffectiveDate:  document.EffectiveDate,
 		Status:         status,
 		CreatedAt:      now,
 		UpdatedAt:      now,
