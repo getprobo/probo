@@ -94,24 +94,12 @@ func canonicalSurfaceOrigin(raw string) (string, bool) {
 		return "", false
 	}
 
-	host := strings.TrimPrefix(strings.ToLower(parsed.Hostname()), "www.")
-
-	host = strings.TrimSuffix(host, ".")
+	host, port := uri.CanonicalSiteHost(parsed)
 	if host == "" {
 		return "", false
 	}
 
-	port := parsed.Port()
-	if (parsed.Scheme == "https" && port == "443") || (parsed.Scheme == "http" && port == "80") {
-		port = ""
-	}
-
-	origin := parsed.Scheme + "://" + host
-	if port != "" {
-		origin += ":" + port
-	}
-
-	return origin, true
+	return uri.FormatOrigin(parsed.Scheme, host, port), true
 }
 
 func sourcePromotionRelevant(info detectedTrackerInfo) bool {

@@ -330,6 +330,123 @@ func TestReportDetectedTrackers_ResourceReportingEnabled(t *testing.T) {
 	assert.Equal(t, "/pixel.js", resource.Path)
 }
 
+// TestReportDetectedTrackers_CanonicalisesResourceURL asserts that an SDK
+// resource is stored in the scanner's form (lowercase host, no default
+// port, escaped path) and that a non-http resource is skipped without
+// failing the batch.
+func TestReportDetectedTrackers_CanonicalisesResourceURL(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	ctx := context.Background()
+	fx := seedWorkerFixture(t, ctx, client)
+	svc := NewService(client, false, 0)
+
+	require.NoError(
+		t,
+		svc.ReportDetectedTrackers(
+			ctx,
+			fx.banner.ID,
+			ReportDetectedTrackersRequest{
+				Resources: []DetectedResourceItem{
+					{
+						URL:          uri.URI("wss://cdn.example.com/socket"),
+						ResourceType: coredata.TrackerResourceTypeFetch,
+					},
+					{
+						URL:          uri.URI("https://CDN.Example.com:443/a%20b.js?v=1"),
+						ResourceType: coredata.TrackerResourceTypeScript,
+					},
+				},
+			},
+		),
+	)
+
+	var resource coredata.TrackerResource
+
+	require.NoError(
+		t,
+		client.WithConn(
+			ctx,
+			func(ctx context.Context, conn pg.Querier) error {
+				return resource.LoadByBannerTypeOriginPath(
+					ctx,
+					conn,
+					fx.scope,
+					fx.banner.ID,
+					coredata.TrackerResourceTypeScript,
+					"https://cdn.example.com",
+					"/a%20b.js",
+				)
+			},
+		),
+	)
+	assert.Equal(t, "cdn.example.com/a%20b.js", resource.DisplayName)
+
+	var skipped coredata.TrackerResource
+
+	err := client.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return skipped.LoadByBannerTypeOriginPath(
+				ctx,
+				conn,
+				fx.scope,
+				fx.banner.ID,
+				coredata.TrackerResourceTypeFetch,
+				"wss://cdn.example.com",
+				"/socket",
+			)
+		},
+	)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
+}
+
+// TestReportDetectedTrackers_CanonicalisesInitiatorURL asserts that the
+// initiator URL is stored in the form tracker resources use, so the two
+// can be matched.
+func TestReportDetectedTrackers_CanonicalisesInitiatorURL(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	ctx := context.Background()
+	fx := seedWorkerFixture(t, ctx, client)
+	svc := NewService(client, false, 0)
+
+	require.NoError(
+		t,
+		svc.ReportDetectedTrackers(
+			ctx,
+			fx.banner.ID,
+			ReportDetectedTrackersRequest{
+				Cookies: []DetectedCookie{
+					{
+						Name:         "_ga",
+						Source:       coredata.CookieSourceScript,
+						InitiatorURL: new("https://Tags.Example.com:443/loader.js?v=2"),
+					},
+				},
+			},
+		),
+	)
+
+	trackers := loadDetectedTrackersByPattern(t, ctx, client, fx, "_ga")
+	require.Len(t, trackers, 1)
+	require.NotNil(t, trackers[0].InitiatorURL)
+	assert.Equal(t, "https://tags.example.com/loader.js", *trackers[0].InitiatorURL)
+}
+
+func TestCanonicalURLOrNil(t *testing.T) {
+	t.Parallel()
+
+	assert.Nil(t, canonicalURLOrNil(nil))
+	assert.Nil(t, canonicalURLOrNil(new("chrome-extension://abc/content.js")))
+
+	got := canonicalURLOrNil(new("HTTP://Example.com:80"))
+	require.NotNil(t, got)
+	assert.Equal(t, "http://example.com/", *got)
+}
+
 // TestReportDetectedTrackers_SeparatesHostOnlyAndDomain asserts that
 // a host-only (or unknown-domain) cookie and a Domain-scoped cookie
 // with the same name are stored as two detections under one pattern.
