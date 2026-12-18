@@ -146,6 +146,82 @@ func TestListVirtualMachines_RejectsMissingSubscription(t *testing.T) {
 	require.ErrorContains(t, err, "cannot list virtual machines: missing subscription")
 }
 
+func TestMapAzureManagedDisk_UsesDiskFields(t *testing.T) {
+	t.Parallel()
+
+	id := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Compute/disks/os"
+	sku := armcompute.DiskStorageAccountTypesPremiumLRS
+	state := armcompute.DiskStateAttached
+	osType := armcompute.OperatingSystemTypesLinux
+	size := int32(64)
+	observed, err := mapManagedDisk(&armcompute.Disk{
+		ID:       &id,
+		Name:     new("os"),
+		Location: new("westeurope"),
+		SKU:      &armcompute.DiskSKU{Name: &sku},
+		Properties: &armcompute.DiskProperties{
+			DiskSizeGB: &size,
+			DiskState:  &state,
+			OSType:     &osType,
+		},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, id, observed.ExternalID)
+	assert.Equal(t, "os", observed.Name)
+	require.NotNil(t, observed.Region)
+	assert.Equal(t, "westeurope", *observed.Region)
+	assert.Equal(t, ManagedDiskSchemaVersion, observed.SchemaVersion)
+
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"sku": "Premium_LRS",
+		"size_gb": 64,
+		"disk_state": "Attached",
+		"os_type": "Linux",
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapAzureManagedDisk_FillsAbsentFields(t *testing.T) {
+	t.Parallel()
+
+	id := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Compute/disks/os"
+	observed, err := mapManagedDisk(&armcompute.Disk{ID: &id, Name: new("os")})
+	require.NoError(t, err)
+	assert.Nil(t, observed.Region)
+
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"sku": "",
+		"size_gb": 0,
+		"disk_state": "",
+		"os_type": "",
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapAzureManagedDisk_RejectsMissingID(t *testing.T) {
+	t.Parallel()
+
+	_, err := mapManagedDisk(nil)
+	require.ErrorContains(t, err, "missing resource id")
+
+	_, err = mapManagedDisk(&armcompute.Disk{})
+	require.ErrorContains(t, err, "missing resource id")
+}
+
+func TestListManagedDisks_RejectsMissingSubscription(t *testing.T) {
+	t.Parallel()
+
+	_, err := ListManagedDisks(t.Context(), nil)
+	require.ErrorContains(t, err, "cannot list managed disks: missing subscription")
+
+	_, err = ListManagedDisks(t.Context(), azure.NewSessionFromToken("", "token"))
+	require.ErrorContains(t, err, "cannot list managed disks: missing subscription")
+}
+
 func TestListAzurePages_StopsAtPageLimit(t *testing.T) {
 	t.Parallel()
 

@@ -39,6 +39,30 @@ const (
 
 	PublicIPAddressKind          = "azure.network.public_ip_address"
 	PublicIPAddressSchemaVersion = 1
+
+	NetworkInterfaceKind          = "azure.network.network_interface"
+	NetworkInterfaceSchemaVersion = 1
+
+	ManagedDiskKind          = "azure.compute.disk"
+	ManagedDiskSchemaVersion = 1
+
+	StorageAccountKind          = "azure.storage.storage_account"
+	StorageAccountSchemaVersion = 1
+
+	SQLServerKind          = "azure.sql.server"
+	SQLServerSchemaVersion = 1
+
+	ManagedClusterKind          = "azure.containerservice.managed_cluster"
+	ManagedClusterSchemaVersion = 1
+
+	DNSZoneKind          = "azure.network.dns_zone"
+	DNSZoneSchemaVersion = 1
+
+	AzureLoadBalancerKind          = "azure.network.load_balancer"
+	AzureLoadBalancerSchemaVersion = 1
+
+	BackendAddressPoolKind          = "azure.network.backend_address_pool"
+	BackendAddressPoolSchemaVersion = 1
 )
 
 type (
@@ -88,6 +112,84 @@ type (
 		ProvisioningState string `json:"provisioning_state"`
 		ResourceGroup     string `json:"resource_group"`
 	}
+
+	// NetworkInterfaceConfiguration is schema version 1. encoding/json
+	// ignores unknown fields and zero-fills missing ones.
+	NetworkInterfaceConfiguration struct {
+		ProvisioningState      string   `json:"provisioning_state"`
+		MacAddress             string   `json:"mac_address"`
+		VirtualMachineID       string   `json:"virtual_machine_id"`
+		NetworkSecurityGroupID string   `json:"network_security_group_id"`
+		PrivateIPAddresses     []string `json:"private_ip_addresses"`
+		ResourceGroup          string   `json:"resource_group"`
+	}
+
+	// ManagedDiskConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	ManagedDiskConfiguration struct {
+		SKU           string `json:"sku"`
+		SizeGB        int64  `json:"size_gb"`
+		DiskState     string `json:"disk_state"`
+		OSType        string `json:"os_type"`
+		ResourceGroup string `json:"resource_group"`
+	}
+
+	// StorageAccountConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	StorageAccountConfiguration struct {
+		Kind              string `json:"kind"`
+		SKU               string `json:"sku"`
+		AccessTier        string `json:"access_tier"`
+		ProvisioningState string `json:"provisioning_state"`
+		ResourceGroup     string `json:"resource_group"`
+	}
+
+	// SQLServerConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	SQLServerConfiguration struct {
+		Version                  string `json:"version"`
+		State                    string `json:"state"`
+		FullyQualifiedDomainName string `json:"fully_qualified_domain_name"`
+		PublicNetworkAccess      string `json:"public_network_access"`
+		ResourceGroup            string `json:"resource_group"`
+	}
+
+	// ManagedClusterConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	ManagedClusterConfiguration struct {
+		KubernetesVersion string `json:"kubernetes_version"`
+		ProvisioningState string `json:"provisioning_state"`
+		FQDN              string `json:"fqdn"`
+		NetworkPlugin     string `json:"network_plugin"`
+		PrivateCluster    bool   `json:"private_cluster"`
+		ResourceGroup     string `json:"resource_group"`
+	}
+
+	// DNSZoneConfiguration is schema version 1. encoding/json ignores unknown
+	// fields and zero-fills missing ones.
+	DNSZoneConfiguration struct {
+		ZoneType           string   `json:"zone_type"`
+		NameServers        []string `json:"name_servers"`
+		NumberOfRecordSets int64    `json:"number_of_record_sets"`
+		ResourceGroup      string   `json:"resource_group"`
+	}
+
+	// AzureLoadBalancerConfiguration is schema version 1. encoding/json
+	// ignores unknown fields and zero-fills missing ones.
+	AzureLoadBalancerConfiguration struct {
+		SKU               string `json:"sku"`
+		ProvisioningState string `json:"provisioning_state"`
+		ResourceGroup     string `json:"resource_group"`
+	}
+
+	// BackendAddressPoolConfiguration is schema version 1. encoding/json
+	// ignores unknown fields and zero-fills missing ones.
+	BackendAddressPoolConfiguration struct {
+		LoadBalancerID      string `json:"load_balancer_id"`
+		ProvisioningState   string `json:"provisioning_state"`
+		BackendAddressCount int    `json:"backend_address_count"`
+		ResourceGroup       string `json:"resource_group"`
+	}
 )
 
 var azureAssetKinds = []assetKind{
@@ -115,5 +217,45 @@ var azureAssetKinds = []assetKind{
 		key:      PublicIPAddressKind,
 		provider: coredata.ConnectorProviderAzure,
 		list:     azureAssetLister(ListPublicIPAddresses),
+	},
+	{
+		key:      NetworkInterfaceKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListNetworkInterfaces),
+	},
+	{
+		key:      ManagedDiskKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListManagedDisks),
+	},
+	{
+		key:      StorageAccountKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListStorageAccounts),
+	},
+	{
+		key:      SQLServerKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListSQLServers),
+	},
+	{
+		key:      ManagedClusterKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListManagedClusters),
+	},
+	{
+		key:      DNSZoneKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListDNSZones),
+	},
+	{
+		key:      AzureLoadBalancerKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListAzureLoadBalancers),
+	},
+	{
+		key:      BackendAddressPoolKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListBackendAddressPools),
 	},
 }

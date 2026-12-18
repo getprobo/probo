@@ -162,6 +162,22 @@ func azureString(value *string) string {
 	return *value
 }
 
+func azureInt32(value *int32) int64 {
+	if value == nil {
+		return 0
+	}
+
+	return int64(*value)
+}
+
+func azureInt64(value *int64) int64 {
+	if value == nil {
+		return 0
+	}
+
+	return *value
+}
+
 func azureEnum[T ~string](value *T) string {
 	if value == nil {
 		return ""

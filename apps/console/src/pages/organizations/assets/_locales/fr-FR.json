@@ -78,13 +78,27 @@
       },
       "azure": {
         "compute": {
+          "disk": "Disque managé",
           "virtual_machine": "Machine virtuelle"
         },
+        "containerservice": {
+          "managed_cluster": "Cluster AKS"
+        },
         "network": {
+          "backend_address_pool": "Pool d'adresses back-end",
+          "dns_zone": "Zone DNS",
+          "load_balancer": "Équilibreur de charge",
+          "network_interface": "Interface réseau",
           "network_security_group": "Groupe de sécurité réseau",
           "public_ip_address": "Adresse IP publique",
           "subnet": "Sous-réseau",
           "virtual_network": "Réseau virtuel"
+        },
+        "sql": {
+          "server": "Serveur SQL"
+        },
+        "storage": {
+          "storage_account": "Compte de stockage"
         }
       },
       "gcp": {

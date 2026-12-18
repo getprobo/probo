@@ -370,3 +370,229 @@ func TestListSubnets_RejectsMissingSubscription(t *testing.T) {
 	_, err = ListSubnets(t.Context(), azure.NewSessionFromToken("", "token"))
 	require.ErrorContains(t, err, "cannot list subnets: missing subscription")
 }
+
+func TestMapAzureNetworkInterface_UsesInterfaceFields(t *testing.T) {
+	t.Parallel()
+
+	id := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/networkInterfaces/web"
+	vm := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Compute/virtualMachines/web"
+	nsg := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/networkSecurityGroups/web"
+	state := armnetwork.ProvisioningStateSucceeded
+	mac := "00-0D-3A-1B-2C-3D"
+	primary := "10.0.0.4"
+	observed, err := mapNetworkInterface(&armnetwork.Interface{
+		ID:       &id,
+		Name:     new("web"),
+		Location: new("westeurope"),
+		Properties: &armnetwork.InterfacePropertiesFormat{
+			ProvisioningState:    &state,
+			MacAddress:           &mac,
+			VirtualMachine:       &armnetwork.SubResource{ID: &vm},
+			NetworkSecurityGroup: &armnetwork.SecurityGroup{ID: &nsg},
+			IPConfigurations: []*armnetwork.InterfaceIPConfiguration{
+				nil,
+				{Properties: nil},
+				{Properties: &armnetwork.InterfaceIPConfigurationPropertiesFormat{PrivateIPAddress: new("")}},
+				{Properties: &armnetwork.InterfaceIPConfigurationPropertiesFormat{PrivateIPAddress: &primary}},
+			},
+		},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, id, observed.ExternalID)
+	assert.Equal(t, "web", observed.Name)
+	require.NotNil(t, observed.Region)
+	assert.Equal(t, "westeurope", *observed.Region)
+
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"provisioning_state": "Succeeded",
+		"mac_address": "00-0D-3A-1B-2C-3D",
+		"virtual_machine_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Compute/virtualMachines/web",
+		"network_security_group_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/networkSecurityGroups/web",
+		"private_ip_addresses": ["10.0.0.4"],
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapAzureNetworkInterface_FillsAbsentFields(t *testing.T) {
+	t.Parallel()
+
+	id := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/networkInterfaces/web"
+	observed, err := mapNetworkInterface(&armnetwork.Interface{ID: &id, Name: new("web")})
+	require.NoError(t, err)
+
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"provisioning_state": "",
+		"mac_address": "",
+		"virtual_machine_id": "",
+		"network_security_group_id": "",
+		"private_ip_addresses": [],
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapAzureNetworkInterface_RejectsMissingID(t *testing.T) {
+	t.Parallel()
+
+	_, err := mapNetworkInterface(nil)
+	require.ErrorContains(t, err, "missing resource id")
+
+	_, err = mapNetworkInterface(&armnetwork.Interface{})
+	require.ErrorContains(t, err, "missing resource id")
+}
+
+func TestListNetworkInterfaces_RejectsMissingSubscription(t *testing.T) {
+	t.Parallel()
+
+	_, err := ListNetworkInterfaces(t.Context(), nil)
+	require.ErrorContains(t, err, "cannot list network interfaces: missing subscription")
+
+	_, err = ListNetworkInterfaces(t.Context(), azure.NewSessionFromToken("", "token"))
+	require.ErrorContains(t, err, "cannot list network interfaces: missing subscription")
+}
+
+func TestMapAzureLoadBalancer_UsesBalancerFields(t *testing.T) {
+	t.Parallel()
+
+	id := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/loadBalancers/web"
+	sku := armnetwork.LoadBalancerSKUNameStandard
+	state := armnetwork.ProvisioningStateSucceeded
+	observed, err := mapAzureLoadBalancer(&armnetwork.LoadBalancer{
+		ID:       &id,
+		Name:     new("web"),
+		Location: new("westeurope"),
+		SKU:      &armnetwork.LoadBalancerSKU{Name: &sku},
+		Properties: &armnetwork.LoadBalancerPropertiesFormat{
+			ProvisioningState: &state,
+		},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, id, observed.ExternalID)
+	assert.Equal(t, AzureLoadBalancerSchemaVersion, observed.SchemaVersion)
+
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"sku": "Standard",
+		"provisioning_state": "Succeeded",
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapAzureLoadBalancer_FillsAbsentFields(t *testing.T) {
+	t.Parallel()
+
+	id := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/loadBalancers/web"
+	observed, err := mapAzureLoadBalancer(&armnetwork.LoadBalancer{ID: &id, Name: new("web")})
+	require.NoError(t, err)
+
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"sku": "",
+		"provisioning_state": "",
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapAzureLoadBalancer_RejectsMissingID(t *testing.T) {
+	t.Parallel()
+
+	_, err := mapAzureLoadBalancer(nil)
+	require.ErrorContains(t, err, "missing resource id")
+}
+
+func TestMapAzureBackendAddressPool_UsesPoolFields(t *testing.T) {
+	t.Parallel()
+
+	parent := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/loadBalancers/web"
+	id := parent + "/backendAddressPools/app"
+	state := armnetwork.ProvisioningStateSucceeded
+	location := "westeurope"
+	observed, err := mapBackendAddressPool(parent, &armnetwork.BackendAddressPool{
+		ID:   &id,
+		Name: new("app"),
+		Properties: &armnetwork.BackendAddressPoolPropertiesFormat{
+			ProvisioningState: &state,
+			Location:          &location,
+			LoadBalancerBackendAddresses: []*armnetwork.LoadBalancerBackendAddress{
+				nil,
+				{Name: new("a")},
+			},
+			BackendIPConfigurations: []*armnetwork.InterfaceIPConfiguration{
+				nil,
+				{ID: new(parent + "/ip")},
+			},
+		},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, id, observed.ExternalID)
+	assert.Equal(t, "app", observed.Name)
+	require.NotNil(t, observed.Region)
+	assert.Equal(t, "westeurope", *observed.Region)
+	assert.Equal(t, BackendAddressPoolSchemaVersion, observed.SchemaVersion)
+
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"load_balancer_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/loadBalancers/web",
+		"provisioning_state": "Succeeded",
+		"backend_address_count": 2,
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapAzureBackendAddressPool_OmitsParentLocation(t *testing.T) {
+	t.Parallel()
+
+	parent := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/loadBalancers/web"
+	id := parent + "/backendAddressPools/app"
+	observed, err := mapBackendAddressPool(parent, &armnetwork.BackendAddressPool{
+		ID:   &id,
+		Name: new("app"),
+	})
+	require.NoError(t, err)
+	assert.Nil(t, observed.Region)
+
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"load_balancer_id": "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/loadBalancers/web",
+		"provisioning_state": "",
+		"backend_address_count": 0,
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapAzureBackendAddressPool_RejectsMissingID(t *testing.T) {
+	t.Parallel()
+
+	_, err := mapBackendAddressPool("lb", nil)
+	require.ErrorContains(t, err, "missing resource id")
+
+	_, err = mapBackendAddressPool("lb", &armnetwork.BackendAddressPool{})
+	require.ErrorContains(t, err, "missing resource id")
+}
+
+func TestListLoadBalancers_RejectsMissingSubscription(t *testing.T) {
+	t.Parallel()
+
+	_, err := ListAzureLoadBalancers(t.Context(), nil)
+	require.ErrorContains(t, err, "cannot list load balancers: missing subscription")
+
+	_, err = ListAzureLoadBalancers(t.Context(), azure.NewSessionFromToken("", "token"))
+	require.ErrorContains(t, err, "cannot list load balancers: missing subscription")
+}
+
+func TestListBackendAddressPools_RejectsMissingSubscription(t *testing.T) {
+	t.Parallel()
+
+	_, err := ListBackendAddressPools(t.Context(), nil)
+	require.ErrorContains(t, err, "cannot list backend address pools: missing subscription")
+
+	_, err = ListBackendAddressPools(t.Context(), azure.NewSessionFromToken("", "token"))
+	require.ErrorContains(t, err, "cannot list backend address pools: missing subscription")
+}
