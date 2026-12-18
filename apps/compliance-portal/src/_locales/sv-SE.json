@@ -24,7 +24,7 @@
     "label": "Språk",
     "updateFailed": "Kunde inte uppdatera språket",
     "mismatch": {
-      "message": "Du visar den här sidan på {{language}}.",
+      "message": "Den här sidan visas i språkversionen {{language}}.",
       "switchToMine": "Byt till {{language}}",
       "useThis": "Använd {{language}} som mitt språk",
       "dismiss": "Stäng"

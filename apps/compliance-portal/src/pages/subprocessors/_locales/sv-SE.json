@@ -13,7 +13,7 @@
     "clearFilters": "Rensa filter"
   },
   "regions": {
-    "global": "Globalt",
+    "global": "Global",
     "eu": "Europeiska unionen",
     "moreRegions": "Visa fler regioner ({{count}})"
   },
