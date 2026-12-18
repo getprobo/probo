@@ -66,6 +66,19 @@ const assetKinds = [
   "gcp.sql.instance",
   "gcp.container.cluster",
   "gcp.dns.managed_zone",
+  "azure.compute.disk",
+  "azure.compute.virtual_machine",
+  "azure.containerservice.managed_cluster",
+  "azure.network.backend_address_pool",
+  "azure.network.dns_zone",
+  "azure.network.load_balancer",
+  "azure.network.network_interface",
+  "azure.network.network_security_group",
+  "azure.network.public_ip_address",
+  "azure.network.subnet",
+  "azure.network.virtual_network",
+  "azure.sql.server",
+  "azure.storage.storage_account",
 ] as const;
 
 describe("assetKindLabel", () => {
@@ -140,6 +153,9 @@ describe("asset kind catalogs", () => {
 
     const t = i18n.getFixedT("en-US", "organizations/assets");
     expect(assetKindLabel("aws.ec2.instance", t)).toBe("EC2 instance");
+    expect(assetKindLabel("azure.compute.virtual_machine", t)).toBe("Virtual machine");
+    expect(assetKindLabel("azure.network.load_balancer", t)).toBe("Load balancer");
+    expect(assetKindLabel("azure.network.backend_address_pool", t)).toBe("Backend address pool");
   });
 });
 

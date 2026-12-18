@@ -76,6 +76,31 @@
           "bucket": "S3 bucket"
         }
       },
+      "azure": {
+        "compute": {
+          "disk": "Managed disk",
+          "virtual_machine": "Virtual machine"
+        },
+        "containerservice": {
+          "managed_cluster": "AKS cluster"
+        },
+        "network": {
+          "backend_address_pool": "Backend address pool",
+          "dns_zone": "DNS zone",
+          "load_balancer": "Load balancer",
+          "network_interface": "Network interface",
+          "network_security_group": "Network security group",
+          "public_ip_address": "Public IP address",
+          "subnet": "Subnet",
+          "virtual_network": "Virtual network"
+        },
+        "sql": {
+          "server": "SQL server"
+        },
+        "storage": {
+          "storage_account": "Storage account"
+        }
+      },
       "gcp": {
         "compute": {
           "instance": "Compute Engine instance",
