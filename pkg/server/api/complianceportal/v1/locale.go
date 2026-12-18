@@ -25,10 +25,11 @@ import (
 	"slices"
 	"strings"
 
+	portal "go.probo.inc/probo/pkg/complianceportal"
 	"go.probo.inc/probo/pkg/iam"
 )
 
-const defaultCompliancePortalLocale = "en"
+const defaultCompliancePortalLocale = portal.DefaultLocale
 
 func isCompliancePortalLocale(value string) bool {
 	return slices.Contains(iam.SupportedIdentityLocales, value)
