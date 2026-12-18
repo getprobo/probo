@@ -261,6 +261,7 @@ func TestService_RequestAndCaptureAccessInventorySnapshot(t *testing.T) {
 
 	// Far-past created_at wins ORDER BY against leftover QUEUED rows.
 	early := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		_, err := tx.Exec(
 			ctx,

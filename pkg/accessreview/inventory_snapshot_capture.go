@@ -57,7 +57,7 @@ func (input *RequestAccessInventorySnapshotInput) Validate() error {
 	v.Check(input.Name, "name", validator.SafeTextNoNewLine(snapshotNameMaxLength))
 
 	if input.Note != nil {
-		v.Check(*input.Note, "note", validator.SafeTextNoNewLine(snapshotNoteMaxLength))
+		v.Check(*input.Note, "note", validator.SafeText(snapshotNoteMaxLength))
 	}
 
 	return v.Error()
