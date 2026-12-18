@@ -4,6 +4,18 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- GCP asset discovery lists Compute Engine instances, VPC networks,
+  subnets, firewall rules, and routes for each connected project
+- GCP asset discovery also lists persistent disks, static addresses,
+  forwarding rules, backend services, Cloud Storage buckets, Cloud SQL
+  instances, GKE clusters, and Cloud DNS zones for each connected
+  project. The new `roles/compute.viewer` grant in the gcp-audit-role
+  module is what allows discovery of the additional Compute types
+  (persistent disks, addresses, forwarding rules, and backend
+  services)
+
 ## [0.377.0] - 2026-12-18
 
 ### Added
