@@ -4,6 +4,14 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.289.0] - 2026-12-18
+
+### Added
+
+- List and view live access grants, principals, resources, and change
+  events, with filters for grant presence and change observation time
+- View access source sync status, trigger a sync, and configure how often sources sync and when missing grants are hidden
+
 ## [0.288.0] - 2026-12-16
 
 ### Added
