@@ -317,10 +317,16 @@ jobs:
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
-      - uses: golangci/golangci-lint-action@v9.3.0
-        with:
-          version: v2.14.0
-          install-only: true
+      - name: "Install golangci-lint"
+        # Release binaries are built with Go 1.27 and x/tools v0.53, which
+        # cannot import Go 1.28 export data. v2.16.0 built here with
+        # x/tools v0.54 delegates to the standard library importer.
+        run: |
+          git clone --depth 1 --branch v2.16.0 https://github.com/golangci/golangci-lint.git "${RUNNER_TEMP}/golangci-lint"
+          cd "${RUNNER_TEMP}/golangci-lint"
+          go get golang.org/x/tools@v0.54.0
+          go build -o "$(go env GOPATH)/bin/golangci-lint" ./cmd/golangci-lint
+          golangci-lint version
       - uses: reviewdog/action-setup@v1.5.0
       - name: "Create placeholder dist files"
         run: |
