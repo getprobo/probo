@@ -1,0 +1,110 @@
+{
+  "title": "Underbiträden",
+  "filters": {
+    "allCategories": "Alla kategorier",
+    "allRegions": "Alla regioner",
+    "searchPlaceholder": "Sök..."
+  },
+  "empty": {
+    "title": "Inga underbiträden angivna.",
+    "description": "Den här efterlevnadsportalen har inte publicerat några underbiträden ännu.",
+    "filteredTitle": "Inga underbiträden matchar dina filter.",
+    "filteredDescription": "Justera din sökning eller dina filter för att se tillgängliga underbiträden.",
+    "clearFilters": "Rensa filter"
+  },
+  "regions": {
+    "global": "Global",
+    "eu": "Europeiska unionen",
+    "moreRegions": "Visa fler regioner ({{count}})"
+  },
+  "categories": {
+    "ANALYTICS": {
+      "label": "Analys",
+      "description": "Användningsanalys och produkttelemetri."
+    },
+    "CLOUD_MONITORING": {
+      "label": "Molnövervakning",
+      "description": "Observerbarhet, loggning och drifttidsövervakning."
+    },
+    "CLOUD_PROVIDER": {
+      "label": "Molnleverantör",
+      "description": "Molndrift, beräkningsresurser, lagring och nätverk."
+    },
+    "COLLABORATION": {
+      "label": "Samarbete",
+      "description": "Verktyg för kommunikation, schemaläggning och samarbete."
+    },
+    "CUSTOMER_SUPPORT": {
+      "label": "Kundsupport",
+      "description": "Kundtjänst, ärendehantering och kundkommunikation."
+    },
+    "DATA_STORAGE_AND_PROCESSING": {
+      "label": "Datalagring och databehandling",
+      "description": "Databaser, datalager och bearbetningsflöden."
+    },
+    "DOCUMENT_MANAGEMENT": {
+      "label": "Dokumenthantering",
+      "description": "Dokumentlagring, signering och e-signaturer."
+    },
+    "EMPLOYEE_MANAGEMENT": {
+      "label": "Personalhantering",
+      "description": "HR, lönehantering och personaladministration."
+    },
+    "ENGINEERING": {
+      "label": "Utveckling",
+      "description": "Utvecklarverktyg och utvecklingsplattformar."
+    },
+    "FINANCE": {
+      "label": "Ekonomi",
+      "description": "Fakturering, betalningar och bokföring."
+    },
+    "IDENTITY_PROVIDER": {
+      "label": "Identitetsleverantör",
+      "description": "Autentisering, SSO och identitetshantering."
+    },
+    "IT": {
+      "label": "IT",
+      "description": "IT-administration och enhetshantering."
+    },
+    "MARKETING": {
+      "label": "Marknadsföring",
+      "description": "Marknadsföring, CRM och målgruppskommunikation."
+    },
+    "OFFICE_OPERATIONS": {
+      "label": "Kontorsdrift",
+      "description": "Arbetsplats- och kontorsdrift."
+    },
+    "OTHER": {
+      "label": "Övrigt",
+      "description": "Övriga stödtjänster."
+    },
+    "PASSWORD_MANAGEMENT": {
+      "label": "Lösenordshantering",
+      "description": "Hantering av inloggningsuppgifter och hemligheter."
+    },
+    "PRODUCT_AND_DESIGN": {
+      "label": "Produkt och design",
+      "description": "Verktyg för produkt och design."
+    },
+    "PROFESSIONAL_SERVICES": {
+      "label": "Professionella tjänster",
+      "description": "Rådgivning och professionella tjänster."
+    },
+    "RECRUITING": {
+      "label": "Rekrytering",
+      "description": "Anställning, kandidatsökning och ansökningshantering."
+    },
+    "SALES": {
+      "label": "Försäljning",
+      "description": "Säljstöd och CRM."
+    },
+    "SECURITY": {
+      "label": "Säkerhet",
+      "description": "Säkerhet, övervakning och säker åtkomst."
+    },
+    "VERSION_CONTROL": {
+      "label": "Versionshantering",
+      "description": "Källkodshantering och kodhosting."
+    }
+  }
+}
