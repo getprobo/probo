@@ -101,11 +101,11 @@ type AgreementEdge {
 }
 
 type AgreementIntegrationHealth {
-    lastRejectedRequests: [DataPlaneRequestLogEntry!]!
+    lastRejectedRequests: [SignRequestLogEntry!]!
     lastAcceptanceAt: Datetime
 }
 
-type DataPlaneRequestLogEntry implements Node {
+type SignRequestLogEntry implements Node {
     id: ID!
     requestPath: String!
     method: String!

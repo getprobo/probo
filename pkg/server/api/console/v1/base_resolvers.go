@@ -35,6 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/sign"
 	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
 	"go.probo.inc/probo/pkg/validator"
@@ -460,7 +461,7 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewTreatmentPlan(plan), nil
 		}
 	case coredata.AgreementEntityType:
-		action = probo.ActionAgreementGet
+		action = sign.ActionAgreementGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
 			cfg, err := r.sign.GetAgreement(ctx, scope, id)
 			if err != nil {
@@ -470,7 +471,7 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewAgreement(cfg), nil
 		}
 	case coredata.AgreementAcceptanceEntityType:
-		action = probo.ActionAgreementAcceptanceGet
+		action = sign.ActionAgreementAcceptanceGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
 			acceptance, err := r.sign.GetAcceptance(ctx, scope, id)
 			if err != nil {
@@ -480,7 +481,7 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewAgreementAcceptance(acceptance), nil
 		}
 	case coredata.OrganizationSigningSecretEntityType:
-		action = probo.ActionOrganizationSigningSecretGet
+		action = sign.ActionOrganizationSigningSecretGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
 			secret, err := r.sign.GetOrganizationSigningSecret(ctx, scope, id)
 			if err != nil {
@@ -489,18 +490,18 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewOrganizationSigningSecret(secret), nil
 		}
-	case coredata.DataPlaneRequestLogEntityType:
-		action = probo.ActionDataPlaneRequestLogGet
+	case coredata.SignRequestLogEntityType:
+		action = sign.ActionRequestLogGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			entry, err := r.sign.GetDataPlaneRequestLog(ctx, scope, id)
+			entry, err := r.sign.GetSignRequestLog(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
 
-			return types.NewDataPlaneRequestLogEntry(entry), nil
+			return types.NewSignRequestLogEntry(entry), nil
 		}
 	case coredata.AgreementSubjectEntityType:
-		action = probo.ActionAgreementSubjectGet
+		action = sign.ActionAgreementSubjectGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
 			subject, err := r.sign.GetSubject(ctx, scope, id)
 			if err != nil {

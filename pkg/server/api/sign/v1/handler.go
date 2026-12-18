@@ -26,6 +26,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -94,6 +95,19 @@ type documentContentResponse struct {
 	PdfURL            string `json:"pdf_url"`
 	ConsentText       string `json:"consent_text"`
 	Kind              string `json:"kind"`
+}
+
+func parseBearerToken(authorization string) (string, error) {
+	if authorization == "" {
+		return "", sign.ErrMissingAuthorization
+	}
+
+	parts := strings.SplitN(authorization, " ", 2)
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || parts[1] == "" {
+		return "", sign.ErrMissingAuthorization
+	}
+
+	return parts[1], nil
 }
 
 func (h *Handler) handleGetDocumentContent(w http.ResponseWriter, r *http.Request) {
@@ -210,7 +224,7 @@ func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	key, err := sign.ParseBearerToken(r.Header.Get("Authorization"))
+	key, err := parseBearerToken(r.Header.Get("Authorization"))
 	if err != nil {
 		status, code, message := authErrorFields(err)
 		renderError(w, status, code, message, reqID)
@@ -379,7 +393,7 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	key, err := sign.ParseBearerToken(r.Header.Get("Authorization"))
+	key, err := parseBearerToken(r.Header.Get("Authorization"))
 	if err != nil {
 		status, code, message := authErrorFields(err)
 		renderError(w, status, code, message, reqID)
@@ -495,7 +509,7 @@ func (h *Handler) handleRevokeAcceptance(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	key, err := sign.ParseBearerToken(r.Header.Get("Authorization"))
+	key, err := parseBearerToken(r.Header.Get("Authorization"))
 	if err != nil {
 		status, code, message := authErrorFields(err)
 		renderError(w, status, code, message, reqID)
@@ -560,13 +574,13 @@ func (h *Handler) handleRevokeAcceptance(w http.ResponseWriter, r *http.Request)
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-func (h *Handler) authenticate(r *http.Request, agreementID string) (*sign.DataPlaneAuth, error) {
-	key, err := sign.ParseBearerToken(r.Header.Get("Authorization"))
+func (h *Handler) authenticate(r *http.Request, agreementID string) (*sign.APIAuth, error) {
+	key, err := parseBearerToken(r.Header.Get("Authorization"))
 	if err != nil {
 		return nil, err
 	}
 
-	return h.signSvc.AuthenticateDataPlane(r.Context(), key, agreementID, r.Header.Get("Origin"))
+	return h.signSvc.AuthenticateAPIKey(r.Context(), key, agreementID, r.Header.Get("Origin"))
 }
 
 func authErrorFields(err error) (int, string, string) {
@@ -655,7 +669,7 @@ func (h *Handler) logAndRecordRejection(
 
 	h.logger.InfoCtx(
 		r.Context(),
-		"data plane request rejected",
+		"sign API request rejected",
 		log.String("error_code", errCode),
 		log.String("route", route),
 		log.String("method", r.Method),
@@ -665,7 +679,7 @@ func (h *Handler) logAndRecordRejection(
 	method := r.Method
 
 	go func() {
-		h.signSvc.RecordDataPlaneRejection(
+		h.signSvc.RecordRejectedRequest(
 			context.Background(),
 			agreementIDStr,
 			route,
@@ -691,7 +705,7 @@ func (h *Handler) handlePreflight(w http.ResponseWriter, r *http.Request) {
 		allowed = false
 
 		if id, err := gid.ParseGID(idStr); err == nil {
-			allowed = h.signSvc.IsOriginAllowedForAgreement(r.Context(), id, origin)
+			allowed = h.signSvc.IsOriginAllowed(r.Context(), id, origin)
 		}
 	}
 
@@ -719,13 +733,27 @@ func (h *Handler) resolveCountryCode(r *http.Request) *string {
 	return &cc
 }
 
+func originAllowed(origin string, allowedOrigins []string) bool {
+	if len(allowedOrigins) == 0 {
+		return true
+	}
+
+	for _, allowed := range allowedOrigins {
+		if strings.EqualFold(allowed, origin) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func setCORSHeaders(w http.ResponseWriter, r *http.Request, cfg *coredata.Agreement) {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
 		return
 	}
 
-	if sign.OriginAllowed(origin, cfg.AllowedOrigins) {
+	if originAllowed(origin, cfg.AllowedOrigins) {
 		w.Header().Set("Access-Control-Allow-Origin", origin)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Request-ID")

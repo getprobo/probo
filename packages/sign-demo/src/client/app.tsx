@@ -38,12 +38,12 @@ const PUBLISHABLE_KEY = "pk_test_7f255755e737c9157e297bb53ab262233c65fedf7716e41
 // ---------------------------------------------------------------------------
 // ProseMirror → plain text
 //
-// The data plane returns consent_text as a plain string in most cases, but a
+// The sign API returns consent_text as a plain string in most cases, but a
 // real backend may return a ProseMirror JSON document instead. This helper
 // extracts readable text so the checkbox label is always human-friendly.
 //
 // IMPORTANT: only use this for display. The raw doc.consentText from the SDK
-// cache is what accept() sends to the data plane — the data plane validates it
+// cache is what accept() sends to the sign API — the sign API validates it
 // against the stored canonical value, so it must not be modified.
 // ---------------------------------------------------------------------------
 
@@ -159,7 +159,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
       const { token } = (await tokenRes.json()) as { token: string };
 
       // 2. Create a new ProboDocuments instance with the identity token so
-      //    accept() can include the JWT in the request to the data plane.
+      //    accept() can include the JWT in the request to the sign API.
       const probo = new ProboDocuments({
         publishableKey: PUBLISHABLE_KEY,
         identityToken: token,
@@ -171,13 +171,13 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
 
       // 5. Record acceptance — sends consent_text, document_version_id,
       //    user_agent, and identity_jwt to POST /api/sign/v1/acceptances/batch.
-      //    The proxy injects X-Forwarded-For → data plane records the client IP.
+      //    The proxy injects X-Forwarded-For → sign API records the client IP.
       const [result] = await probo.accept([AGREEMENT_ID]);
 
       if (!mountedRef.current) return;
       setAcceptState({ phase: "accepted", result, identityToken: token });
 
-      // 6. Verify acceptance status — confirm the data plane recorded it.
+      // 6. Verify acceptance status — confirm the sign API recorded it.
       //    Gate downstream actions (account creation) on status === "ACCEPTED".
       setStatusState({ phase: "checking" });
       probo
@@ -254,7 +254,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
 
         <div className="divider" />
 
-        {/* Terms of Service consent — loaded from the Probo data plane */}
+        {/* Terms of Service consent — loaded from the Probo sign API */}
         <div className="terms-box">
           {docState.phase === "loading" && (
             <div className="loading-row">
@@ -300,7 +300,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
                 )}
 
                 {/* 4. Consent checkbox — bind the label to doc.consentText so it
-                       always matches what the data plane records. Never hard-code it. */}
+                       always matches what the sign API records. Never hard-code it. */}
                 <label className="consent-checkbox">
                   <input
                     type="checkbox"
@@ -315,7 +315,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
                       <>
                         {/* plainText() converts ProseMirror JSON → readable string for display.
                             doc.consentText in the SDK cache is left untouched so accept()
-                            sends the exact canonical value the data plane expects. */}
+                            sends the exact canonical value the sign API expects. */}
                         {plainText(doc.consentText)}
                         <>{" "}<a href="/document">View document</a></>
 
@@ -356,7 +356,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
         )}
 
         {/* Button is disabled until the checkbox is checked and acceptance
-            is confirmed by the data plane (status === "ACCEPTED"). */}
+            is confirmed by the sign API (status === "ACCEPTED"). */}
         <button
           type="submit"
           className="btn btn-primary"

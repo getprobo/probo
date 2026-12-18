@@ -37,7 +37,7 @@ func (r *agreementResolver) Document(ctx context.Context, obj *types.Agreement) 
 
 // Acceptances resolves the acceptances field on Agreement.
 func (r *agreementResolver) Acceptances(ctx context.Context, obj *types.Agreement, first *int, after *page.CursorKey, last *int, before *page.CursorKey) (*types.AgreementAcceptanceConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionAgreementAcceptanceList)
+	scope, err := r.authorize(ctx, obj.ID, sign.ActionAgreementAcceptanceList)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +73,7 @@ func (r *agreementResolver) Acceptances(ctx context.Context, obj *types.Agreemen
 
 // IntegrationHealth resolves the integrationHealth field on Agreement.
 func (r *agreementResolver) IntegrationHealth(ctx context.Context, obj *types.Agreement) (*types.AgreementIntegrationHealth, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionAgreementGet)
+	scope, err := r.authorize(ctx, obj.ID, sign.ActionAgreementGet)
 	if err != nil {
 		return nil, err
 	}
@@ -85,9 +85,9 @@ func (r *agreementResolver) IntegrationHealth(ctx context.Context, obj *types.Ag
 		return nil, gqlx.Internal(ctx)
 	}
 
-	entries := make([]*types.DataPlaneRequestLogEntry, len(health.LastRejectedRequests))
+	entries := make([]*types.SignRequestLogEntry, len(health.LastRejectedRequests))
 	for i, l := range health.LastRejectedRequests {
-		entries[i] = types.NewDataPlaneRequestLogEntry(l)
+		entries[i] = types.NewSignRequestLogEntry(l)
 	}
 
 	return &types.AgreementIntegrationHealth{
@@ -103,7 +103,7 @@ func (r *agreementResolver) Permission(ctx context.Context, obj *types.Agreement
 
 // Agreement resolves the agreement field on AgreementAcceptance.
 func (r *agreementAcceptanceResolver) Agreement(ctx context.Context, obj *types.AgreementAcceptance) (*types.Agreement, error) {
-	scope, err := r.authorize(ctx, obj.Agreement.ID, probo.ActionAgreementGet)
+	scope, err := r.authorize(ctx, obj.Agreement.ID, sign.ActionAgreementGet)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +139,7 @@ func (r *agreementAcceptanceResolver) DocumentVersion(ctx context.Context, obj *
 
 // Subject resolves the subject field on AgreementAcceptance.
 func (r *agreementAcceptanceResolver) Subject(ctx context.Context, obj *types.AgreementAcceptance) (*types.AgreementSubject, error) {
-	scope, err := r.authorize(ctx, obj.Subject.ID, probo.ActionAgreementSubjectGet)
+	scope, err := r.authorize(ctx, obj.Subject.ID, sign.ActionAgreementSubjectGet)
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +170,7 @@ func (r *agreementAcceptanceConnectionResolver) TotalCount(ctx context.Context, 
 
 // TotalCount resolves the totalCount field on AgreementConnection.
 func (r *agreementConnectionResolver) TotalCount(ctx context.Context, obj *types.AgreementConnection) (*int, error) {
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionAgreementList)
+	scope, err := r.authorize(ctx, obj.ParentID, sign.ActionAgreementList)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +202,7 @@ func (r *agreementSubjectResolver) Organization(ctx context.Context, obj *types.
 
 // Acceptances resolves the acceptances field on AgreementSubject.
 func (r *agreementSubjectResolver) Acceptances(ctx context.Context, obj *types.AgreementSubject, first *int, after *page.CursorKey, last *int, before *page.CursorKey) (*types.AgreementAcceptanceConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionAgreementAcceptanceList)
+	scope, err := r.authorize(ctx, obj.ID, sign.ActionAgreementAcceptanceList)
 	if err != nil {
 		return nil, err
 	}
@@ -243,7 +243,7 @@ func (r *agreementSubjectConnectionResolver) TotalCount(ctx context.Context, obj
 
 // CreateAgreement creates a new agreement.
 func (r *mutationResolver) CreateAgreement(ctx context.Context, input types.CreateAgreementInput) (*types.CreateAgreementPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionAgreementCreate)
+	scope, err := r.authorize(ctx, input.DocumentID, sign.ActionAgreementCreate)
 	if err != nil {
 		return nil, err
 	}
@@ -291,7 +291,7 @@ func (r *mutationResolver) CreateAgreement(ctx context.Context, input types.Crea
 
 // UpdateAgreement updates an existing agreement.
 func (r *mutationResolver) UpdateAgreement(ctx context.Context, input types.UpdateAgreementInput) (*types.UpdateAgreementPayload, error) {
-	scope, err := r.authorize(ctx, input.ID, probo.ActionAgreementUpdate)
+	scope, err := r.authorize(ctx, input.ID, sign.ActionAgreementUpdate)
 	if err != nil {
 		return nil, err
 	}
@@ -326,7 +326,7 @@ func (r *mutationResolver) UpdateAgreement(ctx context.Context, input types.Upda
 
 // ActivateAgreement activates a agreement.
 func (r *mutationResolver) ActivateAgreement(ctx context.Context, id gid.GID) (*types.ActivateAgreementPayload, error) {
-	scope, err := r.authorize(ctx, id, probo.ActionAgreementActivate)
+	scope, err := r.authorize(ctx, id, sign.ActionAgreementActivate)
 	if err != nil {
 		return nil, err
 	}
@@ -349,7 +349,7 @@ func (r *mutationResolver) ActivateAgreement(ctx context.Context, id gid.GID) (*
 
 // ArchiveAgreement archives a agreement.
 func (r *mutationResolver) ArchiveAgreement(ctx context.Context, id gid.GID) (*types.ArchiveAgreementPayload, error) {
-	scope, err := r.authorize(ctx, id, probo.ActionAgreementArchive)
+	scope, err := r.authorize(ctx, id, sign.ActionAgreementArchive)
 	if err != nil {
 		return nil, err
 	}
@@ -372,7 +372,7 @@ func (r *mutationResolver) ArchiveAgreement(ctx context.Context, id gid.GID) (*t
 
 // RotateOrganizationSigningSecret rotates the signing secret for an org.
 func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, organizationID gid.GID) (*types.RotateOrganizationSigningSecretPayload, error) {
-	scope, err := r.authorize(ctx, organizationID, probo.ActionOrganizationSigningSecretRotate)
+	scope, err := r.authorize(ctx, organizationID, sign.ActionOrganizationSigningSecretRotate)
 	if err != nil {
 		return nil, err
 	}
@@ -400,7 +400,7 @@ func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, 
 
 // RevokeAgreementAcceptance revokes a agreement acceptance.
 func (r *mutationResolver) RevokeAgreementAcceptance(ctx context.Context, id gid.GID, reason *string) (*types.RevokeAgreementAcceptancePayload, error) {
-	scope, err := r.authorize(ctx, id, probo.ActionAgreementAcceptanceRevoke)
+	scope, err := r.authorize(ctx, id, sign.ActionAgreementAcceptanceRevoke)
 	if err != nil {
 		return nil, err
 	}

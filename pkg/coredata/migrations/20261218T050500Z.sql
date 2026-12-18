@@ -46,9 +46,11 @@ ALTER TABLE agreement_acceptances
 
 ALTER TABLE data_plane_request_log RENAME COLUMN signing_config_id TO agreement_id;
 
-ALTER TABLE data_plane_request_log
+ALTER TABLE data_plane_request_log RENAME TO sign_request_logs;
+
+ALTER TABLE sign_request_logs
   RENAME CONSTRAINT data_plane_request_log_signing_config_id_fkey
-  TO data_plane_request_log_agreement_id_fkey;
+  TO sign_request_logs_agreement_id_fkey;
 
 -- Indexes were dropped in 20261212T012611Z; recreate under Agreement names.
 CREATE INDEX idx_agreement_acceptances_subject_agreement
@@ -59,8 +61,8 @@ CREATE INDEX idx_agreement_acceptances_pending_seal
   ON agreement_acceptances (created_at ASC)
   WHERE seal IS NULL AND revoked_at IS NULL;
 
-CREATE INDEX idx_dp_log_agreement_time
-  ON data_plane_request_log (agreement_id, occurred_at DESC)
+CREATE INDEX idx_sign_request_logs_agreement_time
+  ON sign_request_logs (agreement_id, occurred_at DESC)
   WHERE agreement_id IS NOT NULL;
 
 CREATE INDEX idx_agreement_subjects_email

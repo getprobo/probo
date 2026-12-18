@@ -22,7 +22,6 @@ package coredata
 
 import (
 	"context"
-	"encoding"
 	"errors"
 	"fmt"
 	"maps"
@@ -36,14 +35,6 @@ import (
 )
 
 type (
-	AgreementState string
-
-	AgreementMode string
-
-	AgreementKind string
-
-	AgreementReacceptancePolicy string
-
 	Agreement struct {
 		ID                 gid.GID                     `db:"id"`
 		OrganizationID     gid.GID                     `db:"organization_id"`
@@ -61,155 +52,6 @@ type (
 
 	Agreements []*Agreement
 )
-
-const (
-	AgreementStateDraft    AgreementState = "DRAFT"
-	AgreementStateActive   AgreementState = "ACTIVE"
-	AgreementStateArchived AgreementState = "ARCHIVED"
-
-	AgreementModeLive AgreementMode = "LIVE"
-	AgreementModeTest AgreementMode = "TEST"
-
-	AgreementKindTermsOfService      AgreementKind = "TERMS_OF_SERVICE"
-	AgreementKindAcceptableUsePolicy AgreementKind = "ACCEPTABLE_USE_POLICY"
-	AgreementKindOther               AgreementKind = "OTHER"
-
-	AgreementReacceptancePolicyOnMajor AgreementReacceptancePolicy = "ON_MAJOR"
-	AgreementReacceptancePolicyOnAny   AgreementReacceptancePolicy = "ON_ANY"
-	AgreementReacceptancePolicyNever   AgreementReacceptancePolicy = "NEVER"
-)
-
-var (
-	_ fmt.Stringer             = AgreementState("")
-	_ encoding.TextMarshaler   = AgreementState("")
-	_ encoding.TextUnmarshaler = (*AgreementState)(nil)
-	_ fmt.Stringer             = AgreementMode("")
-	_ encoding.TextMarshaler   = AgreementMode("")
-	_ encoding.TextUnmarshaler = (*AgreementMode)(nil)
-	_ fmt.Stringer             = AgreementKind("")
-	_ encoding.TextMarshaler   = AgreementKind("")
-	_ encoding.TextUnmarshaler = (*AgreementKind)(nil)
-	_ fmt.Stringer             = AgreementReacceptancePolicy("")
-	_ encoding.TextMarshaler   = AgreementReacceptancePolicy("")
-	_ encoding.TextUnmarshaler = (*AgreementReacceptancePolicy)(nil)
-)
-
-func (s AgreementState) String() string              { return string(s) }
-func (m AgreementMode) String() string               { return string(m) }
-func (k AgreementKind) String() string               { return string(k) }
-func (p AgreementReacceptancePolicy) String() string { return string(p) }
-
-func (s AgreementState) IsValid() bool {
-	switch s {
-	case AgreementStateDraft, AgreementStateActive, AgreementStateArchived:
-		return true
-	}
-
-	return false
-}
-
-func (s AgreementState) MarshalText() ([]byte, error) {
-	return []byte(s.String()), nil
-}
-
-func (s *AgreementState) UnmarshalText(text []byte) error {
-	value := AgreementState(text)
-	if !value.IsValid() {
-		return fmt.Errorf("invalid agreement state %q", text)
-	}
-
-	*s = value
-
-	return nil
-}
-
-func (m AgreementMode) IsValid() bool {
-	switch m {
-	case AgreementModeLive, AgreementModeTest:
-		return true
-	}
-
-	return false
-}
-
-func (m AgreementMode) MarshalText() ([]byte, error) {
-	return []byte(m.String()), nil
-}
-
-func (m *AgreementMode) UnmarshalText(text []byte) error {
-	value := AgreementMode(text)
-	if !value.IsValid() {
-		return fmt.Errorf("invalid agreement mode %q", text)
-	}
-
-	*m = value
-
-	return nil
-}
-
-func (k AgreementKind) IsValid() bool {
-	switch k {
-	case AgreementKindTermsOfService, AgreementKindAcceptableUsePolicy, AgreementKindOther:
-		return true
-	}
-
-	return false
-}
-
-func (k AgreementKind) MarshalText() ([]byte, error) {
-	return []byte(k.String()), nil
-}
-
-func (k *AgreementKind) UnmarshalText(text []byte) error {
-	value := AgreementKind(text)
-	if !value.IsValid() {
-		return fmt.Errorf("invalid agreement kind %q", text)
-	}
-
-	*k = value
-
-	return nil
-}
-
-func AgreementKinds() []AgreementKind {
-	return []AgreementKind{
-		AgreementKindTermsOfService,
-		AgreementKindAcceptableUsePolicy,
-		AgreementKindOther,
-	}
-}
-
-func AgreementReacceptancePolicies() []AgreementReacceptancePolicy {
-	return []AgreementReacceptancePolicy{
-		AgreementReacceptancePolicyOnMajor,
-		AgreementReacceptancePolicyOnAny,
-		AgreementReacceptancePolicyNever,
-	}
-}
-
-func (p AgreementReacceptancePolicy) IsValid() bool {
-	switch p {
-	case AgreementReacceptancePolicyOnMajor, AgreementReacceptancePolicyOnAny, AgreementReacceptancePolicyNever:
-		return true
-	}
-
-	return false
-}
-
-func (p AgreementReacceptancePolicy) MarshalText() ([]byte, error) {
-	return []byte(p.String()), nil
-}
-
-func (p *AgreementReacceptancePolicy) UnmarshalText(text []byte) error {
-	value := AgreementReacceptancePolicy(text)
-	if !value.IsValid() {
-		return fmt.Errorf("invalid document signing reacceptance policy %q", text)
-	}
-
-	*p = value
-
-	return nil
-}
 
 func (c *Agreement) AuthorizationAttributes(
 	ctx context.Context,
@@ -376,7 +218,7 @@ LIMIT 1
 }
 
 // LoadByPublishableKey looks up a agreement by its public key.
-// The tenant is unknown until the row is found, so this data-plane lookup
+// The tenant is unknown until the row is found, so this sign API lookup
 // is intentionally cross-tenant and does not take a Scoper.
 func (c *Agreement) LoadByPublishableKey(
 	ctx context.Context,
@@ -491,44 +333,6 @@ LIMIT 1
 	*c = cfg
 
 	return nil
-}
-
-var (
-	_ page.OrderField          = AgreementOrderField("")
-	_ fmt.Stringer             = AgreementOrderField("")
-	_ encoding.TextMarshaler   = AgreementOrderField("")
-	_ encoding.TextUnmarshaler = (*AgreementOrderField)(nil)
-)
-
-type AgreementOrderField string
-
-const AgreementOrderFieldCreatedAt AgreementOrderField = "CREATED_AT"
-
-func AgreementOrderFields() []AgreementOrderField {
-	return []AgreementOrderField{AgreementOrderFieldCreatedAt}
-}
-
-func (f AgreementOrderField) IsValid() bool {
-	return isValidOrderField(f, AgreementOrderFields())
-}
-
-func (f AgreementOrderField) String() string { return string(f) }
-
-func (f AgreementOrderField) MarshalText() ([]byte, error) {
-	return []byte(f.String()), nil
-}
-
-func (f *AgreementOrderField) UnmarshalText(text []byte) error {
-	return unmarshalOrderField(f, text, AgreementOrderFields())
-}
-
-func (f AgreementOrderField) Column() string {
-	switch f {
-	case AgreementOrderFieldCreatedAt:
-		return "created_at"
-	}
-
-	panic(fmt.Sprintf("unsupported order by: %s", f))
 }
 
 func (c Agreement) CursorKey(orderBy AgreementOrderField) page.CursorKey {

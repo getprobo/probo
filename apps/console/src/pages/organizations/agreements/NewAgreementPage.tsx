@@ -84,7 +84,7 @@ export const newAgreementPageQuery = graphql`
       __typename
       ... on Organization {
         canCreateAgreement: permission(
-          action: "core:agreement:create"
+          action: "sign:agreement:create"
         )
       }
     }

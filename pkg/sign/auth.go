@@ -25,54 +25,18 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
-	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// DataPlaneAuth is the resolved authorization context for a data-plane request.
-type DataPlaneAuth struct {
+// APIAuth is the resolved authorization context for a Sign API request.
+type APIAuth struct {
 	OrganizationID gid.GID
 	Mode           coredata.AgreementMode
 	IsSecret       bool
 	Agreement      *coredata.Agreement
-}
-
-// DocumentContent is the presentable document payload for the data plane.
-type DocumentContent struct {
-	Version     *coredata.DocumentVersion
-	ConsentText string
-	PdfURL      string
-	Kind        string
-}
-
-// SubjectStatusResult is the subject-status view returned by the data plane.
-type SubjectStatusResult struct {
-	SubjectID           string
-	ExternalUserID      string
-	Status              AcceptanceStatus
-	AcceptedVersionID   *gid.GID
-	AcceptedAt          *time.Time
-	CurrentVersionID    *gid.GID
-	CurrentVersionMajor int
-	CurrentVersionMinor int
-}
-
-// ParseBearerToken extracts the raw API key from an Authorization header value.
-func ParseBearerToken(authorization string) (string, error) {
-	if authorization == "" {
-		return "", ErrMissingAuthorization
-	}
-
-	parts := strings.SplitN(authorization, " ", 2)
-	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || parts[1] == "" {
-		return "", ErrMissingAuthorization
-	}
-
-	return parts[1], nil
 }
 
 // IsSecretKey reports whether key looks like a signing secret key.
@@ -87,7 +51,7 @@ func KeyMode(key string) (coredata.AgreementMode, bool) {
 
 // OriginAllowed reports whether origin is permitted by allowedOrigins.
 // An empty allow-list permits every origin.
-func OriginAllowed(origin string, allowedOrigins []string) bool {
+func originAllowed(origin string, allowedOrigins []string) bool {
 	if len(allowedOrigins) == 0 {
 		return true
 	}
@@ -101,21 +65,21 @@ func OriginAllowed(origin string, allowedOrigins []string) bool {
 	return false
 }
 
-// AuthenticateDataPlane authenticates a Bearer key for a data-plane request.
+// AuthenticateAPIKey authenticates a Bearer key for a Sign API request.
 // When agreementIDParam is set, the key must authorize that config.
 // Origin is checked for publishable keys when non-empty.
-func (s *Service) AuthenticateDataPlane(
+func (s *Service) AuthenticateAPIKey(
 	ctx context.Context,
 	key string,
 	agreementIDParam string,
 	origin string,
-) (*DataPlaneAuth, error) {
+) (*APIAuth, error) {
 	mode, ok := keyMode(key)
 	if !ok {
 		return nil, ErrInvalidKey
 	}
 
-	var auth *DataPlaneAuth
+	var auth *APIAuth
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		var err error
@@ -129,7 +93,7 @@ func (s *Service) AuthenticateDataPlane(
 			return nil
 		}
 
-		auth, err = s.resolveSecretKeyForConfig(ctx, conn, key, mode, agreementIDParam)
+		auth, err = s.resolveSecretKeyForAgreement(ctx, conn, key, mode, agreementIDParam)
 		if err != nil {
 			return fmt.Errorf("cannot authenticate secret key: %w", err)
 		}
@@ -137,7 +101,7 @@ func (s *Service) AuthenticateDataPlane(
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot authenticate data plane request: %w", err)
+		return nil, fmt.Errorf("cannot authenticate API key: %w", err)
 	}
 
 	return auth, nil
@@ -150,7 +114,7 @@ func (s *Service) resolvePublishableKey(
 	mode coredata.AgreementMode,
 	agreementIDParam string,
 	origin string,
-) (*DataPlaneAuth, error) {
+) (*APIAuth, error) {
 	var cfg coredata.Agreement
 	if err := cfg.LoadByPublishableKey(ctx, conn, key); err != nil {
 		return nil, ErrInvalidKey
@@ -173,11 +137,11 @@ func (s *Service) resolvePublishableKey(
 		return nil, ErrTestKeyOnLiveConfig
 	}
 
-	if origin != "" && !OriginAllowed(origin, cfg.AllowedOrigins) {
+	if origin != "" && !originAllowed(origin, cfg.AllowedOrigins) {
 		return nil, ErrOriginNotAllowed
 	}
 
-	return &DataPlaneAuth{
+	return &APIAuth{
 		OrganizationID: cfg.OrganizationID,
 		Mode:           mode,
 		IsSecret:       false,
@@ -185,13 +149,13 @@ func (s *Service) resolvePublishableKey(
 	}, nil
 }
 
-func (s *Service) resolveSecretKeyForConfig(
+func (s *Service) resolveSecretKeyForAgreement(
 	ctx context.Context,
 	conn pg.Querier,
 	key string,
 	mode coredata.AgreementMode,
 	agreementIDParam string,
-) (*DataPlaneAuth, error) {
+) (*APIAuth, error) {
 	if agreementIDParam == "" {
 		return nil, ErrInvalidKey
 	}
@@ -221,7 +185,7 @@ func (s *Service) resolveSecretKeyForConfig(
 		return nil, ErrTestKeyOnLiveConfig
 	}
 
-	return &DataPlaneAuth{
+	return &APIAuth{
 		OrganizationID: cfg.OrganizationID,
 		Mode:           mode,
 		IsSecret:       true,
@@ -253,8 +217,8 @@ func (s *Service) verifyOrganizationSecret(
 	return nil
 }
 
-// AuthenticateConfigKey verifies that key authorizes the given agreement.
-func (s *Service) AuthenticateConfigKey(
+// AuthenticateAgreementKey verifies that key authorizes the given agreement.
+func (s *Service) AuthenticateAgreementKey(
 	ctx context.Context,
 	key string,
 	cfg *coredata.Agreement,
@@ -291,132 +255,7 @@ func (s *Service) AuthenticateConfigKey(
 	return nil
 }
 
-// GetDocumentContent loads the presentable version and related fields for cfg.
-func (s *Service) GetDocumentContent(
-	ctx context.Context,
-	cfg *coredata.Agreement,
-) (*DocumentContent, error) {
-	dv, err := s.GetCurrentPresentableVersion(ctx, cfg)
-	if err != nil {
-		return nil, fmt.Errorf("cannot get document content: %w", err)
-	}
-
-	pdfURL := ""
-	if dv.FileID != nil {
-		url, err := s.GeneratePDFURL(ctx, *dv.FileID, time.Hour)
-		if err != nil {
-			s.logger.ErrorCtx(ctx, "cannot generate PDF URL", log.Error(err))
-		} else {
-			pdfURL = url
-		}
-	}
-
-	return &DocumentContent{
-		Version:     dv,
-		ConsentText: buildConsentText(cfg, dv),
-		PdfURL:      pdfURL,
-		Kind:        cfg.Kind.String(),
-	}, nil
-}
-
-// GetSubjectStatusByExternalUser loads the subject and computes acceptance status.
-func (s *Service) GetSubjectStatusByExternalUser(
-	ctx context.Context,
-	cfg *coredata.Agreement,
-	externalUserID string,
-) (*SubjectStatusResult, error) {
-	scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
-
-	var (
-		subject coredata.AgreementSubject
-		status  *SubjectStatus
-	)
-
-	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		if err := subject.LoadByExternalUserID(ctx, conn, scope, cfg.OrganizationID, externalUserID); err != nil {
-			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return ErrSubjectNotFound
-			}
-
-			return fmt.Errorf("cannot load subject: %w", err)
-		}
-
-		var err error
-
-		status, err = s.computeSubjectStatus(ctx, conn, scope, cfg, &subject)
-		if err != nil {
-			return fmt.Errorf("cannot compute subject status: %w", err)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("cannot get subject status: %w", err)
-	}
-
-	return subjectStatusResult(externalUserID, &subject, status), nil
-}
-
-// BatchGetSubjectStatuses authenticates key against each config and returns statuses.
-func (s *Service) BatchGetSubjectStatuses(
-	ctx context.Context,
-	key string,
-	externalUserID string,
-	agreementIDs []gid.GID,
-) (map[string]*SubjectStatusResult, error) {
-	results := make(map[string]*SubjectStatusResult, len(agreementIDs))
-
-	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		for _, cfgID := range agreementIDs {
-			cfgScope := coredata.NewScopeFromObjectID(cfgID)
-
-			var cfg coredata.Agreement
-			if err := cfg.LoadByID(ctx, conn, cfgScope, cfgID); err != nil {
-				if errors.Is(err, coredata.ErrResourceNotFound) {
-					return ErrConfigNotFound
-				}
-
-				return fmt.Errorf("cannot load agreement: %w", err)
-			}
-
-			if err := s.authenticateConfigKeyConn(ctx, conn, key, &cfg); err != nil {
-				return fmt.Errorf("cannot authenticate config key: %w", err)
-			}
-
-			scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
-
-			var subject coredata.AgreementSubject
-			if err := subject.LoadByExternalUserID(ctx, conn, scope, cfg.OrganizationID, externalUserID); err != nil {
-				if errors.Is(err, coredata.ErrResourceNotFound) {
-					results[cfgID.String()] = &SubjectStatusResult{
-						ExternalUserID: externalUserID,
-						Status:         AcceptanceStatusRequired,
-					}
-
-					continue
-				}
-
-				return fmt.Errorf("cannot load subject: %w", err)
-			}
-
-			status, err := s.computeSubjectStatus(ctx, conn, scope, &cfg, &subject)
-			if err != nil {
-				return fmt.Errorf("cannot compute status: %w", err)
-			}
-
-			results[cfgID.String()] = subjectStatusResult(externalUserID, &subject, status)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("cannot get batch subject statuses: %w", err)
-	}
-
-	return results, nil
-}
-
-func (s *Service) authenticateConfigKeyConn(
+func (s *Service) authenticateAgreementKeyConn(
 	ctx context.Context,
 	conn pg.Querier,
 	key string,
@@ -553,8 +392,8 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 	return &stored, nil
 }
 
-// IsOriginAllowedForAgreement loads the config and checks Origin against its allow-list.
-func (s *Service) IsOriginAllowedForAgreement(
+// IsOriginAllowed loads the config and checks Origin against its allow-list.
+func (s *Service) IsOriginAllowed(
 	ctx context.Context,
 	agreementID gid.GID,
 	origin string,
@@ -573,92 +412,5 @@ func (s *Service) IsOriginAllowedForAgreement(
 		return false
 	}
 
-	return OriginAllowed(origin, cfg.AllowedOrigins)
-}
-
-// RecordDataPlaneRejection persists a rejected data-plane request for health metrics.
-func (s *Service) RecordDataPlaneRejection(
-	ctx context.Context,
-	resourceIDStr string,
-	route string,
-	method string,
-	statusCode int,
-	errCode string,
-	requestID string,
-) {
-	if resourceIDStr == "" {
-		return
-	}
-
-	id, err := gid.ParseGID(resourceIDStr)
-	if err != nil {
-		return
-	}
-
-	_ = s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
-		scope := coredata.NewScopeFromObjectID(id)
-
-		var (
-			orgID gid.GID
-			cfgID *gid.GID
-		)
-
-		switch id.EntityType() {
-		case coredata.AgreementEntityType:
-			var cfg coredata.Agreement
-			if err := cfg.LoadByID(ctx, tx, scope, id); err != nil {
-				return nil
-			}
-
-			orgID = cfg.OrganizationID
-			cfgID = &cfg.ID
-		case coredata.AgreementAcceptanceEntityType:
-			var acceptance coredata.AgreementAcceptance
-			if err := acceptance.LoadByID(ctx, tx, scope, id); err != nil {
-				return nil
-			}
-
-			orgID = acceptance.OrganizationID
-			cfgID = &acceptance.AgreementID
-		default:
-			return nil
-		}
-
-		entry := &coredata.DataPlaneRequestLog{
-			ID:             gid.New(scope.GetTenantID(), coredata.DataPlaneRequestLogEntityType),
-			OrganizationID: orgID,
-			AgreementID:    cfgID,
-			RequestPath:    route,
-			Method:         method,
-			StatusCode:     statusCode,
-			ErrorCode:      errCode,
-			RequestID:      requestID,
-			OccurredAt:     time.Now(),
-		}
-
-		if err := entry.Insert(ctx, tx, scope); err != nil {
-			return fmt.Errorf("cannot insert data plane request log: %w", err)
-		}
-
-		return nil
-	})
-}
-
-func subjectStatusResult(
-	externalUserID string,
-	subject *coredata.AgreementSubject,
-	status *SubjectStatus,
-) *SubjectStatusResult {
-	result := &SubjectStatusResult{
-		SubjectID:           subject.ID.String(),
-		ExternalUserID:      externalUserID,
-		Status:              status.Status,
-		AcceptedVersionID:   status.AcceptedVersionID,
-		AcceptedAt:          status.AcceptedAt,
-		CurrentVersionID:    status.CurrentVersionID,
-		CurrentVersionMajor: status.CurrentVersionMajor,
-		CurrentVersionMinor: status.CurrentVersionMinor,
-	}
-
-	return result
+	return originAllowed(origin, cfg.AllowedOrigins)
 }

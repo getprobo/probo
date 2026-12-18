@@ -53,8 +53,8 @@ export const agreementDetailsLayoutQuery = graphql`
         id
         name
         state
-        canActivate: permission(action: "core:agreement:activate")
-        canArchive: permission(action: "core:agreement:archive")
+        canActivate: permission(action: "sign:agreement:activate")
+        canArchive: permission(action: "sign:agreement:archive")
       }
     }
   }

@@ -15,7 +15,7 @@ A minimal but realistic Express + React app that shows how to integrate
 | 6. Verify acceptance status | `src/client/app.tsx` | `probo.status([agreementId])` |
 
 The proxy in `src/server.ts` forwards `/api/sign/v1/*` to the Probo backend
-and injects `X-Forwarded-For` so the data plane can record the client IP
+and injects `X-Forwarded-For` so the sign API can record the client IP
 (the browser SDK does not send `ip_address` in the request body).
 
 ## Prerequisites
@@ -36,7 +36,7 @@ npm install
 
 | Env var | Default | Description |
 |---------|---------|-------------|
-| `PROBO_SECRET_KEY` | `sk_test_replace_with_your_secret_key` | Organization secret key — shown once at rotation in the Probo console. Used to sign identity JWTs and to authenticate server→data-plane calls. |
+| `PROBO_SECRET_KEY` | `sk_test_replace_with_your_secret_key` | Organization secret key — shown once at rotation in the Probo console. Used to sign identity JWTs and to authenticate server→sign API calls. |
 | `PROBO_API_URL` | `https://app.probo.com` | Base URL of the Probo backend. Change to a local or staging URL during development. |
 | `PORT` | `3000` | Local port for the demo server. |
 

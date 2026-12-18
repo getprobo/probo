@@ -249,7 +249,7 @@ func NewServer(cfg Config) (*Server, error) {
 	// POST explicitly since it comes from customer origins.
 	csrf.AddInsecureBypassPattern("POST /cookie-banner/v1/{rest...}")
 
-	// The sign data plane is bearer-token authenticated by API keys; CSRF
+	// The Sign API is bearer-token authenticated by API keys; CSRF
 	// does not apply. It also accepts cross-origin POSTs from customer sites
 	// (browser SDK path), so bypass CSRF for all methods.
 	csrf.AddInsecureBypassPattern("POST /sign/v1/{rest...}")
@@ -489,7 +489,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// to avoid CORS headers being set on it.
 	router.Mount("/agent/v1", http.StripPrefix("/agent/v1", s.agentHandler))
 
-	// Sign data plane has its own per-config CORS handling; bearer-token
+	// Sign API has its own per-agreement CORS handling; bearer-token
 	// authenticated so CSRF does not apply.
 	router.Mount("/sign/v1", http.StripPrefix("/sign/v1", s.signHandler))
 

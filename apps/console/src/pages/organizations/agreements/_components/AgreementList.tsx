@@ -52,7 +52,7 @@ export const agreementListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
   ) {
-    canCreateAgreement: permission(action: "core:agreement:create")
+    canCreateAgreement: permission(action: "sign:agreement:create")
     agreements(
       first: $first
       after: $after

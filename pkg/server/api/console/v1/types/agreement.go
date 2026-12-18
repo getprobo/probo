@@ -198,8 +198,8 @@ func NewAgreementSubjectConnection(
 	}
 }
 
-func NewDataPlaneRequestLogEntry(l *coredata.DataPlaneRequestLog) *DataPlaneRequestLogEntry {
-	return &DataPlaneRequestLogEntry{
+func NewSignRequestLogEntry(l *coredata.SignRequestLog) *SignRequestLogEntry {
+	return &SignRequestLogEntry{
 		ID:          l.ID,
 		RequestPath: l.RequestPath,
 		Method:      l.Method,

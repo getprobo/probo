@@ -31,7 +31,7 @@ export type AgreementKind =
   | "ACCEPTABLE_USE_POLICY"
   | "OTHER";
 
-/** All 20 stable error codes from the data plane API. */
+/** All 20 stable error codes from the Sign API. */
 export type ErrorCode =
   | "consent_text_mismatch"
   | "version_not_presentable"

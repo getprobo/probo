@@ -197,7 +197,7 @@ const (
 	OrganizationSigningSecretEntityType              uint16 = 165
 	AgreementSubjectEntityType                       uint16 = 166
 	AgreementAcceptanceEntityType                    uint16 = 167
-	DataPlaneRequestLogEntityType                    uint16 = 168
+	SignRequestLogEntityType                         uint16 = 168
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -504,8 +504,8 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &AgreementSubject{ID: id}, true
 	case AgreementAcceptanceEntityType:
 		return &AgreementAcceptance{ID: id}, true
-	case DataPlaneRequestLogEntityType:
-		return &DataPlaneRequestLog{ID: id}, true
+	case SignRequestLogEntityType:
+		return &SignRequestLog{ID: id}, true
 	default:
 		return nil, false
 	}

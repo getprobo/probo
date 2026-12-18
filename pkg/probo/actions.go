@@ -391,28 +391,4 @@ const (
 	// ElectronicSignature actions (tenant-scoped via the related document
 	// version signature / compliance portal access).
 	ActionElectronicSignatureGet = "core:electronic-signature:get"
-
-	// Agreement actions.
-	ActionAgreementGet      = "core:agreement:get"
-	ActionAgreementList     = "core:agreement:list"
-	ActionAgreementCreate   = "core:agreement:create"
-	ActionAgreementUpdate   = "core:agreement:update"
-	ActionAgreementActivate = "core:agreement:activate"
-	ActionAgreementArchive  = "core:agreement:archive"
-
-	// AgreementAcceptance actions.
-	ActionAgreementAcceptanceGet    = "core:agreement-acceptance:get"
-	ActionAgreementAcceptanceList   = "core:agreement-acceptance:list"
-	ActionAgreementAcceptanceRevoke = "core:agreement-acceptance:revoke"
-
-	// AgreementSubject actions.
-	ActionAgreementSubjectGet  = "core:agreement-subject:get"
-	ActionAgreementSubjectList = "core:agreement-subject:list"
-
-	// OrganizationSigningSecret actions.
-	ActionOrganizationSigningSecretGet    = "core:organization-signing-secret:get"
-	ActionOrganizationSigningSecretRotate = "core:organization-signing-secret:rotate"
-
-	// DataPlaneRequestLog actions.
-	ActionDataPlaneRequestLogGet = "core:data-plane-request-log:get"
 )

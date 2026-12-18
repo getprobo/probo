@@ -20,7 +20,7 @@
 
 import type { ErrorCode } from "./types";
 
-/** Error returned by the data plane API. Carries a typed error code. */
+/** Error returned by the Sign API. Carries a typed error code. */
 export class SignApiError extends Error {
   readonly status: number;
   readonly code: ErrorCode;

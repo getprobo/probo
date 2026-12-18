@@ -209,7 +209,7 @@ app.get("/pdf-proxy", async (req: Request, res: Response) => {
 // POST /token
 //
 // Your backend mints a short-lived identity JWT and passes it to the browser.
-// The JWT asserts who the logged-in user is so the data plane can verify that
+// The JWT asserts who the logged-in user is so the sign API can verify that
 // the browser is acting on behalf of a real, known user — not a forged request.
 //
 // In your product this endpoint would be behind an auth check that confirms
@@ -241,7 +241,7 @@ app.post("/token", (req: Request, res: Response) => {
 // ---------------------------------------------------------------------------
 // Proxy /api/sign/v1/* → Probo backend
 //
-// All data-plane requests (loadDocument, status checks, batch acceptances) flow
+// All sign API requests (loadDocument, status checks, batch acceptances) flow
 // through this proxy so the browser never holds a secret key.
 //
 // Key responsibilities of the proxy layer:
@@ -249,9 +249,9 @@ app.post("/token", (req: Request, res: Response) => {
 //     publishable key the browser sends (pk_live_... / pk_test_...).
 //   • Write endpoints (POST /acceptances, /acceptances/batch,
 //     /acceptances/{id}/revoke): substitute Authorization with the
-//     secret key (PROBO_SECRET_KEY). The data plane only accepts sk_...
+//     secret key (PROBO_SECRET_KEY). The sign API only accepts sk_...
 //     for acceptance recording; the browser must never hold a secret key.
-//   • Inject X-Forwarded-For so the data plane can record the real client
+//   • Inject X-Forwarded-For so the sign API can record the real client
 //     IP; the browser SDK does not send ip_address in the request body.
 // ---------------------------------------------------------------------------
 app.all("/api/sign/v1/*", async (req: Request, res: Response) => {

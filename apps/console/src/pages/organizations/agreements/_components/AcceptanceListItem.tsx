@@ -41,7 +41,7 @@ const acceptanceListItemFragment = graphql`
     acceptedEmail
     acceptedAt
     revokedAt
-    canRevoke: permission(action: "core:agreement-acceptance:revoke")
+    canRevoke: permission(action: "sign:agreement-acceptance:revoke")
     subject {
       externalUserId
     }

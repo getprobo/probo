@@ -51,10 +51,10 @@ export const agreementsPageQuery = graphql`
       __typename
       ... on Organization {
         canCreateAgreement: permission(
-          action: "core:agreement:create"
+          action: "sign:agreement:create"
         )
         canGetOrganizationSigningSecret: permission(
-          action: "core:organization-signing-secret:get"
+          action: "sign:organization-signing-secret:get"
         )
         agreements(
           first: $first

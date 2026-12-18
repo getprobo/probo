@@ -22,7 +22,6 @@ package coredata
 
 import (
 	"context"
-	"encoding"
 	"errors"
 	"fmt"
 	"maps"
@@ -367,44 +366,6 @@ LIMIT 1
 	*a = acc
 
 	return nil
-}
-
-var (
-	_ page.OrderField          = AgreementAcceptanceOrderField("")
-	_ fmt.Stringer             = AgreementAcceptanceOrderField("")
-	_ encoding.TextMarshaler   = AgreementAcceptanceOrderField("")
-	_ encoding.TextUnmarshaler = (*AgreementAcceptanceOrderField)(nil)
-)
-
-type AgreementAcceptanceOrderField string
-
-const AgreementAcceptanceOrderFieldAcceptedAt AgreementAcceptanceOrderField = "ACCEPTED_AT"
-
-func AgreementAcceptanceOrderFields() []AgreementAcceptanceOrderField {
-	return []AgreementAcceptanceOrderField{AgreementAcceptanceOrderFieldAcceptedAt}
-}
-
-func (f AgreementAcceptanceOrderField) IsValid() bool {
-	return isValidOrderField(f, AgreementAcceptanceOrderFields())
-}
-
-func (f AgreementAcceptanceOrderField) String() string { return string(f) }
-
-func (f AgreementAcceptanceOrderField) MarshalText() ([]byte, error) {
-	return []byte(f.String()), nil
-}
-
-func (f *AgreementAcceptanceOrderField) UnmarshalText(text []byte) error {
-	return unmarshalOrderField(f, text, AgreementAcceptanceOrderFields())
-}
-
-func (f AgreementAcceptanceOrderField) Column() string {
-	switch f {
-	case AgreementAcceptanceOrderFieldAcceptedAt:
-		return "accepted_at"
-	}
-
-	panic(fmt.Sprintf("unsupported order by: %s", f))
 }
 
 func (a AgreementAcceptance) CursorKey(orderBy AgreementAcceptanceOrderField) page.CursorKey {

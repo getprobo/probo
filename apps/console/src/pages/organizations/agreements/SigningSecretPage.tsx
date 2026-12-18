@@ -65,10 +65,10 @@ export const signingSecretPageQuery = graphql`
       __typename
       ... on Organization {
         canGetOrganizationSigningSecret: permission(
-          action: "core:organization-signing-secret:get"
+          action: "sign:organization-signing-secret:get"
         )
         canRotateOrganizationSigningSecret: permission(
-          action: "core:organization-signing-secret:rotate"
+          action: "sign:organization-signing-secret:rotate"
         )
         signingSecret {
           exists

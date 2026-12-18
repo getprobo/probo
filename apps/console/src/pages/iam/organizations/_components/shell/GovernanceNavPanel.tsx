@@ -40,7 +40,7 @@ const governanceNavPanelQuery = graphql`
         canListAudits: permission(action: "core:audit:list")
         canListFindings: permission(action: "core:finding:list")
         canListDocuments: permission(action: "core:document:list")
-        canListAgreements: permission(action: "core:agreement:list")
+        canListAgreements: permission(action: "sign:agreement:list")
         canListStatementsOfApplicability: permission(action: "core:statement-of-applicability:list")
       }
     }

@@ -30,7 +30,7 @@ const HKDF_INFO = "probo-sign/identity/v1";
  * Provide either expiresIn (a duration string) or exp (a Unix timestamp).
  */
 export interface IdentityClaims {
-  /** Customer's stable user identifier. Maps to external_user_id on the data plane. */
+  /** Customer's stable user identifier. Maps to external_user_id on the sign API. */
   sub: string;
   /** User's email address. */
   email: string;

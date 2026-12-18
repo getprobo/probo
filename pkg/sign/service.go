@@ -364,12 +364,12 @@ func (s *Service) GetOrganizationSigningSecret(
 	return &secret, nil
 }
 
-func (s *Service) GetDataPlaneRequestLog(
+func (s *Service) GetSignRequestLog(
 	ctx context.Context,
 	scope coredata.Scoper,
 	id gid.GID,
-) (*coredata.DataPlaneRequestLog, error) {
-	var entry coredata.DataPlaneRequestLog
+) (*coredata.SignRequestLog, error) {
+	var entry coredata.SignRequestLog
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := entry.LoadByID(ctx, conn, scope, id); err != nil {
@@ -377,13 +377,13 @@ func (s *Service) GetDataPlaneRequestLog(
 				return coredata.ErrResourceNotFound
 			}
 
-			return fmt.Errorf("cannot load data plane request log: %w", err)
+			return fmt.Errorf("cannot load sign API request log: %w", err)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot get data plane request log: %w", err)
+		return nil, fmt.Errorf("cannot get sign API request log: %w", err)
 	}
 
 	return &entry, nil
@@ -1039,7 +1039,7 @@ func (s *Service) fireReacceptanceRequired(
 }
 
 // buildConsentText constructs the canonical consent text the customer must
-// display next to the checkbox. The spec requires the data plane to compare
+// display next to the checkbox. The spec requires the sign API to compare
 // the submitted text against this value case-sensitively.
 func buildConsentText(cfg *coredata.Agreement, dv *coredata.DocumentVersion) string {
 	kindLabel := "Terms of Service"
@@ -1213,7 +1213,7 @@ func (s *Service) ListAcceptancesForSubject(
 
 // IntegrationHealth contains recent rejected requests and last acceptance time.
 type IntegrationHealth struct {
-	LastRejectedRequests coredata.DataPlaneRequestLogs
+	LastRejectedRequests coredata.SignRequestLogs
 	LastAcceptanceAt     *time.Time
 }
 
@@ -1226,7 +1226,7 @@ func (s *Service) GetIntegrationHealth(
 	var health IntegrationHealth
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		var logs coredata.DataPlaneRequestLogs
+		var logs coredata.SignRequestLogs
 		if err := logs.LoadByAgreementID(ctx, conn, scope, configID, 10); err != nil {
 			return fmt.Errorf("cannot load rejected requests: %w", err)
 		}

@@ -34,7 +34,7 @@ import (
 )
 
 type (
-	DataPlaneRequestLog struct {
+	SignRequestLog struct {
 		ID             gid.GID   `db:"id"`
 		OrganizationID gid.GID   `db:"organization_id"`
 		AgreementID    *gid.GID  `db:"agreement_id"`
@@ -46,21 +46,21 @@ type (
 		OccurredAt     time.Time `db:"occurred_at"`
 	}
 
-	DataPlaneRequestLogs []*DataPlaneRequestLog
+	SignRequestLogs []*SignRequestLog
 )
 
-const dataPlaneRequestLogMaxPerConfig = 100
+const signRequestLogMaxPerAgreement = 100
 
-func (l *DataPlaneRequestLog) AuthorizationAttributes(
+func (l *SignRequestLog) AuthorizationAttributes(
 	ctx context.Context,
 	conn pg.Querier,
 	resourceIDs []gid.GID,
 ) (policy.AttributesByID, error) {
-	q := `SELECT id, organization_id FROM data_plane_request_log WHERE id = ANY(@resource_ids::text[])`
+	q := `SELECT id, organization_id FROM sign_request_logs WHERE id = ANY(@resource_ids::text[])`
 
 	rows, err := conn.Query(ctx, q, pgx.StrictNamedArgs{"resource_ids": resourceIDs})
 	if err != nil {
-		return nil, fmt.Errorf("cannot query data plane request log authorization attributes: %w", err)
+		return nil, fmt.Errorf("cannot query sign request log authorization attributes: %w", err)
 	}
 	defer rows.Close()
 
@@ -69,7 +69,7 @@ func (l *DataPlaneRequestLog) AuthorizationAttributes(
 	for rows.Next() {
 		var id, organizationID gid.GID
 		if err := rows.Scan(&id, &organizationID); err != nil {
-			return nil, fmt.Errorf("cannot scan data plane request log authorization attributes: %w", err)
+			return nil, fmt.Errorf("cannot scan sign request log authorization attributes: %w", err)
 		}
 
 		attrsByID[id] = policy.Attributes{
@@ -78,13 +78,13 @@ func (l *DataPlaneRequestLog) AuthorizationAttributes(
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("cannot iterate data plane request log authorization attributes: %w", err)
+		return nil, fmt.Errorf("cannot iterate sign request log authorization attributes: %w", err)
 	}
 
 	return attrsByID, nil
 }
 
-func (l *DataPlaneRequestLog) LoadByID(
+func (l *SignRequestLog) LoadByID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
@@ -92,7 +92,7 @@ func (l *DataPlaneRequestLog) LoadByID(
 ) error {
 	q := `
 SELECT id, organization_id, agreement_id, request_path, method, status_code, error_code, request_id, occurred_at
-FROM data_plane_request_log
+FROM sign_request_logs
 WHERE %s AND id = @id
 LIMIT 1
 `
@@ -103,16 +103,16 @@ LIMIT 1
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query data plane request log: %w", err)
+		return fmt.Errorf("cannot query sign request log: %w", err)
 	}
 
-	entry, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[DataPlaneRequestLog])
+	entry, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[SignRequestLog])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect data plane request log: %w", err)
+		return fmt.Errorf("cannot collect sign request log: %w", err)
 	}
 
 	*l = entry
@@ -120,13 +120,13 @@ LIMIT 1
 	return nil
 }
 
-func (l *DataPlaneRequestLog) Insert(
+func (l *SignRequestLog) Insert(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
-INSERT INTO data_plane_request_log (
+INSERT INTO sign_request_logs (
 	id, tenant_id, organization_id, agreement_id,
 	request_path, method, status_code, error_code, request_id, occurred_at
 ) VALUES (
@@ -149,13 +149,13 @@ INSERT INTO data_plane_request_log (
 
 	_, err := conn.Exec(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot insert data plane request log: %w", err)
+		return fmt.Errorf("cannot insert sign request log: %w", err)
 	}
 
 	return nil
 }
 
-func (ls *DataPlaneRequestLogs) LoadByAgreementID(
+func (ls *SignRequestLogs) LoadByAgreementID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
@@ -164,7 +164,7 @@ func (ls *DataPlaneRequestLogs) LoadByAgreementID(
 ) error {
 	q := `
 SELECT id, organization_id, agreement_id, request_path, method, status_code, error_code, request_id, occurred_at
-FROM data_plane_request_log
+FROM sign_request_logs
 WHERE %s AND agreement_id = @agreement_id
 ORDER BY occurred_at DESC
 LIMIT @limit
@@ -179,12 +179,12 @@ LIMIT @limit
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query data plane request logs: %w", err)
+		return fmt.Errorf("cannot query sign request logs: %w", err)
 	}
 
-	logs, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[DataPlaneRequestLog])
+	logs, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[SignRequestLog])
 	if err != nil {
-		return fmt.Errorf("cannot collect data plane request logs: %w", err)
+		return fmt.Errorf("cannot collect sign request logs: %w", err)
 	}
 
 	*ls = logs
@@ -192,18 +192,18 @@ LIMIT @limit
 	return nil
 }
 
-func PruneDataPlaneRequestLog(
+func PruneSignRequestLog(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
 	agreementID gid.GID,
 ) error {
 	q := `
-DELETE FROM data_plane_request_log
+DELETE FROM sign_request_logs
 WHERE %s
 	AND agreement_id = @agreement_id
 	AND id NOT IN (
-		SELECT id FROM data_plane_request_log
+		SELECT id FROM sign_request_logs
 		WHERE agreement_id = @agreement_id
 		ORDER BY occurred_at DESC
 		LIMIT @max_per_config
@@ -213,13 +213,13 @@ WHERE %s
 
 	args := pgx.StrictNamedArgs{
 		"agreement_id":   agreementID,
-		"max_per_config": dataPlaneRequestLogMaxPerConfig,
+		"max_per_config": signRequestLogMaxPerAgreement,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
 	_, err := conn.Exec(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot prune data plane request log: %w", err)
+		return fmt.Errorf("cannot prune sign request log: %w", err)
 	}
 
 	return nil
