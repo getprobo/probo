@@ -15,6 +15,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/accessreview"
 	"go.probo.inc/probo/pkg/agentexecution"
+	"go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
@@ -586,6 +587,46 @@ func (r *organizationResolver) InventoryAssets(ctx context.Context, obj *types.O
 // DeactivatedAssets is the resolver for the deactivatedAssets field.
 func (r *organizationResolver) DeactivatedAssets(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AssetOrderBy, filter *types.InventoryAssetFilter) (*types.AssetConnection, error) {
 	return r.listInventoryAssets(ctx, obj, coredata.AssetStatusDeactivated, first, after, last, before, orderBy, filter)
+}
+
+// AssetRegions is the resolver for the assetRegions field.
+func (r *organizationResolver) AssetRegions(ctx context.Context, obj *types.Organization) ([]*types.AssetRegion, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
+	if err != nil {
+		return nil, err
+	}
+
+	regions, err := r.probo.Assets.ListDiscoveredRegions(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot list asset regions", err)
+	}
+
+	result := make([]*types.AssetRegion, len(regions))
+	for i, region := range regions {
+		stored := region.Account
+		result[i] = &types.AssetRegion{
+			Region:           region.Region,
+			ConnectorAccount: types.NewConnectorAccount(&stored),
+			ActiveCount:      region.ActiveCount,
+			DeactivatedCount: region.DeactivatedCount,
+			ActiveKinds:      assetRegionKinds(region.ActiveKinds),
+			DeactivatedKinds: assetRegionKinds(region.DeactivatedKinds),
+		}
+	}
+
+	return result, nil
+}
+
+func assetRegionKinds(kinds []asset.DiscoveredRegionKind) []*types.AssetRegionKindCount {
+	counts := make([]*types.AssetRegionKindCount, len(kinds))
+	for i, kind := range kinds {
+		counts[i] = &types.AssetRegionKindCount{
+			Kind:  kind.Kind,
+			Count: kind.Count,
+		}
+	}
+
+	return counts
 }
 
 // DataListDocument is the resolver for the dataListDocument field.

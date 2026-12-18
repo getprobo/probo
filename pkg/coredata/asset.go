@@ -63,6 +63,18 @@ type (
 	}
 
 	Assets []*Asset
+
+	// AssetRegionCount is one discovered kind in one region of one account.
+	// Manual assets and blank regions are not counted.
+	AssetRegionCount struct {
+		ConnectorAccountID gid.GID     `db:"connector_account_id"`
+		Region             string      `db:"region"`
+		Status             AssetStatus `db:"status"`
+		Kind               string      `db:"kind"`
+		Count              int         `db:"count"`
+	}
+
+	AssetRegionCounts []AssetRegionCount
 )
 
 func (a *Asset) CursorKey(field AssetOrderField) page.CursorKey {
@@ -1517,6 +1529,150 @@ WHERE
 	if err != nil {
 		return fmt.Errorf("cannot delete assets: %w", err)
 	}
+
+	return nil
+}
+
+// LoadByOrganizationID counts discovered assets by account, region, status,
+// and kind. A manual asset, a blank region, and a row with no account are
+// left out. The caller groups the rows.
+func (c *AssetRegionCounts) LoadByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+) error {
+	q := `
+SELECT
+	connector_account_id,
+	region,
+	status,
+	kind,
+	COUNT(*)::int AS count
+FROM
+	assets
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND connector_account_id IS NOT NULL
+	AND connector_id IS NOT NULL
+	AND kind IS NOT NULL
+	AND external_id IS NOT NULL
+	AND region IS NOT NULL
+	AND btrim(region) <> ''
+GROUP BY
+	connector_account_id,
+	region,
+	status,
+	kind
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query discovered asset regions: %w", err)
+	}
+
+	counts, err := pgx.CollectRows(rows, pgx.RowToStructByName[AssetRegionCount])
+	if err != nil {
+		return fmt.Errorf("cannot collect discovered asset regions: %w", err)
+	}
+
+	if counts == nil {
+		counts = []AssetRegionCount{}
+	}
+
+	*c = counts
+
+	return nil
+}
+
+// UpdateDiscoveredRegionStatus sets the status of every discovered asset in
+// one region of one account that is not already in that status. Manual
+// assets stay out. The returned rows are the ones that changed.
+func (a *Assets) UpdateDiscoveredRegionStatus(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	accountID gid.GID,
+	region string,
+	fromStatus AssetStatus,
+	toStatus AssetStatus,
+	updatedAt time.Time,
+) error {
+	q := `
+UPDATE
+	assets
+SET
+	status = @to_status,
+	updated_at = @updated_at
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND connector_account_id = @connector_account_id
+	AND region = @region
+	AND connector_id IS NOT NULL
+	AND kind IS NOT NULL
+	AND external_id IS NOT NULL
+	AND btrim(region) <> ''
+	AND status = @from_status
+RETURNING
+	id,
+	name,
+	organization_id,
+	owner_profile_id,
+	amount,
+	asset_type,
+	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	connector_account_id,
+	created_at,
+	updated_at
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":      organizationID,
+		"connector_account_id": accountID,
+		"region":               region,
+		"from_status":          fromStatus,
+		"to_status":            toStatus,
+		"updated_at":           updatedAt,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot update discovered asset region: %w", err)
+	}
+
+	updated, err := pgx.CollectRows(rows, pgx.RowToStructByName[Asset])
+	if err != nil {
+		return fmt.Errorf("cannot collect updated discovered assets: %w", err)
+	}
+
+	assets := make(Assets, len(updated))
+	for i := range updated {
+		asset := updated[i]
+		assets[i] = &asset
+	}
+
+	*a = assets
 
 	return nil
 }
