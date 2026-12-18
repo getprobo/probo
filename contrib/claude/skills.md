@@ -146,6 +146,9 @@ claude --plugin-dir ./packages/skills
 ```
 
 4. Update `packages/skills/CHANGELOG.md` under `## Unreleased`.
+5. The Probo MCP server serves every skill under `skills/` over MCP without
+   further configuration. The Go loader reads `packages/skills/skills/` through
+   `packages/skills/embed.go`, so the MCP and plugin copies stay identical.
 
 ## Adding a command
 
