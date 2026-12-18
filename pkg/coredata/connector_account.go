@@ -945,24 +945,30 @@ FOR UPDATE SKIP LOCKED;
 }
 
 // LoadNextDueForAssetSyncForUpdateSkipLocked claims the next connector
-// account for provider whose organization has asset inventory enabled and
-// whose latest finished asset sync is at least dueBefore old, or that has
-// no sync yet. A recent stale failure below maxStaleAttempts is due
-// immediately. A queued or running sync is never claimed here. The row
-// is locked so two workers cannot claim it.
-// onlyAccount restricts the claim to one account.
+// account for the given providers whose organization has asset inventory
+// enabled and whose latest finished asset sync is at least dueBefore old,
+// or that has no sync yet. A recent stale failure below maxStaleAttempts
+// is due immediately. A queued or running sync is never claimed here. The
+// row is locked so two workers cannot claim it. onlyAccount restricts the
+// claim to one account.
 func (a *ConnectorAccount) LoadNextDueForAssetSyncForUpdateSkipLocked(
 	ctx context.Context,
 	conn pg.Tx,
-	provider ConnectorProvider,
+	providers []ConnectorProvider,
 	dueBefore time.Time,
 	staleError string,
 	maxStaleAttempts int,
 	onlyAccount *gid.GID,
 ) error {
-	connectorIDs, err := LoadConnectorIDsByProvider(ctx, conn, provider)
-	if err != nil {
-		return err
+	var connectorIDs []gid.GID
+
+	for _, provider := range providers {
+		ids, err := LoadConnectorIDsByProvider(ctx, conn, provider)
+		if err != nil {
+			return err
+		}
+
+		connectorIDs = append(connectorIDs, ids...)
 	}
 
 	if len(connectorIDs) == 0 {

@@ -75,6 +75,31 @@
         "s3": {
           "bucket": "S3-bucket"
         }
+      },
+      "gcp": {
+        "compute": {
+          "instance": "Compute Engine-instantie",
+          "network": "VPC-netwerk",
+          "subnetwork": "Subnet",
+          "firewall": "Firewallregel",
+          "route": "Route",
+          "disk": "Persistente schijf",
+          "address": "Statisch IP-adres",
+          "forwarding_rule": "Forwardingregel",
+          "backend_service": "Backendservice"
+        },
+        "storage": {
+          "bucket": "Cloud Storage-bucket"
+        },
+        "sql": {
+          "instance": "Cloud SQL-instantie"
+        },
+        "container": {
+          "cluster": "GKE-cluster"
+        },
+        "dns": {
+          "managed_zone": "Cloud DNS-zone"
+        }
       }
     },
     "views": {
