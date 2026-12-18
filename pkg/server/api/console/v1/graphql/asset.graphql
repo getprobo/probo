@@ -251,9 +251,47 @@ type DatumEdge {
     node: Datum!
 }
 
+type AssetRegionKindCount {
+    kind: String!
+    count: Int!
+}
+
+type AssetRegion {
+    region: String!
+    connectorAccount: ConnectorAccount!
+    activeCount: Int!
+    deactivatedCount: Int!
+    activeKinds: [AssetRegionKindCount!]!
+    deactivatedKinds: [AssetRegionKindCount!]!
+}
+
+input SetAssetRegionStatusInput {
+    organizationId: ID!
+    connectorAccountId: ID!
+    region: String!
+}
+
+type SetAssetRegionStatusPayload {
+    updatedCount: Int!
+}
+
 extend type Mutation {
     createAsset(input: CreateAssetInput!): CreateAssetPayload!
     updateAsset(input: UpdateAssetInput!): UpdateAssetPayload!
+    """
+    Deactivate every discovered asset in one region of one account.
+    A manual asset stays unchanged.
+    """
+    deactivateAssetRegion(
+        input: SetAssetRegionStatusInput!
+    ): SetAssetRegionStatusPayload!
+    """
+    Restore every discovered asset in one region of one account.
+    A manual asset stays unchanged.
+    """
+    restoreAssetRegion(
+        input: SetAssetRegionStatusInput!
+    ): SetAssetRegionStatusPayload!
     """
     Deactivate an asset. The row stays and can be restored.
     """

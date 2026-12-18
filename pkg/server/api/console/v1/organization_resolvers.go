@@ -588,6 +588,34 @@ func (r *organizationResolver) DeactivatedAssets(ctx context.Context, obj *types
 	return r.listInventoryAssets(ctx, obj, coredata.AssetStatusDeactivated, first, after, last, before, orderBy, filter)
 }
 
+// AssetRegions is the resolver for the assetRegions field.
+func (r *organizationResolver) AssetRegions(ctx context.Context, obj *types.Organization) ([]*types.AssetRegion, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
+	if err != nil {
+		return nil, err
+	}
+
+	regions, err := r.probo.Assets.ListDiscoveredRegions(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot list asset regions", err)
+	}
+
+	result := make([]*types.AssetRegion, len(regions))
+	for i, region := range regions {
+		stored := region.Account
+		result[i] = &types.AssetRegion{
+			Region:           region.Region,
+			ConnectorAccount: types.NewConnectorAccount(&stored),
+			ActiveCount:      region.ActiveCount,
+			DeactivatedCount: region.DeactivatedCount,
+			ActiveKinds:      assetRegionKinds(region.ActiveKinds),
+			DeactivatedKinds: assetRegionKinds(region.DeactivatedKinds),
+		}
+	}
+
+	return result, nil
+}
+
 // DataListDocument is the resolver for the dataListDocument field.
 func (r *organizationResolver) DataListDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
