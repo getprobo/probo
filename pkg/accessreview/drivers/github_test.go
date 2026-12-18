@@ -685,3 +685,25 @@ func TestGitHubDriver_SkipsFineGrainedPATDuplicatedInSSO(t *testing.T) {
 	}
 	assert.False(t, githubCredentialDuplicatesPAT(seen, oauth))
 }
+
+func TestGitHubDriver_DeployKeysReportsGraphQLErrorType(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"data":{"organization":null},"errors":[{"type":"INSUFFICIENT_SCOPES","message":"The 'deployKeys' field requires one of the following scopes: ['repo'] for acme/secret-repo"}]}`))
+		}),
+	)
+	t.Cleanup(srv.Close)
+
+	_, err := NewGitHubDriver(
+		srv.Client(),
+		"acme",
+		log.NewLogger(log.WithName("test")),
+		srv.URL,
+	).fetchAllDeployKeys(context.Background())
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "INSUFFICIENT_SCOPES")
+	assert.NotContains(t, err.Error(), "secret-repo")
+}

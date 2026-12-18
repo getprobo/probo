@@ -132,7 +132,7 @@ type (
 			} `json:"organization"`
 		} `json:"data"`
 		Errors []struct {
-			Message string `json:"message"`
+			Type string `json:"type"`
 		} `json:"errors"`
 	}
 
@@ -143,7 +143,7 @@ type (
 			} `json:"repository"`
 		} `json:"data"`
 		Errors []struct {
-			Message string `json:"message"`
+			Type string `json:"type"`
 		} `json:"errors"`
 	}
 
@@ -360,7 +360,7 @@ func (d *GitHubDriver) fetchDeployKeysPage(
 
 	if resp.Data.Organization == nil {
 		if len(resp.Errors) > 0 {
-			return nil, nil, fmt.Errorf("cannot fetch github deploy keys: graphql error")
+			return nil, nil, fmt.Errorf("cannot fetch github deploy keys: graphql error %q", resp.Errors[0].Type)
 		}
 
 		return nil, nil, nil
@@ -494,7 +494,7 @@ func (d *GitHubDriver) fetchRepositoryDeployKeysPage(
 
 	if resp.Data.Repository == nil {
 		if len(resp.Errors) > 0 {
-			return nil, "", fmt.Errorf("cannot fetch github repository deploy keys: graphql error")
+			return nil, "", fmt.Errorf("cannot fetch github repository deploy keys: graphql error %q", resp.Errors[0].Type)
 		}
 
 		return nil, "", nil

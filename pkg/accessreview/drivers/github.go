@@ -157,8 +157,10 @@ type (
 				} `json:"membersWithRole"`
 			} `json:"organization"`
 		} `json:"data"`
+		// Only the type is kept: it is a fixed identifier such as
+		// INSUFFICIENT_SCOPES, while the message can name a repository.
 		Errors []struct {
-			Message string `json:"message"`
+			Type string `json:"type"`
 		} `json:"errors"`
 	}
 )
@@ -813,7 +815,7 @@ func (d *GitHubDriver) fetchVerifiedDomainEmailsPage(
 
 	if resp.Data.Organization == nil {
 		if len(resp.Errors) > 0 {
-			return nil, nil, fmt.Errorf("cannot fetch github verified domain emails: graphql error")
+			return nil, nil, fmt.Errorf("cannot fetch github verified domain emails: graphql error %q", resp.Errors[0].Type)
 		}
 
 		return map[string]string{}, nil, nil

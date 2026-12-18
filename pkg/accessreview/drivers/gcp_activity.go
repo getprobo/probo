@@ -108,21 +108,15 @@ func enrichGCPIdentities(
 
 	wg.Wait()
 
-	if errors.Is(activityErr, context.Canceled) && ctx.Err() != nil {
-		return activityErr
-	}
-
-	if errors.Is(mfaErr, context.Canceled) && ctx.Err() != nil {
-		return mfaErr
+	// An ended parent fails the fetch with its own error: a lookup error can
+	// carry a request URL that names a user.
+	if ctx.Err() != nil {
+		return fmt.Errorf("cannot enrich gcp identities: %w", ctx.Err())
 	}
 
 	applyGCPActivity(records, logins, usedKey, mfa)
 
-	if activityErr != nil {
-		return activityErr
-	}
-
-	return mfaErr
+	return errors.Join(activityErr, mfaErr)
 }
 
 func fetchGCPActivity(
