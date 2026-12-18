@@ -75,6 +75,31 @@
         "s3": {
           "bucket": "Compartiment S3"
         }
+      },
+      "gcp": {
+        "compute": {
+          "instance": "Instance Compute Engine",
+          "network": "Réseau VPC",
+          "subnetwork": "Sous-réseau",
+          "firewall": "Règle de pare-feu",
+          "route": "Route",
+          "disk": "Disque persistant",
+          "address": "Adresse IP statique",
+          "forwarding_rule": "Règle de transfert",
+          "backend_service": "Service de backend"
+        },
+        "storage": {
+          "bucket": "Compartiment Cloud Storage"
+        },
+        "sql": {
+          "instance": "Instance Cloud SQL"
+        },
+        "container": {
+          "cluster": "Cluster GKE"
+        },
+        "dns": {
+          "managed_zone": "Zone Cloud DNS"
+        }
       }
     },
     "views": {

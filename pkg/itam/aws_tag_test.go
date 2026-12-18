@@ -42,6 +42,7 @@ func TestImportedTagNames_FormatsAWSTags(t *testing.T) {
 			},
 		},
 		"222222222222",
+		awsImportedTagPrefix,
 	)
 
 	assert.Equal(
@@ -68,6 +69,7 @@ func TestImportedTagNames_SkipsNamesTheCatalogRejects(t *testing.T) {
 			},
 		},
 		"",
+		awsImportedTagPrefix,
 	)
 
 	assert.Equal(t, []string{"aws/ok:yes"}, names)
@@ -77,8 +79,33 @@ func TestImportedTagNames_SkipsNamesTheCatalogRejects(t *testing.T) {
 func TestImportedTagNames_OmitsRegionWhenUnset(t *testing.T) {
 	t.Parallel()
 
-	names, skipped := importedTagNames(AssetObservation{}, "111111111111")
+	names, skipped := importedTagNames(AssetObservation{}, "111111111111", awsImportedTagPrefix)
 
 	assert.Equal(t, []string{"aws/account:111111111111"}, names)
+	assert.Equal(t, 0, skipped)
+}
+
+func TestImportedTagNames_UsesTheGCPPrefix(t *testing.T) {
+	t.Parallel()
+
+	region := "europe-west1"
+	names, skipped := importedTagNames(
+		AssetObservation{
+			Region: &region,
+			Tags:   []AssetTag{{Key: "env", Value: "prod"}},
+		},
+		"123456789012",
+		gcpImportedTagPrefix,
+	)
+
+	assert.Equal(
+		t,
+		[]string{
+			"gcp/env:prod",
+			"gcp/region:europe-west1",
+			"gcp/account:123456789012",
+		},
+		names,
+	)
 	assert.Equal(t, 0, skipped)
 }

@@ -42,6 +42,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	aws "go.probo.inc/probo/pkg/cloud/aws"
+	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
@@ -55,6 +56,9 @@ func NewAssetSyncHandlerForTest(
 	h := newAssetSyncHandler(pgClient, connectors, log.NewLogger(log.WithOutput(io.Discard)))
 	for i := range h.kinds {
 		h.kinds[i].list = list
+		h.kinds[i].listGCP = func(context.Context, *gcp.Session) ([]AssetObservation, error) {
+			return nil, nil
+		}
 	}
 
 	return h
@@ -85,6 +89,17 @@ func SetAssetKindListersForTest(h *assetSyncHandler, listers map[string]AssetLis
 		}
 
 		h.kinds[i].list = list
+	}
+}
+
+func SetGCPAssetKindListersForTest(h *assetSyncHandler, listers map[string]GCPAssetLister) {
+	for i := range h.kinds {
+		list, ok := listers[h.kinds[i].key]
+		if !ok {
+			continue
+		}
+
+		h.kinds[i].listGCP = list
 	}
 }
 

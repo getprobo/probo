@@ -31,6 +31,7 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.gearno.de/kit/worker"
 	aws "go.probo.inc/probo/pkg/cloud/aws"
+	gcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
@@ -174,6 +175,71 @@ var (
 			provider: coredata.ConnectorProviderAWS,
 			list:     ListRoute53HostedZones,
 		},
+		{
+			key:      ComputeInstanceKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListComputeInstances,
+		},
+		{
+			key:      ComputeNetworkKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListComputeNetworks,
+		},
+		{
+			key:      ComputeSubnetworkKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListComputeSubnetworks,
+		},
+		{
+			key:      ComputeFirewallKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListComputeFirewalls,
+		},
+		{
+			key:      ComputeRouteKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListComputeRoutes,
+		},
+		{
+			key:      ComputeDiskKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListComputeDisks,
+		},
+		{
+			key:      ComputeAddressKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListComputeAddresses,
+		},
+		{
+			key:      ComputeForwardingRuleKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListComputeForwardingRules,
+		},
+		{
+			key:      ComputeBackendServiceKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListComputeBackendServices,
+		},
+		{
+			key:      StorageBucketKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListStorageBuckets,
+		},
+		{
+			key:      SQLInstanceKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListSQLInstances,
+		},
+		{
+			key:      ContainerClusterKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListContainerClusters,
+		},
+		{
+			key:      DNSManagedZoneKind,
+			provider: coredata.ConnectorProviderGCP,
+			listGCP:  ListDNSManagedZones,
+		},
 	}
 )
 
@@ -301,7 +367,10 @@ func (h *assetSyncHandler) claimDueAccount(
 	if err := account.LoadNextDueForAssetSyncForUpdateSkipLocked(
 		ctx,
 		tx,
-		coredata.ConnectorProviderAWS,
+		[]coredata.ConnectorProvider{
+			coredata.ConnectorProviderAWS,
+			coredata.ConnectorProviderGCP,
+		},
 		time.Now().Add(-assetSyncInterval),
 		assetSyncStaleMessage,
 		maxStaleAssetSyncs,
@@ -406,24 +475,73 @@ func (h *assetSyncHandler) syncAccount(
 		}
 	}
 
-	session, ok := handle.Session.(*aws.Session)
-	if !ok || session == nil {
+	switch session := handle.Session.(type) {
+	case *aws.Session:
+		if session == nil {
+			return &kindListError{
+				kind: h.kindFor(handle.Provider),
+				err:  fmt.Errorf("cannot list assets: missing session"),
+			}
+		}
+
+		return h.syncListed(
+			ctx,
+			account,
+			sync,
+			handle.Provider,
+			awsImportedTagPrefix,
+			func(item assetKind) ([]AssetObservation, error) {
+				return item.list(ctx, session)
+			},
+		)
+	case *gcp.Session:
+		if session == nil {
+			return &kindListError{
+				kind: h.kindFor(handle.Provider),
+				err:  fmt.Errorf("cannot list assets: missing session"),
+			}
+		}
+
+		return h.syncListed(
+			ctx,
+			account,
+			sync,
+			handle.Provider,
+			gcpImportedTagPrefix,
+			func(item assetKind) ([]AssetObservation, error) {
+				if item.listGCP == nil {
+					return nil, fmt.Errorf("cannot list %s: missing lister", item.key)
+				}
+
+				return item.listGCP(ctx, session)
+			},
+		)
+	default:
 		return &kindListError{
 			kind: h.kindFor(handle.Provider),
-			err:  fmt.Errorf("cannot list assets: connector account is not an AWS session"),
+			err:  fmt.Errorf("cannot list assets: unsupported session"),
 		}
 	}
+}
 
+func (h *assetSyncHandler) syncListed(
+	ctx context.Context,
+	account *coredata.ConnectorAccount,
+	sync *coredata.AssetSync,
+	provider coredata.ConnectorProvider,
+	prefix string,
+	list func(assetKind) ([]AssetObservation, error),
+) error {
 	pending := make([]pendingAsset, 0)
 	completed := make([]string, 0, len(h.kinds))
 	failures := make([]kindFailure, 0)
 
 	for _, item := range h.kinds {
-		if item.provider != handle.Provider {
+		if item.provider != provider {
 			continue
 		}
 
-		observed, err := item.list(ctx, session)
+		observed, err := list(item)
 		if err != nil {
 			failures = append(failures, kindFailure{kind: item.key, err: err})
 			continue
@@ -439,7 +557,7 @@ func (h *assetSyncHandler) syncAccount(
 		completed = append(completed, item.key)
 	}
 
-	return h.finish(ctx, account, sync, pending, completed, failures)
+	return h.finish(ctx, account, sync, prefix, pending, completed, failures)
 }
 
 func pendingForKind(kind string, observed []AssetObservation) ([]pendingAsset, error) {
@@ -469,6 +587,7 @@ func (h *assetSyncHandler) finish(
 	ctx context.Context,
 	account *coredata.ConnectorAccount,
 	sync *coredata.AssetSync,
+	prefix string,
 	pending []pendingAsset,
 	completed []string,
 	failures []kindFailure,
@@ -493,13 +612,14 @@ func (h *assetSyncHandler) finish(
 		syncErr = &message
 	}
 
-	return h.store(ctx, account, sync, pending, completed, status, syncErr)
+	return h.store(ctx, account, sync, prefix, pending, completed, status, syncErr)
 }
 
 func (h *assetSyncHandler) store(
 	ctx context.Context,
 	account *coredata.ConnectorAccount,
 	sync *coredata.AssetSync,
+	prefix string,
 	pending []pendingAsset,
 	completed []string,
 	status coredata.AssetSyncStatus,
@@ -549,7 +669,7 @@ func (h *assetSyncHandler) store(
 			return err
 		}
 
-		if err := h.assignDiscoveredTags(ctx, tx, scope, account, pending, written, sync.ID); err != nil {
+		if err := h.assignDiscoveredTags(ctx, tx, scope, account, prefix, pending, written, sync.ID); err != nil {
 			return err
 		}
 

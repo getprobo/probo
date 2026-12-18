@@ -5,6 +5,17 @@ be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- Grant `roles/compute.viewer` so asset discovery can list Compute
+  Engine instances, VPC networks, subnets, firewall rules, and routes.
+  Existing applies must run again. Until they do, those list calls
+  return 403, the kind fails, and `last_seen_at` does not move.
+- Persistent disks, addresses, forwarding rules, and backend services
+  are listed with `roles/compute.viewer`. Buckets, Cloud SQL, GKE
+  clusters, and Cloud DNS zones are listed with
+  `roles/iam.securityReviewer`. No additional role is required.
+
 ## [0.2.0] - 2026-09-07
 
 ### Added

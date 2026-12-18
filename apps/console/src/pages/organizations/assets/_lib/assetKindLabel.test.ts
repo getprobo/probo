@@ -53,6 +53,19 @@ const assetKinds = [
   "aws.rds.db_subnet_group",
   "aws.route53.hosted_zone",
   "aws.s3.bucket",
+  "gcp.compute.instance",
+  "gcp.compute.network",
+  "gcp.compute.subnetwork",
+  "gcp.compute.firewall",
+  "gcp.compute.route",
+  "gcp.compute.disk",
+  "gcp.compute.address",
+  "gcp.compute.forwarding_rule",
+  "gcp.compute.backend_service",
+  "gcp.storage.bucket",
+  "gcp.sql.instance",
+  "gcp.container.cluster",
+  "gcp.dns.managed_zone",
 ] as const;
 
 describe("assetKindLabel", () => {

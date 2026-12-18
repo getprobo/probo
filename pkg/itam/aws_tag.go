@@ -37,7 +37,10 @@ const (
 	// awsImportedTagPrefix marks tags this sync owns. Other tags on the asset stay.
 	awsImportedTagPrefix = "aws/"
 
-	// proboTagNameMaxLength matches pkg/tag nameMaxLength. A longer AWS tag is
+	// gcpImportedTagPrefix marks labels this sync owns. Other tags on the asset stay.
+	gcpImportedTagPrefix = "gcp/"
+
+	// proboTagNameMaxLength matches pkg/tag nameMaxLength. A longer cloud tag is
 	// not a valid catalog name, so the sync leaves it off the asset.
 	proboTagNameMaxLength = 100
 )
@@ -95,8 +98,8 @@ func mapTags(values map[string]string) []AssetTag {
 	return tags
 }
 
-func awsImportedTagName(key, value string) string {
-	return awsImportedTagPrefix + key + ":" + value
+func importedTagName(prefix, key, value string) string {
+	return prefix + key + ":" + value
 }
 
 func validProboTagName(name string) bool {
@@ -105,7 +108,7 @@ func validProboTagName(name string) bool {
 
 // importedTagNames builds the Probo tag names for one discovered asset.
 // accountID is the connector account's external account id.
-func importedTagNames(observation AssetObservation, accountID string) (names []string, skipped int) {
+func importedTagNames(observation AssetObservation, accountID, prefix string) (names []string, skipped int) {
 	seen := make(map[string]struct{})
 
 	add := func(name string) {
@@ -128,15 +131,15 @@ func importedTagNames(observation AssetObservation, accountID string) (names []s
 			continue
 		}
 
-		add(awsImportedTagName(tag.Key, tag.Value))
+		add(importedTagName(prefix, tag.Key, tag.Value))
 	}
 
 	if observation.Region != nil && *observation.Region != "" {
-		add(awsImportedTagName("region", *observation.Region))
+		add(importedTagName(prefix, "region", *observation.Region))
 	}
 
 	if accountID != "" {
-		add(awsImportedTagName("account", accountID))
+		add(importedTagName(prefix, "account", accountID))
 	}
 
 	return names, skipped
@@ -147,6 +150,7 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 	tx pg.Tx,
 	scope coredata.Scoper,
 	account *coredata.ConnectorAccount,
+	prefix string,
 	pending []pendingAsset,
 	written coredata.Assets,
 	syncID gid.GID,
@@ -189,7 +193,7 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 			observation = AssetObservation{Region: asset.Region}
 		}
 
-		names, rejected := importedTagNames(observation, account.ExternalAccountID)
+		names, rejected := importedTagNames(observation, account.ExternalAccountID, prefix)
 		skipped += rejected
 
 		tagged = append(tagged, taggedAsset{asset: asset, names: names})
@@ -202,7 +206,7 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 	if skipped > 0 {
 		h.logger.WarnCtx(
 			ctx,
-			"skipped aws tags that are not valid probo tag names",
+			"skipped imported tags that are not valid probo tag names",
 			log.String("connector_account_id", account.ID.String()),
 			log.Int("count", skipped),
 		)
@@ -309,7 +313,7 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 		scope,
 		account.OrganizationID,
 		resourceIDs,
-		awsImportedTagPrefix,
+		prefix,
 		desiredResourceIDs,
 		desiredNames,
 	)
