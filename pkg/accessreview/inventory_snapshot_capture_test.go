@@ -171,6 +171,7 @@ func TestService_RequestAndCaptureAccessInventorySnapshot(t *testing.T) {
 			CreatedAt:            now,
 			UpdatedAt:            now,
 		}
+
 		inserted, err := principal.Upsert(ctx, tx, fx.scope)
 		if err != nil {
 			return err
@@ -190,6 +191,7 @@ func TestService_RequestAndCaptureAccessInventorySnapshot(t *testing.T) {
 			CreatedAt:            now,
 			UpdatedAt:            now,
 		}
+
 		inserted, err = resource.Upsert(ctx, tx, fx.scope)
 		if err != nil {
 			return err
@@ -222,6 +224,7 @@ func TestService_RequestAndCaptureAccessInventorySnapshot(t *testing.T) {
 	}))
 
 	var eventCountBefore int
+
 	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		return conn.QueryRow(
 			ctx,
@@ -250,6 +253,7 @@ func TestService_RequestAndCaptureAccessInventorySnapshot(t *testing.T) {
 	capture.Status = coredata.AccessInventorySnapshotCaptureStatusRunning
 	capture.StartedAt = &startedAt
 	capture.UpdatedAt = startedAt
+
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		return capture.Update(ctx, tx, fx.scope)
 	}))

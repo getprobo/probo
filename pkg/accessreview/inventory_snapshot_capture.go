@@ -144,6 +144,7 @@ func (s *Service) CaptureAccessInventorySnapshot(
 
 			snapshot.CapturedAt = &now
 			snapshot.UpdatedAt = now
+
 			if err := snapshot.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot update access inventory snapshot: %w", err)
 			}

@@ -158,6 +158,7 @@ func seedLiveInventoryForSnapshot(
 		}
 
 		require.True(t, inserted)
+
 		principalID = principal.ID
 
 		resource := &coredata.AccessInventoryResource{
@@ -179,6 +180,7 @@ func seedLiveInventoryForSnapshot(
 		}
 
 		require.True(t, inserted)
+
 		resourceID = resource.ID
 
 		grant := &coredata.AccessInventoryGrant{
@@ -205,6 +207,7 @@ func seedLiveInventoryForSnapshot(
 		}
 
 		require.True(t, inserted)
+
 		grantID = grant.ID
 
 		return nil
@@ -340,6 +343,7 @@ func TestAccessInventorySnapshotCapture_LoadStaleRunningForUpdateSkipLocked(t *t
 		require.NotEmpty(t, stale)
 
 		found := false
+
 		for _, capture := range stale {
 			if capture.ID == captureID {
 				found = true
@@ -374,6 +378,7 @@ func TestAccessInventorySnapshot_MaterialiseFromLiveInventory(t *testing.T) {
 	)
 
 	var eventCountBefore int
+
 	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		return conn.QueryRow(
 			ctx,
@@ -532,6 +537,7 @@ func TestAccessInventorySnapshots_ExpireBeforeIsStub(t *testing.T) {
 
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		var snapshots coredata.AccessInventorySnapshots
+
 		deleted, err := snapshots.ExpireBefore(ctx, tx, fx.scope, now.Add(time.Hour))
 		if err != nil {
 			return err
