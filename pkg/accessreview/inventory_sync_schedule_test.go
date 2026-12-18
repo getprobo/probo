@@ -229,6 +229,84 @@ func TestInventorySyncScheduler_EnqueuesDueSource(t *testing.T) {
 	}))
 }
 
+func TestHoldDueInventorySyncSchedulesExcept_SkipsLockedRows(t *testing.T) {
+	t.Parallel()
+
+	inventorySyncScheduleClaimMu.Lock()
+	t.Cleanup(inventorySyncScheduleClaimMu.Unlock)
+
+	client := test.PGClient(t)
+	ctx := context.Background()
+
+	keep := seedInventorySyncFixture(t, ctx, client, "email,full_name,role\n")
+	unlocked := seedInventorySyncFixture(t, ctx, client, "email,full_name,role\n")
+	locked := seedInventorySyncFixture(t, ctx, client, "email,full_name,role\n")
+
+	past := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+	future := time.Now().UTC().Add(24 * time.Hour)
+
+	setNextSyncAt := func(fx inventorySyncFixture, at time.Time) {
+		t.Helper()
+
+		require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+			source := &coredata.AccessReviewSource{}
+			if err := source.LoadByID(ctx, tx, fx.scope, fx.sourceID); err != nil {
+				return err
+			}
+
+			source.NextSyncAt = &at
+			source.UpdatedAt = time.Now().UTC()
+
+			return source.UpdateInventorySyncSchedule(ctx, tx, fx.scope)
+		}))
+	}
+
+	setNextSyncAt(keep, past)
+	setNextSyncAt(unlocked, past)
+	setNextSyncAt(locked, past)
+	t.Cleanup(func() {
+		setNextSyncAt(keep, future)
+		setNextSyncAt(unlocked, future)
+		setNextSyncAt(locked, future)
+	})
+
+	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		source := &coredata.AccessReviewSource{}
+		if err := source.LoadByIDForUpdate(ctx, tx, locked.scope, locked.sourceID); err != nil {
+			return err
+		}
+
+		holdCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+
+		return holdDueInventorySyncSchedulesExcept(t, holdCtx, client, keep.sourceID)
+	}))
+
+	loadNextSyncAt := func(fx inventorySyncFixture) *time.Time {
+		t.Helper()
+
+		source := &coredata.AccessReviewSource{}
+
+		require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+			return source.LoadByID(ctx, conn, fx.scope, fx.sourceID)
+		}))
+
+		return source.NextSyncAt
+	}
+
+	keepNext := loadNextSyncAt(keep)
+	require.NotNil(t, keepNext)
+	assert.True(t, keepNext.Equal(past), "exceptSourceID must not be parked")
+
+	lockedNext := loadNextSyncAt(locked)
+	require.NotNil(t, lockedNext)
+	assert.True(t, lockedNext.Equal(past), "locked due source must be skipped")
+
+	unlockedNext := loadNextSyncAt(unlocked)
+	require.NotNil(t, unlockedNext)
+	assert.True(t, unlockedNext.After(time.Now().UTC()), "unlocked due source must be parked")
+}
+
 func TestLoadNextDue_SkipsPastCadenceWhileQueued(t *testing.T) {
 	t.Parallel()
 
