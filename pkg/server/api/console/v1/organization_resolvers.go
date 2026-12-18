@@ -30,6 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
 	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
+	"go.probo.inc/probo/pkg/sign"
 	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
 	asanasvc "go.probo.inc/probo/pkg/task/sync/asana"
@@ -2568,6 +2569,57 @@ func (r *organizationResolver) Tags(ctx context.Context, obj *types.Organization
 	}
 
 	return types.NewTagConnection(pageResult, r, obj.ID), nil
+}
+
+// Agreements is the resolver for the agreements field.
+func (r *organizationResolver) Agreements(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AgreementOrderBy) (*types.AgreementConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, sign.ActionAgreementList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AgreementOrderField]{
+		Field:     coredata.AgreementOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AgreementOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	pageResult, err := r.sign.ListAgreements(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list agreements", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAgreementConnection(pageResult, r, obj.ID), nil
+}
+
+// SigningSecret is the resolver for the signingSecret field.
+func (r *organizationResolver) SigningSecret(ctx context.Context, obj *types.Organization) (*types.OrganizationSigningSecretInfo, error) {
+	scope, err := r.authorize(ctx, obj.ID, sign.ActionOrganizationSigningSecretGet)
+	if err != nil {
+		return nil, err
+	}
+
+	info, err := r.sign.GetOrganizationSigningSecretInfo(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot get signing secret info", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.OrganizationSigningSecretInfo{
+		Exists:        info.Exists,
+		LastRotatedAt: info.LastRotatedAt,
+	}, nil
 }
 
 // Permission is the resolver for the permission field.

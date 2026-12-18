@@ -100,6 +100,7 @@ import (
 	complianceportal_v1 "go.probo.inc/probo/pkg/server/api/complianceportal/v1"
 	"go.probo.inc/probo/pkg/server/gqlx"
 	"go.probo.inc/probo/pkg/server/trustedproxy"
+	"go.probo.inc/probo/pkg/sign"
 	"go.probo.inc/probo/pkg/slack"
 	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
@@ -660,7 +661,8 @@ func (impl *Implm) Run(
 		Register(tag.OAuth2ScopeMappings).
 		Register(itam.OAuth2ScopeMappings).
 		Register(riskmanagement.OAuth2ScopeMappings).
-		Register(task.OAuth2ScopeMappings)
+		Register(task.OAuth2ScopeMappings).
+		Register(sign.OAuth2ScopeMappings)
 
 	var acmeService *certmanager.ACMEService
 
@@ -783,6 +785,8 @@ func (impl *Implm) Run(
 		impl.cfg.AWS.Bucket,
 		l.Named("esign"),
 	)
+
+	signService := sign.NewService(pgClient, fileManagerService, l.Named("sign"))
 
 	resourceAliasService := resourcealias.NewService(pgClient)
 	tagService := tag.NewService(pgClient)
@@ -918,6 +922,7 @@ func (impl *Implm) Run(
 	iamService.Authorizer.RegisterPolicySet(riskmanagement.PolicySet())
 	iamService.Authorizer.RegisterPolicySet(task.PolicySet())
 	iamService.Authorizer.RegisterPolicySet(notification.PolicySet())
+	iamService.Authorizer.RegisterPolicySet(sign.PolicySet())
 
 	thirdPartyService := thirdparty.NewService(pgClient, fileManagerService, thirdPartyVetter)
 	riskManagementService := riskmanagement.NewService(pgClient)
@@ -1072,6 +1077,8 @@ func (impl *Implm) Run(
 			Mailman:                 mailmanService,
 			CookieBanner:            cookieBannerService,
 			EmployeePortal:          employeePortalService,
+			Sign:                    signService,
+			PG:                      pgClient,
 			Geoloc:                  geolocService,
 			ThirdParty:              thirdPartyService,
 			RiskManagement:          riskManagementService,
@@ -1720,6 +1727,16 @@ func (impl *Implm) Run(
 		},
 	)
 
+	signServiceCtx, stopSignService := context.WithCancel(context.Background())
+
+	wg.Go(
+		func() {
+			if err := signService.Run(signServiceCtx); err != nil {
+				cancel(fmt.Errorf("sign service crashed: %w", err))
+			}
+		},
+	)
+
 	stopCertManagerService := func() {}
 
 	if !impl.cfg.CompliancePortal.TLSMode.IsExternal() {
@@ -1984,6 +2001,7 @@ func (impl *Implm) Run(
 	stopCompliancePortalServer()
 	stopWebhookWorker()
 	stopESignService()
+	stopSignService()
 	stopCertManagerService()
 	stopTrackerPatternAnalysisWorker()
 	stopBannerSourcePromotionWorker()

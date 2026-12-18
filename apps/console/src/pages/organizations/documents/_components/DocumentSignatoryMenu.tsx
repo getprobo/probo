@@ -36,7 +36,7 @@ import type { DocumentSignatoryMenu_requestMutation } from "#/__generated__/core
 import type { DocumentSignatoryMenuQuery } from "#/__generated__/core/DocumentSignatoryMenuQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { useMutation } from "#/lib/relay/useMutation";
-import { useComboboxPage } from "#/pages/organizations/tasks/_lib/useComboboxPage";
+import { useComboboxPage } from "#/lib/useComboboxPage";
 
 const pageSize = 20;
 const skeletonWidths = ["w-28", "w-36", "w-24"] as const;

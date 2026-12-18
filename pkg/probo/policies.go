@@ -105,7 +105,7 @@ var ViewerPolicy = policy.NewPolicy(
 	policy.Allow(ActionOrganizationContextGet).WithSID("organization-context-read").When(organizationCondition),
 	policy.Allow(
 		ActionDocumentVersionExportPDF, ActionDocumentVersionSign,
-	).WithSID("document-signing").When(organizationCondition),
+	).WithSID("agreements").When(organizationCondition),
 
 	policy.Allow(
 		ActionDocumentVersionApprove, ActionDocumentVersionReject,
@@ -170,7 +170,7 @@ var AuditorPolicy = policy.NewPolicy(
 
 	policy.Allow(
 		ActionDocumentVersionExportPDF, ActionDocumentVersionSign,
-	).WithSID("document-signing").When(organizationCondition),
+	).WithSID("agreements").When(organizationCondition),
 
 	policy.Allow(
 		ActionEmployeeDocumentGet, ActionEmployeeDocumentList,

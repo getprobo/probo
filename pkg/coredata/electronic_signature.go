@@ -121,6 +121,8 @@ func (es *ElectronicSignature) NewEvent(
 	}
 }
 
+const electronicSignatureFlowESign = "ESIGN"
+
 func (es *ElectronicSignature) Insert(
 	ctx context.Context,
 	conn pg.Tx,
@@ -130,12 +132,12 @@ func (es *ElectronicSignature) Insert(
 INSERT INTO electronic_signatures (
 	id, tenant_id, organization_id, status, document_type, document_name, file_id,
 	signer_email, consent_text, email_subject, seal_version,
-	attempt_count, max_attempts,
+	attempt_count, max_attempts, flow,
 	created_at, updated_at
 ) VALUES (
 	@id, @tenant_id, @organization_id, @status, @document_type, @document_name, @file_id,
 	@signer_email, @consent_text, @email_subject, @seal_version,
-	@attempt_count, @max_attempts,
+	@attempt_count, @max_attempts, @flow,
 	@created_at, @updated_at
 )
 `
@@ -152,6 +154,7 @@ INSERT INTO electronic_signatures (
 		"email_subject":   es.EmailSubject,
 		"seal_version":    es.SealVersion,
 		"attempt_count":   es.AttemptCount,
+		"flow":            electronicSignatureFlowESign,
 		"max_attempts":    es.MaxAttempts,
 		"created_at":      es.CreatedAt,
 		"updated_at":      es.UpdatedAt,

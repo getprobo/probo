@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "ignoreDeprecations": "6.0",
+    "baseUrl": ".",
+    "paths": {
+      "@probo/sign": ["../sign/src/index.ts"],
+      "@probo/sign/react": ["../sign/src/react/index.tsx"],
+      "@probo/sign/node": ["../sign/src/node/index.ts"]
+    }
+  },
+  "include": ["src"]
+}
