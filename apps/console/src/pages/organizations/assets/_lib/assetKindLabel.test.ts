@@ -79,6 +79,7 @@ const assetKinds = [
   "azure.network.virtual_network",
   "azure.sql.server",
   "azure.storage.storage_account",
+  "github.repository",
 ] as const;
 
 describe("assetKindLabel", () => {
