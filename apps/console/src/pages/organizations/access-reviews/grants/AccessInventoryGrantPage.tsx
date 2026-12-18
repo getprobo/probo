@@ -18,9 +18,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { CaretLeftIcon } from "@phosphor-icons/react";
+import {
+  CaretLeftIcon,
+  CheckCircleIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { Callout } from "@probo/ui/src/v2/Callout/Callout";
 import { Link } from "@probo/ui/src/v2/Link/Link";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
@@ -59,6 +64,12 @@ export const accessInventoryGrantPageQuery = graphql`
           email
           fullName
         }
+        resource @required(action: THROW) {
+          displayName
+        }
+        source @required(action: THROW) {
+          id
+        }
         ...AccessInventoryGrantPropertiesSection_grant
         ...AccessInventoryGrantChangeEventList_grant
           @arguments(
@@ -82,7 +93,7 @@ export function AccessInventoryGrantPage({
   const { t } = useTranslation("organizations/access-reviews");
   const location = useLocation();
   const organizationId = useOrganizationId();
-  const { root, back, header, intro, titleRow, title, subtitle }
+  const { root, back, header, intro, titleRow, title, subtitle, calloutBody }
     = accessInventoryGrantPage();
 
   const { grant } = usePreloadedQuery<AccessInventoryGrantPageQuery>(
@@ -102,9 +113,16 @@ export function AccessInventoryGrantPage({
   const entitlement = grant.entitlementDisplayName.trim()
     || grant.entitlementKey
     || t("grants.values.unknown");
+  const resourceName = grant.resource.displayName.trim()
+    || t("grants.values.unknown");
   const disappeared = grant.presence === "DISAPPEARED";
 
-  usePageTitle(entitlement);
+  usePageTitle(`${principalTitle} – ${entitlement}`);
+
+  const disappearedChangesSearch = new URLSearchParams({
+    changeType: "disappeared",
+    source: grant.source.id,
+  }).toString();
 
   return (
     <div className={root()}>
@@ -128,12 +146,13 @@ export function AccessInventoryGrantPage({
               highContrast
               className={title()}
             >
-              {entitlement}
+              {principalTitle}
             </Heading>
             <Badge
               size={1}
               variant="soft"
               color={disappeared ? "amber" : "green"}
+              iconStart={disappeared ? <WarningCircleIcon /> : <CheckCircleIcon />}
             >
               {t(
                 disappeared
@@ -142,11 +161,37 @@ export function AccessInventoryGrantPage({
               )}
             </Badge>
           </div>
-          <Text size={2} color="neutral" className={subtitle()}>
-            {principalTitle}
-          </Text>
+          <div className={subtitle()}>
+            <Badge size={1} variant="soft" color="neutral">
+              {entitlement}
+            </Badge>
+            <Text size={2} color="neutral">
+              {resourceName}
+            </Text>
+          </div>
         </div>
       </div>
+      {disappeared && (
+        <Callout
+          size={2}
+          color="amber"
+          icon={<WarningCircleIcon weight="fill" />}
+        >
+          <div className={calloutBody()}>
+            <Text size={2}>{t("grantDetail.disappearedCallout")}</Text>
+            <Link
+              to={{
+                pathname: "../../changes",
+                search: `?${disappearedChangesSearch}`,
+              }}
+              size={2}
+              color="neutral"
+            >
+              {t("grantDetail.viewDisappearedChanges")}
+            </Link>
+          </div>
+        </Callout>
+      )}
       <AccessInventoryGrantPropertiesSection grantKey={grant} />
       <AccessInventoryGrantChangeEventList grantKey={grant} />
     </div>

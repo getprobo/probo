@@ -18,7 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { FunnelIcon, KeyIcon, PlusIcon } from "@phosphor-icons/react";
 import { Button } from "@probo/ui/src/v2/Button/Button";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
 import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Pagination } from "@probo/ui/src/v2/Pagination/Pagination";
 import { Table } from "@probo/ui/src/v2/Table/Table";
@@ -27,6 +29,7 @@ import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderC
 import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
@@ -114,6 +117,7 @@ export const accessInventoryGrantsListFragment = graphql`
       first: 50
       orderBy: { direction: ASC, field: CREATED_AT }
     ) {
+      totalCount
       pageInfo {
         hasNextPage
         endCursor
@@ -169,7 +173,8 @@ export function AccessInventoryGrantsList({
   loadedFilterKey,
 }: AccessInventoryGrantsListProps) {
   const { t } = useTranslation("organizations/access-reviews");
-  const { graphqlFilter, hasActiveFilters } = useAccessInventoryGrantsFilters();
+  const { graphqlFilter, hasActiveFilters, clearFilters }
+    = useAccessInventoryGrantsFilters();
   const [isRefetchPending, startRefetchTransition] = useTransition();
   const skipFirstRefetch = useRef(true);
   const [organization, refetch] = useRefetchableFragment<
@@ -373,38 +378,78 @@ export function AccessInventoryGrantsList({
   const edges = organization.accessInventoryGrants.edges;
   const pageInfo = organization.accessInventoryGrants.pageInfo;
   const isPending = isRefetchPending || isPagePending;
-  const { root, results, empty, pager } = accessInventoryGrantsList({
-    pending: isPending,
-  });
-  const showPager = edges.length > 0
-    || pageInfo.hasPreviousPage
-    || pageInfo.hasNextPage;
+  const { root, results, empty, emptyIcon, emptyBody, emptyActions, pager }
+    = accessInventoryGrantsList({ pending: isPending });
+  const showPager = pageInfo.hasPreviousPage || pageInfo.hasNextPage;
 
   return (
     <div className={root()}>
       <AccessInventoryGrantsFilters sources={sources} />
-      {hasMoreSources && (
-        <Button
-          size={2}
-          variant="soft"
-          color="neutral"
-          disabled={loadingSources}
-          onClick={loadMoreSources}
-        >
-          {t("grants.actions.loadMoreSources")}
-        </Button>
-      )}
       <AccessInventorySourceSyncStatus
         sources={sources}
+        totalSourcesCount={organization.accessReviewSources?.totalCount ?? null}
+        hasMoreSources={hasMoreSources}
+        loadingSources={loadingSources}
+        onLoadMoreSources={loadMoreSources}
         onSynced={refreshExtraSources}
       />
       {edges.length === 0
         ? (
             <Card variant="soft" size={2}>
-              <div className={empty()}>
-                <Text size={2} color="faint">
-                  {t(hasActiveFilters ? "grants.emptyFiltered" : "grants.empty")}
-                </Text>
+              <div className={empty()} role="status">
+                <span aria-hidden className={emptyIcon()}>
+                  {hasActiveFilters
+                    ? <FunnelIcon size={32} weight="duotone" />
+                    : <KeyIcon size={32} weight="duotone" />}
+                </span>
+                <div className={emptyBody()}>
+                  <Heading level={2} size={4} weight="medium" highContrast>
+                    {t(hasActiveFilters ? "grants.emptyFiltered" : "grants.empty")}
+                  </Heading>
+                  <Text size={2} color="neutral">
+                    {t(
+                      hasActiveFilters
+                        ? "grants.emptyFilteredDescription"
+                        : sources.length === 0
+                          ? "grants.emptyDescription"
+                          : "grants.emptyWithSourcesDescription",
+                    )}
+                  </Text>
+                </div>
+                <div className={emptyActions()}>
+                  {hasActiveFilters
+                    ? (
+                        <Button
+                          size={2}
+                          variant="soft"
+                          color="neutral"
+                          onClick={clearFilters}
+                        >
+                          {t("grants.actions.clearFilters")}
+                        </Button>
+                      )
+                    : sources.length === 0
+                      ? (
+                          <ButtonLink
+                            to="../sources"
+                            size={2}
+                            variant="solid"
+                            iconStart={<PlusIcon />}
+                          >
+                            {t("grants.actions.connectSource")}
+                          </ButtonLink>
+                        )
+                      : (
+                          <ButtonLink
+                            to="../sources"
+                            size={2}
+                            variant="soft"
+                            color="neutral"
+                          >
+                            {t("grants.actions.manageSources")}
+                          </ButtonLink>
+                        )}
+                </div>
               </div>
             </Card>
           )
@@ -425,7 +470,7 @@ export function AccessInventoryGrantsList({
                     <TableColumnHeaderCell width="12rem" minWidth="12rem">
                       {t("grants.columns.source")}
                     </TableColumnHeaderCell>
-                    <TableColumnHeaderCell width="8rem" minWidth="8rem">
+                    <TableColumnHeaderCell width="9rem" minWidth="9rem">
                       {t("grants.columns.presence")}
                     </TableColumnHeaderCell>
                     <TableColumnHeaderCell width="10rem" minWidth="10rem">

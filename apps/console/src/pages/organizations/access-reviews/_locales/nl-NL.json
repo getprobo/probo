@@ -3,7 +3,9 @@
     "title": "Toegangswijzigingen",
     "description": "Altijd-aan feed van inventariswijzigingen over uw gekoppelde bronnen.",
     "empty": "Nog geen toegangswijzigingen",
+    "emptyDescription": "Wijzigingen verschijnen automatisch zodra gekoppelde bronnen nieuwe, gewijzigde of verwijderde rechten synchroniseren.",
     "emptyFiltered": "Geen wijzigingen komen overeen met deze filters",
+    "emptyFilteredDescription": "Pas uw filters aan of wis ze om meer inventariswijzigingen te bekijken.",
     "openGrant": "Open het toegangsrecht voor {{name}}",
     "columns": {
       "changeType": "Wijziging",
@@ -19,6 +21,7 @@
       "ATTRIBUTE_CHANGED": "Attribuut gewijzigd"
     },
     "filters": {
+      "label": "Toegangswijzigingen filteren",
       "source": "Bron",
       "allSources": "Alle bronnen",
       "changeType": "Wijzigingstype",
@@ -28,10 +31,17 @@
     },
     "actions": {
       "previous": "Vorige",
-      "next": "Volgende"
+      "next": "Volgende",
+      "clearFilters": "Filters wissen",
+      "loadMoreSources": "Meer bronnen laden",
+      "manageSources": "Bronnen beheren",
+      "viewGrants": "Live toegang"
     },
     "values": {
       "unknown": "Onbekend"
+    },
+    "errors": {
+      "loadSources": "Meer bronnen konden niet worden geladen"
     },
     "error": {
       "title": "Toegangswijzigingen laden mislukt",
@@ -43,7 +53,10 @@
     "title": "Live toegang",
     "description": "Huidige toegangsrechten gesynchroniseerd vanaf uw gekoppelde bronnen.",
     "empty": "Nog geen toegangsrechten",
+    "emptyDescription": "Koppel een toegangsbron om continu te synchroniseren wie toegang heeft tot wat in uw tools.",
+    "emptyWithSourcesDescription": "Uw gekoppelde bronnen hebben nog geen toegangsrechten gesynchroniseerd. Start hierboven een synchronisatie of beheer uw bronnen.",
     "emptyFiltered": "Geen rechten komen overeen met deze filters",
+    "emptyFilteredDescription": "Pas uw filters aan of wis ze om overeenkomende toegangsrechten te zien.",
     "columns": {
       "principal": "Principal",
       "resource": "Resource",
@@ -57,15 +70,20 @@
       "disappeared": "Verdwenen"
     },
     "filters": {
+      "label": "Live toegang filteren",
       "source": "Bron",
       "allSources": "Alle bronnen",
       "presence": "Aanwezigheid",
-      "allPresence": "Alle aanwezigheid"
+      "allPresence": "Alle"
     },
     "actions": {
       "previous": "Vorige",
       "next": "Volgende",
-      "loadMoreSources": "Meer bronnen laden"
+      "clearFilters": "Filters wissen",
+      "loadMoreSources": "Meer bronnen laden",
+      "connectSource": "Bron koppelen",
+      "manageSources": "Bronnen beheren",
+      "viewChanges": "Toegangswijzigingen"
     },
     "values": {
       "unknown": "Onbekend"
@@ -77,11 +95,23 @@
     },
     "sync": {
       "title": "Synchronisatiestatus",
+      "summary_one": "{{count}} gekoppelde bron",
+      "summary_other": "{{count}} gekoppelde bronnen",
+      "summaryPartial": "{{loaded}} van {{total}} gekoppelde bronnen weergegeven",
+      "summaryLoaded": "{{count}} gekoppelde bronnen weergegeven",
+      "failingBadge_one": "{{count}} mislukt",
+      "failingBadge_other": "{{count}} mislukt",
+      "syncingBadge_one": "{{count}} bezig",
+      "syncingBadge_other": "{{count}} bezig",
+      "failureCallout_one": "De laatste synchronisatie van {{count}} bron is mislukt. Rechten van deze bron kunnen verouderd zijn.",
+      "failureCallout_other": "De laatste synchronisatie van {{count}} bronnen is mislukt. Rechten van deze bronnen kunnen verouderd zijn.",
       "action": "Nu synchroniseren",
-      "never": "Nooit",
-      "lastSuccess": "Laatste geslaagde synchronisatie: {{time}}",
-      "next": "Volgende synchronisatie: {{time}}",
-      "failures": "Opeenvolgende fouten: {{count}}",
+      "started": "Synchronisatie gestart",
+      "never": "Nooit gesynchroniseerd",
+      "lastSuccess": "Laatste sync {{time}}",
+      "next": "Volgende sync {{time}}",
+      "failures_one": "{{count}} opeenvolgende fout",
+      "failures_other": "{{count}} opeenvolgende fouten",
       "latest": "Laatste uitvoering: {{status}}",
       "statuses": {
         "queued": "In wachtrij",
@@ -99,6 +129,8 @@
     "back": "Live toegang",
     "open": "Open het toegangsrecht voor {{name}}",
     "notFound": "Toegangsrecht niet gevonden",
+    "disappearedCallout": "Dit recht is niet waargenomen tijdens de laatste synchronisatie en is gemarkeerd als verdwenen.",
+    "viewDisappearedChanges": "Verdwenen wijzigingen bekijken",
     "properties": {
       "title": "Details"
     },
@@ -109,6 +141,7 @@
       "source": "Bron",
       "presence": "Aanwezigheid",
       "missingSyncs": "Ontbrekende syncs",
+      "missingSyncsHelp": "Aantal opeenvolgende voltooide synchronisaties waarin dit recht ontbrak bij de provider.",
       "firstSeen": "Eerst gezien",
       "lastSeen": "Laatst gezien",
       "providerChanged": "Provider gewijzigd"
@@ -120,6 +153,7 @@
       "title": "Wijzigingslog ({{count}})",
       "description": "Geobserveerde wijzigingen voor dit recht, nieuwste eerst.",
       "empty": "Nog geen wijzigingen geregistreerd",
+      "emptyDescription": "Toekomstige verschijningen, attribuutwijzigingen of verdwijningen voor dit recht verschijnen hier.",
       "before": "Voor",
       "after": "Na",
       "observedAt": "Geobserveerd {{value}}",

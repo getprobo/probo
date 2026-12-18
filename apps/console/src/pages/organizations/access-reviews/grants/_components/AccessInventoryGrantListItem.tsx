@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { dateTimeFormat } from "@probo/i18n";
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
@@ -71,7 +72,9 @@ export function AccessInventoryGrantListItem({
   const location = useLocation();
   const grant = useFragment(accessInventoryGrantListItemFragment, grantKey);
   const disappeared = grant.presence === "DISAPPEARED";
-  const { principal, resource } = accessInventoryGrantsList({ disappeared });
+  const { principal, resource, cellText, dateText } = accessInventoryGrantsList({
+    disappeared,
+  });
   const fullName = grant.principal.fullName.trim();
   const email = grant.principal.email.trim();
   const principalTitle = fullName || email || t("grants.values.unknown");
@@ -93,11 +96,11 @@ export function AccessInventoryGrantListItem({
           aria-label={t("grantDetail.open", { name: principalTitle })}
         >
           <div className={principal()}>
-            <Text size={2} weight="medium" highContrast className="truncate">
+            <Text size={2} weight="medium" highContrast className={cellText()}>
               {principalTitle}
             </Text>
             {fullName !== "" && email !== "" && (
-              <Text size={1} color="faint" className="truncate">
+              <Text size={1} color="faint" className={cellText()}>
                 {email}
               </Text>
             )}
@@ -106,31 +109,32 @@ export function AccessInventoryGrantListItem({
       </TableRowHeaderCell>
       <TableCell overflow="truncate">
         <div className={resource()}>
-          <Text size={2} highContrast className="truncate">
+          <Text size={2} highContrast className={cellText()}>
             {resourceName}
           </Text>
           {grant.resource.kind.trim() !== "" && (
-            <Text size={1} color="faint" className="truncate">
+            <Text size={1} color="faint" className={cellText()}>
               {grant.resource.kind}
             </Text>
           )}
         </div>
       </TableCell>
       <TableCell width="8rem" minWidth="8rem">
-        <Text size={2} className="block truncate">
+        <Text size={2} className={cellText()}>
           {entitlement}
         </Text>
       </TableCell>
       <TableCell width="12rem" minWidth="12rem">
-        <Text size={2} className="block truncate">
+        <Text size={2} className={cellText()}>
           {sourceLabel}
         </Text>
       </TableCell>
-      <TableCell width="8rem" minWidth="8rem">
+      <TableCell width="9rem" minWidth="9rem">
         <Badge
           size={1}
           variant="soft"
           color={disappeared ? "amber" : "green"}
+          iconStart={disappeared ? <WarningCircleIcon /> : <CheckCircleIcon />}
         >
           {t(
             disappeared
@@ -140,7 +144,7 @@ export function AccessInventoryGrantListItem({
         </Badge>
       </TableCell>
       <TableCell width="10rem" minWidth="10rem">
-        <Text size={2} color="neutral" className="whitespace-nowrap">
+        <Text size={2} color="neutral" className={dateText()}>
           {dateTimeFormat(i18n.language, grant.lastSeenAt)}
         </Text>
       </TableCell>

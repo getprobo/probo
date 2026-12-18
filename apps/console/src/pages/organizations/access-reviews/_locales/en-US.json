@@ -3,7 +3,9 @@
     "title": "Access changes",
     "description": "Always-on feed of inventory changes across your connected sources.",
     "empty": "No access changes yet",
+    "emptyDescription": "Changes appear automatically as connected sources sync new, updated, or removed access grants.",
     "emptyFiltered": "No changes match these filters",
+    "emptyFilteredDescription": "Try adjusting or clearing your filters to see more inventory changes.",
     "openGrant": "Open grant for {{name}}",
     "columns": {
       "changeType": "Change",
@@ -19,6 +21,7 @@
       "ATTRIBUTE_CHANGED": "Attribute changed"
     },
     "filters": {
+      "label": "Filter access changes",
       "source": "Source",
       "allSources": "All sources",
       "changeType": "Change type",
@@ -28,10 +31,17 @@
     },
     "actions": {
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "clearFilters": "Clear filters",
+      "loadMoreSources": "Load more sources",
+      "manageSources": "Manage sources",
+      "viewGrants": "Live access"
     },
     "values": {
       "unknown": "Unknown"
+    },
+    "errors": {
+      "loadSources": "Could not load more sources"
     },
     "error": {
       "title": "Could not load access changes",
@@ -43,7 +53,10 @@
     "title": "Live access",
     "description": "Current access grants synced from your connected sources.",
     "empty": "No access grants yet",
+    "emptyDescription": "Connect an access review source to continuously sync who has access to what across your tools.",
+    "emptyWithSourcesDescription": "Your connected sources haven't synced any access grants yet. Trigger a sync above or manage your sources.",
     "emptyFiltered": "No grants match these filters",
+    "emptyFilteredDescription": "Try adjusting or clearing your filters to see matching access grants.",
     "columns": {
       "principal": "Principal",
       "resource": "Resource",
@@ -57,15 +70,20 @@
       "disappeared": "Disappeared"
     },
     "filters": {
+      "label": "Filter live access",
       "source": "Source",
       "allSources": "All sources",
       "presence": "Presence",
-      "allPresence": "All presence"
+      "allPresence": "All"
     },
     "actions": {
       "previous": "Previous",
       "next": "Next",
-      "loadMoreSources": "Load more sources"
+      "clearFilters": "Clear filters",
+      "loadMoreSources": "Load more sources",
+      "connectSource": "Connect a source",
+      "manageSources": "Manage sources",
+      "viewChanges": "Access changes"
     },
     "values": {
       "unknown": "Unknown"
@@ -77,11 +95,23 @@
     },
     "sync": {
       "title": "Sync status",
+      "summary_one": "{{count}} connected source",
+      "summary_other": "{{count}} connected sources",
+      "summaryPartial": "Showing {{loaded}} of {{total}} connected sources",
+      "summaryLoaded": "Showing {{count}} connected sources",
+      "failingBadge_one": "{{count}} failing",
+      "failingBadge_other": "{{count}} failing",
+      "syncingBadge_one": "{{count}} syncing",
+      "syncingBadge_other": "{{count}} syncing",
+      "failureCallout_one": "{{count}} source failed its latest sync. Grants from that source may be out of date.",
+      "failureCallout_other": "{{count}} sources failed their latest sync. Grants from those sources may be out of date.",
       "action": "Sync now",
-      "never": "Never",
-      "lastSuccess": "Last successful sync: {{time}}",
-      "next": "Next sync: {{time}}",
-      "failures": "Consecutive failures: {{count}}",
+      "started": "Sync started",
+      "never": "Never synced",
+      "lastSuccess": "Last synced {{time}}",
+      "next": "Next sync {{time}}",
+      "failures_one": "Failed {{count}} sync in a row",
+      "failures_other": "Failed {{count}} syncs in a row",
       "latest": "Latest run: {{status}}",
       "statuses": {
         "queued": "Queued",
@@ -99,6 +129,8 @@
     "back": "Live access",
     "open": "Open grant for {{name}}",
     "notFound": "Access grant not found",
+    "disappearedCallout": "This grant was not observed in the latest sync and is marked as disappeared.",
+    "viewDisappearedChanges": "View disappeared changes",
     "properties": {
       "title": "Details"
     },
@@ -109,6 +141,7 @@
       "source": "Source",
       "presence": "Presence",
       "missingSyncs": "Missing syncs",
+      "missingSyncsHelp": "Number of consecutive completed syncs in which this grant was absent from the provider.",
       "firstSeen": "First seen",
       "lastSeen": "Last seen",
       "providerChanged": "Provider changed"
@@ -120,6 +153,7 @@
       "title": "Changelog ({{count}})",
       "description": "Observed changes for this grant, newest first.",
       "empty": "No changes recorded yet",
+      "emptyDescription": "Future appearance, attribute, or disappearance events for this grant will appear here.",
       "before": "Before",
       "after": "After",
       "observedAt": "Observed {{value}}",

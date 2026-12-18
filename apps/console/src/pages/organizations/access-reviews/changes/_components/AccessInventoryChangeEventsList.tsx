@@ -18,7 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { ClockCounterClockwiseIcon, FunnelIcon } from "@phosphor-icons/react";
 import { Button } from "@probo/ui/src/v2/Button/Button";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
 import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Pagination } from "@probo/ui/src/v2/Pagination/Pagination";
 import { Table } from "@probo/ui/src/v2/Table/Table";
@@ -26,6 +28,8 @@ import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
 import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
 import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import useToast from "@probo/ui/src/v2/Toaster/useToast";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
@@ -143,7 +147,7 @@ export function AccessInventoryChangeEventsList({
   organizationKey,
 }: AccessInventoryChangeEventsListProps) {
   const { t } = useTranslation("organizations/access-reviews");
-  const { graphqlFilter, hasActiveFilters }
+  const { graphqlFilter, hasActiveFilters, clearFilters }
     = useAccessInventoryChangeEventsFilters();
   const [isRefetchPending, startRefetchTransition] = useTransition();
   const skipFirstRefetch = useRef(true);
@@ -194,6 +198,7 @@ export function AccessInventoryChangeEventsList({
   }, [graphqlFilter, refetch]);
 
   const environment = useRelayEnvironment();
+  const toast = useToast();
   const [extraSources, setExtraSources] = useState<ChangeFeedSourceOption[]>([]);
   const [sourceCursor, setSourceCursor] = useState<string | null>(
     organization.accessReviewSources?.pageInfo.endCursor ?? null,
@@ -249,6 +254,10 @@ export function AccessInventoryChangeEventsList({
       },
       error: () => {
         setLoadingSources(false);
+        toast.add({
+          title: t("changes.errors.loadSources"),
+          type: "error",
+        });
       },
     });
   }, [
@@ -257,36 +266,69 @@ export function AccessInventoryChangeEventsList({
     loadingSources,
     organization.id,
     sourceCursor,
+    t,
+    toast,
   ]);
 
   const edges = organization.accessInventoryChangeEvents.edges;
   const pageInfo = organization.accessInventoryChangeEvents.pageInfo;
   const isPending = isRefetchPending || isPagePending;
-  const { root, results, empty, pager } = accessInventoryChangeEventsList({
-    pending: isPending,
-  });
+  const showPager = pageInfo.hasPreviousPage || pageInfo.hasNextPage;
+  const { root, results, empty, emptyIcon, emptyBody, emptyActions, pager }
+    = accessInventoryChangeEventsList({ pending: isPending });
 
   return (
     <div className={root()}>
-      <AccessInventoryChangeEventsFilters sources={sources} />
-      {hasMoreSources && (
-        <Button
-          size={2}
-          variant="soft"
-          color="neutral"
-          disabled={loadingSources}
-          onClick={loadMoreSources}
-        >
-          {t("grants.actions.loadMoreSources")}
-        </Button>
-      )}
+      <AccessInventoryChangeEventsFilters
+        sources={sources}
+        hasMoreSources={hasMoreSources}
+        loadingSources={loadingSources}
+        onLoadMoreSources={loadMoreSources}
+      />
       {edges.length === 0
         ? (
             <Card variant="soft" size={2}>
-              <div className={empty()}>
-                <Text size={2} color="faint">
-                  {t(hasActiveFilters ? "changes.emptyFiltered" : "changes.empty")}
-                </Text>
+              <div className={empty()} role="status">
+                <span aria-hidden className={emptyIcon()}>
+                  {hasActiveFilters
+                    ? <FunnelIcon size={32} weight="duotone" />
+                    : <ClockCounterClockwiseIcon size={32} weight="duotone" />}
+                </span>
+                <div className={emptyBody()}>
+                  <Heading level={2} size={4} weight="medium" highContrast>
+                    {t(hasActiveFilters ? "changes.emptyFiltered" : "changes.empty")}
+                  </Heading>
+                  <Text size={2} color="neutral">
+                    {t(
+                      hasActiveFilters
+                        ? "changes.emptyFilteredDescription"
+                        : "changes.emptyDescription",
+                    )}
+                  </Text>
+                </div>
+                <div className={emptyActions()}>
+                  {hasActiveFilters
+                    ? (
+                        <Button
+                          size={2}
+                          variant="soft"
+                          color="neutral"
+                          onClick={clearFilters}
+                        >
+                          {t("changes.actions.clearFilters")}
+                        </Button>
+                      )
+                    : (
+                        <ButtonLink
+                          to="../sources"
+                          size={2}
+                          variant="soft"
+                          color="neutral"
+                        >
+                          {t("changes.actions.manageSources")}
+                        </ButtonLink>
+                      )}
+                </div>
               </div>
             </Card>
           )
@@ -296,7 +338,7 @@ export function AccessInventoryChangeEventsList({
                 <Table variant="surface" layout="fixed">
                   <TableHeader>
                     <TableRow>
-                      <TableColumnHeaderCell width="9rem">
+                      <TableColumnHeaderCell width="10rem" minWidth="10rem">
                         {t("changes.columns.changeType")}
                       </TableColumnHeaderCell>
                       <TableColumnHeaderCell overflow="truncate">
@@ -305,13 +347,13 @@ export function AccessInventoryChangeEventsList({
                       <TableColumnHeaderCell overflow="truncate">
                         {t("changes.columns.resource")}
                       </TableColumnHeaderCell>
-                      <TableColumnHeaderCell overflow="truncate">
+                      <TableColumnHeaderCell width="8rem" minWidth="8rem">
                         {t("changes.columns.entitlement")}
                       </TableColumnHeaderCell>
-                      <TableColumnHeaderCell width="10rem" overflow="truncate">
+                      <TableColumnHeaderCell width="10rem" minWidth="10rem">
                         {t("changes.columns.source")}
                       </TableColumnHeaderCell>
-                      <TableColumnHeaderCell width="10rem">
+                      <TableColumnHeaderCell width="10rem" minWidth="10rem">
                         {t("changes.columns.effectiveAt")}
                       </TableColumnHeaderCell>
                     </TableRow>
@@ -326,18 +368,20 @@ export function AccessInventoryChangeEventsList({
                   </TableBody>
                 </Table>
               </div>
-              <div className={pager()}>
-                <Pagination
-                  hasPrevious={pageInfo.hasPreviousPage}
-                  hasNext={pageInfo.hasNextPage}
-                  previousLabel={t("changes.actions.previous")}
-                  nextLabel={t("changes.actions.next")}
-                  showLabels
-                  disabled={isPending}
-                  onPrevious={goPrevious}
-                  onNext={goNext}
-                />
-              </div>
+              {showPager && (
+                <div className={pager()}>
+                  <Pagination
+                    hasPrevious={pageInfo.hasPreviousPage}
+                    hasNext={pageInfo.hasNextPage}
+                    previousLabel={t("changes.actions.previous")}
+                    nextLabel={t("changes.actions.next")}
+                    showLabels
+                    disabled={isPending}
+                    onPrevious={goPrevious}
+                    onNext={goNext}
+                  />
+                </div>
+              )}
             </>
           )}
     </div>

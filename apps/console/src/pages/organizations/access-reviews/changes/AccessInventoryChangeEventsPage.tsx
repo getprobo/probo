@@ -18,7 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { KeyIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
@@ -64,7 +66,7 @@ export function AccessInventoryChangeEventsPage({
   queryRef,
 }: AccessInventoryChangeEventsPageProps) {
   const { t } = useTranslation("organizations/access-reviews");
-  const { root, header, intro } = accessInventoryChangeEventsPage();
+  const { root, header, intro, actions } = accessInventoryChangeEventsPage();
   usePageTitle(t("changes.title"));
 
   const { organization } = usePreloadedQuery<AccessInventoryChangeEventsPageQuery>(
@@ -85,6 +87,17 @@ export function AccessInventoryChangeEventsPage({
           <Text size={2} color="neutral">
             {t("changes.description")}
           </Text>
+        </div>
+        <div className={actions()}>
+          <ButtonLink
+            to="../grants"
+            size={2}
+            variant="soft"
+            color="neutral"
+            iconStart={<KeyIcon />}
+          >
+            {t("changes.actions.viewGrants")}
+          </ButtonLink>
         </div>
       </div>
       <AccessInventoryChangeEventsList organizationKey={organization} />

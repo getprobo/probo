@@ -18,7 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
@@ -65,7 +67,7 @@ export function AccessInventoryGrantsPage({
   queryRef,
 }: AccessInventoryGrantsPageProps) {
   const { t } = useTranslation("organizations/access-reviews");
-  const { root, header, intro } = accessInventoryGrantsPage();
+  const { root, header, intro, actions } = accessInventoryGrantsPage();
   usePageTitle(t("grants.title"));
 
   const { organization } = usePreloadedQuery<AccessInventoryGrantsPageQuery>(
@@ -86,6 +88,17 @@ export function AccessInventoryGrantsPage({
           <Text size={2} color="neutral">
             {t("grants.description")}
           </Text>
+        </div>
+        <div className={actions()}>
+          <ButtonLink
+            to="../changes"
+            size={2}
+            variant="soft"
+            color="neutral"
+            iconStart={<ClockCounterClockwiseIcon />}
+          >
+            {t("grants.actions.viewChanges")}
+          </ButtonLink>
         </div>
       </div>
       <AccessInventoryGrantsList

@@ -18,6 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { ButtonSkeleton } from "@probo/ui/src/v2/Button/ButtonSkeleton";
+import { DateFieldSkeleton } from "@probo/ui/src/v2/form/DateFieldSkeleton";
+import { SelectSkeleton } from "@probo/ui/src/v2/Select/SelectSkeleton";
 import { TableSkeleton } from "@probo/ui/src/v2/Table/TableSkeleton";
 import { HeadingSkeleton } from "@probo/ui/src/v2/typography/HeadingSkeleton";
 import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
@@ -25,30 +28,46 @@ import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 import { accessInventoryChangeEventsPageSkeleton } from "./_components/variants";
 
 export function AccessInventoryChangeEventsPageSkeleton() {
-  const { root, header, intro, tools, filters, filter, dateFilter }
-    = accessInventoryChangeEventsPageSkeleton();
+  const {
+    root,
+    header,
+    intro,
+    title,
+    description,
+    actions,
+    action,
+    tools,
+    filters,
+    filter,
+    select,
+    dateFilter,
+    dateField,
+  } = accessInventoryChangeEventsPageSkeleton();
 
   return (
     <div className={root()}>
       <div className={header()}>
         <div className={intro()}>
-          <HeadingSkeleton size={6} className="w-40" />
-          <TextSkeleton size={2} className="w-96" />
+          <HeadingSkeleton size={6} className={title()} />
+          <TextSkeleton size={2} className={description()} />
+        </div>
+        <div className={actions()}>
+          <ButtonSkeleton size={2} className={action()} />
         </div>
       </div>
       <div className={tools()}>
         <div className={filters()}>
           <div className={filter()}>
-            <TextSkeleton size={2} className="h-8 w-full" />
+            <SelectSkeleton size={2} className={select()} />
           </div>
           <div className={filter()}>
-            <TextSkeleton size={2} className="h-8 w-full" />
+            <SelectSkeleton size={2} className={select()} />
           </div>
           <div className={dateFilter()}>
-            <TextSkeleton size={2} className="h-8 w-full" />
+            <DateFieldSkeleton size={2} className={dateField()} />
           </div>
           <div className={dateFilter()}>
-            <TextSkeleton size={2} className="h-8 w-full" />
+            <DateFieldSkeleton size={2} className={dateField()} />
           </div>
         </div>
       </div>

@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { ButtonSkeleton } from "@probo/ui/src/v2/Button/ButtonSkeleton";
+import { SelectSkeleton } from "@probo/ui/src/v2/Select/SelectSkeleton";
 import { TableSkeleton } from "@probo/ui/src/v2/Table/TableSkeleton";
 import { HeadingSkeleton } from "@probo/ui/src/v2/typography/HeadingSkeleton";
 import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
@@ -25,24 +27,37 @@ import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 import { accessInventoryGrantsPageSkeleton } from "./_components/variants";
 
 export function AccessInventoryGrantsPageSkeleton() {
-  const { root, header, intro, tools, filters, filter }
-    = accessInventoryGrantsPageSkeleton();
+  const {
+    root,
+    header,
+    intro,
+    title,
+    description,
+    actions,
+    action,
+    tools,
+    segmented,
+    filters,
+    filter,
+    select,
+  } = accessInventoryGrantsPageSkeleton();
 
   return (
     <div className={root()}>
       <div className={header()}>
         <div className={intro()}>
-          <HeadingSkeleton size={6} className="w-36" />
-          <TextSkeleton size={2} className="w-96" />
+          <HeadingSkeleton size={6} className={title()} />
+          <TextSkeleton size={2} className={description()} />
+        </div>
+        <div className={actions()}>
+          <ButtonSkeleton size={2} className={action()} />
         </div>
       </div>
       <div className={tools()}>
+        <TextSkeleton size={2} className={segmented()} />
         <div className={filters()}>
           <div className={filter()}>
-            <TextSkeleton size={2} className="h-8 w-full" />
-          </div>
-          <div className={filter()}>
-            <TextSkeleton size={2} className="h-8 w-full" />
+            <SelectSkeleton size={2} className={select()} />
           </div>
         </div>
       </div>

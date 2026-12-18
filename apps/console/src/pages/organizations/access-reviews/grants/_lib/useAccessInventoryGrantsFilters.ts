@@ -130,6 +130,7 @@ export interface AccessInventoryGrantsFilters {
   hasActiveFilters: boolean;
   setSourceId: (value: string | null) => void;
   setPresence: (value: AccessInventoryGrantPresenceFilter) => void;
+  clearFilters: () => void;
 }
 
 export function useAccessInventoryGrantsFilters(): AccessInventoryGrantsFilters {
@@ -171,6 +172,16 @@ export function useAccessInventoryGrantsFilters(): AccessInventoryGrantsFilters 
     }, { replace: true });
   }, [setSearchParams]);
 
+  const clearFilters = useCallback(() => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.delete("source");
+      next.delete("presence");
+      next.delete("includeDisappeared");
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
   return {
     sourceId,
     presence,
@@ -179,5 +190,6 @@ export function useAccessInventoryGrantsFilters(): AccessInventoryGrantsFilters 
       sourceId != null || presence !== defaultAccessInventoryGrantPresence,
     setSourceId,
     setPresence,
+    clearFilters,
   };
 }

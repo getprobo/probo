@@ -18,6 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { XIcon } from "@phosphor-icons/react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { SegmentedControl } from "@probo/ui/src/v2/SegmentedControl/SegmentedControl";
+import { SegmentedControlItem } from "@probo/ui/src/v2/SegmentedControl/SegmentedControlItem";
 import { Select } from "@probo/ui/src/v2/Select/Select";
 import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
 import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
@@ -61,8 +65,10 @@ export function AccessInventoryGrantsFilters({
   const {
     sourceId,
     presence,
+    hasActiveFilters,
     setSourceId,
     setPresence,
+    clearFilters,
   } = useAccessInventoryGrantsFilters();
   const { tools, filters, filter } = accessInventoryGrantsList();
   const allSourcesLabel = t("grants.filters.allSources");
@@ -77,7 +83,23 @@ export function AccessInventoryGrantsFilters({
   );
 
   return (
-    <div className={tools()}>
+    <div role="group" aria-label={t("grants.filters.label")} className={tools()}>
+      <SegmentedControl
+        size={2}
+        value={presence}
+        aria-label={t("grants.filters.presence")}
+        onValueChange={(value) => {
+          if ((accessInventoryGrantPresences as readonly string[]).includes(value)) {
+            setPresence(value as AccessInventoryGrantPresenceFilter);
+          }
+        }}
+      >
+        {accessInventoryGrantPresences.map(option => (
+          <SegmentedControlItem key={option} value={option}>
+            {t(presenceLabelKey(option))}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
       <div className={filters()}>
         <div className={filter()}>
           <Select
@@ -110,36 +132,17 @@ export function AccessInventoryGrantsFilters({
             </SelectPopup>
           </Select>
         </div>
-        <div className={filter()}>
-          <Select
-            value={presence}
-            onValueChange={(value: string | null) => {
-              if (
-                value != null
-                && (accessInventoryGrantPresences as readonly string[]).includes(value)
-              ) {
-                setPresence(value as AccessInventoryGrantPresenceFilter);
-              }
-            }}
+        {hasActiveFilters && (
+          <Button
+            size={2}
+            variant="ghost"
+            color="neutral"
+            iconStart={<XIcon />}
+            onClick={clearFilters}
           >
-            <SelectTrigger
-              size={2}
-              placeholder={t("grants.presence.present")}
-              aria-label={t("grants.filters.presence")}
-            >
-              {(value: AccessInventoryGrantPresenceFilter | null) => (
-                t(presenceLabelKey(value ?? "PRESENT"))
-              )}
-            </SelectTrigger>
-            <SelectPopup align="end">
-              {accessInventoryGrantPresences.map(option => (
-                <SelectItem key={option} value={option}>
-                  {t(presenceLabelKey(option))}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </div>
+            {t("grants.actions.clearFilters")}
+          </Button>
+        )}
       </div>
     </div>
   );
