@@ -43,6 +43,7 @@ var (
 	ErrOriginNotAllowed       = errors.New("origin not in allowed origins")
 	ErrMissingAuthorization   = errors.New("missing authorization header")
 	ErrInvalidKey             = errors.New("key not recognized or key hash mismatch")
+	ErrSecretKeyRequired      = errors.New("secret key required")
 	ErrIdentityJWTExpired     = errors.New("identity JWT has expired")
 	ErrIdentityJWTInvalid     = errors.New("identity JWT signature verification failed")
 	ErrBatchValidationFailed  = errors.New("one or more batch items failed validation")

@@ -364,7 +364,6 @@ func NewServer(cfg Config) (*Server, error) {
 			return sign_v1.NewMux(
 				cfg.Logger.Named("sign.v1"),
 				cfg.Sign,
-				cfg.PG,
 				cfg.Geoloc,
 			)
 		}(),

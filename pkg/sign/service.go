@@ -561,6 +561,29 @@ type SubjectStatus struct {
 
 func (s *Service) ComputeSubjectStatus(
 	ctx context.Context,
+	cfg *coredata.DocumentSigningConfig,
+	subject *coredata.ClickwrapSubject,
+) (*SubjectStatus, error) {
+	scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
+
+	var status *SubjectStatus
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		var err error
+
+		status, err = s.computeSubjectStatus(ctx, conn, scope, cfg, subject)
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return status, nil
+}
+
+func (s *Service) computeSubjectStatus(
+	ctx context.Context,
 	conn pg.Querier,
 	scope coredata.Scoper,
 	cfg *coredata.DocumentSigningConfig,
@@ -1198,41 +1221,48 @@ func (s *Service) GetIntegrationHealth(
 // signing config's document, or ErrDocumentNotPresentable if none exists.
 func (s *Service) GetCurrentPresentableVersion(
 	ctx context.Context,
-	conn pg.Querier,
-	scope coredata.Scoper,
 	cfg *coredata.DocumentSigningConfig,
 ) (*coredata.DocumentVersion, error) {
+	scope := coredata.NewScopeFromObjectID(cfg.DocumentID)
+
 	var dv coredata.DocumentVersion
 
-	if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID, coredata.DocumentVersionStatusPublished); err != nil {
-		if !errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, fmt.Errorf("cannot load current presentable version: %w", err)
-		}
-
-		var published coredata.DocumentVersion
-		if err := published.LoadLatestPublishedVersion(ctx, conn, scope, cfg.DocumentID); err != nil {
-			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return nil, ErrDocumentNotPresentable
-			}
-
-			return nil, fmt.Errorf("cannot load latest published version: %w", err)
-		}
-
-		if err := s.markVersionPresentable(ctx, scope, &published); err != nil {
-			if errors.Is(err, ErrVersionNotPresentable) {
-				return nil, ErrDocumentNotPresentable
-			}
-
-			return nil, err
-		}
-
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID, coredata.DocumentVersionStatusPublished); err != nil {
-			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return nil, ErrDocumentNotPresentable
+			if !errors.Is(err, coredata.ErrResourceNotFound) {
+				return fmt.Errorf("cannot load current presentable version: %w", err)
 			}
 
-			return nil, fmt.Errorf("cannot load current presentable version: %w", err)
+			var published coredata.DocumentVersion
+			if err := published.LoadLatestPublishedVersion(ctx, conn, scope, cfg.DocumentID); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrDocumentNotPresentable
+				}
+
+				return fmt.Errorf("cannot load latest published version: %w", err)
+			}
+
+			if err := s.markVersionPresentable(ctx, scope, &published); err != nil {
+				if errors.Is(err, ErrVersionNotPresentable) {
+					return ErrDocumentNotPresentable
+				}
+
+				return err
+			}
+
+			if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID, coredata.DocumentVersionStatusPublished); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrDocumentNotPresentable
+				}
+
+				return fmt.Errorf("cannot load current presentable version: %w", err)
+			}
 		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return &dv, nil
@@ -1273,12 +1303,11 @@ type ResolvedKey struct {
 
 func (s *Service) ResolveSecretKey(
 	ctx context.Context,
-	conn pg.Querier,
 	organizationID gid.GID,
 	key string,
 ) (*ResolvedKey, error) {
 	if !isSecretKey(key) {
-		return nil, ErrInvalidKey
+		return nil, ErrSecretKeyRequired
 	}
 
 	mode, ok := keyMode(key)
@@ -1288,17 +1317,24 @@ func (s *Service) ResolveSecretKey(
 
 	scope := coredata.NewScopeFromObjectID(organizationID)
 
-	var secret coredata.OrganizationSigningSecret
-	if err := secret.LoadByOrganizationID(ctx, conn, scope, organizationID); err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, ErrInvalidKey
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		var secret coredata.OrganizationSigningSecret
+		if err := secret.LoadByOrganizationID(ctx, conn, scope, organizationID); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return ErrInvalidKey
+			}
+
+			return fmt.Errorf("cannot load signing secret: %w", err)
 		}
 
-		return nil, fmt.Errorf("cannot load signing secret: %w", err)
-	}
+		if !SecretHashMatches(key, secret.HashedSecretKey) {
+			return ErrInvalidKey
+		}
 
-	if !SecretHashMatches(key, secret.HashedSecretKey) {
-		return nil, ErrInvalidKey
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return &ResolvedKey{
