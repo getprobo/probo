@@ -168,6 +168,7 @@ export const deleteAssetMutation = graphql`
 export const useDeleteAsset = (
   asset: { id?: string; displayName?: string | null },
   connectionId?: string,
+  onDeleted?: () => void,
 ) => {
   const [mutate] = useMutation<AssetGraphDeleteMutation>(deleteAssetMutation);
   const confirm = useConfirm();
@@ -178,15 +179,17 @@ export const useDeleteAsset = (
       return alert(t("assetGraph.errors.deleteMissingIdOrName"));
     }
     confirm(
-      () =>
-        promisifyMutation(mutate)({
+      async () => {
+        await promisifyMutation(mutate)({
           variables: {
             input: {
               assetId: asset.id!,
             },
             connections: connectionId ? [connectionId] : [],
           },
-        }),
+        });
+        onDeleted?.();
+      },
       {
         message: t("assetGraph.deleteConfirmation", {
           name: asset.displayName,

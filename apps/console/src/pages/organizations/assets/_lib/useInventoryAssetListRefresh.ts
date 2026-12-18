@@ -115,7 +115,7 @@ export function useInventoryAssetListRefresh(
       filter,
       order,
       pagination,
-      filterChanged ? "store-and-network" : "store-or-network",
+      filterChanged ? "network-only" : "store-or-network",
     );
   }, [
     filter,

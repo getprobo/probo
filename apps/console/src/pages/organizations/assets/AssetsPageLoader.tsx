@@ -18,8 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { type PreloadedQuery, useLazyLoadQuery, usePreloadedQuery, useQueryLoader } from "react-relay";
+import { useLocation } from "react-router";
 import { graphql } from "relay-runtime";
 
 import type { AssetGraphListQuery } from "#/__generated__/core/AssetGraphListQuery.graphql";
@@ -69,9 +70,38 @@ const inventoryAssetProvidersQuery = graphql`
   }
 `;
 
+function initialAssetListFetchPolicy(state: unknown): "store-and-network" | "network-only" {
+  if (typeof state !== "object" || state == null || !("assetListFetch" in state)) {
+    return "store-and-network";
+  }
+  return state.assetListFetch === "network-only" ? "network-only" : "store-and-network";
+}
+
 export default function AssetsPageLoader() {
   const organizationId = useOrganizationId();
+  const { resetPagination } = useAssetListCursors(LEGACY_ASSETS_PAGE_SIZE);
+  const resetPaginationRef = useRef(resetPagination);
+  const [trackedOrganizationId, setTrackedOrganizationId] = useState(organizationId);
+  const [dropCursors, setDropCursors] = useState(false);
+  // The list loaders unmount while the organization flag reloads, so they
+  // never observe the previous id. Drop cursors here, where the route stays
+  // mounted, before those loaders read the URL.
+  if (trackedOrganizationId !== organizationId) {
+    setTrackedOrganizationId(organizationId);
+    setDropCursors(true);
+  }
   const [queryRef, loadQuery] = useQueryLoader<AssetsPageLoaderQuery>(assetsPageFlagQuery);
+
+  useEffect(() => {
+    resetPaginationRef.current = resetPagination;
+  }, [resetPagination]);
+
+  useEffect(() => {
+    if (!dropCursors) {
+      return;
+    }
+    resetPaginationRef.current();
+  }, [dropCursors]);
 
   useEffect(() => {
     loadQuery({ organizationId }, { fetchPolicy: "store-and-network" });
@@ -87,12 +117,22 @@ export default function AssetsPageLoader() {
 
   return (
     <Suspense fallback={<AssetsPageSkeleton />}>
-      <AssetsPageSwitch queryRef={currentQueryRef} />
+      <AssetsPageSwitch
+        queryRef={currentQueryRef}
+        dropCursors={dropCursors}
+        onCursorsDropped={() => {
+          setDropCursors(false);
+        }}
+      />
     </Suspense>
   );
 }
 
-function AssetsPageSwitch(props: { queryRef: PreloadedQuery<AssetsPageLoaderQuery> }) {
+function AssetsPageSwitch(props: {
+  queryRef: PreloadedQuery<AssetsPageLoaderQuery>;
+  dropCursors: boolean;
+  onCursorsDropped: () => void;
+}) {
   const data = usePreloadedQuery<AssetsPageLoaderQuery>(assetsPageFlagQuery, props.queryRef);
   const organizationId = useOrganizationId();
 
@@ -101,18 +141,36 @@ function AssetsPageSwitch(props: { queryRef: PreloadedQuery<AssetsPageLoaderQuer
   }
 
   if (!data.node.assetInventoryEnabled) {
-    return <LegacyAssetsLoader organizationId={organizationId} />;
+    return (
+      <LegacyAssetsLoader
+        organizationId={organizationId}
+        dropCursors={props.dropCursors}
+        onCursorsDropped={props.onCursorsDropped}
+      />
+    );
   }
 
-  return <InventoryAssetsLoader organizationId={organizationId} />;
+  return (
+    <InventoryAssetsLoader
+      organizationId={organizationId}
+      dropCursors={props.dropCursors}
+      onCursorsDropped={props.onCursorsDropped}
+    />
+  );
 }
 
-function LegacyAssetsLoader(props: { organizationId: string }) {
-  const { organizationId } = props;
-  const { graphqlPagination, resetPagination } = useAssetListCursors(LEGACY_ASSETS_PAGE_SIZE);
+function LegacyAssetsLoader(props: {
+  organizationId: string;
+  dropCursors: boolean;
+  onCursorsDropped: () => void;
+}) {
+  const { organizationId, dropCursors, onCursorsDropped } = props;
+  const location = useLocation();
+  const fetchPolicy = initialAssetListFetchPolicy(location.state);
+  const { graphqlPagination } = useAssetListCursors(LEGACY_ASSETS_PAGE_SIZE);
   const paginationRef = useRef(graphqlPagination);
-  const resetPaginationRef = useRef(resetPagination);
-  const previousOrganizationId = useRef<string | undefined>(undefined);
+  const dropCursorsRef = useRef(dropCursors);
+  const onCursorsDroppedRef = useRef(onCursorsDropped);
   const [queryRef, loadQuery] = useQueryLoader<AssetGraphListQuery>(assetsQuery);
 
   useEffect(() => {
@@ -120,26 +178,28 @@ function LegacyAssetsLoader(props: { organizationId: string }) {
   }, [graphqlPagination]);
 
   useEffect(() => {
-    resetPaginationRef.current = resetPagination;
-  }, [resetPagination]);
+    dropCursorsRef.current = dropCursors;
+  }, [dropCursors]);
 
   useEffect(() => {
-    const switched = previousOrganizationId.current !== undefined
-      && previousOrganizationId.current !== organizationId;
-    previousOrganizationId.current = organizationId;
-    const pagination = switched
+    onCursorsDroppedRef.current = onCursorsDropped;
+  }, [onCursorsDropped]);
+
+  useEffect(() => {
+    const dropped = dropCursorsRef.current;
+    const pagination = dropped
       ? assetListPagination(null, null, LEGACY_ASSETS_PAGE_SIZE)
       : paginationRef.current;
 
     loadQuery({
       organizationId,
       ...pagination,
-    }, { fetchPolicy: "store-and-network" });
+    }, { fetchPolicy });
 
-    if (switched) {
-      resetPaginationRef.current();
+    if (dropped) {
+      onCursorsDroppedRef.current();
     }
-  }, [loadQuery, organizationId]);
+  }, [fetchPolicy, loadQuery, organizationId]);
 
   const currentQueryRef = queryRef != null && queryRef.variables.organizationId === organizationId
     ? queryRef
@@ -156,15 +216,27 @@ function LegacyAssetsLoader(props: { organizationId: string }) {
   );
 }
 
-function InventoryAssetsLoader(props: { organizationId: string }) {
+function InventoryAssetsLoader(props: {
+  organizationId: string;
+  dropCursors: boolean;
+  onCursorsDropped: () => void;
+}) {
   return (
     <Suspense fallback={<AssetsPageSkeleton />}>
-      <InventoryAssetsWithProviders organizationId={props.organizationId} />
+      <InventoryAssetsWithProviders
+        organizationId={props.organizationId}
+        dropCursors={props.dropCursors}
+        onCursorsDropped={props.onCursorsDropped}
+      />
     </Suspense>
   );
 }
 
-function InventoryAssetsWithProviders(props: { organizationId: string }) {
+function InventoryAssetsWithProviders(props: {
+  organizationId: string;
+  dropCursors: boolean;
+  onCursorsDropped: () => void;
+}) {
   const { organizationId } = props;
   const data = useLazyLoadQuery<AssetsPageLoaderProvidersQuery>(
     inventoryAssetProvidersQuery,
@@ -183,24 +255,42 @@ function InventoryAssetsWithProviders(props: { organizationId: string }) {
 
   return (
     <InventoryAssetProvidersProvider providers={knownProviders}>
-      <InventoryAssetsQuery organizationId={organizationId} />
+      <InventoryAssetsQuery
+        organizationId={organizationId}
+        dropCursors={props.dropCursors}
+        onCursorsDropped={props.onCursorsDropped}
+      />
     </InventoryAssetProvidersProvider>
   );
 }
 
-function InventoryAssetsQuery(props: { organizationId: string }) {
-  const { organizationId } = props;
-  const { filter, order, graphqlPagination, resetPagination } = useInventoryAssetListFilters();
+function InventoryAssetsQuery(props: {
+  organizationId: string;
+  dropCursors: boolean;
+  onCursorsDropped: () => void;
+}) {
+  const { organizationId, dropCursors, onCursorsDropped } = props;
+  const location = useLocation();
+  const fetchPolicy = initialAssetListFetchPolicy(location.state);
+  const { filter, order, graphqlPagination } = useInventoryAssetListFilters();
   const filterRef = useRef(filter);
   const orderRef = useRef(order);
   const paginationRef = useRef(graphqlPagination);
-  const resetPaginationRef = useRef(resetPagination);
-  const previousOrganizationId = useRef<string | undefined>(undefined);
+  const dropCursorsRef = useRef(dropCursors);
+  const onCursorsDroppedRef = useRef(onCursorsDropped);
   const [queryRef, loadQuery] = useQueryLoader<InventoryAssetsPageQuery>(inventoryAssetsPageQuery);
 
   useEffect(() => {
     filterRef.current = filter;
   }, [filter]);
+
+  useEffect(() => {
+    dropCursorsRef.current = dropCursors;
+  }, [dropCursors]);
+
+  useEffect(() => {
+    onCursorsDroppedRef.current = onCursorsDropped;
+  }, [onCursorsDropped]);
 
   useEffect(() => {
     orderRef.current = order;
@@ -211,14 +301,8 @@ function InventoryAssetsQuery(props: { organizationId: string }) {
   }, [graphqlPagination]);
 
   useEffect(() => {
-    resetPaginationRef.current = resetPagination;
-  }, [resetPagination]);
-
-  useEffect(() => {
-    const switched = previousOrganizationId.current !== undefined
-      && previousOrganizationId.current !== organizationId;
-    previousOrganizationId.current = organizationId;
-    const pagination = switched
+    const dropped = dropCursorsRef.current;
+    const pagination = dropped
       ? assetListPagination(null, null, ASSET_PAGE_SIZE)
       : paginationRef.current;
 
@@ -227,12 +311,12 @@ function InventoryAssetsQuery(props: { organizationId: string }) {
       ...pagination,
       filter: filterRef.current,
       order: orderRef.current,
-    }, { fetchPolicy: "store-and-network" });
+    }, { fetchPolicy });
 
-    if (switched) {
-      resetPaginationRef.current();
+    if (dropped) {
+      onCursorsDroppedRef.current();
     }
-  }, [loadQuery, organizationId]);
+  }, [fetchPolicy, loadQuery, organizationId]);
 
   const currentQueryRef = queryRef != null && queryRef.variables.organizationId === organizationId
     ? queryRef

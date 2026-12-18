@@ -111,8 +111,13 @@ describe("asset list cursor writes", () => {
     expect(params.get("q")).toBe("disk");
     expect(params.get("view")).toBe("deactivated");
     expect(params.has("after")).toBe(false);
+    expect(params.has("before")).toBe(false);
+  });
 
+  it("clears both cursors when a filter is replaced", () => {
+    const params = new URLSearchParams("q=db&after=next&before=prev");
     replaceAssetListParams(params, "provider", ["AWS"]);
+    expect(params.get("q")).toBe("db");
     expect(params.getAll("provider")).toEqual(["AWS"]);
     expect(params.has("after")).toBe(false);
     expect(params.has("before")).toBe(false);

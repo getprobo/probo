@@ -30,6 +30,7 @@ import {
 } from "@probo/ui";
 import { useTranslation } from "react-i18next";
 import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { useNavigate } from "react-router";
 
 import type { AssetGraphNodeQuery } from "#/__generated__/core/AssetGraphNodeQuery.graphql";
 import { ControlledField } from "#/components/form/ControlledField";
@@ -45,6 +46,8 @@ import {
   useUpdateAsset,
 } from "../../../hooks/graph/AssetGraph";
 
+import { assetsPath } from "./_lib/assetPath";
+
 type Props = {
   queryRef: PreloadedQuery<AssetGraphNodeQuery>;
 };
@@ -56,6 +59,7 @@ export function AssetDetailsPage(props: Props) {
   );
   const assetEntry = asset.node;
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const organizationId = useOrganizationId();
 
   const updateAssetSchema = z.object({
@@ -67,7 +71,11 @@ export function AssetDetailsPage(props: Props) {
     thirdPartyIds: z.array(z.string()).optional(),
   });
 
-  const deleteAsset = useDeleteAsset(assetEntry);
+  const deleteAsset = useDeleteAsset(assetEntry, undefined, () => {
+    void navigate(assetsPath(organizationId), {
+      state: { assetListFetch: "network-only" },
+    });
+  });
 
   const thirdParties = assetEntry.thirdParties?.edges.map(edge => edge.node) ?? [];
   const thirdPartyIds = thirdParties.map(thirdParty => thirdParty.id);
