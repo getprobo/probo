@@ -110,7 +110,7 @@ func (r *agreementAcceptanceResolver) Agreement(ctx context.Context, obj *types.
 
 	cfg, err := r.sign.GetAgreement(ctx, scope, obj.Agreement.ID)
 	if err != nil {
-		if errors.Is(err, sign.ErrConfigNotFound) {
+		if errors.Is(err, sign.ErrAgreementNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
 		}
 

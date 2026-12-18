@@ -84,4 +84,4 @@ Then open **http://localhost:3000** in your browser.
   `POST /api/sign/v1/agreements/{agreementId}/acceptances` directly from
   your backend with the secret key — no identity JWT required.
 - Activate the agreement in the Probo console before going live
-  (DRAFT → ACTIVE); the demo will show a `config_not_active` error otherwise.
+  (DRAFT → ACTIVE); the demo will show an `agreement_not_active` error otherwise.

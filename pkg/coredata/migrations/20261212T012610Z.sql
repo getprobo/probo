@@ -18,5 +18,5 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
-ALTER TABLE organization_signing_secrets
-  RENAME COLUMN secret_key_hash TO hashed_secret_key;
+-- No-op: organization_signing_secrets.hashed_secret_key is created with that name.
+SELECT 1;

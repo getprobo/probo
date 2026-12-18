@@ -36,9 +36,9 @@ func mapSigningMutationError(ctx context.Context, err error) error {
 	}
 
 	switch {
-	case errors.Is(err, sign.ErrConfigNotFound), errors.Is(err, sign.ErrDocumentNotFound), errors.Is(err, coredata.ErrResourceNotFound):
+	case errors.Is(err, sign.ErrAgreementNotFound), errors.Is(err, sign.ErrDocumentNotFound), errors.Is(err, coredata.ErrResourceNotFound):
 		return gqlx.NotFound(ctx, err)
-	case errors.Is(err, sign.ErrConfigAlreadyExists), errors.Is(err, sign.ErrConfigStateConflict), errors.Is(err, sign.ErrAlreadyRevoked):
+	case errors.Is(err, sign.ErrAgreementAlreadyExists), errors.Is(err, sign.ErrAgreementStateConflict), errors.Is(err, sign.ErrAlreadyRevoked):
 		return gqlx.Conflict(ctx, err)
 	case errors.Is(err, sign.ErrDocumentNotPublished), errors.Is(err, sign.ErrDocumentNotPresentable), errors.Is(err, sign.ErrVersionNotPresentable):
 		return gqlx.Invalid(ctx, err)

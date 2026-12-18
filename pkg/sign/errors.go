@@ -23,10 +23,10 @@ package sign
 import "errors"
 
 var (
-	ErrConfigNotFound         = errors.New("agreement not found")
-	ErrConfigNotActive        = errors.New("agreement is not active")
-	ErrConfigAlreadyExists    = errors.New("agreement already exists for this document")
-	ErrConfigStateConflict    = errors.New("agreement state does not allow this change")
+	ErrAgreementNotFound      = errors.New("agreement not found")
+	ErrAgreementNotActive     = errors.New("agreement is not active")
+	ErrAgreementAlreadyExists = errors.New("agreement already exists for this document")
+	ErrAgreementStateConflict = errors.New("agreement state does not allow this change")
 	ErrDocumentNotPublished   = errors.New("document is not published")
 	ErrDocumentNotFound       = errors.New("document not found")
 	ErrSecretNotFound         = errors.New("organization signing secret not found")

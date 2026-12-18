@@ -28,7 +28,6 @@ import (
 	"strings"
 
 	"go.probo.inc/probo/pkg/crypto/hash"
-	"golang.org/x/crypto/bcrypt"
 )
 
 const (
@@ -54,33 +53,19 @@ func newSecretKeyPlaintext() (string, error) {
 	return secretKeyPfx + hex.EncodeToString(b), nil
 }
 
-// Legacy TEST/LIVE key prefixes are rejected; only pk_/sk_ are valid.
-func isLegacyModeKey(key string) bool {
-	return strings.HasPrefix(key, "pk_live_") ||
-		strings.HasPrefix(key, "pk_test_") ||
-		strings.HasPrefix(key, "sk_live_") ||
-		strings.HasPrefix(key, "sk_test_")
-}
-
 func isPublishableKey(key string) bool {
-	return strings.HasPrefix(key, publishableKeyPfx) && !isLegacyModeKey(key)
+	return strings.HasPrefix(key, publishableKeyPfx)
 }
 
 func isSecretKey(key string) bool {
-	return strings.HasPrefix(key, secretKeyPfx) && !isLegacyModeKey(key)
+	return strings.HasPrefix(key, secretKeyPfx)
 }
 
 func hashSecretKey(plaintext string) string {
 	return hash.SHA256HexString(plaintext)
 }
 
-// SecretHashMatches accepts a SHA-256 hash and a legacy bcrypt hash so
-// secrets issued before the hash change keep verifying.
 func SecretHashMatches(plaintext, stored string) bool {
-	if strings.HasPrefix(stored, "$2") {
-		return bcrypt.CompareHashAndPassword([]byte(stored), []byte(plaintext)) == nil
-	}
-
 	sum := hashSecretKey(plaintext)
 
 	return subtle.ConstantTimeCompare([]byte(sum), []byte(stored)) == 1

@@ -522,7 +522,7 @@ func (h *Handler) handleRevokeAcceptance(w http.ResponseWriter, r *http.Request)
 
 	stored, err := h.signSvc.AuthorizeAcceptanceRevocation(r.Context(), key, acceptanceID)
 	if err != nil {
-		if errors.Is(err, sign.ErrAcceptanceNotFound) || errors.Is(err, sign.ErrConfigNotFound) {
+		if errors.Is(err, sign.ErrAcceptanceNotFound) || errors.Is(err, sign.ErrAgreementNotFound) {
 			renderError(w, http.StatusNotFound, codeAcceptanceNotFound, "Acceptance not found.", reqID)
 			return
 		}
@@ -585,10 +585,10 @@ func authErrorFields(err error) (int, string, string) {
 		return http.StatusUnauthorized, codeInvalidKey, "Invalid authorization."
 	case errors.Is(err, sign.ErrSecretKeyRequired):
 		return http.StatusForbidden, codeInvalidKey, "Secret key required."
-	case errors.Is(err, sign.ErrConfigNotFound):
-		return http.StatusNotFound, codeConfigNotFound, "Agreement not found."
-	case errors.Is(err, sign.ErrConfigNotActive):
-		return http.StatusForbidden, codeConfigNotActive, "Agreement is not active."
+	case errors.Is(err, sign.ErrAgreementNotFound):
+		return http.StatusNotFound, codeAgreementNotFound, "Agreement not found."
+	case errors.Is(err, sign.ErrAgreementNotActive):
+		return http.StatusForbidden, codeAgreementNotActive, "Agreement is not active."
 	case errors.Is(err, sign.ErrOriginNotAllowed):
 		return http.StatusForbidden, codeOriginNotAllowed, "Origin is not allowed."
 	case errors.Is(err, sign.ErrAcceptanceNotFound):
@@ -600,10 +600,10 @@ func authErrorFields(err error) (int, string, string) {
 
 func acceptanceErrorFields(err error) (int, string, string, bool) {
 	switch {
-	case errors.Is(err, sign.ErrConfigNotFound):
-		return http.StatusNotFound, codeConfigNotFound, "Agreement not found.", true
-	case errors.Is(err, sign.ErrConfigNotActive):
-		return http.StatusForbidden, codeConfigNotActive, "Agreement is not active.", true
+	case errors.Is(err, sign.ErrAgreementNotFound):
+		return http.StatusNotFound, codeAgreementNotFound, "Agreement not found.", true
+	case errors.Is(err, sign.ErrAgreementNotActive):
+		return http.StatusForbidden, codeAgreementNotActive, "Agreement is not active.", true
 	case errors.Is(err, sign.ErrVersionNotPresentable):
 		return http.StatusBadRequest, codeVersionNotPresentable, "Document version has no published PDF yet.", true
 	case errors.Is(err, sign.ErrVersionMismatch):
@@ -638,7 +638,7 @@ func (h *Handler) handleAcceptanceError(
 		return
 	}
 
-	if code == codeConfigNotFound || code == codeConfigNotActive {
+	if code == codeAgreementNotFound || code == codeAgreementNotActive {
 		h.logAndRecordRejection(r, agreementIDStr, status, code, reqID)
 	}
 

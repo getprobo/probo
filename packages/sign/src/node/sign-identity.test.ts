@@ -38,7 +38,7 @@ function decodeJwt(token: string): {
 
 describe("deriveSigningKey", () => {
   it("produces a 32-byte Buffer", () => {
-    const key = deriveSigningKey("sk_testsecret");
+    const key = deriveSigningKey("sk_unitsecret");
     expect(key).toBeInstanceOf(Buffer);
     expect(key.byteLength).toBe(32);
   });

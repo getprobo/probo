@@ -30,7 +30,7 @@ import {
 // Test helpers
 // ---------------------------------------------------------------------------
 
-const PK = "pk_testkey123";
+const PK = "pk_abcdef123";
 const BASE = "https://app.example.com";
 
 /** Minimal identity JWT (unsigned — the browser only base64-decodes it). */

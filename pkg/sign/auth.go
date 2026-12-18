@@ -60,7 +60,7 @@ func originAllowed(origin string, allowedOrigins []string) bool {
 }
 
 // AuthenticateAPIKey authenticates a Bearer key for a Sign API request.
-// When agreementIDParam is set, the key must authorize that config.
+// When agreementIDParam is set, the key must authorize that agreement.
 // Origin is checked for publishable keys when non-empty.
 func (s *Service) AuthenticateAPIKey(
 	ctx context.Context,
@@ -115,13 +115,13 @@ func (s *Service) resolvePublishableKey(
 	if agreementIDParam != "" {
 		reqID, err := gid.ParseGID(agreementIDParam)
 		if err != nil || reqID != cfg.ID {
-			return nil, ErrConfigNotFound
+			return nil, ErrAgreementNotFound
 		}
 	}
 
 	if cfg.State == coredata.AgreementStateArchived ||
 		cfg.State != coredata.AgreementStateActive {
-		return nil, ErrConfigNotActive
+		return nil, ErrAgreementNotActive
 	}
 
 	if origin != "" && !originAllowed(origin, cfg.AllowedOrigins) {
@@ -147,7 +147,7 @@ func (s *Service) resolveSecretKeyForAgreement(
 
 	cfgID, err := gid.ParseGID(agreementIDParam)
 	if err != nil {
-		return nil, ErrConfigNotFound
+		return nil, ErrAgreementNotFound
 	}
 
 	scope := coredata.NewScopeFromObjectID(cfgID)
@@ -155,7 +155,7 @@ func (s *Service) resolveSecretKeyForAgreement(
 	var cfg coredata.Agreement
 	if err := cfg.LoadByID(ctx, conn, scope, cfgID); err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, ErrConfigNotFound
+			return nil, ErrAgreementNotFound
 		}
 
 		return nil, ErrInvalidKey
@@ -206,7 +206,7 @@ func (s *Service) AuthenticateAgreementKey(
 		return s.authenticateAgreementKeyConn(ctx, conn, key, cfg)
 	})
 	if err != nil {
-		return fmt.Errorf("cannot authenticate config key: %w", err)
+		return fmt.Errorf("cannot authenticate agreement key: %w", err)
 	}
 
 	return nil
@@ -249,7 +249,7 @@ func (s *Service) AuthorizeAgreementSecret(
 		cfgScope := coredata.NewScopeFromObjectID(cfgID)
 		if err := cfg.LoadByID(ctx, conn, cfgScope, cfgID); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return ErrConfigNotFound
+				return ErrAgreementNotFound
 			}
 
 			return fmt.Errorf("cannot load agreement: %w", err)
@@ -306,7 +306,7 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 	return &stored, nil
 }
 
-// IsOriginAllowed loads the config and checks Origin against its allow-list.
+// IsOriginAllowed loads the agreement and checks Origin against its allow-list.
 func (s *Service) IsOriginAllowed(
 	ctx context.Context,
 	agreementID gid.GID,

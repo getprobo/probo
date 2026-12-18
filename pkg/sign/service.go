@@ -210,7 +210,7 @@ func (s *Service) UpdateAgreement(
 	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if err := cfg.LoadByID(ctx, tx, scope, req.ID); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return ErrConfigNotFound
+				return ErrAgreementNotFound
 			}
 
 			return fmt.Errorf("cannot load agreement: %w", err)
@@ -257,14 +257,14 @@ func (s *Service) ActivateAgreement(
 	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if err := cfg.LoadByID(ctx, tx, scope, id); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return ErrConfigNotFound
+				return ErrAgreementNotFound
 			}
 
 			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
 		if cfg.State != coredata.AgreementStateDraft {
-			return ErrConfigStateConflict
+			return ErrAgreementStateConflict
 		}
 
 		var presentable coredata.DocumentVersion
@@ -311,14 +311,14 @@ func (s *Service) ArchiveAgreement(
 	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if err := cfg.LoadByID(ctx, tx, scope, id); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return ErrConfigNotFound
+				return ErrAgreementNotFound
 			}
 
 			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
 		if cfg.State == coredata.AgreementStateArchived {
-			return ErrConfigStateConflict
+			return ErrAgreementStateConflict
 		}
 
 		cfg.State = coredata.AgreementStateArchived
@@ -397,7 +397,7 @@ func (s *Service) GetAgreement(
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := cfg.LoadByID(ctx, conn, scope, id); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return ErrConfigNotFound
+				return ErrAgreementNotFound
 			}
 
 			return fmt.Errorf("cannot load agreement: %w", err)
@@ -480,11 +480,11 @@ func (s *Service) GetAgreementForDocument(
 	}
 
 	if len(configs) == 0 {
-		return nil, ErrConfigNotFound
+		return nil, ErrAgreementNotFound
 	}
 
 	if len(configs) > 1 {
-		return nil, ErrConfigStateConflict
+		return nil, ErrAgreementStateConflict
 	}
 
 	return configs[0], nil
@@ -719,14 +719,14 @@ func (s *Service) RecordAcceptance(
 		var cfg coredata.Agreement
 		if err := cfg.LoadByID(ctx, tx, scope, req.AgreementID); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return ErrConfigNotFound
+				return ErrAgreementNotFound
 			}
 
 			return fmt.Errorf("cannot load agreement: %w", err)
 		}
 
 		if cfg.State != coredata.AgreementStateActive {
-			return ErrConfigNotActive
+			return ErrAgreementNotActive
 		}
 
 		var docVersion coredata.DocumentVersion
@@ -1200,7 +1200,7 @@ type IntegrationHealth struct {
 	LastAcceptanceAt     *time.Time
 }
 
-// GetIntegrationHealth returns rejected requests and last acceptance for a config.
+// GetIntegrationHealth returns rejected requests and last acceptance for an agreement.
 func (s *Service) GetIntegrationHealth(
 	ctx context.Context,
 	scope coredata.Scoper,

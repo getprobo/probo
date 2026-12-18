@@ -18,8 +18,5 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
-DROP INDEX IF EXISTS idx_clickwrap_subjects_email;
-DROP INDEX IF EXISTS idx_clickwrap_subjects_account;
-DROP INDEX IF EXISTS idx_clickwrap_acc_subject_config;
-DROP INDEX IF EXISTS idx_clickwrap_acc_pending_seal;
-DROP INDEX IF EXISTS idx_dp_log_config_time;
+-- No-op: Agreement indexes are created in the initial schema migration.
+SELECT 1;

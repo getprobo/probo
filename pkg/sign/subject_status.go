@@ -81,7 +81,7 @@ func (s *Service) GetSubjectStatusByExternalUser(
 	return subjectStatusResult(externalUserID, &subject, status), nil
 }
 
-// BatchGetSubjectStatuses authenticates key against each config and returns statuses.
+// BatchGetSubjectStatuses authenticates key against each agreement and returns statuses.
 func (s *Service) BatchGetSubjectStatuses(
 	ctx context.Context,
 	key string,
@@ -97,14 +97,14 @@ func (s *Service) BatchGetSubjectStatuses(
 			var cfg coredata.Agreement
 			if err := cfg.LoadByID(ctx, conn, cfgScope, cfgID); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
-					return ErrConfigNotFound
+					return ErrAgreementNotFound
 				}
 
 				return fmt.Errorf("cannot load agreement: %w", err)
 			}
 
 			if err := s.authenticateAgreementKeyConn(ctx, conn, key, &cfg); err != nil {
-				return fmt.Errorf("cannot authenticate config key: %w", err)
+				return fmt.Errorf("cannot authenticate agreement key: %w", err)
 			}
 
 			scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)

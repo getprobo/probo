@@ -1,10 +1,22 @@
--- Make the idempotency_key unique constraint non-deferrable so ON CONFLICT
--- can use it as an arbiter. DEFERRABLE constraints are not supported by
--- PostgreSQL's ON CONFLICT clause.
+-- Copyright (c) 2026 Probo Inc <hello@probo.com>.
+--
+-- Permission is hereby granted, free of charge, to any person obtaining a copy
+-- of this software and associated documentation files (the "Software"), to deal
+-- in the Software without restriction, including without limitation the rights
+-- to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-- copies of the Software, and to permit persons to whom the Software is
+-- furnished to do so, subject to the following conditions:
+--
+-- The above copyright notice and this permission notice shall be included in
+-- all copies or substantial portions of the Software.
+--
+-- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-- FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-- AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-- LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-- SOFTWARE.
 
-ALTER TABLE clickwrap_acceptances
-  DROP CONSTRAINT IF EXISTS "clickwrap_acceptances_organization_id_signing_config_id_ide_key";
-
-ALTER TABLE clickwrap_acceptances
-  ADD CONSTRAINT clickwrap_acceptances_org_cfg_idempotency_key
-    UNIQUE (organization_id, signing_config_id, idempotency_key);
+-- No-op: Agreements schema ships with the final idempotency unique constraint.
+SELECT 1;

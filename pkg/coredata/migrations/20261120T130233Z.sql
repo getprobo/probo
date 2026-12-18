@@ -18,7 +18,7 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
--- Signable Documents / Clickwrap feature — M1 schema
+-- Agreements / Sign feature schema
 
 -- ─────────────────────────────────────────────
 -- 1. electronic_signatures additions
@@ -32,17 +32,13 @@ ALTER TABLE electronic_signatures
 ALTER TABLE electronic_signatures
   ALTER COLUMN flow DROP DEFAULT;
 
--- Drop the global unique constraint; a partial unique index scoped to ESIGN
--- replaces it so CLICKWRAP rows in a future table are not constrained here.
+-- Scope the unique constraint to ESIGN rows.
 ALTER TABLE electronic_signatures
   DROP CONSTRAINT IF EXISTS electronic_signatures_organization_id_signer_email_document_type_file_id_key;
 
 CREATE UNIQUE INDEX uq_esig_esign_per_signer_doc
   ON electronic_signatures (organization_id, signer_email, document_type, file_id)
   WHERE flow = 'ESIGN';
-
--- consent_text column already existed on electronic_signatures (confirmed by
--- pkg/coredata/electronic_signature.go). No addition needed.
 
 -- ─────────────────────────────────────────────
 -- 2. document_versions additions
@@ -53,23 +49,22 @@ ALTER TABLE document_versions
   ADD COLUMN presentable_at  TIMESTAMPTZ;
 
 -- ─────────────────────────────────────────────
--- 3. document_signing_configs
+-- 3. agreements
 -- ─────────────────────────────────────────────
 
-CREATE TYPE document_signing_config_state AS ENUM ('DRAFT', 'ACTIVE', 'ARCHIVED');
-CREATE TYPE document_signing_config_mode  AS ENUM ('LIVE', 'TEST');
-CREATE TYPE document_signing_config_kind  AS ENUM (
+CREATE TYPE agreement_state AS ENUM ('DRAFT', 'ACTIVE', 'ARCHIVED');
+CREATE TYPE agreement_kind AS ENUM (
   'TERMS_OF_SERVICE',
   'ACCEPTABLE_USE_POLICY',
   'OTHER'
 );
-CREATE TYPE document_signing_reacceptance_policy AS ENUM (
+CREATE TYPE agreement_reacceptance_policy AS ENUM (
   'ON_MAJOR',
   'ON_ANY',
   'NEVER'
 );
 
-CREATE TABLE document_signing_configs (
+CREATE TABLE agreements (
   id               TEXT PRIMARY KEY,
   tenant_id        TEXT NOT NULL,
   organization_id  TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -78,10 +73,9 @@ CREATE TABLE document_signing_configs (
 
   publishable_key  TEXT NOT NULL UNIQUE,
 
-  state            document_signing_config_state        NOT NULL DEFAULT 'DRAFT',
-  mode             document_signing_config_mode         NOT NULL DEFAULT 'LIVE',
-  kind             document_signing_config_kind         NOT NULL DEFAULT 'OTHER',
-  reacceptance_policy document_signing_reacceptance_policy NOT NULL DEFAULT 'ON_MAJOR',
+  state            agreement_state                NOT NULL DEFAULT 'DRAFT',
+  kind             agreement_kind                 NOT NULL DEFAULT 'OTHER',
+  reacceptance_policy agreement_reacceptance_policy NOT NULL DEFAULT 'ON_MAJOR',
 
   allowed_origins  TEXT[],
 
@@ -89,9 +83,8 @@ CREATE TABLE document_signing_configs (
   updated_at       TIMESTAMPTZ NOT NULL
 );
 
-ALTER TABLE document_signing_configs
+ALTER TABLE agreements
   ALTER COLUMN state DROP DEFAULT,
-  ALTER COLUMN mode  DROP DEFAULT,
   ALTER COLUMN kind  DROP DEFAULT,
   ALTER COLUMN reacceptance_policy DROP DEFAULT;
 
@@ -104,21 +97,17 @@ CREATE TABLE organization_signing_secrets (
   tenant_id        TEXT NOT NULL,
   organization_id  TEXT NOT NULL UNIQUE REFERENCES organizations(id) ON DELETE CASCADE,
 
-  secret_key_hash  TEXT NOT NULL,
+  hashed_secret_key TEXT NOT NULL,
 
-  mode             document_signing_config_mode NOT NULL DEFAULT 'LIVE',
   created_at       TIMESTAMPTZ NOT NULL,
   updated_at       TIMESTAMPTZ NOT NULL
 );
 
-ALTER TABLE organization_signing_secrets
-  ALTER COLUMN mode DROP DEFAULT;
-
 -- ─────────────────────────────────────────────
--- 5. clickwrap_subjects
+-- 5. agreement_subjects
 -- ─────────────────────────────────────────────
 
-CREATE TABLE clickwrap_subjects (
+CREATE TABLE agreement_subjects (
   id                   TEXT PRIMARY KEY,
   tenant_id            TEXT NOT NULL,
   organization_id      TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -134,27 +123,27 @@ CREATE TABLE clickwrap_subjects (
   UNIQUE (organization_id, external_user_id)
 );
 
-CREATE INDEX idx_clickwrap_subjects_email
-  ON clickwrap_subjects (organization_id, email);
+CREATE INDEX idx_agreement_subjects_email
+  ON agreement_subjects (organization_id, email);
 
-CREATE INDEX idx_clickwrap_subjects_account
-  ON clickwrap_subjects (organization_id, external_account_id)
+CREATE INDEX idx_agreement_subjects_account
+  ON agreement_subjects (organization_id, external_account_id)
   WHERE external_account_id IS NOT NULL;
 
 -- ─────────────────────────────────────────────
--- 6. clickwrap_acceptances
+-- 6. agreement_acceptances
 -- ─────────────────────────────────────────────
 
-CREATE TABLE clickwrap_acceptances (
+CREATE TABLE agreement_acceptances (
   id                      TEXT PRIMARY KEY,
   tenant_id               TEXT NOT NULL,
   organization_id         TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
 
-  signing_config_id       TEXT NOT NULL REFERENCES document_signing_configs(id)
+  agreement_id            TEXT NOT NULL REFERENCES agreements(id)
                             ON DELETE RESTRICT,
   document_version_id     TEXT NOT NULL REFERENCES document_versions(id)
                             ON DELETE RESTRICT,
-  subject_id              TEXT NOT NULL REFERENCES clickwrap_subjects(id)
+  subject_id              TEXT NOT NULL REFERENCES agreement_subjects(id)
                             ON DELETE RESTRICT,
 
   accepted_email          CITEXT NOT NULL,
@@ -168,11 +157,8 @@ CREATE TABLE clickwrap_acceptances (
   sdk_version             TEXT,
   country_code            TEXT,
 
-  mode                    document_signing_config_mode NOT NULL DEFAULT 'LIVE',
-
   idempotency_key         TEXT,
-  UNIQUE (organization_id, signing_config_id, idempotency_key)
-    DEFERRABLE INITIALLY DEFERRED,
+  UNIQUE (organization_id, agreement_id, idempotency_key),
 
   revoked_at              TIMESTAMPTZ,
   revocation_reason       TEXT,
@@ -193,29 +179,28 @@ CREATE TABLE clickwrap_acceptances (
   updated_at              TIMESTAMPTZ NOT NULL
 );
 
-ALTER TABLE clickwrap_acceptances
-  ALTER COLUMN mode         DROP DEFAULT,
+ALTER TABLE agreement_acceptances
   ALTER COLUMN seal_version DROP DEFAULT,
   ALTER COLUMN seal_attempt_count DROP DEFAULT,
   ALTER COLUMN seal_max_attempts  DROP DEFAULT;
 
-CREATE INDEX idx_clickwrap_acc_subject_config
-  ON clickwrap_acceptances (organization_id, signing_config_id, subject_id, accepted_at DESC)
+CREATE INDEX idx_agreement_acceptances_subject_agreement
+  ON agreement_acceptances (organization_id, agreement_id, subject_id, accepted_at DESC)
   WHERE revoked_at IS NULL;
 
-CREATE INDEX idx_clickwrap_acc_pending_seal
-  ON clickwrap_acceptances (created_at ASC)
+CREATE INDEX idx_agreement_acceptances_pending_seal
+  ON agreement_acceptances (created_at ASC)
   WHERE seal IS NULL AND revoked_at IS NULL;
 
 -- ─────────────────────────────────────────────
--- 7. data_plane_request_log
+-- 7. sign_request_logs
 -- ─────────────────────────────────────────────
 
-CREATE TABLE data_plane_request_log (
+CREATE TABLE sign_request_logs (
   id               TEXT PRIMARY KEY,
   tenant_id        TEXT NOT NULL,
   organization_id  TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  signing_config_id TEXT REFERENCES document_signing_configs(id) ON DELETE CASCADE,
+  agreement_id     TEXT REFERENCES agreements(id) ON DELETE CASCADE,
 
   request_path     TEXT NOT NULL,
   method           TEXT NOT NULL,
@@ -225,6 +210,6 @@ CREATE TABLE data_plane_request_log (
   occurred_at      TIMESTAMPTZ NOT NULL
 );
 
-CREATE INDEX idx_dp_log_config_time
-  ON data_plane_request_log (signing_config_id, occurred_at DESC)
-  WHERE signing_config_id IS NOT NULL;
+CREATE INDEX idx_sign_request_logs_agreement_time
+  ON sign_request_logs (agreement_id, occurred_at DESC)
+  WHERE agreement_id IS NOT NULL;
