@@ -71,3 +71,9 @@ CREATE INDEX idx_agreement_subjects_email
 CREATE INDEX idx_agreement_subjects_account
   ON agreement_subjects (organization_id, external_account_id)
   WHERE external_account_id IS NOT NULL;
+
+-- Drop TEST/LIVE mode: Sign is live-only with no mode concept.
+ALTER TABLE agreements DROP COLUMN mode;
+ALTER TABLE agreement_acceptances DROP COLUMN mode;
+ALTER TABLE organization_signing_secrets DROP COLUMN mode;
+DROP TYPE agreement_mode;

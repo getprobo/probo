@@ -27,16 +27,13 @@ import (
 	"fmt"
 	"strings"
 
-	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/hash"
 	"golang.org/x/crypto/bcrypt"
 )
 
 const (
-	publishableKeyLivePfx = "pk_live_"
-	publishableKeyTestPfx = "pk_test_"
-	secretKeyLivePfx      = "sk_live_"
-	secretKeyTestPfx      = "sk_test_"
+	publishableKeyPfx = "pk_"
+	secretKeyPfx      = "sk_"
 )
 
 func newPublishableKey() (string, error) {
@@ -45,7 +42,7 @@ func newPublishableKey() (string, error) {
 		return "", fmt.Errorf("cannot generate publishable key bytes: %w", err)
 	}
 
-	return publishableKeyLivePfx + hex.EncodeToString(b), nil
+	return publishableKeyPfx + hex.EncodeToString(b), nil
 }
 
 func newSecretKeyPlaintext() (string, error) {
@@ -54,30 +51,23 @@ func newSecretKeyPlaintext() (string, error) {
 		return "", fmt.Errorf("cannot generate secret key bytes: %w", err)
 	}
 
-	return secretKeyLivePfx + hex.EncodeToString(b), nil
+	return secretKeyPfx + hex.EncodeToString(b), nil
 }
 
-func keyMode(key string) (coredata.AgreementMode, bool) {
-	switch {
-	case strings.HasPrefix(key, publishableKeyLivePfx),
-		strings.HasPrefix(key, secretKeyLivePfx):
-		return coredata.AgreementModeLive, true
-	case strings.HasPrefix(key, publishableKeyTestPfx),
-		strings.HasPrefix(key, secretKeyTestPfx):
-		return coredata.AgreementModeTest, true
-	}
-
-	return "", false
+// Legacy TEST/LIVE key prefixes are rejected; only pk_/sk_ are valid.
+func isLegacyModeKey(key string) bool {
+	return strings.HasPrefix(key, "pk_live_") ||
+		strings.HasPrefix(key, "pk_test_") ||
+		strings.HasPrefix(key, "sk_live_") ||
+		strings.HasPrefix(key, "sk_test_")
 }
 
 func isPublishableKey(key string) bool {
-	return strings.HasPrefix(key, publishableKeyLivePfx) ||
-		strings.HasPrefix(key, publishableKeyTestPfx)
+	return strings.HasPrefix(key, publishableKeyPfx) && !isLegacyModeKey(key)
 }
 
 func isSecretKey(key string) bool {
-	return strings.HasPrefix(key, secretKeyLivePfx) ||
-		strings.HasPrefix(key, secretKeyTestPfx)
+	return strings.HasPrefix(key, secretKeyPfx) && !isLegacyModeKey(key)
 }
 
 func hashSecretKey(plaintext string) string {

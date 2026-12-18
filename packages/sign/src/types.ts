@@ -18,8 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-export type AgreementMode = "LIVE" | "TEST";
-
 export type AcceptanceStatus =
   | "REQUIRED"
   | "ACCEPTED"
@@ -45,7 +43,6 @@ export type ErrorCode =
   | "identity_jwt_invalid"
   | "config_not_active"
   | "origin_not_allowed"
-  | "test_key_on_live_config"
   | "config_not_found"
   | "subject_not_found"
   | "acceptance_not_found"
@@ -85,13 +82,12 @@ export interface AcceptanceResult {
   agreementId: string;
   documentVersionId: string;
   acceptedAt: string;
-  mode: AgreementMode;
   status: "pending_seal";
 }
 
 /** Options for initializing the ProboSign client. */
 export interface ProboSignOptions {
-  /** Publishable key (pk_live_... or pk_test_...) for this agreement. */
+  /** Publishable key (pk_...) for this agreement. */
   publishableKey: string;
   /**
    * Short-lived identity JWT minted by your backend via signIdentity().

@@ -36,19 +36,19 @@ npm install
 
 | Env var | Default | Description |
 |---------|---------|-------------|
-| `PROBO_SECRET_KEY` | `sk_test_replace_with_your_secret_key` | Organization secret key — shown once at rotation in the Probo console. Used to sign identity JWTs and to authenticate server→sign API calls. |
+| `PROBO_SECRET_KEY` | `sk_replace_with_your_secret_key` | Organization secret key — shown once at rotation in the Probo console. Used to sign identity JWTs and to authenticate server→sign API calls. |
 | `PROBO_API_URL` | `https://app.probo.com` | Base URL of the Probo backend. Change to a local or staging URL during development. |
 | `PORT` | `3000` | Local port for the demo server. |
 
 Also replace `AGREEMENT_ID` in `src/client/app.tsx` with your publishable
-key (`pk_live_...` or `pk_test_...`) from:
+key (`pk_...`) from:
 **Console → Document → Agreement → Publishable key**
 
 ## Run
 
 ```bash
 # From the repo root
-PROBO_SECRET_KEY=sk_test_xxx \
+PROBO_SECRET_KEY=sk_xxx \
 PROBO_API_URL=http://localhost:8080 \
 npm run dev -w @probo/sign-demo
 ```
@@ -56,7 +56,7 @@ npm run dev -w @probo/sign-demo
 Or from this directory:
 
 ```bash
-PROBO_SECRET_KEY=sk_test_xxx \
+PROBO_SECRET_KEY=sk_xxx \
 PROBO_API_URL=http://localhost:8080 \
 npm run dev
 ```

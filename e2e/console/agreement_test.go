@@ -75,7 +75,7 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 	agreement := created.CreateAgreement.Agreement
 	assert.Equal(t, "Customer Terms", agreement.Name)
 	assert.Equal(t, "DRAFT", agreement.State)
-	assert.True(t, strings.HasPrefix(agreement.PublishableKey, "pk_live_"))
+	assert.True(t, strings.HasPrefix(agreement.PublishableKey, "pk_"))
 
 	var listed struct {
 		Node struct {
@@ -137,5 +137,5 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 		&rotated,
 	)
 	require.NoError(t, err)
-	assert.True(t, strings.HasPrefix(rotated.RotateOrganizationSigningSecret.SecretKeyPlaintext, "sk_live_"))
+	assert.True(t, strings.HasPrefix(rotated.RotateOrganizationSigningSecret.SecretKeyPlaintext, "sk_"))
 }

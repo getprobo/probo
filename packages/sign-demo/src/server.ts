@@ -37,7 +37,7 @@ const SIGN_SRC = join(__dirname, "../../sign/src");
 
 // TODO: replace with your organization secret key from the Probo console
 //       (Settings → Signing secrets → Rotate secret key — shown once)
-const PROBO_SECRET_KEY = process.env.PROBO_SECRET_KEY ?? "sk_test_replace_with_your_secret_key";
+const PROBO_SECRET_KEY = process.env.PROBO_SECRET_KEY ?? "sk_replace_with_your_secret_key";
 
 // TODO: replace with the URL of the Probo backend you are testing against
 const PROBO_API_URL = process.env.PROBO_API_URL ?? "https://app.probo.com";
@@ -246,7 +246,7 @@ app.post("/token", (req: Request, res: Response) => {
 //
 // Key responsibilities of the proxy layer:
 //   • Read-only endpoints (GET /content, POST /status): forward the
-//     publishable key the browser sends (pk_live_... / pk_test_...).
+//     publishable key the browser sends (pk_...).
 //   • Write endpoints (POST /acceptances, /acceptances/batch,
 //     /acceptances/{id}/revoke): substitute Authorization with the
 //     secret key (PROBO_SECRET_KEY). The sign API only accepts sk_...
@@ -326,6 +326,6 @@ app.listen(PORT, () => {
   console.log(`\n  Probo sign demo  →  http://localhost:${PORT}\n`);
   console.log(`  PROBO_API_URL : ${PROBO_API_URL}`);
   console.log(
-    `  Secret key    : ${PROBO_SECRET_KEY.startsWith("sk_test_replace") ? "⚠️  placeholder — set PROBO_SECRET_KEY" : "✓ configured"}\n`,
+    `  Secret key    : ${PROBO_SECRET_KEY.startsWith("sk_replace") ? "⚠️  placeholder — set PROBO_SECRET_KEY" : "✓ configured"}\n`,
   );
 });

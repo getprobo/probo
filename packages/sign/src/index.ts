@@ -37,5 +37,4 @@ export type {
   SignClientEvents,
   SignEventHandler,
   AgreementKind,
-  AgreementMode,
 } from "./types";

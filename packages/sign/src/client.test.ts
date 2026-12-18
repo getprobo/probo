@@ -30,7 +30,7 @@ import {
 // Test helpers
 // ---------------------------------------------------------------------------
 
-const PK = "pk_live_testkey123";
+const PK = "pk_testkey123";
 const BASE = "https://app.example.com";
 
 /** Minimal identity JWT (unsigned — the browser only base64-decodes it). */
@@ -69,7 +69,6 @@ const ACCEPTANCE_RESPONSE = {
       agreement_id: PK,
       document_version_id: "dv_abc",
       accepted_at: "2026-11-20T10:00:00Z",
-      mode: "LIVE",
       status: "pending_seal",
     },
   ],

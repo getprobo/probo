@@ -68,7 +68,6 @@ interface RawBatchAcceptanceResponse {
     agreement_id: string;
     document_version_id: string;
     accepted_at: string;
-    mode: string;
     status: string;
   }>;
 }
@@ -239,7 +238,6 @@ export class ProboDocuments {
       agreementId: a.agreement_id,
       documentVersionId: a.document_version_id,
       acceptedAt: a.accepted_at,
-      mode: a.mode as AcceptanceResult["mode"],
       status: "pending_seal",
     }));
 

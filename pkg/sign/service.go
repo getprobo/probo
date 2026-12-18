@@ -65,7 +65,6 @@ type CreateAgreementRequest struct {
 	Name               string
 	Kind               coredata.AgreementKind
 	ReacceptancePolicy coredata.AgreementReacceptancePolicy
-	Mode               coredata.AgreementMode
 	AllowedOrigins     []string
 }
 
@@ -125,7 +124,6 @@ func (s *Service) CreateAgreement(
 		Name:               req.Name,
 		PublishableKey:     publishableKey,
 		State:              coredata.AgreementStateDraft,
-		Mode:               coredata.AgreementModeLive,
 		Kind:               req.Kind,
 		ReacceptancePolicy: req.ReacceptancePolicy,
 		AllowedOrigins:     req.AllowedOrigins,
@@ -496,7 +494,6 @@ func (s *Service) GetAgreementForDocument(
 type OrganizationSigningSecretInfo struct {
 	Exists        bool
 	LastRotatedAt *time.Time
-	Mode          *coredata.AgreementMode
 }
 
 func (s *Service) GetOrganizationSigningSecretInfo(
@@ -524,7 +521,6 @@ func (s *Service) GetOrganizationSigningSecretInfo(
 	return &OrganizationSigningSecretInfo{
 		Exists:        true,
 		LastRotatedAt: &secret.UpdatedAt,
-		Mode:          &secret.Mode,
 	}, nil
 }
 
@@ -534,7 +530,6 @@ func (s *Service) RotateOrganizationSigningSecret(
 	ctx context.Context,
 	scope coredata.Scoper,
 	organizationID gid.GID,
-	_ coredata.AgreementMode,
 ) (string, *coredata.OrganizationSigningSecret, error) {
 	plaintext, err := newSecretKeyPlaintext()
 	if err != nil {
@@ -546,7 +541,6 @@ func (s *Service) RotateOrganizationSigningSecret(
 		ID:              gid.New(scope.GetTenantID(), coredata.OrganizationSigningSecretEntityType),
 		OrganizationID:  organizationID,
 		HashedSecretKey: hashSecretKey(plaintext),
-		Mode:            coredata.AgreementModeLive,
 		CreatedAt:       now,
 		UpdatedAt:       now,
 	}
@@ -699,7 +693,6 @@ type RecordAcceptanceRequest struct {
 	SdkVersion        *string
 	CountryCode       *string
 	IdempotencyKey    *string
-	Mode              coredata.AgreementMode
 }
 
 type RecordAcceptanceResult struct {
@@ -734,11 +727,6 @@ func (s *Service) RecordAcceptance(
 
 		if cfg.State != coredata.AgreementStateActive {
 			return ErrConfigNotActive
-		}
-
-		if cfg.Mode == coredata.AgreementModeLive &&
-			req.Mode == coredata.AgreementModeTest {
-			return ErrTestKeyOnLiveConfig
 		}
 
 		var docVersion coredata.DocumentVersion
@@ -820,7 +808,6 @@ func (s *Service) RecordAcceptance(
 			UserAgent:         req.UserAgent,
 			SdkVersion:        req.SdkVersion,
 			CountryCode:       req.CountryCode,
-			Mode:              req.Mode,
 			IdempotencyKey:    req.IdempotencyKey,
 			SealVersion:       2,
 			SealAttemptCount:  0,
@@ -850,10 +837,8 @@ func (s *Service) RecordAcceptance(
 
 		result = RecordAcceptanceResult{Acceptance: acceptance, IsNew: true}
 
-		if req.Mode == coredata.AgreementModeLive {
-			if err := s.fireAcceptanceCreatedWebhook(ctx, tx, scope, acceptance, subject); err != nil {
-				s.logger.WarnCtx(ctx, "cannot fire acceptance created webhook", log.Error(err))
-			}
+		if err := s.fireAcceptanceCreatedWebhook(ctx, tx, scope, acceptance, subject); err != nil {
+			s.logger.WarnCtx(ctx, "cannot fire acceptance created webhook", log.Error(err))
 		}
 
 		return nil
@@ -895,10 +880,8 @@ func (s *Service) RevokeAcceptance(
 			return fmt.Errorf("cannot update acceptance: %w", err)
 		}
 
-		if acceptance.Mode == coredata.AgreementModeLive {
-			if err := s.fireAcceptanceRevokedWebhook(ctx, tx, scope, &acceptance); err != nil {
-				s.logger.WarnCtx(ctx, "cannot fire acceptance revoked webhook", log.Error(err))
-			}
+		if err := s.fireAcceptanceRevokedWebhook(ctx, tx, scope, &acceptance); err != nil {
+			s.logger.WarnCtx(ctx, "cannot fire acceptance revoked webhook", log.Error(err))
 		}
 
 		return nil
@@ -1346,7 +1329,6 @@ func (s *Service) GeneratePDFURL(
 
 type ResolvedKey struct {
 	OrganizationID gid.GID
-	Mode           coredata.AgreementMode
 	IsSecret       bool
 }
 
@@ -1357,11 +1339,6 @@ func (s *Service) ResolveSecretKey(
 ) (*ResolvedKey, error) {
 	if !isSecretKey(key) {
 		return nil, ErrSecretKeyRequired
-	}
-
-	mode, ok := keyMode(key)
-	if !ok {
-		return nil, ErrInvalidKey
 	}
 
 	scope := coredata.NewScopeFromObjectID(organizationID)
@@ -1388,7 +1365,6 @@ func (s *Service) ResolveSecretKey(
 
 	return &ResolvedKey{
 		OrganizationID: organizationID,
-		Mode:           mode,
 		IsSecret:       true,
 	}, nil
 }
@@ -1403,7 +1379,6 @@ type acceptanceCreatedPayload struct {
 	ExternalUserID string    `json:"external_user_id"`
 	Email          string    `json:"email"`
 	AcceptedAt     time.Time `json:"accepted_at"`
-	Mode           string    `json:"mode"`
 }
 
 type acceptanceRevokedPayload struct {
@@ -1445,7 +1420,6 @@ func (s *Service) fireAcceptanceCreatedWebhook(
 			ExternalUserID: subject.ExternalUserID,
 			Email:          a.AcceptedEmail,
 			AcceptedAt:     a.AcceptedAt,
-			Mode:           a.Mode.String(),
 		},
 	); err != nil {
 		return fmt.Errorf("cannot insert acceptance created webhook: %w", err)

@@ -265,7 +265,6 @@ func (r *mutationResolver) CreateAgreement(ctx context.Context, input types.Crea
 		Name:               input.Name,
 		Kind:               input.Kind,
 		ReacceptancePolicy: input.ReacceptancePolicy,
-		Mode:               coredata.AgreementModeLive,
 		AllowedOrigins:     origins,
 	})
 	if err != nil {
@@ -381,7 +380,6 @@ func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, 
 		ctx,
 		scope,
 		organizationID,
-		coredata.AgreementModeLive,
 	)
 	if err != nil {
 		if mapped := mapSigningMutationError(ctx, err); mapped != nil {

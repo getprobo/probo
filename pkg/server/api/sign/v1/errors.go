@@ -38,7 +38,6 @@ const (
 	codeIdentityJWTInvalid     = "identity_jwt_invalid"
 	codeConfigNotActive        = "config_not_active"
 	codeOriginNotAllowed       = "origin_not_allowed"
-	codeTestKeyOnLiveConfig    = "test_key_on_live_config"
 	codeConfigNotFound         = "config_not_found"
 	codeSubjectNotFound        = "subject_not_found"
 	codeAcceptanceNotFound     = "acceptance_not_found"

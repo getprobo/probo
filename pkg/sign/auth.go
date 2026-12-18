@@ -34,7 +34,6 @@ import (
 // APIAuth is the resolved authorization context for a Sign API request.
 type APIAuth struct {
 	OrganizationID gid.GID
-	Mode           coredata.AgreementMode
 	IsSecret       bool
 	Agreement      *coredata.Agreement
 }
@@ -42,11 +41,6 @@ type APIAuth struct {
 // IsSecretKey reports whether key looks like a signing secret key.
 func IsSecretKey(key string) bool {
 	return isSecretKey(key)
-}
-
-// KeyMode returns the LIVE/TEST mode encoded in a publishable or secret key.
-func KeyMode(key string) (coredata.AgreementMode, bool) {
-	return keyMode(key)
 }
 
 // OriginAllowed reports whether origin is permitted by allowedOrigins.
@@ -74,8 +68,7 @@ func (s *Service) AuthenticateAPIKey(
 	agreementIDParam string,
 	origin string,
 ) (*APIAuth, error) {
-	mode, ok := keyMode(key)
-	if !ok {
+	if !isPublishableKey(key) && !isSecretKey(key) {
 		return nil, ErrInvalidKey
 	}
 
@@ -85,7 +78,7 @@ func (s *Service) AuthenticateAPIKey(
 		var err error
 
 		if isPublishableKey(key) {
-			auth, err = s.resolvePublishableKey(ctx, conn, key, mode, agreementIDParam, origin)
+			auth, err = s.resolvePublishableKey(ctx, conn, key, agreementIDParam, origin)
 			if err != nil {
 				return fmt.Errorf("cannot authenticate publishable key: %w", err)
 			}
@@ -93,7 +86,7 @@ func (s *Service) AuthenticateAPIKey(
 			return nil
 		}
 
-		auth, err = s.resolveSecretKeyForAgreement(ctx, conn, key, mode, agreementIDParam)
+		auth, err = s.resolveSecretKeyForAgreement(ctx, conn, key, agreementIDParam)
 		if err != nil {
 			return fmt.Errorf("cannot authenticate secret key: %w", err)
 		}
@@ -111,7 +104,6 @@ func (s *Service) resolvePublishableKey(
 	ctx context.Context,
 	conn pg.Querier,
 	key string,
-	mode coredata.AgreementMode,
 	agreementIDParam string,
 	origin string,
 ) (*APIAuth, error) {
@@ -132,18 +124,12 @@ func (s *Service) resolvePublishableKey(
 		return nil, ErrConfigNotActive
 	}
 
-	if cfg.Mode == coredata.AgreementModeLive &&
-		mode == coredata.AgreementModeTest {
-		return nil, ErrTestKeyOnLiveConfig
-	}
-
 	if origin != "" && !originAllowed(origin, cfg.AllowedOrigins) {
 		return nil, ErrOriginNotAllowed
 	}
 
 	return &APIAuth{
 		OrganizationID: cfg.OrganizationID,
-		Mode:           mode,
 		IsSecret:       false,
 		Agreement:      &cfg,
 	}, nil
@@ -153,7 +139,6 @@ func (s *Service) resolveSecretKeyForAgreement(
 	ctx context.Context,
 	conn pg.Querier,
 	key string,
-	mode coredata.AgreementMode,
 	agreementIDParam string,
 ) (*APIAuth, error) {
 	if agreementIDParam == "" {
@@ -180,14 +165,8 @@ func (s *Service) resolveSecretKeyForAgreement(
 		return nil, err
 	}
 
-	if cfg.Mode == coredata.AgreementModeLive &&
-		mode == coredata.AgreementModeTest {
-		return nil, ErrTestKeyOnLiveConfig
-	}
-
 	return &APIAuth{
 		OrganizationID: cfg.OrganizationID,
-		Mode:           mode,
 		IsSecret:       true,
 		Agreement:      &cfg,
 	}, nil
@@ -223,33 +202,11 @@ func (s *Service) AuthenticateAgreementKey(
 	key string,
 	cfg *coredata.Agreement,
 ) error {
-	mode, ok := keyMode(key)
-	if !ok {
-		return ErrInvalidKey
-	}
-
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		if isPublishableKey(key) {
-			if cfg.PublishableKey != key {
-				return ErrInvalidKey
-			}
-		} else if isSecretKey(key) {
-			if err := s.verifyOrganizationSecret(ctx, conn, key, cfg.OrganizationID); err != nil {
-				return err
-			}
-		} else {
-			return ErrInvalidKey
-		}
-
-		return nil
+		return s.authenticateAgreementKeyConn(ctx, conn, key, cfg)
 	})
 	if err != nil {
 		return fmt.Errorf("cannot authenticate config key: %w", err)
-	}
-
-	if cfg.Mode == coredata.AgreementModeLive &&
-		mode == coredata.AgreementModeTest {
-		return ErrTestKeyOnLiveConfig
 	}
 
 	return nil
@@ -261,11 +218,6 @@ func (s *Service) authenticateAgreementKeyConn(
 	key string,
 	cfg *coredata.Agreement,
 ) error {
-	mode, ok := keyMode(key)
-	if !ok {
-		return ErrInvalidKey
-	}
-
 	if isPublishableKey(key) {
 		if cfg.PublishableKey != key {
 			return ErrInvalidKey
@@ -278,11 +230,6 @@ func (s *Service) authenticateAgreementKeyConn(
 		return ErrInvalidKey
 	}
 
-	if cfg.Mode == coredata.AgreementModeLive &&
-		mode == coredata.AgreementModeTest {
-		return ErrTestKeyOnLiveConfig
-	}
-
 	return nil
 }
 
@@ -291,14 +238,9 @@ func (s *Service) AuthorizeAgreementSecret(
 	ctx context.Context,
 	key string,
 	cfgID gid.GID,
-) (*coredata.Agreement, coredata.AgreementMode, error) {
-	mode, ok := keyMode(key)
-	if !ok {
-		return nil, "", ErrInvalidKey
-	}
-
+) (*coredata.Agreement, error) {
 	if !isSecretKey(key) {
-		return nil, "", ErrSecretKeyRequired
+		return nil, ErrSecretKeyRequired
 	}
 
 	var cfg coredata.Agreement
@@ -320,15 +262,10 @@ func (s *Service) AuthorizeAgreementSecret(
 		return nil
 	})
 	if err != nil {
-		return nil, "", fmt.Errorf("cannot authorize agreement secret: %w", err)
+		return nil, fmt.Errorf("cannot authorize agreement secret: %w", err)
 	}
 
-	if cfg.Mode == coredata.AgreementModeLive &&
-		mode == coredata.AgreementModeTest {
-		return nil, "", ErrTestKeyOnLiveConfig
-	}
-
-	return &cfg, mode, nil
+	return &cfg, nil
 }
 
 // AuthorizeAcceptanceRevocation loads the acceptance and verifies the secret key
@@ -338,11 +275,6 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 	key string,
 	acceptanceID gid.GID,
 ) (*coredata.AgreementAcceptance, error) {
-	mode, ok := keyMode(key)
-	if !ok {
-		return nil, ErrInvalidKey
-	}
-
 	if !isSecretKey(key) {
 		return nil, ErrSecretKeyRequired
 	}
@@ -376,11 +308,6 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 
 		if cfg.OrganizationID != stored.OrganizationID {
 			return ErrAcceptanceNotFound
-		}
-
-		if cfg.Mode == coredata.AgreementModeLive &&
-			mode == coredata.AgreementModeTest {
-			return ErrTestKeyOnLiveConfig
 		}
 
 		return nil

@@ -34,12 +34,11 @@ import (
 )
 
 type OrganizationSigningSecret struct {
-	ID              gid.GID       `db:"id"`
-	OrganizationID  gid.GID       `db:"organization_id"`
-	HashedSecretKey string        `db:"hashed_secret_key"`
-	Mode            AgreementMode `db:"mode"`
-	CreatedAt       time.Time     `db:"created_at"`
-	UpdatedAt       time.Time     `db:"updated_at"`
+	ID              gid.GID   `db:"id"`
+	OrganizationID  gid.GID   `db:"organization_id"`
+	HashedSecretKey string    `db:"hashed_secret_key"`
+	CreatedAt       time.Time `db:"created_at"`
+	UpdatedAt       time.Time `db:"updated_at"`
 }
 
 func (s *OrganizationSigningSecret) AuthorizationAttributes(
@@ -83,18 +82,17 @@ func (s *OrganizationSigningSecret) Upsert(
 	q := `
 INSERT INTO organization_signing_secrets (
 	id, tenant_id, organization_id,
-	hashed_secret_key, mode,
+	hashed_secret_key,
 	created_at, updated_at
 ) VALUES (
 	@id, @tenant_id, @organization_id,
-	@hashed_secret_key, @mode,
+	@hashed_secret_key,
 	@created_at, @updated_at
 )
 ON CONFLICT (organization_id) DO UPDATE SET
 	hashed_secret_key = EXCLUDED.hashed_secret_key,
-	mode              = EXCLUDED.mode,
 	updated_at        = EXCLUDED.updated_at
-RETURNING id, organization_id, hashed_secret_key, mode, created_at, updated_at
+RETURNING id, organization_id, hashed_secret_key, created_at, updated_at
 `
 	originalID := s.ID
 
@@ -103,7 +101,6 @@ RETURNING id, organization_id, hashed_secret_key, mode, created_at, updated_at
 		"tenant_id":         scope.GetTenantID(),
 		"organization_id":   s.OrganizationID,
 		"hashed_secret_key": s.HashedSecretKey,
-		"mode":              s.Mode,
 		"created_at":        s.CreatedAt,
 		"updated_at":        s.UpdatedAt,
 	}
@@ -131,7 +128,7 @@ func (s *OrganizationSigningSecret) LoadByOrganizationID(
 	organizationID gid.GID,
 ) error {
 	q := `
-SELECT id, organization_id, hashed_secret_key, mode, created_at, updated_at
+SELECT id, organization_id, hashed_secret_key, created_at, updated_at
 FROM organization_signing_secrets
 WHERE %s AND organization_id = @organization_id
 LIMIT 1
@@ -167,7 +164,7 @@ func (s *OrganizationSigningSecret) LoadByID(
 	id gid.GID,
 ) error {
 	q := `
-SELECT id, organization_id, hashed_secret_key, mode, created_at, updated_at
+SELECT id, organization_id, hashed_secret_key, created_at, updated_at
 FROM organization_signing_secrets
 WHERE %s AND id = @id
 LIMIT 1

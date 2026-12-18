@@ -284,7 +284,6 @@ type recordAcceptanceResponse struct {
 	SubjectID         string    `json:"subject_id"`
 	DocumentVersionID string    `json:"document_version_id"`
 	AcceptedAt        time.Time `json:"accepted_at"`
-	Mode              string    `json:"mode"`
 	Status            string    `json:"status"`
 }
 
@@ -338,7 +337,6 @@ func (h *Handler) handleRecordAcceptance(w http.ResponseWriter, r *http.Request)
 		SdkVersion:        body.SdkVersion,
 		CountryCode:       h.resolveCountryCode(r),
 		IdempotencyKey:    body.IdempotencyKey,
-		Mode:              auth.Mode,
 	})
 	if err != nil {
 		h.handleAcceptanceError(w, r, err, agreementIDStr, reqID)
@@ -355,7 +353,6 @@ func (h *Handler) handleRecordAcceptance(w http.ResponseWriter, r *http.Request)
 		SubjectID:         result.Acceptance.SubjectID.String(),
 		DocumentVersionID: result.Acceptance.DocumentVersionID.String(),
 		AcceptedAt:        result.Acceptance.AcceptedAt,
-		Mode:              result.Acceptance.Mode.String(),
 		Status:            "pending_seal",
 	})
 }
@@ -413,7 +410,6 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 		AgreementID  string    `json:"agreement_id"`
 		SubjectID    string    `json:"subject_id"`
 		AcceptedAt   time.Time `json:"accepted_at"`
-		Mode         string    `json:"mode"`
 		Status       string    `json:"status"`
 	}
 
@@ -436,7 +432,7 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 			return
 		}
 
-		cfg, mode, err := h.signSvc.AuthorizeAgreementSecret(r.Context(), key, cfgID)
+		cfg, err := h.signSvc.AuthorizeAgreementSecret(r.Context(), key, cfgID)
 		if err != nil {
 			status, code, message, known := acceptanceErrorFields(err)
 			if !known {
@@ -467,7 +463,6 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 			SdkVersion:        body.SdkVersion,
 			CountryCode:       countryCode,
 			IdempotencyKey:    body.IdempotencyKey,
-			Mode:              mode,
 		})
 		if err != nil {
 			status, code, message, known := acceptanceErrorFields(err)
@@ -485,7 +480,6 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 			AgreementID:  item.AgreementID,
 			SubjectID:    result.Acceptance.SubjectID.String(),
 			AcceptedAt:   result.Acceptance.AcceptedAt,
-			Mode:         result.Acceptance.Mode.String(),
 			Status:       "pending_seal",
 		})
 	}
@@ -597,8 +591,6 @@ func authErrorFields(err error) (int, string, string) {
 		return http.StatusForbidden, codeConfigNotActive, "Agreement is not active."
 	case errors.Is(err, sign.ErrOriginNotAllowed):
 		return http.StatusForbidden, codeOriginNotAllowed, "Origin is not allowed."
-	case errors.Is(err, sign.ErrTestKeyOnLiveConfig):
-		return http.StatusForbidden, codeTestKeyOnLiveConfig, "Test key used against live config."
 	case errors.Is(err, sign.ErrAcceptanceNotFound):
 		return http.StatusNotFound, codeAcceptanceNotFound, "Acceptance not found."
 	default:
@@ -622,8 +614,6 @@ func acceptanceErrorFields(err error) (int, string, string, bool) {
 		return http.StatusBadRequest, codeInvalidEmail, "Invalid email address.", true
 	case errors.Is(err, sign.ErrInvalidIPAddress):
 		return http.StatusBadRequest, codeInvalidIPAddress, "Invalid IP address.", true
-	case errors.Is(err, sign.ErrTestKeyOnLiveConfig):
-		return http.StatusForbidden, codeTestKeyOnLiveConfig, "Test key used against live config.", true
 	case errors.Is(err, sign.ErrSecretKeyRequired):
 		return http.StatusForbidden, codeInvalidKey, "Secret key required.", true
 	case errors.Is(err, sign.ErrInvalidKey):
@@ -648,7 +638,7 @@ func (h *Handler) handleAcceptanceError(
 		return
 	}
 
-	if code == codeConfigNotFound || code == codeConfigNotActive || code == codeTestKeyOnLiveConfig {
+	if code == codeConfigNotFound || code == codeConfigNotActive {
 		h.logAndRecordRejection(r, agreementIDStr, status, code, reqID)
 	}
 

@@ -48,7 +48,6 @@ export type {
   SignClientEvents,
   SignEventHandler,
   AgreementKind,
-  AgreementMode,
 } from "../types";
 
 // ---------------------------------------------------------------------------
@@ -123,7 +122,7 @@ export function useSign(
 // ---------------------------------------------------------------------------
 
 export interface SignCheckboxProps {
-  /** Publishable key (pk_live_... or pk_test_...) for this agreement. */
+  /** Publishable key (pk_...) for this agreement. */
   publishableKey: string;
   /** Identity token minted by your backend. Required to call accept(). */
   identityToken?: string;

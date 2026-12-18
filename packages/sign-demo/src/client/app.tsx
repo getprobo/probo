@@ -33,7 +33,7 @@ import type { AcceptanceResult, AcceptanceStatusInfo, DocumentContent } from "@p
 // The agreement ID (URL path parameter) — from the Probo console.
 const AGREEMENT_ID = "6No_GDflAAEAlgAAAaJWnLJextZrw_WQ";
 // The publishable key (Authorization bearer) — from the Probo console.
-const PUBLISHABLE_KEY = "pk_test_7f255755e737c9157e297bb53ab262233c65fedf7716e413";
+const PUBLISHABLE_KEY = "pk_7f255755e737c9157e297bb53ab262233c65fedf7716e413";
 
 // ---------------------------------------------------------------------------
 // ProseMirror → plain text

@@ -39,7 +39,6 @@ var (
 	ErrConsentTextMismatch    = errors.New("consent text does not match the version canonical text")
 	ErrInvalidEmail           = errors.New("invalid email address")
 	ErrInvalidIPAddress       = errors.New("invalid IP address")
-	ErrTestKeyOnLiveConfig    = errors.New("test key used against a live agreement")
 	ErrOriginNotAllowed       = errors.New("origin not in allowed origins")
 	ErrMissingAuthorization   = errors.New("missing authorization header")
 	ErrInvalidKey             = errors.New("key not recognized or key hash mismatch")

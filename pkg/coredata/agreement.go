@@ -42,7 +42,6 @@ type (
 		Name               string                      `db:"name"`
 		PublishableKey     string                      `db:"publishable_key"`
 		State              AgreementState              `db:"state"`
-		Mode               AgreementMode               `db:"mode"`
 		Kind               AgreementKind               `db:"kind"`
 		ReacceptancePolicy AgreementReacceptancePolicy `db:"reacceptance_policy"`
 		AllowedOrigins     []string                    `db:"allowed_origins"`
@@ -99,13 +98,13 @@ func (c *Agreement) Insert(
 INSERT INTO agreements (
 	id, tenant_id, organization_id, document_id, name,
 	publishable_key,
-	state, mode, kind, reacceptance_policy,
+	state, kind, reacceptance_policy,
 	allowed_origins,
 	created_at, updated_at
 ) VALUES (
 	@id, @tenant_id, @organization_id, @document_id, @name,
 	@publishable_key,
-	@state, @mode, @kind, @reacceptance_policy,
+	@state, @kind, @reacceptance_policy,
 	@allowed_origins,
 	@created_at, @updated_at
 )
@@ -118,7 +117,6 @@ INSERT INTO agreements (
 		"name":                c.Name,
 		"publishable_key":     c.PublishableKey,
 		"state":               c.State,
-		"mode":                c.Mode,
 		"kind":                c.Kind,
 		"reacceptance_policy": c.ReacceptancePolicy,
 		"allowed_origins":     c.AllowedOrigins,
@@ -143,7 +141,6 @@ func (c *Agreement) Update(
 UPDATE agreements SET
 	name                = @name,
 	state               = @state,
-	mode                = @mode,
 	kind                = @kind,
 	reacceptance_policy = @reacceptance_policy,
 	allowed_origins     = @allowed_origins,
@@ -156,7 +153,6 @@ WHERE %s AND id = @id
 		"id":                  c.ID,
 		"name":                c.Name,
 		"state":               c.State,
-		"mode":                c.Mode,
 		"kind":                c.Kind,
 		"reacceptance_policy": c.ReacceptancePolicy,
 		"allowed_origins":     c.AllowedOrigins,
@@ -186,7 +182,7 @@ func (c *Agreement) LoadByID(
 SELECT
 	id, organization_id, document_id, name,
 	publishable_key,
-	state, mode, kind, reacceptance_policy,
+	state, kind, reacceptance_policy,
 	allowed_origins,
 	created_at, updated_at
 FROM agreements
@@ -229,7 +225,7 @@ func (c *Agreement) LoadByPublishableKey(
 SELECT
 	id, organization_id, document_id, name,
 	publishable_key,
-	state, mode, kind, reacceptance_policy,
+	state, kind, reacceptance_policy,
 	allowed_origins,
 	created_at, updated_at
 FROM agreements
@@ -267,7 +263,7 @@ func (cs *Agreements) LoadByDocumentID(
 SELECT
 	id, organization_id, document_id, name,
 	publishable_key,
-	state, mode, kind, reacceptance_policy,
+	state, kind, reacceptance_policy,
 	allowed_origins,
 	created_at, updated_at
 FROM agreements
@@ -304,7 +300,7 @@ func (c *Agreement) LoadByDocumentID(
 SELECT
 	id, organization_id, document_id, name,
 	publishable_key,
-	state, mode, kind, reacceptance_policy,
+	state, kind, reacceptance_policy,
 	allowed_origins,
 	created_at, updated_at
 FROM agreements
@@ -381,7 +377,7 @@ func (cs *Agreements) LoadByOrganizationID(
 SELECT
 	id, organization_id, document_id, name,
 	publishable_key,
-	state, mode, kind, reacceptance_policy,
+	state, kind, reacceptance_policy,
 	allowed_origins,
 	created_at, updated_at
 FROM agreements

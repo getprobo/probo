@@ -38,26 +38,26 @@ function decodeJwt(token: string): {
 
 describe("deriveSigningKey", () => {
   it("produces a 32-byte Buffer", () => {
-    const key = deriveSigningKey("sk_live_testsecret");
+    const key = deriveSigningKey("sk_testsecret");
     expect(key).toBeInstanceOf(Buffer);
     expect(key.byteLength).toBe(32);
   });
 
   it("is deterministic", () => {
-    const k1 = deriveSigningKey("sk_live_abc");
-    const k2 = deriveSigningKey("sk_live_abc");
+    const k1 = deriveSigningKey("sk_abc");
+    const k2 = deriveSigningKey("sk_abc");
     expect(k1.toString("hex")).toBe(k2.toString("hex"));
   });
 
   it("differs for different secrets", () => {
-    const k1 = deriveSigningKey("sk_live_abc");
-    const k2 = deriveSigningKey("sk_live_xyz");
+    const k1 = deriveSigningKey("sk_abc");
+    const k2 = deriveSigningKey("sk_xyz");
     expect(k1.toString("hex")).not.toBe(k2.toString("hex"));
   });
 });
 
 describe("signIdentity", () => {
-  const secret = "sk_live_test_secret_for_unit_tests";
+  const secret = "sk_unit_test_secret_for_tests";
 
   it("produces a valid three-part JWT", () => {
     const token = signIdentity(secret, {
@@ -95,13 +95,13 @@ describe("signIdentity", () => {
       email: "carol@example.com",
       name: "Carol",
       account_id: "acme",
-      aud: "pk_live_abc123",
+      aud: "pk_abc123",
       expiresIn: "10m",
     });
     const { payload } = decodeJwt(token);
     expect(payload["name"]).toBe("Carol");
     expect(payload["account_id"]).toBe("acme");
-    expect(payload["aud"]).toBe("pk_live_abc123");
+    expect(payload["aud"]).toBe("pk_abc123");
   });
 
   it("omits optional fields when not provided", () => {

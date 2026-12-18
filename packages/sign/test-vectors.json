@@ -6,42 +6,42 @@
   "vectors": [
     {
       "description": "Minimal claims (sub + email only)",
-      "org_secret": "sk_live_example_secret_key_1",
+      "org_secret": "sk_example_secret_key_1",
       "claims": {
         "sub": "u_1001",
         "email": "alice@example.com",
         "iat": 1700000000,
         "exp": 1700000600
       },
-      "derived_key_hex": "51518430999b2748a5a63e5c0c15c9b5399f4cc7128b7e92414305ff0e41571a",
-      "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1XzEwMDEiLCJlbWFpbCI6ImFsaWNlQGV4YW1wbGUuY29tIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA2MDB9.xpYu43IJGVg69PpFPr5tyNTbqfzNq9_mwxh3KXxX4zM"
+      "derived_key_hex": "a5256332be0850a8beac0f0952393b0adcccf00592c9f6519388a00a7599b6f9",
+      "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1XzEwMDEiLCJlbWFpbCI6ImFsaWNlQGV4YW1wbGUuY29tIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA2MDB9.T3DYeeO_EpVJSmmuoBOfp969gqyFk65fGiWZcOi9AhE"
     },
     {
       "description": "Full claims with optional name, account_id, and aud",
-      "org_secret": "sk_live_example_secret_key_2",
+      "org_secret": "sk_example_secret_key_2",
       "claims": {
         "sub": "u_2002",
         "email": "bob@acme.com",
         "name": "Bob Builder",
         "account_id": "acme-corp",
-        "aud": "pk_live_cfg123",
+        "aud": "pk_cfg123",
         "iat": 1700100000,
         "exp": 1700100600
       },
-      "derived_key_hex": "2fbcd77ed8121859861d4221142c0b982478a875913298b8cf97f723e1ee4838",
-      "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1XzIwMDIiLCJlbWFpbCI6ImJvYkBhY21lLmNvbSIsImlhdCI6MTcwMDEwMDAwMCwiZXhwIjoxNzAwMTAwNjAwLCJuYW1lIjoiQm9iIEJ1aWxkZXIiLCJhY2NvdW50X2lkIjoiYWNtZS1jb3JwIiwiYXVkIjoicGtfbGl2ZV9jZmcxMjMifQ.9tZz0Oww19674nXIhLcTUz2RzqY9zXx7TaPMVCIEdPk"
+      "derived_key_hex": "27cdfeeecad2c062a2d8230d196b194d41404f85f4e8acafefa8a942a3c28d07",
+      "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1XzIwMDIiLCJlbWFpbCI6ImJvYkBhY21lLmNvbSIsImlhdCI6MTcwMDEwMDAwMCwiZXhwIjoxNzAwMTAwNjAwLCJuYW1lIjoiQm9iIEJ1aWxkZXIiLCJhY2NvdW50X2lkIjoiYWNtZS1jb3JwIiwiYXVkIjoicGtfY2ZnMTIzIn0.a0HeAez9oaXd73L3nxqnxyOJJ7J2myE_pT_1MZT27xY"
     },
     {
       "description": "Same secret as vector 1, different user (derived key is identical)",
-      "org_secret": "sk_live_example_secret_key_1",
+      "org_secret": "sk_example_secret_key_1",
       "claims": {
         "sub": "u_3003",
         "email": "carol@example.com",
         "iat": 1700200000,
         "exp": 1700200600
       },
-      "derived_key_hex": "51518430999b2748a5a63e5c0c15c9b5399f4cc7128b7e92414305ff0e41571a",
-      "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1XzMwMDMiLCJlbWFpbCI6ImNhcm9sQGV4YW1wbGUuY29tIiwiaWF0IjoxNzAwMjAwMDAwLCJleHAiOjE3MDAyMDA2MDB9._YWqe9dtxevy8K127-vzxabTWQ_F65zHjMbTVLFnazI"
+      "derived_key_hex": "a5256332be0850a8beac0f0952393b0adcccf00592c9f6519388a00a7599b6f9",
+      "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1XzMwMDMiLCJlbWFpbCI6ImNhcm9sQGV4YW1wbGUuY29tIiwiaWF0IjoxNzAwMjAwMDAwLCJleHAiOjE3MDAyMDA2MDB9.SGNkN5aYEwpW9wapCGv5c0P23Lk9H2bJed_zWEoMpp0"
     }
   ]
 }

@@ -36,36 +36,35 @@ import (
 
 type (
 	AgreementAcceptance struct {
-		ID                      gid.GID       `db:"id"`
-		OrganizationID          gid.GID       `db:"organization_id"`
-		AgreementID             gid.GID       `db:"agreement_id"`
-		DocumentVersionID       gid.GID       `db:"document_version_id"`
-		SubjectID               gid.GID       `db:"subject_id"`
-		AcceptedEmail           string        `db:"accepted_email"`
-		AcceptedFullName        *string       `db:"accepted_full_name"`
-		AcceptedAccountID       *string       `db:"accepted_account_id"`
-		ConsentText             string        `db:"consent_text"`
-		ContentSha256           string        `db:"content_sha256"`
-		IPAddress               string        `db:"ip_address"`
-		UserAgent               string        `db:"user_agent"`
-		SdkVersion              *string       `db:"sdk_version"`
-		CountryCode             *string       `db:"country_code"`
-		Mode                    AgreementMode `db:"mode"`
-		IdempotencyKey          *string       `db:"idempotency_key"`
-		RevokedAt               *time.Time    `db:"revoked_at"`
-		RevocationReason        *string       `db:"revocation_reason"`
-		Seal                    *string       `db:"seal"`
-		SealVersion             int           `db:"seal_version"`
-		TSAToken                []byte        `db:"tsa_token"`
-		SealedAt                *time.Time    `db:"sealed_at"`
-		SealAttemptCount        int           `db:"seal_attempt_count"`
-		SealMaxAttempts         int           `db:"seal_max_attempts"`
-		SealLastAttemptedAt     *time.Time    `db:"seal_last_attempted_at"`
-		SealLastError           *string       `db:"seal_last_error"`
-		SealProcessingStartedAt *time.Time    `db:"seal_processing_started_at"`
-		AcceptedAt              time.Time     `db:"accepted_at"`
-		CreatedAt               time.Time     `db:"created_at"`
-		UpdatedAt               time.Time     `db:"updated_at"`
+		ID                      gid.GID    `db:"id"`
+		OrganizationID          gid.GID    `db:"organization_id"`
+		AgreementID             gid.GID    `db:"agreement_id"`
+		DocumentVersionID       gid.GID    `db:"document_version_id"`
+		SubjectID               gid.GID    `db:"subject_id"`
+		AcceptedEmail           string     `db:"accepted_email"`
+		AcceptedFullName        *string    `db:"accepted_full_name"`
+		AcceptedAccountID       *string    `db:"accepted_account_id"`
+		ConsentText             string     `db:"consent_text"`
+		ContentSha256           string     `db:"content_sha256"`
+		IPAddress               string     `db:"ip_address"`
+		UserAgent               string     `db:"user_agent"`
+		SdkVersion              *string    `db:"sdk_version"`
+		CountryCode             *string    `db:"country_code"`
+		IdempotencyKey          *string    `db:"idempotency_key"`
+		RevokedAt               *time.Time `db:"revoked_at"`
+		RevocationReason        *string    `db:"revocation_reason"`
+		Seal                    *string    `db:"seal"`
+		SealVersion             int        `db:"seal_version"`
+		TSAToken                []byte     `db:"tsa_token"`
+		SealedAt                *time.Time `db:"sealed_at"`
+		SealAttemptCount        int        `db:"seal_attempt_count"`
+		SealMaxAttempts         int        `db:"seal_max_attempts"`
+		SealLastAttemptedAt     *time.Time `db:"seal_last_attempted_at"`
+		SealLastError           *string    `db:"seal_last_error"`
+		SealProcessingStartedAt *time.Time `db:"seal_processing_started_at"`
+		AcceptedAt              time.Time  `db:"accepted_at"`
+		CreatedAt               time.Time  `db:"created_at"`
+		UpdatedAt               time.Time  `db:"updated_at"`
 	}
 
 	AgreementAcceptances []*AgreementAcceptance
@@ -75,7 +74,7 @@ var agreementAcceptanceColumns = `
 	id, organization_id, agreement_id, document_version_id, subject_id,
 	accepted_email, accepted_full_name, accepted_account_id,
 	consent_text, content_sha256, ip_address, user_agent, sdk_version, country_code,
-	mode, idempotency_key,
+	idempotency_key,
 	revoked_at, revocation_reason,
 	seal, seal_version, tsa_token, sealed_at,
 	seal_attempt_count, seal_max_attempts, seal_last_attempted_at, seal_last_error,
@@ -129,7 +128,7 @@ INSERT INTO agreement_acceptances (
 	agreement_id, document_version_id, subject_id,
 	accepted_email, accepted_full_name, accepted_account_id,
 	consent_text, content_sha256, ip_address, user_agent, sdk_version, country_code,
-	mode, idempotency_key,
+	idempotency_key,
 	seal_version, seal_attempt_count, seal_max_attempts,
 	accepted_at, created_at, updated_at
 ) VALUES (
@@ -137,7 +136,7 @@ INSERT INTO agreement_acceptances (
 	@agreement_id, @document_version_id, @subject_id,
 	@accepted_email, @accepted_full_name, @accepted_account_id,
 	@consent_text, @content_sha256, @ip_address, @user_agent, @sdk_version, @country_code,
-	@mode, @idempotency_key,
+	@idempotency_key,
 	@seal_version, @seal_attempt_count, @seal_max_attempts,
 	@accepted_at, @created_at, @updated_at
 )
@@ -160,7 +159,6 @@ RETURNING ` + agreementAcceptanceColumns
 		"user_agent":          a.UserAgent,
 		"sdk_version":         a.SdkVersion,
 		"country_code":        a.CountryCode,
-		"mode":                a.Mode,
 		"idempotency_key":     a.IdempotencyKey,
 		"seal_version":        a.SealVersion,
 		"seal_attempt_count":  a.SealAttemptCount,
