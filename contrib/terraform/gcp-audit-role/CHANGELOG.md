@@ -5,6 +5,8 @@ be documented in this file.
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-18
+
 ### Added
 
 - Grant `roles/compute.viewer` so asset discovery can list Compute
