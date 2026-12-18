@@ -185,21 +185,23 @@ func (h *healthProbeHandler) Claim(ctx context.Context) (coredata.ConnectorHealt
 		return probe, err
 	}
 
-	return coredata.ConnectorHealthProbe{}, fmt.Errorf(
-		"cannot claim connector health probe: %w",
-		errHealthProbeClaimLost,
-	)
+	// Other workers are draining the same connectors; leave them to it.
+	h.logger.WarnCtx(ctx, "connector health probe claims lost to other workers")
+
+	return coredata.ConnectorHealthProbe{}, worker.ErrNoTask
 }
 
 func (h *healthProbeHandler) claimOnce(ctx context.Context) (coredata.ConnectorHealthProbe, error) {
 	var probe coredata.ConnectorHealthProbe
+
+	dueBefore := time.Now().Add(-h.interval)
 
 	err := h.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		connectorRow := &coredata.Connector{}
 		if err := connectorRow.LoadNextDueForHealthProbeForUpdateSkipLocked(
 			ctx,
 			tx,
-			time.Now().Add(-h.interval),
+			dueBefore,
 			healthProbeStaleMessage,
 			maxStaleHealthProbes,
 			h.onlyConnector,
@@ -207,55 +209,68 @@ func (h *healthProbeHandler) claimOnce(ctx context.Context) (coredata.ConnectorH
 			return err
 		}
 
-		// The lock statement's NOT EXISTS misses a probe that committed
-		// after its snapshot, once that claim has released the row.
-		// This read sees the commit while this transaction still holds
-		// the connector lock.
-		running := &coredata.ConnectorHealthProbe{}
+		var err error
 
-		err := running.LoadRunningByConnectorID(
-			ctx,
-			tx,
-			coredata.NewScopeFromObjectID(connectorRow.ID),
-			connectorRow.ID,
-		)
-		if err == nil {
-			return errHealthProbeClaimLost
-		}
+		probe, err = h.claimLocked(ctx, tx, connectorRow.ID, dueBefore)
 
-		if !errors.Is(err, coredata.ErrResourceNotFound) {
-			return err
-		}
-
-		attempt, err := h.nextAttempt(ctx, tx, connectorRow)
-		if err != nil {
-			return err
-		}
-
-		now := time.Now()
-		probe = coredata.ConnectorHealthProbe{
-			ID:             gid.New(connectorRow.ID.TenantID(), coredata.ConnectorHealthProbeEntityType),
-			OrganizationID: connectorRow.OrganizationID,
-			ConnectorID:    connectorRow.ID,
-			Status:         coredata.ConnectorHealthProbeStatusRunning,
-			AttemptNumber:  attempt,
-			StartedAt:      now,
-			CreatedAt:      now,
-			UpdatedAt:      now,
-		}
-
-		return probe.Insert(ctx, tx, coredata.NewScopeFromObjectID(connectorRow.ID))
+		return err
 	})
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return coredata.ConnectorHealthProbe{}, worker.ErrNoTask
 		}
 
-		if errors.Is(err, errHealthProbeClaimLost) {
-			return coredata.ConnectorHealthProbe{}, err
-		}
-
 		return coredata.ConnectorHealthProbe{}, fmt.Errorf("cannot claim connector health probe: %w", err)
+	}
+
+	return probe, nil
+}
+
+// claimLocked inserts the RUNNING probe for a connector this transaction
+// has locked, once a fresh read confirms that it is still due.
+func (h *healthProbeHandler) claimLocked(
+	ctx context.Context,
+	tx pg.Tx,
+	connectorID gid.GID,
+	dueBefore time.Time,
+) (coredata.ConnectorHealthProbe, error) {
+	connectorRow := &coredata.Connector{}
+
+	err := connectorRow.LoadNextDueForHealthProbeForUpdateSkipLocked(
+		ctx,
+		tx,
+		dueBefore,
+		healthProbeStaleMessage,
+		maxStaleHealthProbes,
+		&connectorID,
+	)
+	if errors.Is(err, coredata.ErrResourceNotFound) {
+		return coredata.ConnectorHealthProbe{}, errHealthProbeClaimLost
+	}
+
+	if err != nil {
+		return coredata.ConnectorHealthProbe{}, fmt.Errorf("cannot recheck connector due for health probe: %w", err)
+	}
+
+	attempt, err := h.nextAttempt(ctx, tx, connectorRow)
+	if err != nil {
+		return coredata.ConnectorHealthProbe{}, fmt.Errorf("cannot load next health probe attempt: %w", err)
+	}
+
+	now := time.Now()
+	probe := coredata.ConnectorHealthProbe{
+		ID:             gid.New(connectorRow.ID.TenantID(), coredata.ConnectorHealthProbeEntityType),
+		OrganizationID: connectorRow.OrganizationID,
+		ConnectorID:    connectorRow.ID,
+		Status:         coredata.ConnectorHealthProbeStatusRunning,
+		AttemptNumber:  attempt,
+		StartedAt:      now,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+
+	if err := probe.Insert(ctx, tx, coredata.NewScopeFromObjectID(connectorRow.ID)); err != nil {
+		return coredata.ConnectorHealthProbe{}, fmt.Errorf("cannot insert running health probe: %w", err)
 	}
 
 	return probe, nil
