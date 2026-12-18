@@ -50,6 +50,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.probo.inc/probo/pkg/accessreview"
 	"go.probo.inc/probo/pkg/agentexecution"
+	"go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/awsconfig"
 	"go.probo.inc/probo/pkg/baseurl"
 	"go.probo.inc/probo/pkg/bot"
@@ -1610,7 +1611,7 @@ func (impl *Implm) Run(
 		},
 	)
 
-	assetSyncWorker := itam.NewAssetSyncWorker(
+	assetSyncWorker := asset.NewAssetSyncWorker(
 		pgClient,
 		connectorsService,
 		l.Named("asset-sync-worker"),
