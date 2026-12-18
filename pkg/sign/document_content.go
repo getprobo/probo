@@ -48,6 +48,7 @@ func (s *Service) GetDocumentContent(
 	}
 
 	pdfURL := ""
+
 	if dv.FileID != nil {
 		url, err := s.GeneratePDFURL(ctx, *dv.FileID, time.Hour)
 		if err != nil {

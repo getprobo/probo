@@ -315,6 +315,7 @@ func (s *Service) IsOriginAllowed(
 	var cfg coredata.Agreement
 
 	scope := coredata.NewScopeFromObjectID(agreementID)
+
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		if err := cfg.LoadByID(ctx, conn, scope, agreementID); err != nil {
 			return fmt.Errorf("cannot load agreement: %w", err)
