@@ -22,5 +22,5 @@ package asset
 
 const (
 	// githubImportedTagPrefix marks tags this sync owns. Other tags on the asset stay.
-	githubImportedTagPrefix = "github/"
+	githubImportedTagPrefix = "gh/"
 )

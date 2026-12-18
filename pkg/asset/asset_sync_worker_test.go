@@ -298,7 +298,7 @@ func TestAssetSync_GitHubRepository(t *testing.T) {
 	assert.Contains(t, string(asset.Configuration), "GHA_TOKEN")
 	assert.NotContains(t, string(asset.Configuration), "value")
 	names := loadAssetTagNames(t, seeded, asset.ID)
-	assert.ElementsMatch(t, []string{"github/topic:payments", "github/account:42"}, names)
+	assert.ElementsMatch(t, []string{"gh/topic:payments", "gh/account:42"}, names)
 
 	seen := *asset.LastSeenAt
 
