@@ -20,23 +20,32 @@
 
 import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, button, buttonContainer, footerText } from './components/EmailLayout';
+import EmailLayout, {
+  bodyText,
+  button,
+  buttonContainer,
+  footerText,
+} from './components/EmailLayout';
 
 export const FrameworkExport = () => {
   return (
-    <EmailLayout subject="Your framework export is ready">
-      <Text style={bodyText}>
-        Your framework export has been completed successfully. Click the button below to download it:
+    <EmailLayout
+      subject="Your framework export is ready"
+      preview="Your Probo framework export finished generating and is ready to download."
+      brandMode="probo"
+    >
+      <Text className="pe-ink" style={bodyText}>
+        Your Probo framework export finished generating and is ready to download.
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={'{{.DownloadUrl}}'}>
-          Download Export
+        <Button className="pe-btn" style={button} href={'{{.DownloadUrl}}'}>
+          Download export
         </Button>
       </Section>
 
-      <Text style={footerText}>
-        This link will expire in 24 hours.
+      <Text className="pe-muted" style={footerText}>
+        This download link expires in 24 hours.
       </Text>
     </EmailLayout>
   );

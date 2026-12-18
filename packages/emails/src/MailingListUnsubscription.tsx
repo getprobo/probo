@@ -18,26 +18,24 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Hr, Text } from "react-email";
-import * as React from "react";
-import EmailLayout, { bodyText, footerText } from "./components/EmailLayout";
+import { Text } from 'react-email';
+import * as React from 'react';
+import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
 
 export const MailingListUnsubscription = () => {
   return (
     <EmailLayout
-      subject={`${"{{.OrganizationName}}"} – You've been unsubscribed`}
+      subject={"{{.OrganizationName}} – You've been unsubscribed"}
+      preview={'You will no longer receive compliance update emails from {{.OrganizationName}}.'}
+      brandMode="org"
+      contextEyebrow="Compliance Page"
     >
-      <Text style={bodyText}>
-        You've been successfully unsubscribed from{" "}
-        <strong>{"{{.OrganizationName}}"}</strong>'s compliance updates. You
-        will no longer receive notifications when new information is published
-        on their compliance page.
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} removed your email address from its compliance updates list. You will no longer receive notifications when new information is published.'}
       </Text>
 
-      <Hr style={{ borderColor: "#ecefec", margin: "8px 0 20px" }} />
-
-      <Text style={{ ...footerText, textAlign: "center" }}>
-        This email was sent to confirm your unsubscription request.
+      <Text className="pe-muted" style={footerText}>
+        This email confirms your unsubscription request.
       </Text>
     </EmailLayout>
   );

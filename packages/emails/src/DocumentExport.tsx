@@ -20,23 +20,32 @@
 
 import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, button, buttonContainer, footerText } from './components/EmailLayout';
+import EmailLayout, {
+  bodyText,
+  button,
+  buttonContainer,
+  footerText,
+} from './components/EmailLayout';
 
 export const DocumentExport = () => {
   return (
-    <EmailLayout subject="Your document export is ready">
-      <Text style={bodyText}>
-        Your document export has been completed successfully. Click the button below to download it:
+    <EmailLayout
+      subject="Your document export is ready"
+      preview="Your Probo document export finished generating and is ready to download."
+      brandMode="probo"
+    >
+      <Text className="pe-ink" style={bodyText}>
+        Your Probo document export finished generating and is ready to download.
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={'{{.DownloadUrl}}'}>
-          Download Export
+        <Button className="pe-btn" style={button} href={'{{.DownloadUrl}}'}>
+          Download export
         </Button>
       </Section>
 
-      <Text style={footerText}>
-        This link will expire in 24 hours.
+      <Text className="pe-muted" style={footerText}>
+        This download link expires in 24 hours.
       </Text>
     </EmailLayout>
   );

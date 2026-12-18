@@ -1,12 +1,9 @@
-{{.SenderCompanyName}}
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{if and .SenderCompanyName (ne .SenderCompanyName "Probo")}}{{.SenderCompanyName}} attached your Certificate of Completion for {{.DocumentName}} as a PDF document.{{else}}Your Certificate of Completion for {{.DocumentName}} is attached as a PDF document.{{end}}
 
-A Certificate of Completion for {{.DocumentName}} is attached to this email as a PDF document.
+Keep this PDF for your signing records. If you have any questions, please contact support.
 
-The certificate contains a complete record of the signing event, including the integrity seal, timestamp, and audit trail.
-
-If you have any questions, please contact support.
-
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+{{if or .SenderCompanyHeadquarterAddress (ne .SenderCompanyName "Probo")}}---
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}{{if ne .SenderCompanyName "Probo"}}
+{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}{{end}}
