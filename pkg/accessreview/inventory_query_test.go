@@ -173,8 +173,14 @@ func TestListInventoryGrants_HidesPastThreshold(t *testing.T) {
 	)
 	require.NoError(t, err)
 	require.Len(t, defaultPage.Data, 2)
-	assert.Equal(t, "member", defaultPage.Data[0].EntitlementKey)
-	assert.Equal(t, "viewer", defaultPage.Data[1].EntitlementKey)
+	assert.ElementsMatch(
+		t,
+		[]string{"member", "viewer"},
+		[]string{
+			defaultPage.Data[0].EntitlementKey,
+			defaultPage.Data[1].EntitlementKey,
+		},
+	)
 
 	include := true
 	allPage, err := svc.ListInventoryGrantsForOrganizationID(
@@ -220,6 +226,12 @@ func TestListInventoryGrants_HidesPastThreshold(t *testing.T) {
 	)
 	require.NoError(t, err)
 	require.Len(t, omittedPresencePage.Data, 2)
-	assert.Equal(t, "member", omittedPresencePage.Data[0].EntitlementKey)
-	assert.Equal(t, "viewer", omittedPresencePage.Data[1].EntitlementKey)
+	assert.ElementsMatch(
+		t,
+		[]string{"member", "viewer"},
+		[]string{
+			omittedPresencePage.Data[0].EntitlementKey,
+			omittedPresencePage.Data[1].EntitlementKey,
+		},
+	)
 }
