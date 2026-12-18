@@ -147,10 +147,14 @@ func (s *Service) CreateSigningConfig(
 			return ErrDocumentNotPublished
 		}
 
-		return cfg.Insert(ctx, tx, scope)
+		if err := cfg.Insert(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot insert signing config: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot create signing config: %w", err)
 	}
 
 	return cfg, nil
@@ -232,10 +236,14 @@ func (s *Service) UpdateSigningConfig(
 
 		cfg.UpdatedAt = time.Now()
 
-		return cfg.Update(ctx, tx, scope)
+		if err := cfg.Update(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot update signing config: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot update signing config: %w", err)
 	}
 
 	return &cfg, nil
@@ -272,7 +280,7 @@ func (s *Service) ActivateSigningConfig(
 				}
 
 				if err := s.markVersionPresentable(ctx, scope, &published); err != nil {
-					return err
+					return fmt.Errorf("cannot mark document version presentable: %w", err)
 				}
 			} else {
 				return fmt.Errorf("cannot load presentable version: %w", err)
@@ -282,10 +290,14 @@ func (s *Service) ActivateSigningConfig(
 		cfg.State = coredata.DocumentSigningConfigStateActive
 		cfg.UpdatedAt = time.Now()
 
-		return cfg.Update(ctx, tx, scope)
+		if err := cfg.Update(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot update signing config: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot activate signing config: %w", err)
 	}
 
 	return &cfg, nil
@@ -314,10 +326,14 @@ func (s *Service) ArchiveSigningConfig(
 		cfg.State = coredata.DocumentSigningConfigStateArchived
 		cfg.UpdatedAt = time.Now()
 
-		return cfg.Update(ctx, tx, scope)
+		if err := cfg.Update(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot update signing config: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot archive signing config: %w", err)
 	}
 
 	return &cfg, nil
@@ -342,7 +358,7 @@ func (s *Service) GetOrganizationSigningSecret(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get organization signing secret: %w", err)
 	}
 
 	return &secret, nil
@@ -367,7 +383,7 @@ func (s *Service) GetDataPlaneRequestLog(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get data plane request log: %w", err)
 	}
 
 	return &entry, nil
@@ -392,7 +408,7 @@ func (s *Service) GetSigningConfig(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get signing config: %w", err)
 	}
 
 	return &cfg, nil
@@ -434,7 +450,11 @@ func (s *Service) ListSigningConfigs(
 	var configs coredata.DocumentSigningConfigs
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		return configs.LoadByOrganizationID(ctx, conn, scope, organizationID, cursor)
+		if err := configs.LoadByOrganizationID(ctx, conn, scope, organizationID, cursor); err != nil {
+			return fmt.Errorf("cannot load signing configs: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cannot list signing configs: %w", err)
@@ -458,7 +478,7 @@ func (s *Service) GetSigningConfigForDocument(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get signing config for document: %w", err)
 	}
 
 	if len(configs) == 0 {
@@ -487,14 +507,18 @@ func (s *Service) GetOrganizationSigningSecretInfo(
 	var secret coredata.OrganizationSigningSecret
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		return secret.LoadByOrganizationID(ctx, conn, scope, organizationID)
+		if err := secret.LoadByOrganizationID(ctx, conn, scope, organizationID); err != nil {
+			return fmt.Errorf("cannot load organization signing secret: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return &OrganizationSigningSecretInfo{Exists: false}, nil
 		}
 
-		return nil, fmt.Errorf("cannot load organization signing secret: %w", err)
+		return nil, fmt.Errorf("cannot get organization signing secret info: %w", err)
 	}
 
 	return &OrganizationSigningSecretInfo{
@@ -528,9 +552,11 @@ func (s *Service) RotateOrganizationSigningSecret(
 	}
 
 	err = s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
-		_, err := secret.Upsert(ctx, tx, scope)
+		if _, err := secret.Upsert(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot upsert organization signing secret: %w", err)
+		}
 
-		return err
+		return nil
 	})
 	if err != nil {
 		return "", nil, fmt.Errorf("cannot rotate signing secret: %w", err)
@@ -572,11 +598,14 @@ func (s *Service) ComputeSubjectStatus(
 		var err error
 
 		status, err = s.computeSubjectStatus(ctx, conn, scope, cfg, subject)
+		if err != nil {
+			return fmt.Errorf("cannot compute subject status: %w", err)
+		}
 
-		return err
+		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get subject status: %w", err)
 	}
 
 	return status, nil
@@ -723,7 +752,7 @@ func (s *Service) RecordAcceptance(
 
 		if !isVersionPresentable(&docVersion) {
 			if err := s.markVersionPresentable(ctx, scope, &docVersion); err != nil {
-				return err
+				return fmt.Errorf("cannot mark document version presentable: %w", err)
 			}
 		}
 
@@ -830,7 +859,7 @@ func (s *Service) RecordAcceptance(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot record acceptance: %w", err)
 	}
 
 	return &result, nil
@@ -875,7 +904,7 @@ func (s *Service) RevokeAcceptance(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot revoke acceptance: %w", err)
 	}
 
 	return &acceptance, nil
@@ -931,7 +960,11 @@ func (s *Service) markVersionPresentable(
 	if err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			return file.LoadByID(ctx, conn, fileScope, *dv.FileID)
+			if err := file.LoadByID(ctx, conn, fileScope, *dv.FileID); err != nil {
+				return fmt.Errorf("cannot load publication file: %w", err)
+			}
+
+			return nil
 		},
 	); err != nil {
 		return fmt.Errorf("cannot load publication file: %w", err)
@@ -956,10 +989,14 @@ func (s *Service) markVersionPresentable(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := dv.Update(ctx, tx, scope); err != nil {
-				return err
+				return fmt.Errorf("cannot update document version: %w", err)
 			}
 
-			return s.fireReacceptanceRequired(ctx, tx, scope, dv)
+			if err := s.fireReacceptanceRequired(ctx, tx, scope, dv); err != nil {
+				return fmt.Errorf("cannot fire reacceptance required: %w", err)
+			}
+
+			return nil
 		},
 	); err != nil {
 		return fmt.Errorf("cannot mark document version presentable: %w", err)
@@ -994,7 +1031,7 @@ func (s *Service) fireReacceptanceRequired(
 		}
 
 		if err := s.FireReacceptanceRequiredWebhook(ctx, tx, scope, cfg, dv); err != nil {
-			return err
+			return fmt.Errorf("cannot fire reacceptance required webhook: %w", err)
 		}
 	}
 
@@ -1042,7 +1079,7 @@ func (s *Service) GetAcceptance(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get acceptance: %w", err)
 	}
 
 	return &acceptance, nil
@@ -1068,7 +1105,7 @@ func (s *Service) GetSubject(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get subject: %w", err)
 	}
 
 	return &subj, nil
@@ -1138,7 +1175,11 @@ func (s *Service) ListAcceptancesForConfig(
 	var acceptances coredata.ClickwrapAcceptances
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		return acceptances.LoadBySigningConfigID(ctx, conn, scope, configID, cursor)
+		if err := acceptances.LoadBySigningConfigID(ctx, conn, scope, configID, cursor); err != nil {
+			return fmt.Errorf("cannot load acceptances: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cannot list acceptances: %w", err)
@@ -1157,7 +1198,11 @@ func (s *Service) ListAcceptancesForSubject(
 	var acceptances coredata.ClickwrapAcceptances
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		return acceptances.LoadBySubjectID(ctx, conn, scope, subjectID, cursor)
+		if err := acceptances.LoadBySubjectID(ctx, conn, scope, subjectID, cursor); err != nil {
+			return fmt.Errorf("cannot load acceptances by subject: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cannot list subject acceptances: %w", err)
@@ -1211,7 +1256,7 @@ func (s *Service) GetIntegrationHealth(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get integration health: %w", err)
 	}
 
 	return &health, nil
@@ -1247,7 +1292,7 @@ func (s *Service) GetCurrentPresentableVersion(
 					return ErrDocumentNotPresentable
 				}
 
-				return err
+				return fmt.Errorf("cannot mark document version presentable: %w", err)
 			}
 
 			if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID, coredata.DocumentVersionStatusPublished); err != nil {
@@ -1262,7 +1307,7 @@ func (s *Service) GetCurrentPresentableVersion(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get current presentable version: %w", err)
 	}
 
 	return &dv, nil
@@ -1279,7 +1324,11 @@ func (s *Service) GeneratePDFURL(
 	)
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		return file.LoadByID(ctx, conn, scope, fileID)
+		if err := file.LoadByID(ctx, conn, scope, fileID); err != nil {
+			return fmt.Errorf("cannot load file: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return "", fmt.Errorf("cannot load file: %w", err)
@@ -1334,7 +1383,7 @@ func (s *Service) ResolveSecretKey(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot resolve secret key: %w", err)
 	}
 
 	return &ResolvedKey{
@@ -1382,7 +1431,7 @@ func (s *Service) fireAcceptanceCreatedWebhook(
 	a *coredata.ClickwrapAcceptance,
 	subject *coredata.ClickwrapSubject,
 ) error {
-	return webhook.InsertData(
+	if err := webhook.InsertData(
 		ctx,
 		tx,
 		scope,
@@ -1398,7 +1447,11 @@ func (s *Service) fireAcceptanceCreatedWebhook(
 			AcceptedAt:      a.AcceptedAt,
 			Mode:            a.Mode.String(),
 		},
-	)
+	); err != nil {
+		return fmt.Errorf("cannot insert acceptance created webhook: %w", err)
+	}
+
+	return nil
 }
 
 func (s *Service) fireAcceptanceRevokedWebhook(
@@ -1417,7 +1470,7 @@ func (s *Service) fireAcceptanceRevokedWebhook(
 		revokedAt = *a.RevokedAt
 	}
 
-	return webhook.InsertData(
+	if err := webhook.InsertData(
 		ctx,
 		tx,
 		scope,
@@ -1431,7 +1484,11 @@ func (s *Service) fireAcceptanceRevokedWebhook(
 			RevokedAt:       revokedAt,
 			Reason:          a.RevocationReason,
 		},
-	)
+	); err != nil {
+		return fmt.Errorf("cannot insert acceptance revoked webhook: %w", err)
+	}
+
+	return nil
 }
 
 func (s *Service) FireReacceptanceRequiredWebhook(
@@ -1441,7 +1498,7 @@ func (s *Service) FireReacceptanceRequiredWebhook(
 	cfg *coredata.DocumentSigningConfig,
 	newVersion *coredata.DocumentVersion,
 ) error {
-	return webhook.InsertData(
+	if err := webhook.InsertData(
 		ctx,
 		tx,
 		scope,
@@ -1455,5 +1512,9 @@ func (s *Service) FireReacceptanceRequiredWebhook(
 			NewVersionMinor:    newVersion.Minor,
 			ReacceptancePolicy: cfg.ReacceptancePolicy.String(),
 		},
-	)
+	); err != nil {
+		return fmt.Errorf("cannot insert reacceptance required webhook: %w", err)
+	}
+
+	return nil
 }

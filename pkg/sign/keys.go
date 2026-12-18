@@ -24,6 +24,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
+	"fmt"
 	"strings"
 
 	"go.probo.inc/probo/pkg/coredata"
@@ -41,7 +42,7 @@ const (
 func newPublishableKey() (string, error) {
 	b := make([]byte, 24)
 	if _, err := rand.Read(b); err != nil {
-		return "", err
+		return "", fmt.Errorf("cannot generate publishable key bytes: %w", err)
 	}
 
 	return publishableKeyLivePfx + hex.EncodeToString(b), nil
@@ -50,7 +51,7 @@ func newPublishableKey() (string, error) {
 func newSecretKeyPlaintext() (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
-		return "", err
+		return "", fmt.Errorf("cannot generate secret key bytes: %w", err)
 	}
 
 	return secretKeyLivePfx + hex.EncodeToString(b), nil

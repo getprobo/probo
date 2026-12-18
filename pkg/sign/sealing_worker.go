@@ -64,11 +64,11 @@ func NewSealingWorker(
 func (h *sealingHandler) Claim(ctx context.Context) (coredata.ClickwrapAcceptance, error) {
 	var acceptance coredata.ClickwrapAcceptance
 
-	if err := h.pg.WithTx(
+	err := h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := acceptance.LoadNextPendingSealForUpdate(ctx, tx, h.staleAfter); err != nil {
-				return err
+				return fmt.Errorf("cannot load next pending clickwrap seal: %w", err)
 			}
 
 			now := time.Now()
@@ -77,14 +77,19 @@ func (h *sealingHandler) Claim(ctx context.Context) (coredata.ClickwrapAcceptanc
 			acceptance.SealLastAttemptedAt = &now
 			acceptance.UpdatedAt = now
 
-			return acceptance.Update(ctx, tx, coredata.NewScopeFromObjectID(acceptance.ID))
+			if err := acceptance.Update(ctx, tx, coredata.NewScopeFromObjectID(acceptance.ID)); err != nil {
+				return fmt.Errorf("cannot mark clickwrap acceptance as sealing: %w", err)
+			}
+
+			return nil
 		},
-	); err != nil {
+	)
+	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return coredata.ClickwrapAcceptance{}, worker.ErrNoTask
 		}
 
-		return coredata.ClickwrapAcceptance{}, err
+		return coredata.ClickwrapAcceptance{}, fmt.Errorf("cannot claim clickwrap acceptance for sealing: %w", err)
 	}
 
 	return acceptance, nil
@@ -96,19 +101,28 @@ func (h *sealingHandler) Process(ctx context.Context, acceptance coredata.Clickw
 			h.logger.ErrorCtx(ctx, "cannot record clickwrap seal failure", log.Error(failErr))
 		}
 
-		return err
+		return fmt.Errorf("cannot seal clickwrap acceptance: %w", err)
 	}
 
 	return nil
 }
 
 func (h *sealingHandler) RecoverStale(ctx context.Context) error {
-	return h.pg.WithConn(
+	err := h.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			return coredata.ResetStaleClickwrapSeals(ctx, conn, h.staleAfter)
+			if err := coredata.ResetStaleClickwrapSeals(ctx, conn, h.staleAfter); err != nil {
+				return fmt.Errorf("cannot reset stale clickwrap seals: %w", err)
+			}
+
+			return nil
 		},
 	)
+	if err != nil {
+		return fmt.Errorf("cannot recover stale clickwrap seals: %w", err)
+	}
+
+	return nil
 }
 
 func (h *sealingHandler) sealAndCommit(
@@ -117,7 +131,7 @@ func (h *sealingHandler) sealAndCommit(
 ) error {
 	seal, err := computeClickwrapSeal(acceptance)
 	if err != nil {
-		return err
+		return fmt.Errorf("cannot compute clickwrap seal: %w", err)
 	}
 
 	now := time.Now()
@@ -128,12 +142,21 @@ func (h *sealingHandler) sealAndCommit(
 	acceptance.SealLastError = nil
 	acceptance.UpdatedAt = now
 
-	return h.pg.WithTx(
+	err = h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			return acceptance.Update(ctx, tx, coredata.NewScopeFromObjectID(acceptance.ID))
+			if err := acceptance.Update(ctx, tx, coredata.NewScopeFromObjectID(acceptance.ID)); err != nil {
+				return fmt.Errorf("cannot update sealed clickwrap acceptance: %w", err)
+			}
+
+			return nil
 		},
 	)
+	if err != nil {
+		return fmt.Errorf("cannot commit clickwrap seal: %w", err)
+	}
+
+	return nil
 }
 
 func (h *sealingHandler) failSeal(
@@ -153,12 +176,21 @@ func (h *sealingHandler) failSeal(
 		log.String("acceptance_id", acceptance.ID.String()),
 	)
 
-	return h.pg.WithTx(
+	err := h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			return acceptance.Update(ctx, tx, coredata.NewScopeFromObjectID(acceptance.ID))
+			if err := acceptance.Update(ctx, tx, coredata.NewScopeFromObjectID(acceptance.ID)); err != nil {
+				return fmt.Errorf("cannot update failed clickwrap acceptance: %w", err)
+			}
+
+			return nil
 		},
 	)
+	if err != nil {
+		return fmt.Errorf("cannot record clickwrap seal failure: %w", err)
+	}
+
+	return nil
 }
 
 func computeClickwrapSeal(acceptance *coredata.ClickwrapAcceptance) (string, error) {
@@ -190,5 +222,9 @@ func computeClickwrapSeal(acceptance *coredata.ClickwrapAcceptance) (string, err
 func (s *Service) Run(ctx context.Context) error {
 	worker := NewSealingWorker(s.pg, s.logger.Named("clickwrap-sealing-worker"))
 
-	return worker.Run(ctx)
+	if err := worker.Run(ctx); err != nil {
+		return fmt.Errorf("cannot run clickwrap sealing worker: %w", err)
+	}
+
+	return nil
 }

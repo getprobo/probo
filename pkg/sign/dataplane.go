@@ -122,15 +122,22 @@ func (s *Service) AuthenticateDataPlane(
 
 		if isPublishableKey(key) {
 			auth, err = s.resolvePublishableKey(ctx, conn, key, mode, signingConfigIDParam, origin)
-			return err
+			if err != nil {
+				return fmt.Errorf("cannot authenticate publishable key: %w", err)
+			}
+
+			return nil
 		}
 
 		auth, err = s.resolveSecretKeyForConfig(ctx, conn, key, mode, signingConfigIDParam)
+		if err != nil {
+			return fmt.Errorf("cannot authenticate secret key: %w", err)
+		}
 
-		return err
+		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot authenticate data plane request: %w", err)
 	}
 
 	return auth, nil
@@ -273,7 +280,7 @@ func (s *Service) AuthenticateConfigKey(
 		return nil
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("cannot authenticate config key: %w", err)
 	}
 
 	if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
@@ -291,7 +298,7 @@ func (s *Service) GetDocumentContent(
 ) (*DocumentContent, error) {
 	dv, err := s.GetCurrentPresentableVersion(ctx, cfg)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get document content: %w", err)
 	}
 
 	pdfURL := ""
@@ -337,11 +344,14 @@ func (s *Service) GetSubjectStatusByExternalUser(
 		var err error
 
 		status, err = s.computeSubjectStatus(ctx, conn, scope, cfg, &subject)
+		if err != nil {
+			return fmt.Errorf("cannot compute subject status: %w", err)
+		}
 
-		return err
+		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get subject status: %w", err)
 	}
 
 	return subjectStatusResult(externalUserID, &subject, status), nil
@@ -370,7 +380,7 @@ func (s *Service) BatchGetSubjectStatuses(
 			}
 
 			if err := s.authenticateConfigKeyConn(ctx, conn, key, &cfg); err != nil {
-				return err
+				return fmt.Errorf("cannot authenticate config key: %w", err)
 			}
 
 			scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
@@ -400,7 +410,7 @@ func (s *Service) BatchGetSubjectStatuses(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot get batch subject statuses: %w", err)
 	}
 
 	return results, nil
@@ -465,13 +475,13 @@ func (s *Service) AuthorizeSigningConfigSecret(
 		}
 
 		if err := s.verifyOrganizationSecret(ctx, conn, key, cfg.OrganizationID); err != nil {
-			return err
+			return fmt.Errorf("cannot verify organization secret: %w", err)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("cannot authorize signing config secret: %w", err)
 	}
 
 	if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
@@ -511,7 +521,7 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 		}
 
 		if err := s.verifyOrganizationSecret(ctx, conn, key, stored.OrganizationID); err != nil {
-			return err
+			return fmt.Errorf("cannot verify organization secret: %w", err)
 		}
 
 		var cfg coredata.DocumentSigningConfig
@@ -537,7 +547,7 @@ func (s *Service) AuthorizeAcceptanceRevocation(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot authorize acceptance revocation: %w", err)
 	}
 
 	return &stored, nil
@@ -553,7 +563,11 @@ func (s *Service) IsOriginAllowedForSigningConfig(
 
 	scope := coredata.NewScopeFromObjectID(signingConfigID)
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		return cfg.LoadByID(ctx, conn, scope, signingConfigID)
+		if err := cfg.LoadByID(ctx, conn, scope, signingConfigID); err != nil {
+			return fmt.Errorf("cannot load signing config: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return false
@@ -622,7 +636,11 @@ func (s *Service) RecordDataPlaneRejection(
 			OccurredAt:      time.Now(),
 		}
 
-		return entry.Insert(ctx, tx, scope)
+		if err := entry.Insert(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot insert data plane request log: %w", err)
+		}
+
+		return nil
 	})
 }
 
