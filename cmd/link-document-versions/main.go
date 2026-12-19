@@ -193,6 +193,7 @@ func run() error {
 
 			unmatched += pending
 			failures++
+
 			if !continueOnError {
 				return fmt.Errorf("stopped after %d failure(s)", failures)
 			}
