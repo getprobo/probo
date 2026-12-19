@@ -214,6 +214,8 @@ func TestInternalControlNextDueValue(t *testing.T) {
 	assert.Nil(t, internalControlNextDueValue(nil, nil))
 	assert.Equal(t, "LEAST(next_evidence_due, next_test_due)", InternalControlOrderFieldNextDue.Column())
 	assert.Equal(t, "NAME", InternalControlOrderFieldName.Column())
+	assert.Equal(t, "CATEGORY", InternalControlOrderFieldCategory.Column())
+	assert.Equal(t, "IMPLEMENTATION_STATUS", InternalControlOrderFieldImplementationStatus.Column())
 }
 
 func TestInternalControl_CursorKey_NextDue(t *testing.T) {

@@ -129,8 +129,12 @@ export function CompliancePortalInternalControlList(props: {
             <SortableTh field="NAME">
               {t("internalControlList.columns.name")}
             </SortableTh>
-            <Th>{t("internalControlList.columns.category")}</Th>
-            <Th>{t("internalControlList.columns.status")}</Th>
+            <SortableTh field="CATEGORY">
+              {t("internalControlList.columns.category")}
+            </SortableTh>
+            <SortableTh field="IMPLEMENTATION_STATUS">
+              {t("internalControlList.columns.status")}
+            </SortableTh>
           </Tr>
         </Thead>
         <Tbody>

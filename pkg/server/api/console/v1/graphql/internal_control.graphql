@@ -111,6 +111,14 @@ enum InternalControlOrderField
             value: "go.probo.inc/probo/pkg/coredata.InternalControlOrderFieldCreatedAt"
         )
     NAME @goEnum(value: "go.probo.inc/probo/pkg/coredata.InternalControlOrderFieldName")
+    CATEGORY
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.InternalControlOrderFieldCategory"
+        )
+    IMPLEMENTATION_STATUS
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.InternalControlOrderFieldImplementationStatus"
+        )
     NEXT_DUE
         @goEnum(
             value: "go.probo.inc/probo/pkg/coredata.InternalControlOrderFieldNextDue"

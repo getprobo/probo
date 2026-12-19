@@ -32,9 +32,11 @@ type (
 )
 
 const (
-	InternalControlOrderFieldCreatedAt InternalControlOrderField = "CREATED_AT"
-	InternalControlOrderFieldName      InternalControlOrderField = "NAME"
-	InternalControlOrderFieldNextDue   InternalControlOrderField = "NEXT_DUE"
+	InternalControlOrderFieldCreatedAt            InternalControlOrderField = "CREATED_AT"
+	InternalControlOrderFieldName                 InternalControlOrderField = "NAME"
+	InternalControlOrderFieldCategory             InternalControlOrderField = "CATEGORY"
+	InternalControlOrderFieldImplementationStatus InternalControlOrderField = "IMPLEMENTATION_STATUS"
+	InternalControlOrderFieldNextDue              InternalControlOrderField = "NEXT_DUE"
 )
 
 var (
@@ -48,6 +50,8 @@ func InternalControlOrderFields() []InternalControlOrderField {
 	return []InternalControlOrderField{
 		InternalControlOrderFieldCreatedAt,
 		InternalControlOrderFieldName,
+		InternalControlOrderFieldCategory,
+		InternalControlOrderFieldImplementationStatus,
 		InternalControlOrderFieldNextDue,
 	}
 }

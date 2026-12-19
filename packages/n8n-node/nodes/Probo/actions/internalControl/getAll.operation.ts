@@ -102,7 +102,9 @@ export const description: INodeProperties[] = [
 				name: 'orderBy',
 				type: 'options',
 				options: [
+					{ name: 'Category', value: 'CATEGORY' },
 					{ name: 'Created At', value: 'CREATED_AT' },
+					{ name: 'Implementation Status', value: 'IMPLEMENTATION_STATUS' },
 					{ name: 'Name', value: 'NAME' },
 					{ name: 'Next Due', value: 'NEXT_DUE' },
 				],

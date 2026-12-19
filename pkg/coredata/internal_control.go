@@ -76,6 +76,10 @@ func (m InternalControl) CursorKey(orderBy InternalControlOrderField) page.Curso
 		return page.NewCursorKey(m.ID, m.CreatedAt)
 	case InternalControlOrderFieldName:
 		return page.NewCursorKey(m.ID, m.Name)
+	case InternalControlOrderFieldCategory:
+		return page.NewCursorKey(m.ID, m.Category)
+	case InternalControlOrderFieldImplementationStatus:
+		return page.NewCursorKey(m.ID, m.ImplementationStatus)
 	case InternalControlOrderFieldNextDue:
 		due := internalControlNextDueValue(m.NextEvidenceDue, m.NextTestDue)
 		if due == nil {

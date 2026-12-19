@@ -2763,6 +2763,8 @@ components:
       enum:
         - CREATED_AT
         - NAME
+        - CATEGORY
+        - IMPLEMENTATION_STATUS
         - NEXT_DUE
       go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.InternalControlOrderField
 
