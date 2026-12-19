@@ -72,6 +72,7 @@ ORDER BY created_at, id
 		rows,
 		func(row pgx.CollectableRow) (*version, error) {
 			v := &version{}
+
 			err := row.Scan(&v.id, &v.major, &v.minor, &v.content, &v.createdAt, &v.heads)
 
 			return v, err
@@ -95,6 +96,7 @@ func loadAnchors(ctx context.Context, conn pg.Querier, table string, documentID 
 		rows,
 		func(row pgx.CollectableRow) (anchor, error) {
 			var a anchor
+
 			err := row.Scan(&a.ID, &a.Start, &a.End)
 
 			return a, err
@@ -132,20 +134,22 @@ func legacyAuthor(
 		`
 SELECT DISTINCT actor_id
 FROM audit_log_entries
-WHERE resource_id = @document_id
+WHERE organization_id = @organization_id
+	AND resource_id = @document_id
 	AND action = @action
 	AND outcome = @outcome
 	AND actor_type IN (@user, @api_key)
 	AND created_at BETWEEN @from AND @to
 `,
 		pgx.StrictNamedArgs{
-			"document_id": documentID,
-			"action":      publishAction,
-			"outcome":     coredata.AuditLogOutcomeAllowed,
-			"user":        coredata.AuditLogActorTypeUser,
-			"api_key":     coredata.AuditLogActorTypeAPIKey,
-			"from":        v.createdAt.Add(-clockSkew),
-			"to":          v.createdAt.Add(clockSkew),
+			"organization_id": organizationID,
+			"document_id":     documentID,
+			"action":          publishAction,
+			"outcome":         coredata.AuditLogOutcomeAllowed,
+			"user":            coredata.AuditLogActorTypeUser,
+			"api_key":         coredata.AuditLogActorTypeAPIKey,
+			"from":            v.createdAt.Add(-clockSkew),
+			"to":              v.createdAt.Add(clockSkew),
 		},
 	)
 	if err != nil {
@@ -294,6 +298,7 @@ func storeRebuild(
 	scope coredata.Scoper,
 	documentID gid.GID,
 	read *collaboration.DocumentCollaboration,
+	in rebuildInput,
 	result *rebuildResult,
 	snapshot []byte,
 ) error {
@@ -308,6 +313,16 @@ func storeRebuild(
 			if doc.Revision != read.Revision ||
 				doc.ChangeRevision != read.ChangeRevision ||
 				!sameEncodedHeads(doc.Heads, collaboration.EncodeHeads(result.oldHeads)) {
+				return errMoved
+			}
+
+			// A version, thread or suggestion created since the read would
+			// keep pointing into the old history.
+			if moved, err := rowsChanged(ctx, tx, documentID, in); err != nil || moved {
+				if err != nil {
+					return err
+				}
+
 				return errMoved
 			}
 
@@ -355,6 +370,53 @@ func storeRebuild(
 			return nil
 		},
 	)
+}
+
+// rowsChanged tells whether the document's versions, comment threads or
+// suggestions are no longer the ones in.
+func rowsChanged(ctx context.Context, tx pg.Tx, documentID gid.GID, in rebuildInput) (bool, error) {
+	versions, err := loadVersions(ctx, tx, documentID)
+	if err != nil {
+		return false, err
+	}
+
+	threads, err := loadAnchors(ctx, tx, "document_comment_threads", documentID)
+	if err != nil {
+		return false, err
+	}
+
+	suggestions, err := loadAnchors(ctx, tx, "document_suggestions", documentID)
+	if err != nil {
+		return false, err
+	}
+
+	if len(versions) != len(in.versions) || len(threads) != len(in.threads) || len(suggestions) != len(in.suggestions) {
+		return true, nil
+	}
+
+	known := make(map[gid.GID]bool, len(in.versions)+len(in.threads)+len(in.suggestions))
+
+	for _, v := range in.versions {
+		known[v.id] = true
+	}
+
+	for _, a := range append(append([]anchor(nil), in.threads...), in.suggestions...) {
+		known[a.ID] = true
+	}
+
+	for _, v := range versions {
+		if !known[v.id] {
+			return true, nil
+		}
+	}
+
+	for _, a := range append(threads, suggestions...) {
+		if !known[a.ID] {
+			return true, nil
+		}
+	}
+
+	return false, nil
 }
 
 // restoreBackup puts back the state a backup file holds. It refuses when the

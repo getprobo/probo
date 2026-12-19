@@ -112,6 +112,10 @@ func run() error {
 	}
 
 	if restore != "" {
+		if dryRun {
+			return fmt.Errorf("-restore cannot be combined with -dry-run")
+		}
+
 		documentID, err := restoreBackup(ctx, pgClient, restore)
 		if err != nil {
 			return err
@@ -156,17 +160,13 @@ func run() error {
 			continue
 		}
 
-		pending := false
+		pending := 0
 
 		for _, link := range links {
 			if link.Heads == nil {
-				pending = true
+				pending++
 
-				if !rebuild {
-					unmatched++
-
-					fmt.Printf("unmatched %s %d.%d (document %s)\n", link.VersionID, link.Major, link.Minor, documentID)
-				}
+				fmt.Printf("unmatched %s %d.%d (document %s)\n", link.VersionID, link.Major, link.Minor, documentID)
 
 				continue
 			}
@@ -181,7 +181,9 @@ func run() error {
 			fmt.Printf("%s %s %d.%d to %s\n", verb, link.VersionID, link.Major, link.Minor, hex.EncodeToString(link.Heads))
 		}
 
-		if !rebuild || !pending {
+		if !rebuild || pending == 0 {
+			unmatched += pending
+
 			continue
 		}
 
@@ -189,6 +191,7 @@ func run() error {
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "document %s: cannot rebuild: %v\n", documentID, err)
 
+			unmatched += pending
 			failures++
 			if !continueOnError {
 				return fmt.Errorf("stopped after %d failure(s)", failures)
@@ -201,6 +204,8 @@ func run() error {
 			skipped++
 
 			fmt.Printf("skipped %s: %s\n", documentID, result.skipReason)
+
+			unmatched += pending
 
 			continue
 		}
@@ -374,7 +379,7 @@ func rebuildDocument(
 		return nil, err
 	}
 
-	if err := storeRebuild(ctx, pgClient, scope, documentID, opened, result, snapshot); err != nil {
+	if err := storeRebuild(ctx, pgClient, scope, documentID, opened, in, result, snapshot); err != nil {
 		_ = os.Remove(path)
 
 		if errors.Is(err, errMoved) {
