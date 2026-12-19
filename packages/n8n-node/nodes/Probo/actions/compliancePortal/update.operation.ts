@@ -372,14 +372,12 @@ export async function execute(
 		}
 	`;
 
-	const input: Record<string, unknown> = {
-		compliancePortalId,
-		entityName,
-		description,
-		websiteUrl,
-		email,
-		headquarterAddress,
-	};
+	const input: Record<string, unknown> = { compliancePortalId };
+	if (entityName) input.entityName = entityName;
+	if (description) input.description = description;
+	if (websiteUrl) input.websiteUrl = websiteUrl;
+	if (email) input.email = email;
+	if (headquarterAddress) input.headquarterAddress = headquarterAddress;
 	if (active !== undefined) input.active = active;
 	if ('customCss' in appearance) {
 		const css = String(appearance.customCss ?? '');

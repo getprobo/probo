@@ -87,6 +87,9 @@ export function CompliancePortalLandingLayout({ queryRef }: CompliancePortalLand
   if (!isContent && !isAppearance && !canBranding && canContent) {
     return <Navigate to={`${landingBase}/content`} replace />;
   }
+  if (!isContent && !isAppearance && !canBranding && canAppearance) {
+    return <Navigate to={`${landingBase}/appearance`} replace />;
+  }
   if (
     (isContent && !canContent)
     || (isAppearance && !canAppearance)

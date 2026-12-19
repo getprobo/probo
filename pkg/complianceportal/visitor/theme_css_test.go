@@ -127,6 +127,13 @@ func TestRenderThemeCSS(t *testing.T) {
 					expectedDarkInk:  "#090d16",
 				},
 				{
+					name:             "Mid Gray",
+					lightAccent:      "#797979",
+					darkAccent:       "#797979",
+					expectedLightInk: "#000000",
+					expectedDarkInk:  "#000000",
+				},
+				{
 					name:             "Bright Lime",
 					lightAccent:      "#d0fc35",
 					darkAccent:       "#d0fc35",
@@ -148,13 +155,11 @@ func TestRenderThemeCSS(t *testing.T) {
 					"[data-portal-primary-cta] { background: var(--gold-9); color: "+tc.expectedLightInk+"; }",
 					tc.name,
 				)
+				darkRule := ":root.dark [data-portal-primary-cta], .dark [data-portal-primary-cta] { color: " + tc.expectedDarkInk + "; }"
 				if tc.expectedDarkInk != tc.expectedLightInk {
-					assert.Contains(
-						t,
-						css,
-						":root.dark [data-portal-primary-cta], .dark [data-portal-primary-cta] { color: "+tc.expectedDarkInk+"; }",
-						tc.name,
-					)
+					assert.Contains(t, css, darkRule, tc.name)
+				} else {
+					assert.NotContains(t, css, ":root.dark [data-portal-primary-cta]", tc.name)
 				}
 			}
 		},

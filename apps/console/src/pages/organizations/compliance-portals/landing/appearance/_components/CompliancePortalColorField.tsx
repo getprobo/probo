@@ -83,7 +83,7 @@ export function CompliancePortalColorField({
           placeholder={fallbackHex}
           disabled={disabled}
           maxLength={7}
-          aria-invalid={isInvalid || undefined}
+          invalid={isInvalid}
           aria-describedby={isInvalid ? errorId : undefined}
           onChange={(event) => {
             const raw = event.target.value;

@@ -18,11 +18,11 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
+-- The DEFAULT stays: probod deploys blue/green, and pods still running the
+-- previous release insert compliance portals without this column until the
+-- rollout finishes. A later migration drops it.
 ALTER TABLE compliance_portals
     ADD COLUMN theme JSONB NOT NULL DEFAULT '{}'::jsonb;
-
-ALTER TABLE compliance_portals
-    ALTER COLUMN theme DROP DEFAULT;
 
 ALTER TABLE compliance_portals
     ADD COLUMN custom_css TEXT;

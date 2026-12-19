@@ -182,6 +182,7 @@ func TestCompliancePortal_UpdateAppearance(t *testing.T) {
 		&setResult,
 	)
 	require.Error(t, err)
+	assert.ErrorContains(t, err, "theme.accent_color")
 
 	// Resetting custom CSS and accent color with null works.
 	var clearResult updateResponse
@@ -221,4 +222,5 @@ func TestCompliancePortal_UpdateAppearance(t *testing.T) {
 		&clearResult,
 	)
 	require.Error(t, err)
+	assert.ErrorContains(t, err, "custom_css")
 }

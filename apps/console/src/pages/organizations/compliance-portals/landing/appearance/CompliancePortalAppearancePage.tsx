@@ -278,6 +278,10 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
       input.customCss = nextCustomCSS;
     }
     if (input.theme === undefined && input.customCss === undefined) {
+      // The draft only differs from the saved theme by normalization
+      // (case, whitespace), so there is nothing to persist.
+      setThemeDraft(null);
+      setCustomCSSDraft(null);
       return;
     }
 

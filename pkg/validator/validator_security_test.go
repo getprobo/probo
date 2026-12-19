@@ -1224,6 +1224,36 @@ func TestSafeCSS(t *testing.T) {
 		}
 	})
 
+	t.Run("invalid - @charset rule", func(t *testing.T) {
+		t.Parallel()
+
+		css := `@charset "UTF-8";`
+
+		if err := SafeCSS(1024)(&css); err == nil {
+			t.Fatal("expected validation error for @charset")
+		}
+	})
+
+	t.Run("invalid - @namespace rule", func(t *testing.T) {
+		t.Parallel()
+
+		css := `@namespace svg url(http://www.w3.org/2000/svg);`
+
+		if err := SafeCSS(1024)(&css); err == nil {
+			t.Fatal("expected validation error for @namespace")
+		}
+	})
+
+	t.Run("invalid - src() function", func(t *testing.T) {
+		t.Parallel()
+
+		css := `body { background: src("x"); }`
+
+		if err := SafeCSS(1024)(&css); err == nil {
+			t.Fatal("expected validation error for src()")
+		}
+	})
+
 	t.Run("invalid - escape-obfuscated @import", func(t *testing.T) {
 		t.Parallel()
 

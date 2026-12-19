@@ -512,15 +512,28 @@ func contrastRatio(a, b rgb) float64 {
 	return (l1 + 0.05) / (l2 + 0.05)
 }
 
+// minTextContrast is the WCAG AA contrast ratio for normal-size text.
+const minTextContrast = 4.5
+
+// contrastInk picks the brand ink (near-black or white) with the higher
+// contrast against bg. Mid-luminance backgrounds can leave both brand inks
+// below WCAG AA, so it falls back to pure black, which always reaches 4.5:1
+// wherever white does not.
 func contrastInk(bg rgb) string {
 	darkInk := rgb{r: 0x09, g: 0x0d, b: 0x16}
 	lightInk := rgb{r: 0xff, g: 0xff, b: 0xff}
 
-	if contrastRatio(bg, darkInk) >= contrastRatio(bg, lightInk) {
-		return "#090d16"
+	darkRatio := contrastRatio(bg, darkInk)
+	lightRatio := contrastRatio(bg, lightInk)
+
+	if lightRatio > darkRatio {
+		return "#ffffff"
+	}
+	if darkRatio < minTextContrast {
+		return "#000000"
 	}
 
-	return "#ffffff"
+	return "#090d16"
 }
 
 func rgbToHSL(c rgb) (float64, float64, float64) {

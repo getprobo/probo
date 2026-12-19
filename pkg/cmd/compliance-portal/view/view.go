@@ -314,6 +314,9 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Corner Radius:"), tc.Theme.Radius)
 			}
 
+			_, _ = fmt.Fprintf(out, "%s%t\n", label.Render("Active Nav Accent:"), tc.Theme.ActiveNavAccent)
+			_, _ = fmt.Fprintf(out, "%s%t\n", label.Render("Accent Focus Ring:"), tc.Theme.AccentFocusRing)
+
 			if tc.CustomCSS != nil && *tc.CustomCSS != "" {
 				_, _ = fmt.Fprintf(out, "%s%d bytes\n", label.Render("Custom CSS:"), len(*tc.CustomCSS))
 			}

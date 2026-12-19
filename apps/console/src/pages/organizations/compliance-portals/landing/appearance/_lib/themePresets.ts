@@ -370,10 +370,15 @@ function contrastRatio(a: RGB, b: RGB): number {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
+// Mirrors contrastInk in pkg/complianceportal/visitor/theme_css.go: when
+// neither brand ink reaches WCAG AA (4.5:1), fall back to pure black.
 function contrastInk(c: RGB): string {
   const darkInk: RGB = { r: 0x09, g: 0x0d, b: 0x16 };
   const lightInk: RGB = { r: 0xff, g: 0xff, b: 0xff };
-  return contrastRatio(c, darkInk) >= contrastRatio(c, lightInk) ? "#090d16" : "#ffffff";
+  const darkRatio = contrastRatio(c, darkInk);
+  const lightRatio = contrastRatio(c, lightInk);
+  if (lightRatio > darkRatio) return "#ffffff";
+  return darkRatio < 4.5 ? "#000000" : "#090d16";
 }
 
 function resolveNeutral(
@@ -386,9 +391,9 @@ function resolveNeutral(
   if (!surface && !bg && !text) {
     return [...base.steps];
   }
-  const sRGB = (surface && parseHex(surface)) || parseHex(base.steps[0])!;
-  const bRGB = (bg && parseHex(bg)) || parseHex(base.steps[1])!;
-  const tRGB = (text && parseHex(text)) || parseHex(base.steps[11])!;
+  const sRGB = (surface && isValidHexColor(surface) ? parseHex(surface) : null) || parseHex(base.steps[0])!;
+  const bRGB = (bg && isValidHexColor(bg) ? parseHex(bg) : null) || parseHex(base.steps[1])!;
+  const tRGB = (text && isValidHexColor(text) ? parseHex(text) : null) || parseHex(base.steps[11])!;
 
   const steps = Array.from({ length: 12 }, (_, i) => {
     if (i === 0) return formatHex(sRGB);
@@ -470,9 +475,11 @@ export function resolvePreviewPalette(theme: ThemeDraft, mode: "light" | "dark")
       );
 
   let gold: string[];
+  let hasCustomAccent: boolean;
   if (mode === "light") {
-    gold = theme.accentColor && isValidHexColor(theme.accentColor)
-      ? buildLightAccent(theme.accentColor, sand[0])
+    hasCustomAccent = !!theme.accentColor && isValidHexColor(theme.accentColor);
+    gold = hasCustomAccent
+      ? buildLightAccent(theme.accentColor!, sand[0])
       : [...DEFAULT_LIGHT_GOLD];
   } else {
     const darkHex = theme.darkAccentColor && isValidHexColor(theme.darkAccentColor)
@@ -480,20 +487,29 @@ export function resolvePreviewPalette(theme: ThemeDraft, mode: "light" | "dark")
       : theme.accentColor && isValidHexColor(theme.accentColor)
         ? deriveDarkAccentHex(theme.accentColor)
         : null;
+    hasCustomAccent = darkHex !== null;
     gold = darkHex ? buildDarkAccent(darkHex, sand[1]) : [...DEFAULT_DARK_GOLD];
   }
 
-  const buttonBg = theme.primaryButtonStyle === "ACCENT" ? gold[8] : sand[11];
-  const buttonRGB = parseHex(buttonBg);
-  const buttonText = buttonRGB ? contrastInk(buttonRGB) : (mode === "light" ? "#ffffff" : "#090d16");
+  // Mirrors the published stylesheet: an ACCENT button without a custom
+  // accent for this mode keeps the default white ink.
+  const isAccentButton = theme.primaryButtonStyle === "ACCENT";
+  const buttonBg = isAccentButton ? gold[8] : sand[11];
+  const buttonText = isAccentButton && !hasCustomAccent
+    ? "#ffffff"
+    : contrastInk(parseHex(buttonBg)!);
 
   let headerShadow = "none";
   if (theme.headerStyle === "BORDERED") {
     headerShadow = `0 1px 0 ${sand[3]}`;
   } else if (theme.headerStyle === "ELEVATED") {
-    headerShadow = mode === "light"
-      ? "0 2px 12px rgb(0 0 0 / 8%)"
-      : "0 2px 12px rgb(0 0 0 / 45%)";
+    // Mirrors var(--sand-a4) in the published stylesheet: the alpha base is
+    // the resolved text color once any neutral override is set.
+    const hasNeutralOverride = mode === "light"
+      ? !!(theme.lightSurfaceColor || theme.lightBackgroundColor || theme.lightTextColor)
+      : !!(theme.darkSurfaceColor || theme.darkBackgroundColor || theme.darkTextColor);
+    const alpha = hasNeutralOverride ? parseHex(sand[11])! : neutralBase.alphaBase;
+    headerShadow = `0 2px 12px rgb(${alpha.r} ${alpha.g} ${alpha.b} / 11%)`;
   }
 
   let cardRadius = "12px";

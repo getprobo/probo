@@ -153,3 +153,44 @@ func TestCompliancePortalThemePatch_Apply(t *testing.T) {
 	assert.Equal(t, coredata.CompliancePortalButtonStyleAccent, got.PrimaryButtonStyle)
 	assert.True(t, got.ActiveNavAccent)
 }
+
+func TestCompliancePortalThemePatch_ApplyNormalizesHexColors(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		input string
+		want  *string
+	}{
+		{name: "expands shorthand", input: "#ABC", want: new("#aabbcc")},
+		{name: "lowercases", input: "#2563EB", want: new("#2563eb")},
+		{name: "trims whitespace", input: "  #047857\t", want: new("#047857")},
+		{name: "expands trimmed shorthand", input: " #FfF ", want: new("#ffffff")},
+		{name: "whitespace only clears", input: "   ", want: nil},
+		{name: "empty clears", input: "", want: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				initial := coredata.DefaultCompliancePortalTheme()
+				initial.AccentColor = new("#111111")
+
+				value := new(tt.input)
+				patch := coredata.CompliancePortalThemePatch{AccentColor: &value}
+
+				got := patch.Apply(initial)
+				if tt.want == nil {
+					assert.Nil(t, got.AccentColor)
+					return
+				}
+
+				require.NotNil(t, got.AccentColor)
+				assert.Equal(t, *tt.want, *got.AccentColor)
+			},
+		)
+	}
+}

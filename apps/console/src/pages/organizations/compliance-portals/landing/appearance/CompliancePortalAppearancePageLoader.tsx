@@ -42,13 +42,18 @@ export default function CompliancePortalAppearancePageLoader() {
     }
   }, [loadQuery, compliancePortalId]);
 
-  if (!queryRef) {
+  const currentQueryRef = queryRef != null
+    && queryRef.variables.compliancePortalId === compliancePortalId
+    ? queryRef
+    : null;
+
+  if (!currentQueryRef) {
     return <LinkCardSkeleton />;
   }
 
   return (
     <Suspense fallback={<LinkCardSkeleton />}>
-      <CompliancePortalAppearancePage queryRef={queryRef} />
+      <CompliancePortalAppearancePage queryRef={currentQueryRef} />
     </Suspense>
   );
 }
