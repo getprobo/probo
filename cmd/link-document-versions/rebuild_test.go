@@ -445,6 +445,7 @@ func TestRebuildKeepsOpenSuggestions(t *testing.T) {
 		position := uint32(len(utf16.Encode([]rune(raw[:index] + "there"))))
 
 		require.NoError(t, text.Splice(position, 0, "!"))
+
 		_, err = document.Commit("type", time.Now())
 		require.NoError(t, err)
 	}
@@ -452,11 +453,17 @@ func TestRebuildKeepsOpenSuggestions(t *testing.T) {
 	typed, err := collaboration.BodySpans(rebuilt)
 	require.NoError(t, err)
 
+	found := false
+
 	for _, span := range typed {
-		if span.Type == automerge.SpanTypeText && span.Text == "!" {
+		if span.Type == automerge.SpanTypeText && strings.Contains(span.Text, "!") {
+			found = true
+
 			assert.NotContains(t, span.Marks, collaboration.SuggestionInsertMark, "typing at the edge does not extend the suggestion")
 		}
 	}
+
+	assert.True(t, found)
 
 	assertSameBody(t, f.old, rebuilt)
 

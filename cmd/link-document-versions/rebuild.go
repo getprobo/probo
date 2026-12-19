@@ -278,6 +278,7 @@ func rebuild(in rebuildInput) (*rebuildResult, error) {
 		}
 
 		content := v.content
+
 		wrote, err := b.write(
 			writer,
 			fmt.Sprintf("Version %d.%d", v.major, v.minor),
