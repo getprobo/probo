@@ -46,7 +46,6 @@ const complianceFrameworksSectionFragment = graphql`
 
 interface ComplianceFrameworksSectionProps {
   compliancePortalKey: ComplianceFrameworksSection_compliancePortal$key;
-  compact?: boolean;
 }
 
 // "Compliance" section: the grid of certification frameworks the compliance portal
@@ -54,7 +53,6 @@ interface ComplianceFrameworksSectionProps {
 // degrades to an inline error instead of taking down the page.
 export function ComplianceFrameworksSection({
   compliancePortalKey,
-  compact = false,
 }: ComplianceFrameworksSectionProps) {
   const { t } = useTranslation();
 
@@ -68,17 +66,13 @@ export function ComplianceFrameworksSection({
         </HomeSection>
       )}
     >
-      <ComplianceFrameworksSectionContent
-        compliancePortalKey={compliancePortalKey}
-        compact={compact}
-      />
+      <ComplianceFrameworksSectionContent compliancePortalKey={compliancePortalKey} />
     </ErrorBoundary>
   );
 }
 
 function ComplianceFrameworksSectionContent({
   compliancePortalKey,
-  compact = false,
 }: ComplianceFrameworksSectionProps) {
   const { t } = useTranslation();
   const data = useFragment(complianceFrameworksSectionFragment, compliancePortalKey);
@@ -90,13 +84,7 @@ function ComplianceFrameworksSectionContent({
 
   return (
     <HomeSection title={t("home.sections.compliance")}>
-      <div
-        className={
-          compact
-            ? "grid grid-cols-2 gap-4 max-lg:grid-cols-3 max-sm:grid-cols-2"
-            : "grid grid-cols-6 gap-4 max-lg:grid-cols-3 max-sm:grid-cols-2"
-        }
-      >
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6 lg:group-has-[>:nth-child(2)]/compliance-row:grid-cols-2">
         {frameworks.map(framework => (
           <ComplianceFrameworkListItem key={framework.id} complianceFrameworkKey={framework} />
         ))}

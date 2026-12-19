@@ -22,8 +22,9 @@ import { useDebouncedQuery } from "#/lib/search/useDebouncedQuery";
 
 import { useControlFilters } from "./useControlFilters";
 
+// Mount in exactly one component per URL param: it is the single writer of that param.
 export function useControlSearch(): [string, (value: string) => void] {
-  const { query, setQuery } = useControlFilters();
+  const { query, setQuery, resetToken } = useControlFilters();
 
-  return useDebouncedQuery(query, setQuery);
+  return useDebouncedQuery(query, setQuery, resetToken);
 }

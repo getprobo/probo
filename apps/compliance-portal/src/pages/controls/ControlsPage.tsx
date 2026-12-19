@@ -159,7 +159,7 @@ export function ControlsPage({ queryRef }: ControlsPageProps) {
                           variant="soft"
                           color="neutral"
                           size={2}
-                          disabled={isLoadingNext}
+                          loading={isLoadingNext}
                           onClick={() => loadNext(PAGE_SIZE)}
                         >
                           {t("loadMore")}

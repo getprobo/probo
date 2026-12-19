@@ -424,38 +424,37 @@ func (s *Service) Update(
 					nil,
 				)
 
-				implementedControls, err := page.LoadAll(
+				now := time.Now()
+				if err := page.WalkAll(
 					ctx,
 					page.OrderBy[coredata.InternalControlOrderField]{
 						Field:     coredata.InternalControlOrderFieldCreatedAt,
 						Direction: page.OrderDirectionAsc,
 					},
-					func(ctx context.Context, cursor *page.Cursor[coredata.InternalControlOrderField]) ([]*coredata.InternalControl, error) {
+					func(ctx context.Context, cursor *page.Cursor[coredata.InternalControlOrderField]) (coredata.InternalControls, error) {
 						var batch coredata.InternalControls
 						if err := batch.LoadByOrganizationID(ctx, conn, scope, portal.OrganizationID, cursor, implementedFilter); err != nil {
-							return nil, err
+							return nil, fmt.Errorf("cannot load implemented internal controls: %w", err)
 						}
 
 						return batch, nil
 					},
-				)
-				if err != nil {
-					return fmt.Errorf("cannot load implemented internal controls: %w", err)
-				}
+					func(batch coredata.InternalControls) error {
+						internalControlIDs := make([]gid.GID, 0, len(batch))
+						for _, ic := range batch {
+							internalControlIDs = append(internalControlIDs, ic.ID)
+						}
 
-				internalControlIDs := make([]gid.GID, 0, len(implementedControls))
-				for _, ic := range implementedControls {
-					internalControlIDs = append(internalControlIDs, ic.ID)
-				}
-
-				if err := coredata.BulkInsertCompliancePortalInternalControls(
-					ctx,
-					conn,
-					scope,
-					portal.OrganizationID,
-					portal.ID,
-					internalControlIDs,
-					time.Now(),
+						return coredata.BulkInsertCompliancePortalInternalControls(
+							ctx,
+							conn,
+							scope,
+							portal.OrganizationID,
+							portal.ID,
+							internalControlIDs,
+							now,
+						)
+					},
 				); err != nil {
 					return fmt.Errorf("cannot auto-publish implemented internal controls: %w", err)
 				}

@@ -19,12 +19,15 @@
 // SOFTWARE.
 
 import { useCallback } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
+
+import { createFilterResetState, readFilterResetToken } from "#/lib/search/useDebouncedQuery";
 
 export interface ControlFilters {
   query: string;
   category: string;
   hasActiveFilters: boolean;
+  resetToken: number | undefined;
   setQuery: (value: string) => void;
   setCategory: (value: string) => void;
   clear: () => void;
@@ -32,9 +35,11 @@ export interface ControlFilters {
 
 export function useControlFilters(): ControlFilters {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
   const category = searchParams.get("category") ?? "";
   const query = searchParams.get("q") ?? "";
+  const resetToken = readFilterResetToken(location.state);
 
   const setParam = useCallback((key: string, value: string) => {
     setSearchParams((previous) => {
@@ -52,13 +57,14 @@ export function useControlFilters(): ControlFilters {
   const setCategory = useCallback((value: string) => setParam("category", value), [setParam]);
 
   const clear = useCallback(() => {
-    setSearchParams({}, { replace: true });
+    setSearchParams({}, { replace: true, state: createFilterResetState() });
   }, [setSearchParams]);
 
   return {
     query,
     category,
     hasActiveFilters: query !== "" || category !== "",
+    resetToken,
     setQuery,
     setCategory,
     clear,

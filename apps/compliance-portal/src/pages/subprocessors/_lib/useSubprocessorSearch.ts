@@ -22,8 +22,9 @@ import { useDebouncedQuery } from "#/lib/search/useDebouncedQuery";
 
 import { useSubprocessorFilters } from "./useSubprocessorFilters";
 
+// Mount in exactly one component per URL param: it is the single writer of that param.
 export function useSubprocessorSearch(): [string, (value: string) => void] {
-  const { query, setQuery } = useSubprocessorFilters();
+  const { query, setQuery, resetToken } = useSubprocessorFilters();
 
-  return useDebouncedQuery(query, setQuery);
+  return useDebouncedQuery(query, setQuery, resetToken);
 }

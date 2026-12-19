@@ -343,3 +343,104 @@ func TestService_DeleteAudit_DeletesAccesses(t *testing.T) {
 	}))
 	assert.Equal(t, 1, countAccesses(t, ctx, client, fx.scope, fx.accessID))
 }
+
+func TestService_UpdateInternalControlPublished_CrossOrganizationRejected(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	ctx := t.Context()
+
+	tenantID := gid.NewTenantID()
+	scope := coredata.NewScope(tenantID, gid.Nil)
+	portalOrgID := gid.New(tenantID, coredata.OrganizationEntityType)
+	foreignOrgID := gid.New(tenantID, coredata.OrganizationEntityType)
+	portalID := gid.New(tenantID, coredata.CompliancePortalEntityType)
+	foreignControlID := gid.New(tenantID, coredata.InternalControlEntityType)
+	now := time.Now()
+
+	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		portalOrg := coredata.Organization{
+			ID:        portalOrgID,
+			TenantID:  tenantID,
+			Name:      "portal-org-" + portalOrgID.String(),
+			CreatedAt: now,
+			UpdatedAt: now,
+		}
+		if err := portalOrg.Insert(ctx, tx); err != nil {
+			return err
+		}
+
+		foreignOrg := coredata.Organization{
+			ID:        foreignOrgID,
+			TenantID:  tenantID,
+			Name:      "foreign-org-" + foreignOrgID.String(),
+			CreatedAt: now,
+			UpdatedAt: now,
+		}
+		if err := foreignOrg.Insert(ctx, tx); err != nil {
+			return err
+		}
+
+		mailingList := coredata.MailingList{
+			ID:             gid.New(tenantID, coredata.MailingListEntityType),
+			OrganizationID: portalOrgID,
+			CreatedAt:      now,
+			UpdatedAt:      now,
+		}
+		if err := mailingList.Insert(ctx, tx, scope); err != nil {
+			return err
+		}
+
+		portal := coredata.CompliancePortal{
+			ID:                   portalID,
+			OrganizationID:       portalOrgID,
+			TenantID:             tenantID,
+			Active:               true,
+			Slug:                 strings.ToLower(portalID.String()),
+			SearchEngineIndexing: coredata.SearchEngineIndexingNotIndexable,
+			Capabilities:         coredata.DefaultCompliancePortalCapabilities(),
+			MailingListID:        mailingList.ID,
+			EntityName:           "portal-org",
+			CreatedAt:            now,
+			UpdatedAt:            now,
+		}
+		if err := portal.Insert(ctx, tx, scope); err != nil {
+			return err
+		}
+
+		foreignControl := coredata.InternalControl{
+			ID:                   foreignControlID,
+			OrganizationID:       foreignOrgID,
+			Category:             "Security",
+			Name:                 "Foreign control",
+			ReferenceID:          "foreign-control-" + foreignControlID.String(),
+			State:                coredata.InternalControlStateImplemented,
+			ImplementationStatus: coredata.InternalControlImplementationStatusImplemented,
+			CreatedAt:            now,
+			UpdatedAt:            now,
+		}
+
+		return foreignControl.Insert(ctx, tx, scope)
+	}))
+
+	t.Cleanup(func() {
+		_ = client.WithTx(context.Background(), func(ctx context.Context, tx pg.Tx) error {
+			_ = (&coredata.Organization{}).Delete(ctx, tx, foreignOrgID)
+
+			return (&coredata.Organization{}).Delete(ctx, tx, portalOrgID)
+		})
+	})
+
+	svc := &Service{pg: client}
+	err := svc.UpdateInternalControlPublished(ctx, scope, &UpdateCompliancePortalInternalControlPublishedRequest{
+		CompliancePortalID: portalID,
+		InternalControlID:  foreignControlID,
+	})
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
+
+	var link coredata.CompliancePortalInternalControl
+	loadErr := client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return link.LoadByCompliancePortalIDAndInternalControlID(ctx, conn, scope, portalID, foreignControlID)
+	})
+	assert.ErrorIs(t, loadErr, coredata.ErrResourceNotFound)
+}

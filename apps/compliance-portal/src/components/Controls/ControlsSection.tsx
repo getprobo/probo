@@ -60,13 +60,12 @@ const controlsSectionFragment = graphql`
 
 interface ControlsSectionProps {
   compliancePortalKey: ControlsSection_compliancePortal$key;
-  compact?: boolean;
 }
 
 // "Controls" section: category cards previewing up to 3 published controls
 // with status indicators and a link to the full controls view. Hides when no
 // controls are published on the portal.
-export function ControlsSection({ compliancePortalKey, compact = false }: ControlsSectionProps) {
+export function ControlsSection({ compliancePortalKey }: ControlsSectionProps) {
   const { t } = useTranslation();
 
   return (
@@ -77,12 +76,12 @@ export function ControlsSection({ compliancePortalKey, compact = false }: Contro
         </HomeSection>
       )}
     >
-      <ControlsSectionContent compliancePortalKey={compliancePortalKey} compact={compact} />
+      <ControlsSectionContent compliancePortalKey={compliancePortalKey} />
     </ErrorBoundary>
   );
 }
 
-function ControlsSectionContent({ compliancePortalKey, compact = false }: ControlsSectionProps) {
+function ControlsSectionContent({ compliancePortalKey }: ControlsSectionProps) {
   const { t, i18n } = useTranslation();
   const localizedPath = useLocalizedPath();
   const data = useFragment(controlsSectionFragment, compliancePortalKey);
@@ -137,7 +136,7 @@ function ControlsSectionContent({ compliancePortalKey, compact = false }: Contro
           return (
             <div
               key={group.category}
-              className={`flex min-w-0 flex-col gap-4 rounded-5 border border-sand-6 bg-sand-1 transition-colors hover:border-sand-7 ${compact ? "p-5" : "p-6"}`}
+              className="flex min-w-0 flex-col gap-4 rounded-5 border border-sand-6 bg-sand-1 p-6 transition-colors hover:border-sand-7 lg:group-has-[>:nth-child(2)]/compliance-row:p-5"
             >
               <Link
                 to={categoryTo}

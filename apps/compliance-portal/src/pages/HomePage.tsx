@@ -40,14 +40,6 @@ export const homePageQuery = graphql`
       capabilities {
         controls
       }
-      complianceFrameworks(first: 8) {
-        edges {
-          __typename
-        }
-      }
-      controls(first: 250) {
-        totalCount
-      }
       ...CompliancePortalHeroMeta_compliancePortal
       ...ComplianceFrameworksSection_compliancePortal
       ...ControlsSection_compliancePortal
@@ -68,10 +60,6 @@ export function HomePage({ queryRef }: HomePageProps) {
   const data = usePreloadedQuery<HomePageQuery>(homePageQuery, queryRef);
   const { currentCompliancePortal } = data;
   const { entityName } = currentCompliancePortal;
-  const hasFrameworks = currentCompliancePortal.complianceFrameworks.edges.length > 0;
-  const hasControls
-    = currentCompliancePortal.capabilities.controls
-      && currentCompliancePortal.controls.totalCount > 0;
 
   return (
     <>
@@ -83,19 +71,12 @@ export function HomePage({ queryRef }: HomePageProps) {
       </Hero>
       <div className="flex w-full flex-col items-center px-8 max-md:px-4">
         <div className="flex w-full max-w-5xl flex-col">
-          {hasFrameworks && hasControls
-            ? (
-                <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-8 max-lg:grid-cols-1 max-lg:gap-0">
-                  <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} compact />
-                  <ControlsSection compliancePortalKey={currentCompliancePortal} compact />
-                </div>
-              )
-            : (
-                <>
-                  <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} />
-                  {hasControls && <ControlsSection compliancePortalKey={currentCompliancePortal} />}
-                </>
-              )}
+          <div className="group/compliance-row flex flex-col lg:has-[>:nth-child(2)]:grid lg:has-[>:nth-child(2)]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:has-[>:nth-child(2)]:items-start lg:has-[>:nth-child(2)]:gap-8">
+            <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} />
+            {currentCompliancePortal.capabilities.controls && (
+              <ControlsSection compliancePortalKey={currentCompliancePortal} />
+            )}
+          </div>
           <DocumentsSection compliancePortalKey={currentCompliancePortal} />
           <SecurityCommitmentsSection compliancePortalKey={currentCompliancePortal} />
           <TrustedBySection compliancePortalKey={currentCompliancePortal} />
