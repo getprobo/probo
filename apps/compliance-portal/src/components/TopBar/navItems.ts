@@ -20,6 +20,7 @@
 
 export const TOP_BAR_NAV_ITEMS = [
   { to: "/documents", labelKey: "topBar.nav.documents" },
+  { to: "/controls", labelKey: "topBar.nav.controls" },
   { to: "/subprocessors", labelKey: "topBar.nav.subprocessors" },
   { to: "/updates", labelKey: "topBar.nav.updates" },
   { to: "/requests", labelKey: "topBar.nav.requests" },

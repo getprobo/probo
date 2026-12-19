@@ -287,6 +287,15 @@
     "columns": { "displayed": "Weergegeven", "name": "Naam", "category": "Categorie" },
     "empty": "Geen subverwerkers beschikbaar"
   },
+  "internalControlListItem": {
+    "messages": { "linked": "Beheersmaatregel toegevoegd aan het portaal.", "removed": "Beheersmaatregel verwijderd van het portaal." },
+    "errors": { "link": "Toevoegen van beheersmaatregel aan het portaal mislukt", "remove": "Verwijderen van beheersmaatregel van het portaal mislukt" },
+    "actions": { "toggle": "{{title}} weergeven of verbergen op het complianceportaal" }
+  },
+  "internalControlList": {
+    "columns": { "displayed": "Weergegeven", "name": "Naam", "category": "Categorie", "status": "Status" },
+    "empty": "Geen interne beheersmaatregelen beschikbaar"
+  },
   "referenceList": {
     "columns": { "name": "Naam", "description": "Beschrijving" },
     "empty": "Geen referenties beschikbaar",
@@ -541,6 +550,10 @@
       "fileTooLarge": { "title": "Bestand te groot", "description": "Upload een bestand kleiner dan 10 MB." },
       "tooManyFiles": { "title": "Te veel bestanden", "description": "Upload één PDF tegelijk." }
     }
+  },
+  "controlsPage": {
+    "title": "Beheersmaatregelen",
+    "description": "Kies welke interne beheersmaatregelen op uw complianceportaal worden gepubliceerd"
   },
   "subprocessorsPage": {
     "title": "Subverwerkers",

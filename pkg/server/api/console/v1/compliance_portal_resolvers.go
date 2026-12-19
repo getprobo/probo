@@ -985,6 +985,26 @@ func (r *compliancePortalFileConnectionResolver) TotalCount(ctx context.Context,
 	return new(count), nil
 }
 
+// InternalControl is the resolver for the internalControl field.
+func (r *compliancePortalInternalControlResolver) InternalControl(ctx context.Context, obj *types.CompliancePortalInternalControl) (*types.InternalControl, error) {
+	if _, err := r.authorize(ctx, obj.InternalControl.ID, probo.ActionInternalControlGet); err != nil {
+		return nil, err
+	}
+
+	internalControl, err := dataloader.FromContext(ctx).InternalControl.Load(ctx, obj.InternalControl.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load compliance portal internal control", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewInternalControl(internalControl), nil
+}
+
 // Logo is the resolver for the logo field.
 func (r *compliancePortalReferenceResolver) Logo(ctx context.Context, obj *types.CompliancePortalReference) (*types.File, error) {
 	if _, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalReferenceGetLogoUrl); err != nil {
@@ -1371,6 +1391,90 @@ func (r *mutationResolver) DeleteCompliancePortalThirdParty(ctx context.Context,
 	return &types.DeleteCompliancePortalThirdPartyPayload{
 		DeletedCompliancePortalThirdPartyID: input.ID,
 		ThirdParty:                          &types.ThirdParty{ID: link.ThirdPartyID},
+	}, nil
+}
+
+// UpdateCompliancePortalInternalControlPublished is the resolver for the updateCompliancePortalInternalControlPublished field.
+func (r *mutationResolver) UpdateCompliancePortalInternalControlPublished(ctx context.Context, input types.UpdateCompliancePortalInternalControlPublishedInput) (*types.UpdateCompliancePortalInternalControlPublishedPayload, error) {
+	scope, err := r.authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	err = r.management.UpdateInternalControlPublished(
+		ctx,
+		scope,
+		&management.UpdateCompliancePortalInternalControlPublishedRequest{
+			CompliancePortalID: input.CompliancePortalID,
+			InternalControlID:  input.InternalControlID,
+			Published:          input.Published,
+		},
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "internal control %q not found", input.InternalControlID)
+		}
+
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot update compliance portal internal control published", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	link, err := r.management.GetInternalControlLink(ctx, scope, input.CompliancePortalID, input.InternalControlID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot load internal control catalog entry", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.UpdateCompliancePortalInternalControlPublishedPayload{
+		CatalogInternalControl: types.NewCompliancePortalInternalControl(link),
+		InternalControl:        &types.InternalControl{ID: link.InternalControlID},
+	}, nil
+}
+
+// DeleteCompliancePortalInternalControl is the resolver for the deleteCompliancePortalInternalControl field.
+func (r *mutationResolver) DeleteCompliancePortalInternalControl(ctx context.Context, input types.DeleteCompliancePortalInternalControlInput) (*types.DeleteCompliancePortalInternalControlPayload, error) {
+	scope, err := r.authorize(ctx, input.ID, management.ActionCompliancePortalUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	link, err := r.management.GetInternalControlLinkByID(ctx, scope, input.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "compliance portal internal control %q not found", input.ID)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load compliance portal internal control link", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	err = r.management.DeleteInternalControl(
+		ctx,
+		scope,
+		&management.DeleteCompliancePortalInternalControlRequest{
+			ID: input.ID,
+		},
+	)
+	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot delete compliance portal internal control", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.DeleteCompliancePortalInternalControlPayload{
+		DeletedCompliancePortalInternalControlID: input.ID,
+		InternalControl:                          &types.InternalControl{ID: link.InternalControlID},
 	}, nil
 }
 
@@ -2382,6 +2486,11 @@ func (r *Resolver) CompliancePortalFileConnection() schema.CompliancePortalFileC
 	return &compliancePortalFileConnectionResolver{r}
 }
 
+// CompliancePortalInternalControl returns schema.CompliancePortalInternalControlResolver implementation.
+func (r *Resolver) CompliancePortalInternalControl() schema.CompliancePortalInternalControlResolver {
+	return &compliancePortalInternalControlResolver{r}
+}
+
 // CompliancePortalReference returns schema.CompliancePortalReferenceResolver implementation.
 func (r *Resolver) CompliancePortalReference() schema.CompliancePortalReferenceResolver {
 	return &compliancePortalReferenceResolver{r}
@@ -2416,6 +2525,7 @@ type (
 	compliancePortalDocumentAccessResolver            struct{ *Resolver }
 	compliancePortalFileResolver                      struct{ *Resolver }
 	compliancePortalFileConnectionResolver            struct{ *Resolver }
+	compliancePortalInternalControlResolver           struct{ *Resolver }
 	compliancePortalReferenceResolver                 struct{ *Resolver }
 	compliancePortalReferenceConnectionResolver       struct{ *Resolver }
 	compliancePortalThirdPartyResolver                struct{ *Resolver }

@@ -11,12 +11,16 @@ import (
 	"errors"
 	"time"
 
+	"github.com/vikstrous/dataloadgen"
 	"go.gearno.de/kit/log"
+	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/riskmanagement"
 	"go.probo.inc/probo/pkg/server/api/authn"
+	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
@@ -322,6 +326,34 @@ func (r *internalControlResolver) Mitigations(ctx context.Context, obj *types.In
 	}
 
 	return types.NewMitigationConnection(page, r, obj.ID, planFilter), nil
+}
+
+// CompliancePortalInternalControl is the resolver for the compliancePortalInternalControl field.
+func (r *internalControlResolver) CompliancePortalInternalControl(ctx context.Context, obj *types.InternalControl, compliancePortalID gid.GID) (*types.CompliancePortalInternalControl, error) {
+	scope, err := r.authorize(ctx, compliancePortalID, management.ActionCompliancePortalGet)
+	if err != nil {
+		return nil, err
+	}
+
+	link, err := dataloader.FromContext(ctx).CompliancePortalInternalControl.Load(
+		ctx,
+		dataloader.CompliancePortalInternalControlKey{
+			TenantID:           scope.GetTenantID(),
+			CompliancePortalID: compliancePortalID,
+			InternalControlID:  obj.ID,
+		},
+	)
+	if err != nil {
+		if errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load compliance portal internal control", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewCompliancePortalInternalControl(link), nil
 }
 
 // Permission is the resolver for the permission field.

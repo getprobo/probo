@@ -28,6 +28,11 @@ import (
 
 type (
 	InternalControlFilter struct {
+		// compliancePortalID is never caller-supplied: LoadByCompliancePortalID
+		// sets it so that a filter coming from an API layer can only narrow a
+		// portal's published set, never widen it.
+		compliancePortalID *gid.GID
+
 		query                  *string
 		state                  *InternalControlState
 		implementationStatus   *InternalControlImplementationStatus
@@ -58,6 +63,13 @@ func NewInternalControlFilter(
 	}
 }
 
+func (f *InternalControlFilter) withCompliancePortalID(compliancePortalID gid.GID) *InternalControlFilter {
+	clone := *f
+	clone.compliancePortalID = &compliancePortalID
+
+	return &clone
+}
+
 func (f *InternalControlFilter) SQLArguments() pgx.StrictNamedArgs {
 	var ownerID *string
 	if f.ownerID != nil {
@@ -65,7 +77,14 @@ func (f *InternalControlFilter) SQLArguments() pgx.StrictNamedArgs {
 		ownerID = &value
 	}
 
+	var compliancePortalID *gid.GID
+	if f.compliancePortalID != nil {
+		value := *f.compliancePortalID
+		compliancePortalID = &value
+	}
+
 	return pgx.StrictNamedArgs{
+		"compliance_portal_id":    compliancePortalID,
 		"query":                   f.query,
 		"state":                   f.state,
 		"implementation_status":   f.implementationStatus,
@@ -79,6 +98,18 @@ func (f *InternalControlFilter) SQLArguments() pgx.StrictNamedArgs {
 
 func (f *InternalControlFilter) SQLFragment() string {
 	return `
+(
+	CASE
+		WHEN @compliance_portal_id::text IS NOT NULL THEN
+			id IN (
+				SELECT cp_internal_controls.internal_control_id
+				FROM cp_internal_controls
+				WHERE cp_internal_controls.compliance_portal_id = @compliance_portal_id
+			)
+		ELSE TRUE
+	END
+)
+AND
 (
 	CASE
 		WHEN to_tsvector('simple', COALESCE(@query::text, '')) <> ''::tsvector THEN

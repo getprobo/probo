@@ -7,6 +7,7 @@
     "menuTitle": "Menu",
     "nav": {
       "documents": "Documents",
+      "controls": "Contrôles",
       "subprocessors": "Sous-traitants",
       "updates": "Actualités",
       "requests": "Demandes de confidentialité"
@@ -50,9 +51,16 @@
     "heroDescription": "Bienvenue dans notre Portail de conformité. Retrouvez ici notre documentation et nos certifications de sécurité.",
     "sections": {
       "compliance": "Conformité",
+      "controls": "Contrôles",
       "securityCommitments": "Engagements de sécurité",
       "trustedBy": "Ils nous font confiance",
       "recentUpdates": "Mises à jour récentes"
+    },
+    "controls": {
+      "updated": "Mis à jour {{time}}",
+      "viewAll": "Voir tout",
+      "viewMore_one": "Voir {{count}} autre contrôle {{category}}",
+      "viewMore_other": "Voir {{count}} autres contrôles {{category}}"
     },
     "compliance": {
       "inProgress": "En cours",

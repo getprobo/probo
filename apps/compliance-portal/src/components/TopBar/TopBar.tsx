@@ -49,6 +49,9 @@ const topBarFragment = graphql`
       capabilities {
         rightsRequests
       }
+      controls(first: 1) {
+        totalCount
+      }
       ...TopBarMobileNav_compliancePortal
     }
   }
@@ -72,9 +75,15 @@ export function TopBar({ queryKey }: TopBarProps) {
   const { currentCompliancePortal } = data;
   const entityName = currentCompliancePortal.entityName;
   const logoUrl = currentCompliancePortal.themedLogoUrl ?? undefined;
-  const navItems = TOP_BAR_NAV_ITEMS.filter(
-    item => item.to !== "/requests" || currentCompliancePortal.capabilities.rightsRequests,
-  );
+  const navItems = TOP_BAR_NAV_ITEMS.filter((item) => {
+    if (item.to === "/requests") {
+      return currentCompliancePortal.capabilities.rightsRequests;
+    }
+    if (item.to === "/controls") {
+      return currentCompliancePortal.controls.totalCount > 0;
+    }
+    return true;
+  });
 
   const slots = topBar();
   const homePath = localizedPath("/");

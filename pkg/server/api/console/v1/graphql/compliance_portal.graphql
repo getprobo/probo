@@ -541,6 +541,11 @@ type CompliancePortalThirdParty implements Node {
     thirdParty: ThirdParty @goField(forceResolver: true)
 }
 
+type CompliancePortalInternalControl implements Node {
+    id: ID!
+    internalControl: InternalControl @goField(forceResolver: true)
+}
+
 type CompliancePortalEdge {
     cursor: CursorKey!
     node: CompliancePortal!
@@ -836,6 +841,12 @@ extend type Mutation {
     deleteCompliancePortalThirdParty(
         input: DeleteCompliancePortalThirdPartyInput!
     ): DeleteCompliancePortalThirdPartyPayload!
+    updateCompliancePortalInternalControlPublished(
+        input: UpdateCompliancePortalInternalControlPublishedInput!
+    ): UpdateCompliancePortalInternalControlPublishedPayload!
+    deleteCompliancePortalInternalControl(
+        input: DeleteCompliancePortalInternalControlInput!
+    ): DeleteCompliancePortalInternalControlPayload!
     updateCompliancePortal(input: UpdateCompliancePortalInput!): UpdateCompliancePortalPayload!
     uploadCompliancePortalNDA(
         input: UploadCompliancePortalNDAInput!
@@ -1132,6 +1143,16 @@ input DeleteCompliancePortalThirdPartyInput {
     id: ID!
 }
 
+input UpdateCompliancePortalInternalControlPublishedInput {
+    compliancePortalId: ID!
+    internalControlId: ID!
+    published: Boolean!
+}
+
+input DeleteCompliancePortalInternalControlInput {
+    id: ID!
+}
+
 type UpdateCompliancePortalDocumentVisibilityPayload {
     catalogDocument: CompliancePortalDocument!
     document: Document!
@@ -1160,6 +1181,16 @@ type UpdateCompliancePortalThirdPartyPublishedPayload {
 type DeleteCompliancePortalThirdPartyPayload {
     deletedCompliancePortalThirdPartyId: ID!
     thirdParty: ThirdParty!
+}
+
+type UpdateCompliancePortalInternalControlPublishedPayload {
+    catalogInternalControl: CompliancePortalInternalControl!
+    internalControl: InternalControl!
+}
+
+type DeleteCompliancePortalInternalControlPayload {
+    deletedCompliancePortalInternalControlId: ID!
+    internalControl: InternalControl!
 }
 
 input UpdateCompliancePortalFileInput {

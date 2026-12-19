@@ -1,0 +1,20 @@
+{
+  "title": "Contrôles",
+  "filters": {
+    "allCategories": "Toutes les catégories",
+    "searchPlaceholder": "Rechercher des contrôles..."
+  },
+  "status": {
+    "IMPLEMENTED": "Implémenté",
+    "OPERATING": "Opérationnel",
+    "IN_PROGRESS": "En cours",
+    "NOT_IMPLEMENTED": "Non implémenté"
+  },
+  "empty": {
+    "title": "Aucun contrôle publié",
+    "description": "Aucun contrôle de sécurité n'est actuellement publié sur ce portail de conformité.",
+    "filteredTitle": "Aucun contrôle correspondant",
+    "filteredDescription": "Essayez d'ajuster votre recherche ou votre filtre de catégorie.",
+    "clearFilters": "Effacer les filtres"
+  }
+}

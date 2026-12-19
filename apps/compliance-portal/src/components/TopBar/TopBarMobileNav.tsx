@@ -69,6 +69,9 @@ const topBarMobileNavCompliancePortalFragment = graphql`
     capabilities {
       rightsRequests
     }
+    controls(first: 1) {
+      totalCount
+    }
   }
 `;
 
@@ -107,9 +110,15 @@ export function TopBarMobileNav({ identityKey, compliancePortalKey }: TopBarMobi
     ? (identity.fullName.trim() || identity.email)
     : null;
 
-  const navItems = TOP_BAR_NAV_ITEMS.filter(
-    item => item.to !== "/requests" || compliancePortal.capabilities.rightsRequests,
-  );
+  const navItems = TOP_BAR_NAV_ITEMS.filter((item) => {
+    if (item.to === "/requests") {
+      return compliancePortal.capabilities.rightsRequests;
+    }
+    if (item.to === "/controls") {
+      return compliancePortal.controls.totalCount > 0;
+    }
+    return true;
+  });
 
   const close = () => setOpen(false);
 

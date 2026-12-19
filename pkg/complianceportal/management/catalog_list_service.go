@@ -42,6 +42,11 @@ type (
 		ID         gid.GID
 		ThirdParty *coredata.ThirdParty
 	}
+
+	PortalInternalControl struct {
+		ID              gid.GID
+		InternalControl *coredata.InternalControl
+	}
 )
 
 func (c *PortalAudit) CursorKey(field coredata.AuditOrderField) page.CursorKey {
@@ -50,6 +55,10 @@ func (c *PortalAudit) CursorKey(field coredata.AuditOrderField) page.CursorKey {
 
 func (c *PortalThirdParty) CursorKey(field coredata.ThirdPartyOrderField) page.CursorKey {
 	return c.ThirdParty.CursorKey(field)
+}
+
+func (c *PortalInternalControl) CursorKey(field coredata.InternalControlOrderField) page.CursorKey {
+	return c.InternalControl.CursorKey(field)
 }
 
 func (s *Service) loadPortalOrganizationID(
@@ -538,5 +547,162 @@ func (s *Service) GetThirdParty(
 	return &PortalThirdParty{
 		ID:         link.ID,
 		ThirdParty: thirdParty,
+	}, nil
+}
+
+func (s *Service) ListInternalControls(
+	ctx context.Context,
+	scope coredata.Scoper,
+	compliancePortalID gid.GID,
+	cursor *page.Cursor[coredata.InternalControlOrderField],
+) (*page.Page[*PortalInternalControl, coredata.InternalControlOrderField], error) {
+	organizationID, err := s.loadPortalOrganizationID(ctx, scope, compliancePortalID)
+	if err != nil {
+		return nil, err
+	}
+
+	var entries []*PortalInternalControl
+
+	err = s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var internalControls coredata.InternalControls
+
+			if err := internalControls.LoadByCompliancePortalID(
+				ctx,
+				conn,
+				scope,
+				compliancePortalID,
+				organizationID,
+				cursor,
+				nil,
+			); err != nil {
+				return fmt.Errorf("cannot load portal internal controls: %w", err)
+			}
+
+			internalControlIDs := make([]gid.GID, len(internalControls))
+			for i, internalControl := range internalControls {
+				internalControlIDs[i] = internalControl.ID
+			}
+
+			linksByInternalControlID := map[gid.GID]*coredata.CompliancePortalInternalControl{}
+
+			if len(internalControlIDs) > 0 {
+				var loadErr error
+
+				linksByInternalControlID, loadErr = coredata.LoadCompliancePortalInternalControlsByCompliancePortalIDAndInternalControlIDs(
+					ctx,
+					conn,
+					scope,
+					compliancePortalID,
+					internalControlIDs,
+				)
+				if loadErr != nil {
+					return fmt.Errorf("cannot load portal internal control links: %w", loadErr)
+				}
+			}
+
+			entries = make([]*PortalInternalControl, 0, len(internalControls))
+			for _, internalControl := range internalControls {
+				link := linksByInternalControlID[internalControl.ID]
+				if link == nil {
+					continue
+				}
+
+				entries = append(entries, &PortalInternalControl{
+					ID:              link.ID,
+					InternalControl: internalControl,
+				})
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return page.NewPage(entries, cursor), nil
+}
+
+func (s *Service) GetInternalControlLinkByID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	internalControlLinkID gid.GID,
+) (*coredata.CompliancePortalInternalControl, error) {
+	link := &coredata.CompliancePortalInternalControl{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return link.LoadByID(ctx, conn, scope, internalControlLinkID)
+		},
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, coredata.ErrResourceNotFound
+		}
+
+		return nil, fmt.Errorf("cannot load portal internal control catalog entry: %w", err)
+	}
+
+	return link, nil
+}
+
+func (s *Service) GetInternalControlLink(
+	ctx context.Context,
+	scope coredata.Scoper,
+	compliancePortalID gid.GID,
+	internalControlID gid.GID,
+) (*coredata.CompliancePortalInternalControl, error) {
+	link := &coredata.CompliancePortalInternalControl{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return link.LoadByCompliancePortalIDAndInternalControlID(ctx, conn, scope, compliancePortalID, internalControlID)
+		},
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, coredata.ErrResourceNotFound
+		}
+
+		return nil, fmt.Errorf("cannot load portal internal control catalog entry: %w", err)
+	}
+
+	return link, nil
+}
+
+func (s *Service) GetInternalControl(
+	ctx context.Context,
+	scope coredata.Scoper,
+	compliancePortalID gid.GID,
+	internalControlID gid.GID,
+) (*PortalInternalControl, error) {
+	link, err := s.GetInternalControlLink(ctx, scope, compliancePortalID, internalControlID)
+	if err != nil {
+		return nil, err
+	}
+
+	internalControl := &coredata.InternalControl{}
+
+	err = s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return internalControl.LoadByID(ctx, conn, scope, internalControlID)
+		},
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, coredata.ErrResourceNotFound
+		}
+
+		return nil, fmt.Errorf("cannot load portal internal control catalog entry: %w", err)
+	}
+
+	return &PortalInternalControl{
+		ID:              link.ID,
+		InternalControl: internalControl,
 	}, nil
 }

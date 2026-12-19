@@ -55,6 +55,18 @@ type CompliancePortal implements Node {
 
   subprocessorCountries: [CountryCode!]! @goField(forceResolver: true)
 
+  controls(
+    first: Int
+    after: CursorKey
+    last: Int
+    before: CursorKey
+    filter: ControlFilter
+  ): ControlConnection! @goField(forceResolver: true)
+
+  controlCategories: [String!]! @goField(forceResolver: true)
+
+  controlsUpdatedAt: Datetime @goField(forceResolver: true)
+
   references(
     first: Int
     after: CursorKey
@@ -309,6 +321,56 @@ type SubprocessorConnection
 type SubprocessorEdge {
   cursor: CursorKey!
   node: Subprocessor!
+}
+
+enum ControlImplementationStatus
+  @goModel(
+    model: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatus"
+  ) {
+  NOT_IMPLEMENTED
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatusNotImplemented"
+    )
+  IN_PROGRESS
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatusInProgress"
+    )
+  IMPLEMENTED
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatusImplemented"
+    )
+  OPERATING
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatusOperating"
+    )
+}
+
+type Control implements Node {
+  id: ID!
+  name: String!
+  category: String!
+  description: String
+  implementationStatus: ControlImplementationStatus!
+  updatedAt: Datetime!
+}
+
+input ControlFilter {
+  query: String
+  category: String
+}
+
+type ControlConnection
+  @goModel(
+    model: "go.probo.inc/probo/pkg/server/api/complianceportal/v1/types.ControlConnection"
+  ) {
+  edges: [ControlEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int! @goField(forceResolver: true)
+}
+
+type ControlEdge {
+  cursor: CursorKey!
+  node: Control!
 }
 
 type CompliancePortalReference implements Node {

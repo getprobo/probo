@@ -45,9 +45,11 @@ import * as deleteCommitmentOp from './deleteCommitment.operation';
 import * as updateDocumentVisibilityOp from './updateDocumentVisibility.operation';
 import * as updateAuditVisibilityOp from './updateAuditVisibility.operation';
 import * as updateThirdPartyPublishedOp from './updateThirdPartyPublished.operation';
+import * as updateInternalControlPublishedOp from './updateInternalControlPublished.operation';
 import * as deleteDocumentOp from './deleteDocument.operation';
 import * as deleteAuditOp from './deleteAudit.operation';
 import * as deleteThirdPartyOp from './deleteThirdParty.operation';
+import * as deleteInternalControlOp from './deleteInternalControl.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -152,6 +154,12 @@ export const description: INodeProperties[] = [
 				action: 'Delete a compliance portal file',
 			},
 			{
+				name: 'Delete Internal Control',
+				value: 'deleteInternalControl',
+				description: 'Remove an internal control from a compliance portal',
+				action: 'Remove an internal control from a compliance portal',
+			},
+			{
 				name: 'Delete Reference',
 				value: 'deleteReference',
 				description: 'Delete a compliance portal reference',
@@ -230,6 +238,12 @@ export const description: INodeProperties[] = [
 				action: 'Update a document visibility on a compliance portal',
 			},
 			{
+				name: 'Update Internal Control Published',
+				value: 'updateInternalControlPublished',
+				description: 'Publish or unpublish an internal control on a compliance portal',
+				action: 'Update an internal control published state on a compliance portal',
+			},
+			{
 				name: 'Update Third Party Published',
 				value: 'updateThirdPartyPublished',
 				description: 'Publish or unpublish a third party on a compliance portal',
@@ -264,9 +278,11 @@ export const description: INodeProperties[] = [
 	...updateDocumentVisibilityOp.description,
 	...updateAuditVisibilityOp.description,
 	...updateThirdPartyPublishedOp.description,
+	...updateInternalControlPublishedOp.description,
 	...deleteDocumentOp.description,
 	...deleteAuditOp.description,
 	...deleteThirdPartyOp.description,
+	...deleteInternalControlOp.description,
 ];
 
 export {
@@ -296,7 +312,9 @@ export {
 	updateDocumentVisibilityOp as updateDocumentVisibility,
 	updateAuditVisibilityOp as updateAuditVisibility,
 	updateThirdPartyPublishedOp as updateThirdPartyPublished,
+	updateInternalControlPublishedOp as updateInternalControlPublished,
 	deleteDocumentOp as deleteDocument,
 	deleteAuditOp as deleteAudit,
 	deleteThirdPartyOp as deleteThirdParty,
+	deleteInternalControlOp as deleteInternalControl,
 };

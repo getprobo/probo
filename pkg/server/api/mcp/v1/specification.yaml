@@ -7320,6 +7320,18 @@ components:
         third_party:
           $ref: "#/components/schemas/ThirdParty"
 
+    CompliancePortalCatalogInternalControl:
+      type: object
+      required:
+        - id
+        - internal_control
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Portal catalog link ID
+        internal_control:
+          $ref: "#/components/schemas/InternalControl"
+
     AuditOrderField:
       type: string
       enum:
@@ -16996,6 +17008,50 @@ components:
           $ref: "#/components/schemas/GID"
           description: Deleted compliance portal third party ID
 
+    UpdateCompliancePortalInternalControlPublishedInput:
+      type: object
+      required:
+        - compliance_portal_id
+        - internal_control_id
+        - published
+      properties:
+        compliance_portal_id:
+          $ref: "#/components/schemas/GID"
+          description: Compliance portal ID
+        internal_control_id:
+          $ref: "#/components/schemas/GID"
+          description: Internal control ID
+        published:
+          type: boolean
+          description: Whether the internal control is published on this compliance portal
+
+    UpdateCompliancePortalInternalControlPublishedOutput:
+      type: object
+      required:
+        - catalog_internal_control
+      properties:
+        catalog_internal_control:
+          $ref: "#/components/schemas/CompliancePortalCatalogInternalControl"
+          description: Published internal control catalog entry
+
+    DeleteCompliancePortalInternalControlInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Compliance portal internal control ID
+
+    DeleteCompliancePortalInternalControlOutput:
+      type: object
+      required:
+        - deleted_compliance_portal_internal_control_id
+      properties:
+        deleted_compliance_portal_internal_control_id:
+          $ref: "#/components/schemas/GID"
+          description: Deleted compliance portal internal control ID
+
     ListCompliancePortalDocumentsInput:
       type: object
       required:
@@ -17088,6 +17144,37 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CompliancePortalCatalogThirdParty"
+
+    ListCompliancePortalInternalControlsInput:
+      type: object
+      required:
+        - compliance_portal_id
+      properties:
+        compliance_portal_id:
+          $ref: "#/components/schemas/GID"
+          description: Compliance portal ID
+        order_by:
+          $ref: "#/components/schemas/InternalControlOrderBy"
+          description: Internal control order
+        size:
+          type: integer
+          description: Page size
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+
+    ListCompliancePortalInternalControlsOutput:
+      type: object
+      required:
+        - compliance_portal_internal_controls
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        compliance_portal_internal_controls:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompliancePortalCatalogInternalControl"
 
     ListCompliancePortalReferencesInput:
       type: object
@@ -26055,6 +26142,30 @@ tools:
       $ref: "#/components/schemas/DeleteCompliancePortalThirdPartyInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteCompliancePortalThirdPartyOutput"
+  - name: updateCompliancePortalInternalControlPublished
+    title: Update Compliance Portal Internal Control Published
+    description: Update whether an internal control is published on a compliance portal
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateCompliancePortalInternalControlPublishedInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateCompliancePortalInternalControlPublishedOutput"
+  - name: deleteCompliancePortalInternalControl
+    title: Delete Compliance Portal Internal Control
+    description: Remove an internal control from a compliance portal
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DeleteCompliancePortalInternalControlInput"
+    outputSchema:
+      $ref: "#/components/schemas/DeleteCompliancePortalInternalControlOutput"
   - name: listCompliancePortalDocuments
     title: List Compliance Portal Documents
     description: List documents linked to a compliance portal
@@ -26091,6 +26202,18 @@ tools:
       $ref: "#/components/schemas/ListCompliancePortalThirdPartiesInput"
     outputSchema:
       $ref: "#/components/schemas/ListCompliancePortalThirdPartiesOutput"
+  - name: listCompliancePortalInternalControls
+    title: List Compliance Portal Internal Controls
+    description: List internal controls published on a compliance portal
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListCompliancePortalInternalControlsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListCompliancePortalInternalControlsOutput"
   - name: listCompliancePortalReferences
     title: List Compliance Portal References
     description: List all references for a compliance portal

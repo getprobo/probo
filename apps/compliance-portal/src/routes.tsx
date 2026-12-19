@@ -28,6 +28,7 @@ import { RootErrorBoundary } from "#/components/errors/RootErrorBoundary";
 import { resolveUrlLocale } from "#/lib/i18n/locale";
 import { localeLayoutLoader } from "#/lib/i18n/localeRedirect";
 import { authRoutes } from "#/pages/auth/routes";
+import { controlRoutes } from "#/pages/controls/routes";
 import { documentRoutes } from "#/pages/documents/routes";
 import { HomePageSkeleton } from "#/pages/HomePageSkeleton";
 import { LocaleLayout } from "#/pages/LocaleLayout";
@@ -73,6 +74,7 @@ const routes = [
                 Component: Fragment,
               },
               ...documentRoutes,
+              ...controlRoutes,
               ...subprocessorRoutes,
               ...updateRoutes,
               ...requestRoutes,

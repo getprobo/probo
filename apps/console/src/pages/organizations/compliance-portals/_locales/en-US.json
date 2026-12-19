@@ -491,6 +491,28 @@
     },
     "empty": "No subprocessors available"
   },
+  "internalControlListItem": {
+    "messages": {
+      "linked": "Control added to the portal.",
+      "removed": "Control removed from the portal."
+    },
+    "errors": {
+      "link": "Failed to add control to the portal",
+      "remove": "Failed to remove control from the portal"
+    },
+    "actions": {
+      "toggle": "Toggle {{title}} on the compliance portal"
+    }
+  },
+  "internalControlList": {
+    "columns": {
+      "displayed": "Displayed",
+      "name": "Name",
+      "category": "Category",
+      "status": "Status"
+    },
+    "empty": "No internal controls available"
+  },
   "referenceList": {
     "columns": {
       "name": "Name",
@@ -938,6 +960,10 @@
         "description": "Please upload one PDF at a time."
       }
     }
+  },
+  "controlsPage": {
+    "title": "Controls",
+    "description": "Choose which internal controls are published on your compliance portal"
   },
   "subprocessorsPage": {
     "title": "Subprocessors",

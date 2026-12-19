@@ -7,6 +7,7 @@
     "menuTitle": "Menu",
     "nav": {
       "documents": "Documents",
+      "controls": "Controls",
       "subprocessors": "Subprocessors",
       "updates": "Updates",
       "requests": "Privacy Requests"
@@ -60,9 +61,16 @@
     "heroDescription": "Welcome to our Compliance Portal. Find our security documentation and certifications here.",
     "sections": {
       "compliance": "Compliance",
+      "controls": "Controls",
       "securityCommitments": "Security Commitments",
       "trustedBy": "Trusted by",
       "recentUpdates": "Recent updates"
+    },
+    "controls": {
+      "updated": "Updated {{time}}",
+      "viewAll": "View all",
+      "viewMore_one": "View {{count}} more {{category}} control",
+      "viewMore_other": "View {{count}} more {{category}} controls"
     },
     "compliance": {
       "inProgress": "In progress",

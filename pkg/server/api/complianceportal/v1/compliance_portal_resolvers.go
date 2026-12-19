@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"time"
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/complianceportal/visitor"
@@ -433,6 +434,63 @@ func (r *compliancePortalResolver) SubprocessorCountries(ctx context.Context, ob
 	return countries, nil
 }
 
+// Controls is the resolver for the controls field.
+func (r *compliancePortalResolver) Controls(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, filter *types.ControlFilter) (*types.ControlConnection, error) {
+	compliancePortal := complianceportal.CompliancePortalFromContext(ctx)
+	scope := coredata.NewScopeFromObjectID(obj.ID)
+	visitorService := r.visitor
+	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
+		Field:     coredata.InternalControlOrderFieldName,
+		Direction: page.OrderDirectionAsc,
+	}
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	var (
+		query    *string
+		category *string
+	)
+	if filter != nil {
+		query = filter.Query
+		category = filter.Category
+	}
+
+	internalControlFilter := coredata.NewInternalControlFilter(query, nil, nil, category, nil, nil, nil)
+
+	controlPage, err := visitorService.ListInternalControlsForCompliancePortalID(ctx, scope, compliancePortal.ID, cursor, internalControlFilter)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list controls", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewControlConnection(controlPage, r, obj.ID, internalControlFilter), nil
+}
+
+// ControlCategories is the resolver for the controlCategories field.
+func (r *compliancePortalResolver) ControlCategories(ctx context.Context, obj *types.CompliancePortal) ([]string, error) {
+	scope := coredata.NewScopeFromObjectID(obj.ID)
+
+	categories, err := r.visitor.ListDistinctPortalInternalControlCategoriesForPortalID(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list control categories", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return categories, nil
+}
+
+// ControlsUpdatedAt is the resolver for the controlsUpdatedAt field.
+func (r *compliancePortalResolver) ControlsUpdatedAt(ctx context.Context, obj *types.CompliancePortal) (*time.Time, error) {
+	scope := coredata.NewScopeFromObjectID(obj.ID)
+
+	updatedAt, err := r.visitor.GetLatestInternalControlUpdatedAtForCompliancePortalID(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot load controls updated_at", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return updatedAt, nil
+}
+
 // References is the resolver for the references field.
 func (r *compliancePortalResolver) References(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey) (*types.CompliancePortalReferenceConnection, error) {
 	scope := coredata.NewScopeFromObjectID(obj.ID)
@@ -706,6 +764,27 @@ func (r *compliancePortalReferenceResolver) Logo(ctx context.Context, obj *types
 	}
 
 	return r.loadPublicFile(ctx, reference.LogoFileID)
+}
+
+// TotalCount is the resolver for the totalCount field.
+func (r *controlConnectionResolver) TotalCount(ctx context.Context, obj *types.ControlConnection) (int, error) {
+	scope := coredata.NewScopeFromObjectID(obj.ParentID)
+	visitorService := r.visitor
+
+	switch obj.Resolver.(type) {
+	case *compliancePortalResolver:
+		count, err := visitorService.CountInternalControlsForCompliancePortalID(ctx, scope, obj.ParentID, obj.Filter)
+		if err != nil {
+			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
+			return 0, gqlx.Internal(ctx)
+		}
+
+		return count, nil
+	}
+
+	r.logger.ErrorCtx(ctx, "not implemented: TotalCount for parent type")
+
+	return 0, gqlx.Internal(ctx)
 }
 
 // Alias is the resolver for the alias field.
@@ -1413,6 +1492,11 @@ func (r *Resolver) CompliancePortalReference() schema.CompliancePortalReferenceR
 	return &compliancePortalReferenceResolver{r}
 }
 
+// ControlConnection returns schema.ControlConnectionResolver implementation.
+func (r *Resolver) ControlConnection() schema.ControlConnectionResolver {
+	return &controlConnectionResolver{r}
+}
+
 // Document returns schema.DocumentResolver implementation.
 func (r *Resolver) Document() schema.DocumentResolver { return &documentResolver{r} }
 
@@ -1432,6 +1516,7 @@ type (
 	compliancePortalCommitmentGroupResolver struct{ *Resolver }
 	compliancePortalFileResolver            struct{ *Resolver }
 	compliancePortalReferenceResolver       struct{ *Resolver }
+	controlConnectionResolver               struct{ *Resolver }
 	documentResolver                        struct{ *Resolver }
 	frameworkResolver                       struct{ *Resolver }
 	subprocessorConnectionResolver          struct{ *Resolver }

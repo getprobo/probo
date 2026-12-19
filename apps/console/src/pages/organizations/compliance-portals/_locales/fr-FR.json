@@ -491,6 +491,28 @@
     },
     "empty": "Aucun sous-traitant disponible"
   },
+  "internalControlListItem": {
+    "messages": {
+      "linked": "Contrôle ajouté au portail.",
+      "removed": "Contrôle retiré du portail."
+    },
+    "errors": {
+      "link": "Échec de l’ajout du contrôle au portail",
+      "remove": "Échec du retrait du contrôle du portail"
+    },
+    "actions": {
+      "toggle": "Afficher ou masquer {{title}} sur le portail de conformité"
+    }
+  },
+  "internalControlList": {
+    "columns": {
+      "displayed": "Affiché",
+      "name": "Nom",
+      "category": "Catégorie",
+      "status": "Statut"
+    },
+    "empty": "Aucun contrôle interne disponible"
+  },
   "referenceList": {
     "columns": {
       "name": "Nom",
@@ -938,6 +960,10 @@
         "description": "Veuillez téléverser un seul PDF à la fois."
       }
     }
+  },
+  "controlsPage": {
+    "title": "Contrôles",
+    "description": "Choisissez les contrôles internes publiés sur votre portail de conformité"
   },
   "subprocessorsPage": {
     "title": "Sous-traitants",

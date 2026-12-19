@@ -835,6 +835,118 @@ WHERE %s
 	return nil
 }
 
+// CountByCompliancePortalID counts the internal controls published on the given
+// portal. Like LoadByCompliancePortalID it owns the portal restriction so the
+// count can never disagree with the list it accompanies.
+func (m *InternalControls) CountByCompliancePortalID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	compliancePortalID gid.GID,
+	organizationID gid.GID,
+	filter *InternalControlFilter,
+) (int, error) {
+	if filter == nil {
+		filter = NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil)
+	}
+
+	filter = filter.withCompliancePortalID(compliancePortalID)
+
+	return m.CountByOrganizationID(ctx, conn, scope, organizationID, filter)
+}
+
+// LoadByCompliancePortalID loads the internal controls published on the given
+// portal. The portal restriction is applied here rather than left to the
+// caller, so a filter built from a request can only narrow the published set.
+func (m *InternalControls) LoadByCompliancePortalID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	compliancePortalID gid.GID,
+	organizationID gid.GID,
+	cursor *page.Cursor[InternalControlOrderField],
+	filter *InternalControlFilter,
+) error {
+	if filter == nil {
+		filter = NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil)
+	}
+
+	filter = filter.withCompliancePortalID(compliancePortalID)
+
+	return m.LoadByOrganizationID(ctx, conn, scope, organizationID, cursor, filter)
+}
+
+func (m *InternalControls) LoadDistinctCompliancePortalCategoriesByCompliancePortalID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	compliancePortalID gid.GID,
+) ([]string, error) {
+	q := `
+SELECT DISTINCT
+    category
+FROM
+    internal_controls
+WHERE
+    %s
+    AND id IN (
+        SELECT internal_control_id
+        FROM cp_internal_controls
+        WHERE compliance_portal_id = @compliance_portal_id
+    )
+ORDER BY
+    category ASC
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"compliance_portal_id": compliancePortalID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query compliance portal internal control categories: %w", err)
+	}
+
+	categories, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect compliance portal internal control categories: %w", err)
+	}
+
+	return categories, nil
+}
+
+func (m *InternalControls) LoadLatestCompliancePortalUpdatedAtByCompliancePortalID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	compliancePortalID gid.GID,
+) (*time.Time, error) {
+	q := `
+SELECT
+    MAX(updated_at)
+FROM
+    internal_controls
+WHERE
+    %s
+    AND id IN (
+        SELECT internal_control_id
+        FROM cp_internal_controls
+        WHERE compliance_portal_id = @compliance_portal_id
+    )
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"compliance_portal_id": compliancePortalID}
+	maps.Copy(args, scope.SQLArguments())
+
+	var updatedAt *time.Time
+	if err := conn.QueryRow(ctx, q, args).Scan(&updatedAt); err != nil {
+		return nil, fmt.Errorf("cannot query compliance portal internal control updated_at: %w", err)
+	}
+
+	return updatedAt, nil
+}
+
 func (m *InternalControls) CountByOrganizationID(
 	ctx context.Context,
 	conn pg.Querier,

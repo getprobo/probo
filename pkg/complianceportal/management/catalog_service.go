@@ -61,6 +61,16 @@ type (
 	DeleteCompliancePortalThirdPartyRequest struct {
 		ID gid.GID
 	}
+
+	UpdateCompliancePortalInternalControlPublishedRequest struct {
+		CompliancePortalID gid.GID
+		InternalControlID  gid.GID
+		Published          bool
+	}
+
+	DeleteCompliancePortalInternalControlRequest struct {
+		ID gid.GID
+	}
 )
 
 func (r *UpdateCompliancePortalDocumentVisibilityRequest) Validate() error {
@@ -129,6 +139,24 @@ func (r *DeleteCompliancePortalThirdPartyRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(r.ID, "id", validator.Required(), validator.GID(coredata.CompliancePortalThirdPartyEntityType))
+
+	return v.Error()
+}
+
+func (r *UpdateCompliancePortalInternalControlPublishedRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(r.CompliancePortalID, "compliance_portal_id", validator.Required(), validator.GID(coredata.CompliancePortalEntityType))
+	v.Check(r.InternalControlID, "internal_control_id", validator.Required(), validator.GID(coredata.InternalControlEntityType))
+	v.Check(r.Published, "published", validator.OneOfSlice([]bool{true}))
+
+	return v.Error()
+}
+
+func (r *DeleteCompliancePortalInternalControlRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(r.ID, "id", validator.Required(), validator.GID(coredata.CompliancePortalInternalControlEntityType))
 
 	return v.Error()
 }
@@ -329,6 +357,73 @@ func (s *Service) DeleteThirdParty(
 				req.ID,
 			); err != nil {
 				return fmt.Errorf("cannot delete portal third party: %w", err)
+			}
+
+			return nil
+		},
+	)
+}
+
+func (s *Service) UpdateInternalControlPublished(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req *UpdateCompliancePortalInternalControlPublishedRequest,
+) error {
+	if err := req.Validate(); err != nil {
+		return err
+	}
+
+	return s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			portal := &coredata.CompliancePortal{}
+			if err := portal.LoadByID(ctx, tx, scope, req.CompliancePortalID); err != nil {
+				return fmt.Errorf("cannot load compliance portal: %w", err)
+			}
+
+			internalControl := &coredata.InternalControl{}
+			if err := internalControl.LoadByID(ctx, tx, scope, req.InternalControlID); err != nil {
+				return fmt.Errorf("cannot load internal control: %w", err)
+			}
+
+			now := time.Now()
+			row := &coredata.CompliancePortalInternalControl{
+				ID:                 gid.New(scope.GetTenantID(), coredata.CompliancePortalInternalControlEntityType),
+				OrganizationID:     portal.OrganizationID,
+				CompliancePortalID: req.CompliancePortalID,
+				InternalControlID:  req.InternalControlID,
+				CreatedAt:          now,
+				UpdatedAt:          now,
+			}
+
+			if err := row.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot publish internal control on portal: %w", err)
+			}
+
+			return nil
+		},
+	)
+}
+
+func (s *Service) DeleteInternalControl(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req *DeleteCompliancePortalInternalControlRequest,
+) error {
+	if err := req.Validate(); err != nil {
+		return err
+	}
+
+	return s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := coredata.DeleteCompliancePortalInternalControlByID(
+				ctx,
+				tx,
+				scope,
+				req.ID,
+			); err != nil {
+				return fmt.Errorf("cannot delete portal internal control: %w", err)
 			}
 
 			return nil

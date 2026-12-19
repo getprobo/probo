@@ -127,6 +127,20 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 		return types.NewSubprocessor(thirdParty), nil
 
+	case coredata.InternalControlEntityType:
+		internalControl, err := visitorService.GetInternalControlForCompliancePortalID(ctx, scope, compliancePortal.ID, id)
+		if err != nil {
+			if errors.Is(err, visitor.ErrInternalControlNotFound) || errors.Is(err, coredata.ErrResourceNotFound) {
+				return nil, gqlx.NotFoundf(ctx, "node %q not found", id)
+			}
+
+			r.logger.ErrorCtx(ctx, "cannot get internal control", log.Error(err))
+
+			return nil, gqlx.Internal(ctx)
+		}
+
+		return types.NewControl(internalControl), nil
+
 	case coredata.CompliancePortalEntityType:
 		// An organization can run several portals; a visitor only ever sees the
 		// one they are visiting.

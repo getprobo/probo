@@ -23,6 +23,7 @@ import type { PreloadedQuery } from "react-relay";
 import { graphql, usePreloadedQuery } from "react-relay";
 
 import { ComplianceFrameworksSection } from "#/components/ComplianceFrameworks/ComplianceFrameworksSection";
+import { ControlsSection } from "#/components/Controls/ControlsSection";
 import { CompliancePortalHeroMeta } from "#/components/Hero/CompliancePortalHeroMeta";
 import { Hero } from "#/components/Hero/Hero";
 import { RecentUpdatesSection } from "#/components/RecentUpdates/RecentUpdatesSection";
@@ -37,6 +38,7 @@ export const homePageQuery = graphql`
       entityName
       ...CompliancePortalHeroMeta_compliancePortal
       ...ComplianceFrameworksSection_compliancePortal
+      ...ControlsSection_compliancePortal
       ...SecurityCommitmentsSection_compliancePortal
       ...TrustedBySection_compliancePortal
       ...RecentUpdatesSection_compliancePortal
@@ -65,6 +67,7 @@ export function HomePage({ queryRef }: HomePageProps) {
       <div className="flex w-full flex-col items-center px-8 max-md:px-4">
         <div className="flex w-full max-w-5xl flex-col">
           <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} />
+          <ControlsSection compliancePortalKey={currentCompliancePortal} />
           <SecurityCommitmentsSection compliancePortalKey={currentCompliancePortal} />
           <TrustedBySection compliancePortalKey={currentCompliancePortal} />
           <RecentUpdatesSection compliancePortalKey={currentCompliancePortal} />

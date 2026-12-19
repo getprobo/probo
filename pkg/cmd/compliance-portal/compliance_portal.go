@@ -31,6 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/compliance-portal/delete"
 	"go.probo.inc/probo/pkg/cmd/compliance-portal/document"
 	"go.probo.inc/probo/pkg/cmd/compliance-portal/file"
+	internalcontrol "go.probo.inc/probo/pkg/cmd/compliance-portal/internal-control"
 	"go.probo.inc/probo/pkg/cmd/compliance-portal/list"
 	"go.probo.inc/probo/pkg/cmd/compliance-portal/reference"
 	thirdparty "go.probo.inc/probo/pkg/cmd/compliance-portal/third-party"
@@ -58,6 +59,7 @@ func NewCmdCompliancePortal(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(document.NewCmdDocument(f))
 	cmd.AddCommand(audit.NewCmdAudit(f))
 	cmd.AddCommand(thirdparty.NewCmdThirdParty(f))
+	cmd.AddCommand(internalcontrol.NewCmdInternalControl(f))
 
 	return cmd
 }

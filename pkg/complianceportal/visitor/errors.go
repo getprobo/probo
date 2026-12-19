@@ -36,6 +36,7 @@ var (
 	ErrAuditNotFound           = errors.New("audit not found")
 	ErrFrameworkNotFound       = errors.New("framework not found")
 	ErrThirdPartyNotFound      = errors.New("third party not found")
+	ErrInternalControlNotFound = errors.New("internal control not found")
 	ErrPortalFileNotFound      = errors.New("portal file not found")
 	ErrPortalFileNotVisible    = errors.New("portal file not visible")
 	ErrPortalReferenceNotFound = errors.New("portal reference not found")

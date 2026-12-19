@@ -14019,3 +14019,84 @@ func (r *Resolver) GetAccessInventoryChangeEventTool(ctx context.Context, req *m
 		ChangeEvent: types.NewAccessInventoryChangeEvent(event),
 	}, nil
 }
+
+func (r *Resolver) UpdateCompliancePortalInternalControlPublishedTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateCompliancePortalInternalControlPublishedInput) (*mcp.CallToolResult, types.UpdateCompliancePortalInternalControlPublishedOutput, error) {
+	scope, err := r.Authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalUpdate)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalInternalControlPublishedOutput{}, err
+	}
+
+	err = r.management.UpdateInternalControlPublished(
+		ctx,
+		scope,
+		&management.UpdateCompliancePortalInternalControlPublishedRequest{
+			CompliancePortalID: input.CompliancePortalID,
+			InternalControlID:  input.InternalControlID,
+			Published:          input.Published,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalInternalControlPublishedOutput{}, fmt.Errorf("cannot update compliance portal internal control: %w", err)
+	}
+
+	entry, err := r.management.GetInternalControl(ctx, scope, input.CompliancePortalID, input.InternalControlID)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalInternalControlPublishedOutput{}, fmt.Errorf("cannot get compliance portal internal control: %w", err)
+	}
+
+	return nil, types.UpdateCompliancePortalInternalControlPublishedOutput{
+		CatalogInternalControl: types.NewCompliancePortalCatalogInternalControl(entry),
+	}, nil
+}
+
+func (r *Resolver) DeleteCompliancePortalInternalControlTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteCompliancePortalInternalControlInput) (*mcp.CallToolResult, types.DeleteCompliancePortalInternalControlOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, management.ActionCompliancePortalUpdate)
+	if err != nil {
+		return nil, types.DeleteCompliancePortalInternalControlOutput{}, err
+	}
+
+	err = r.management.DeleteInternalControl(
+		ctx,
+		scope,
+		&management.DeleteCompliancePortalInternalControlRequest{ID: input.ID},
+	)
+	if err != nil {
+		return nil, types.DeleteCompliancePortalInternalControlOutput{}, fmt.Errorf("cannot delete compliance portal internal control: %w", err)
+	}
+
+	return nil, types.DeleteCompliancePortalInternalControlOutput{
+		DeletedCompliancePortalInternalControlID: input.ID,
+	}, nil
+}
+
+func (r *Resolver) ListCompliancePortalInternalControlsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListCompliancePortalInternalControlsInput) (*mcp.CallToolResult, types.ListCompliancePortalInternalControlsOutput, error) {
+	scope, err := r.Authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalGet)
+	if err != nil {
+		return nil, types.ListCompliancePortalInternalControlsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
+		Field:     coredata.InternalControlOrderFieldName,
+		Direction: page.OrderDirectionAsc,
+	}
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	entryPage, err := r.management.ListInternalControls(ctx, scope, input.CompliancePortalID, cursor)
+	if err != nil {
+		return nil, types.ListCompliancePortalInternalControlsOutput{}, fmt.Errorf("cannot list compliance portal internal controls: %w", err)
+	}
+
+	entries := make([]*types.CompliancePortalCatalogInternalControl, 0, len(entryPage.Data))
+	for _, entry := range entryPage.Data {
+		entries = append(entries, types.NewCompliancePortalCatalogInternalControl(entry))
+	}
+
+	return nil, types.NewListCompliancePortalInternalControlsOutput(entries, entryPage), nil
+}

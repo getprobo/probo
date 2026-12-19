@@ -227,6 +227,10 @@ type InternalControl implements Node & Taggable {
     createdAt: Datetime!
     updatedAt: Datetime!
 
+    compliancePortalInternalControl(
+        compliancePortalId: ID!
+    ): CompliancePortalInternalControl @goField(forceResolver: true)
+
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
 

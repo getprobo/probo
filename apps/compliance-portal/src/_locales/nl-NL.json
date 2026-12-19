@@ -7,6 +7,7 @@
     "menuTitle": "Menu",
     "nav": {
       "documents": "Documenten",
+      "controls": "Beheersmaatregelen",
       "subprocessors": "Subverwerkers",
       "updates": "Updates",
       "requests": "Privacyverzoeken"
@@ -60,9 +61,16 @@
     "heroDescription": "Welkom bij ons complianceportaal. Hier vindt u onze beveiligingsdocumentatie en certificeringen.",
     "sections": {
       "compliance": "Compliance",
+      "controls": "Beheersmaatregelen",
       "securityCommitments": "Beveiligingstoezeggingen",
       "trustedBy": "Vertrouwd door",
       "recentUpdates": "Recente updates"
+    },
+    "controls": {
+      "updated": "Bijgewerkt {{time}}",
+      "viewAll": "Alles bekijken",
+      "viewMore_one": "Bekijk nog {{count}} {{category}}-beheersmaatregel",
+      "viewMore_other": "Bekijk nog {{count}} {{category}}-beheersmaatregelen"
     },
     "compliance": {
       "inProgress": "In uitvoering",
