@@ -37,9 +37,10 @@ import {
   type CornerRadius,
   DEFAULT_THEME_DRAFT,
   deriveDarkAccentHex,
+  getNeutralPalettePreview,
   type HeaderStyle,
   isValidHexColor,
-  type NeutralPalette,
+  NEUTRAL_PALETTE_PREVIEWS,
   THEME_PRESETS,
   type ThemeDraft,
   themesEqual,
@@ -111,7 +112,6 @@ const updateAppearanceMutation = graphql`
 
 const maxCustomCSSLength = 65536;
 
-const NEUTRAL_PALETTES: readonly NeutralPalette[] = ["SAND", "SLATE", "GRAY", "ZINC"];
 const BUTTON_STYLES: readonly ButtonStyle[] = ["DEFAULT", "ACCENT"];
 const HEADER_STYLES: readonly HeaderStyle[] = ["DEFAULT", "BORDERED", "ELEVATED"];
 const CORNER_RADII: readonly CornerRadius[] = ["DEFAULT", "NONE", "SMALL", "LARGE"];
@@ -261,6 +261,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
   const darkAccentFallback = currentTheme.accentColor && isValidHexColor(currentTheme.accentColor)
     ? deriveDarkAccentHex(currentTheme.accentColor)
     : "#978365";
+  const neutralDefaults = getNeutralPalettePreview(currentTheme.neutralPalette);
 
   return (
     <form onSubmit={handleSave} className="space-y-8">
@@ -428,22 +429,45 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
         </div>
 
         <Card padded className="space-y-6">
-          <div className="space-y-2">
+          <div className="space-y-3">
             <Label>{t("appearancePage.surfaces.neutralPaletteLabel")}</Label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {NEUTRAL_PALETTES.map((palette) => {
-                const selected = currentTheme.neutralPalette === palette;
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {NEUTRAL_PALETTE_PREVIEWS.map((palette) => {
+                const selected = currentTheme.neutralPalette === palette.id;
                 return (
-                  <Button
-                    key={palette}
+                  <button
+                    key={palette.id}
                     type="button"
-                    variant={selected ? "primary" : "secondary"}
+                    aria-pressed={selected}
                     disabled={!canUpdate || isUpdating}
-                    onClick={() => updateTheme({ neutralPalette: palette })}
-                    className="justify-center"
+                    onClick={() => updateTheme({ neutralPalette: palette.id })}
+                    className={`flex flex-col gap-2.5 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                      selected
+                        ? "border-border-active bg-surface-secondary ring-1 ring-border-active"
+                        : "border-border-solid bg-level-1 hover:bg-surface-secondary"
+                    }`}
                   >
-                    {t(`appearancePage.surfaces.palettes.${palette}`)}
-                  </Button>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1">
+                        {palette.swatches.map((hex, index) => (
+                          <span
+                            key={index}
+                            className="size-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+                      {selected && <CheckIcon className="size-4 text-txt-primary" weight="bold" />}
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-medium text-txt-primary">
+                        {t(`appearancePage.surfaces.palettes.${palette.id}.label`)}
+                      </div>
+                      <div className="text-[11px] text-txt-tertiary">
+                        {t(`appearancePage.surfaces.palettes.${palette.id}.description`)}
+                      </div>
+                    </div>
+                  </button>
                 );
               })}
             </div>
@@ -476,7 +500,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.background")}
                       value={currentTheme.lightBackgroundColor}
-                      fallbackHex="#f6f8fc"
+                      fallbackHex={neutralDefaults.lightBackground}
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ lightBackgroundColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
@@ -484,7 +508,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.surface")}
                       value={currentTheme.lightSurfaceColor}
-                      fallbackHex="#ffffff"
+                      fallbackHex={neutralDefaults.lightSurface}
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ lightSurfaceColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
@@ -492,7 +516,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.text")}
                       value={currentTheme.lightTextColor}
-                      fallbackHex="#101a2b"
+                      fallbackHex={neutralDefaults.lightText}
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ lightTextColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
@@ -508,7 +532,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.background")}
                       value={currentTheme.darkBackgroundColor}
-                      fallbackHex="#091323"
+                      fallbackHex={neutralDefaults.darkBackground}
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ darkBackgroundColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
@@ -516,7 +540,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.surface")}
                       value={currentTheme.darkSurfaceColor}
-                      fallbackHex="#101c30"
+                      fallbackHex={neutralDefaults.darkSurface}
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ darkSurfaceColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
@@ -524,7 +548,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.text")}
                       value={currentTheme.darkTextColor}
-                      fallbackHex="#f1f6ff"
+                      fallbackHex={neutralDefaults.darkText}
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ darkTextColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
@@ -549,51 +573,78 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
             <div className="space-y-2">
               <Label>{t("appearancePage.components.primaryButtonStyle.label")}</Label>
               <div className="flex flex-wrap gap-2">
-                {BUTTON_STYLES.map(style => (
-                  <Button
-                    key={style}
-                    type="button"
-                    variant={currentTheme.primaryButtonStyle === style ? "primary" : "secondary"}
-                    disabled={!canUpdate || isUpdating}
-                    onClick={() => updateTheme({ primaryButtonStyle: style })}
-                  >
-                    {t(`appearancePage.components.primaryButtonStyle.options.${style}`)}
-                  </Button>
-                ))}
+                {BUTTON_STYLES.map((style) => {
+                  const selected = currentTheme.primaryButtonStyle === style;
+                  return (
+                    <button
+                      key={style}
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={!canUpdate || isUpdating}
+                      onClick={() => updateTheme({ primaryButtonStyle: style })}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                        selected
+                          ? "border-border-active bg-surface-secondary text-txt-primary ring-1 ring-border-active"
+                          : "border-border-solid bg-level-1 text-txt-secondary hover:bg-surface-secondary hover:text-txt-primary"
+                      }`}
+                    >
+                      {selected && <CheckIcon className="size-3.5" weight="bold" />}
+                      {t(`appearancePage.components.primaryButtonStyle.options.${style}`)}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="space-y-2">
               <Label>{t("appearancePage.components.headerStyle.label")}</Label>
               <div className="flex flex-wrap gap-2">
-                {HEADER_STYLES.map(style => (
-                  <Button
-                    key={style}
-                    type="button"
-                    variant={currentTheme.headerStyle === style ? "primary" : "secondary"}
-                    disabled={!canUpdate || isUpdating}
-                    onClick={() => updateTheme({ headerStyle: style })}
-                  >
-                    {t(`appearancePage.components.headerStyle.options.${style}`)}
-                  </Button>
-                ))}
+                {HEADER_STYLES.map((style) => {
+                  const selected = currentTheme.headerStyle === style;
+                  return (
+                    <button
+                      key={style}
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={!canUpdate || isUpdating}
+                      onClick={() => updateTheme({ headerStyle: style })}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                        selected
+                          ? "border-border-active bg-surface-secondary text-txt-primary ring-1 ring-border-active"
+                          : "border-border-solid bg-level-1 text-txt-secondary hover:bg-surface-secondary hover:text-txt-primary"
+                      }`}
+                    >
+                      {selected && <CheckIcon className="size-3.5" weight="bold" />}
+                      {t(`appearancePage.components.headerStyle.options.${style}`)}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="space-y-2">
               <Label>{t("appearancePage.components.radius.label")}</Label>
               <div className="flex flex-wrap gap-2">
-                {CORNER_RADII.map(radius => (
-                  <Button
-                    key={radius}
-                    type="button"
-                    variant={currentTheme.radius === radius ? "primary" : "secondary"}
-                    disabled={!canUpdate || isUpdating}
-                    onClick={() => updateTheme({ radius })}
-                  >
-                    {t(`appearancePage.components.radius.options.${radius}`)}
-                  </Button>
-                ))}
+                {CORNER_RADII.map((radius) => {
+                  const selected = currentTheme.radius === radius;
+                  return (
+                    <button
+                      key={radius}
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={!canUpdate || isUpdating}
+                      onClick={() => updateTheme({ radius })}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                        selected
+                          ? "border-border-active bg-surface-secondary text-txt-primary ring-1 ring-border-active"
+                          : "border-border-solid bg-level-1 text-txt-secondary hover:bg-surface-secondary hover:text-txt-primary"
+                      }`}
+                    >
+                      {selected && <CheckIcon className="size-3.5" weight="bold" />}
+                      {t(`appearancePage.components.radius.options.${radius}`)}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

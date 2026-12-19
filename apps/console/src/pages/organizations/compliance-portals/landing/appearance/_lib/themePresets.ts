@@ -151,6 +151,64 @@ export const ACCENT_SWATCHES = [
   "#18181b",
 ] as const;
 
+export interface NeutralPalettePreview {
+  id: NeutralPalette;
+  swatches: readonly [string, string, string, string];
+  lightBackground: string;
+  lightSurface: string;
+  lightText: string;
+  darkBackground: string;
+  darkSurface: string;
+  darkText: string;
+}
+
+export const NEUTRAL_PALETTE_PREVIEWS: readonly NeutralPalettePreview[] = [
+  {
+    id: "SAND",
+    swatches: ["#f9f9f8", "#cfceca", "#222221", "#111110"],
+    lightBackground: "#f9f9f8",
+    lightSurface: "#fdfdfc",
+    lightText: "#21201c",
+    darkBackground: "#191918",
+    darkSurface: "#111110",
+    darkText: "#eeeeec",
+  },
+  {
+    id: "SLATE",
+    swatches: ["#f6f8fc", "#b6c7df", "#172740", "#091323"],
+    lightBackground: "#f6f8fc",
+    lightSurface: "#ffffff",
+    lightText: "#101a2b",
+    darkBackground: "#091323",
+    darkSurface: "#101c30",
+    darkText: "#f1f6ff",
+  },
+  {
+    id: "GRAY",
+    swatches: ["#f9f9f9", "#cecece", "#222222", "#111111"],
+    lightBackground: "#f9f9f9",
+    lightSurface: "#fcfcfc",
+    lightText: "#202020",
+    darkBackground: "#191919",
+    darkSurface: "#111111",
+    darkText: "#eeeeee",
+  },
+  {
+    id: "ZINC",
+    swatches: ["#f8f9fa", "#adb5bd", "#1e1e23", "#0c0c0f"],
+    lightBackground: "#f8f9fa",
+    lightSurface: "#ffffff",
+    lightText: "#18181b",
+    darkBackground: "#0c0c0f",
+    darkSurface: "#141417",
+    darkText: "#f4f4f6",
+  },
+];
+
+export function getNeutralPalettePreview(palette: NeutralPalette): NeutralPalettePreview {
+  return NEUTRAL_PALETTE_PREVIEWS.find(item => item.id === palette) ?? NEUTRAL_PALETTE_PREVIEWS[0];
+}
+
 interface RGB {
   r: number;
   g: number;
@@ -449,16 +507,16 @@ export function resolvePreviewPalette(theme: ThemeDraft, mode: "light" | "dark")
   }
 
   let cardRadius = "12px";
-  let buttonRadius = "8px";
+  let buttonRadius = "4px";
   if (theme.radius === "NONE") {
     cardRadius = "0px";
     buttonRadius = "0px";
   } else if (theme.radius === "SMALL") {
-    cardRadius = "6px";
-    buttonRadius = "4px";
+    cardRadius = "8px";
+    buttonRadius = "3px";
   } else if (theme.radius === "LARGE") {
-    cardRadius = "18px";
-    buttonRadius = "12px";
+    cardRadius = "16px";
+    buttonRadius = "6px";
   }
 
   return {

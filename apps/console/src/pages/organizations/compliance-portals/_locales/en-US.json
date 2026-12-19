@@ -993,11 +993,11 @@
       "description": "Preview how your theme looks in light and dark modes.",
       "light": "Light",
       "dark": "Dark",
-      "tagline": "Trust Center",
-      "navOverview": "Overview",
+      "tagline": "Compliance Portal",
       "navDocuments": "Documents",
       "navSubprocessors": "Subprocessors",
-      "getAccess": "Get access",
+      "navUpdates": "Updates",
+      "getAccess": "Request Access",
       "heroTitle": "Compliance at {{entityName}}.",
       "heroFallbackDescription": "Review our security posture, certifications, policies, and subprocessors.",
       "compliantStatus": "Compliant",
@@ -1032,13 +1032,25 @@
     },
     "surfaces": {
       "title": "Neutral & surface palette",
-      "description": "Choose a neutral color family for backgrounds, cards, borders, and text.",
+      "description": "Sets the base gray and tinted tones used for page backgrounds, cards, borders, and text in light and dark mode.",
       "neutralPaletteLabel": "Neutral palette",
       "palettes": {
-        "SAND": "Warm Sand",
-        "SLATE": "Cool Slate",
-        "GRAY": "Neutral Gray",
-        "ZINC": "Crisp Zinc"
+        "SAND": {
+          "label": "Warm Sand",
+          "description": "Warm beige tint (Probo default)"
+        },
+        "SLATE": {
+          "label": "Cool Slate",
+          "description": "Blue-gray light & deep navy dark"
+        },
+        "GRAY": {
+          "label": "Neutral Gray",
+          "description": "Pure neutral grays with no tint"
+        },
+        "ZINC": {
+          "label": "Crisp Zinc",
+          "description": "Cool gray & crisp charcoal dark"
+        }
       },
       "customOverridesTitle": "Custom background, surface, and text colors",
       "customOverridesDescription": "Optionally override individual light and dark surface colors.",

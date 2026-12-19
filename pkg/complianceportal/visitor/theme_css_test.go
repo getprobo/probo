@@ -72,7 +72,7 @@ func TestRenderThemeCSS(t *testing.T) {
 			assert.Contains(t, css, "header { box-shadow: 0 1px 0 var(--sand-4); }")
 			assert.Contains(t, css, "header nav button.bg-sand-12 { background: var(--gold-9); color: #ffffff; }")
 			assert.Contains(t, css, "header nav a[aria-current=\"page\"] { color: var(--gold-11); background: var(--gold-3); }")
-			assert.Contains(t, css, ":focus-visible { outline-color: var(--gold-9); }")
+			assert.Contains(t, css, ":focus-visible { outline-color: var(--gold-9); --tw-ring-color: var(--gold-9); }")
 		},
 	)
 

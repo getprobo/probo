@@ -135,12 +135,6 @@ export function CompliancePortalThemePreview({
                 color: theme.activeNavAccent ? palette.accentText : palette.text,
               }}
             >
-              {t("appearancePage.preview.navOverview")}
-            </span>
-            <span
-              className="hidden sm:inline-block px-2.5 py-1"
-              style={{ color: palette.mutedText }}
-            >
               {t("appearancePage.preview.navDocuments")}
             </span>
             <span
@@ -150,18 +144,24 @@ export function CompliancePortalThemePreview({
               {t("appearancePage.preview.navSubprocessors")}
             </span>
             <span
-              className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 font-medium"
+              className="hidden sm:inline-block px-2.5 py-1"
+              style={{ color: palette.mutedText }}
+            >
+              {t("appearancePage.preview.navUpdates")}
+            </span>
+            <button
+              type="button"
+              className="ml-1 inline-flex h-8 items-center gap-2 px-3 font-medium cursor-default"
               style={{
                 backgroundColor: palette.buttonBg,
                 color: palette.buttonText,
                 borderRadius: palette.buttonRadius,
-                outline: theme.accentFocusRing ? `2px solid ${palette.accent}` : undefined,
-                outlineOffset: theme.accentFocusRing ? "2px" : undefined,
+                outlineColor: theme.accentFocusRing ? palette.accent : undefined,
               }}
             >
-              <LockSimpleIcon className="size-3" />
+              <LockSimpleIcon className="size-4" />
               {t("appearancePage.preview.getAccess")}
-            </span>
+            </button>
           </div>
         </div>
 

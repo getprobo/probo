@@ -993,10 +993,10 @@
       "description": "Prévisualisez le rendu de votre thème en modes clair et sombre.",
       "light": "Clair",
       "dark": "Sombre",
-      "tagline": "Centre de confiance",
-      "navOverview": "Aperçu",
+      "tagline": "Portail de conformité",
       "navDocuments": "Documents",
       "navSubprocessors": "Sous-traitants",
+      "navUpdates": "Actualités",
       "getAccess": "Demander l’accès",
       "heroTitle": "Conformité chez {{entityName}}.",
       "heroFallbackDescription": "Consultez notre posture de sécurité, nos certifications, nos politiques et nos sous-traitants.",
@@ -1032,13 +1032,25 @@
     },
     "surfaces": {
       "title": "Palette neutre et surfaces",
-      "description": "Choisissez une famille de tons neutres pour les arrière-plans, cartes, bordures et textes.",
+      "description": "Définit les tons neutres utilisés pour les arrière-plans, cartes, bordures et textes en modes clair et sombre.",
       "neutralPaletteLabel": "Palette neutre",
       "palettes": {
-        "SAND": "Sable chaud",
-        "SLATE": "Ardoise fraîche",
-        "GRAY": "Gris neutre",
-        "ZINC": "Zinc net"
+        "SAND": {
+          "label": "Sable chaud",
+          "description": "Teinte beige chaleureuse (défaut Probo)"
+        },
+        "SLATE": {
+          "label": "Ardoise fraîche",
+          "description": "Gris bleuté clair et bleu marine sombre"
+        },
+        "GRAY": {
+          "label": "Gris neutre",
+          "description": "Gris neutres purs sans dominante"
+        },
+        "ZINC": {
+          "label": "Zinc net",
+          "description": "Gris froid et anthracite contrasté"
+        }
       },
       "customOverridesTitle": "Couleurs personnalisées de fond, surface et texte",
       "customOverridesDescription": "Remplacez si besoin des couleurs spécifiques pour les modes clair et sombre.",

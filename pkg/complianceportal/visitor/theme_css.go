@@ -275,7 +275,7 @@ func RenderThemeCSS(theme coredata.CompliancePortalTheme, customCSS *string) str
 	}
 
 	if theme.AccentFocusRing {
-		b.WriteString(":focus-visible { outline-color: var(--gold-9); }\n")
+		b.WriteString(":focus-visible { outline-color: var(--gold-9); --tw-ring-color: var(--gold-9); }\n")
 	}
 
 	if trimmedCustom != "" {
