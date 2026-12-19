@@ -33,9 +33,18 @@ function isDisplayMode(value: unknown): value is DisplayMode {
   return value === "light" || value === "dark";
 }
 
+// Reading window.localStorage throws when the browser blocks storage.
+function getLocalStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 function readStoredDisplayMode(key: string): DisplayMode | null {
   try {
-    const value = window.localStorage.getItem(key);
+    const value = getLocalStorage()?.getItem(key) ?? null;
     return isDisplayMode(value) ? value : null;
   } catch {
     return null;
@@ -44,7 +53,7 @@ function readStoredDisplayMode(key: string): DisplayMode | null {
 
 function writeStoredDisplayMode(key: string, mode: DisplayMode): void {
   try {
-    window.localStorage.setItem(key, mode);
+    getLocalStorage()?.setItem(key, mode);
   } catch {
     // Storage may be unavailable (private mode, quota); keep the tab override.
   }
@@ -119,10 +128,14 @@ export function initDisplayMode(options: InitDisplayModeOptions = {}): void {
 
   const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
   window.addEventListener("storage", (event) => {
+    if (storageKey == null) {
+      return;
+    }
+    const localStorage = getLocalStorage();
     // A null key means the whole storage area was cleared.
     if (
-      storageKey == null
-      || event.storageArea !== window.localStorage
+      localStorage == null
+      || event.storageArea !== localStorage
       || (event.key !== null && event.key !== storageKey)
     ) {
       return;
