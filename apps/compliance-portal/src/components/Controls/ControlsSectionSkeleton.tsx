@@ -28,7 +28,7 @@ export function ControlsSectionSkeleton() {
   const slots = homeSection();
 
   return (
-    <div className={slots.root()}>
+    <div className={slots.root()} aria-hidden>
       <div className={slots.header()}>
         <TextSkeleton size={2} className="w-24" />
         <TextSkeleton size={2} className="w-16" />

@@ -114,6 +114,55 @@ func TestCompliancePortal_Controls(t *testing.T) {
 	})
 }
 
+func TestCompliancePortal_Controls_AutoPublishImplemented(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	compliancePortalID := lookupCompliancePortalID(t, owner)
+	activateCompliancePortal(t, owner, compliancePortalID)
+
+	implementedName := factory.SafeName("Database encryption enforced")
+	_ = factory.CreateInternalControl(owner, factory.Attrs{
+		"name":                 implementedName,
+		"category":             "Infrastructure security",
+		"implementationStatus": "IMPLEMENTED",
+	})
+
+	operatingName := factory.SafeName("Continuous vulnerability scanning")
+	_ = factory.CreateInternalControl(owner, factory.Attrs{
+		"name":                 operatingName,
+		"category":             "Internal security procedures",
+		"implementationStatus": "OPERATING",
+	})
+
+	notImplementedName := factory.SafeName("Unfinished internal draft")
+	_ = factory.CreateInternalControl(owner, factory.Attrs{
+		"name":                 notImplementedName,
+		"category":             "Internal only",
+		"implementationStatus": "NOT_IMPLEMENTED",
+	})
+
+	// Enabling capabilities.controls auto-publishes IMPLEMENTED and OPERATING
+	// controls without requiring explicit per-control publish mutations.
+	setControlsCapability(t, owner, compliancePortalID, true)
+
+	result := queryPortalControls(t, owner, compliancePortalID, nil)
+	assert.Equal(t, 2, result.CurrentCompliancePortal.Controls.TotalCount)
+	require.Len(t, result.CurrentCompliancePortal.Controls.Edges, 2)
+
+	names := []string{
+		result.CurrentCompliancePortal.Controls.Edges[0].Node.Name,
+		result.CurrentCompliancePortal.Controls.Edges[1].Node.Name,
+	}
+	assert.ElementsMatch(t, []string{implementedName, operatingName}, names)
+	assert.Equal(
+		t,
+		[]string{"Infrastructure security", "Internal security procedures"},
+		result.CurrentCompliancePortal.ControlCategories,
+	)
+	assert.NotNil(t, result.CurrentCompliancePortal.ControlsUpdatedAt)
+}
+
 func setControlsCapability(
 	t *testing.T,
 	owner *testutil.Client,

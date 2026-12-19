@@ -44,7 +44,7 @@ export default function CompliancePortalControlsPageLoader() {
     }
   }, [loadQuery, compliancePortalId, organizationId]);
 
-  if (!queryRef) {
+  if (!queryRef || queryRef.variables.compliancePortalId !== compliancePortalId) {
     return <LinkCardSkeleton />;
   }
 

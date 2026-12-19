@@ -16,5 +16,6 @@
     "filteredTitle": "No matching controls",
     "filteredDescription": "Try adjusting your search or category filter.",
     "clearFilters": "Clear filters"
-  }
+  },
+  "loadMore": "Load more"
 }

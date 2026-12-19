@@ -16,5 +16,6 @@
     "filteredTitle": "Aucun contrôle correspondant",
     "filteredDescription": "Essayez d'ajuster votre recherche ou votre filtre de catégorie.",
     "clearFilters": "Effacer les filtres"
-  }
+  },
+  "loadMore": "Charger plus"
 }

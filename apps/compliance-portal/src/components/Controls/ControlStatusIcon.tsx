@@ -28,33 +28,49 @@ export type ControlImplementationStatusValue
 
 interface ControlStatusIconProps {
   status: ControlImplementationStatusValue;
+  label?: string;
 }
 
-export function ControlStatusIcon({ status }: ControlStatusIconProps) {
+export function ControlStatusIcon({ status, label }: ControlStatusIconProps) {
+  let icon;
   switch (status) {
     case "IMPLEMENTED":
     case "OPERATING":
-      return (
+      icon = (
         <CheckCircleIcon
           weight="fill"
           className="size-4 shrink-0 text-green-9"
           aria-hidden
         />
       );
+      break;
     case "IN_PROGRESS":
-      return (
+      icon = (
         <ClockIcon
           weight="fill"
           className="size-4 shrink-0 text-amber-9"
           aria-hidden
         />
       );
+      break;
     default:
-      return (
+      icon = (
         <CircleDashedIcon
           className="size-4 shrink-0 text-sand-9"
           aria-hidden
         />
       );
+      break;
   }
+
+  if (!label) {
+    return icon;
+  }
+
+  return (
+    <span className="inline-flex shrink-0 items-center">
+      {icon}
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }

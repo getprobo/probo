@@ -71,11 +71,7 @@ func (f *InternalControlFilter) withCompliancePortalID(compliancePortalID gid.GI
 }
 
 func (f *InternalControlFilter) SQLArguments() pgx.StrictNamedArgs {
-	var ownerID *string
-	if f.ownerID != nil {
-		value := f.ownerID.String()
-		ownerID = &value
-	}
+	args := f.EventSQLArguments()
 
 	var compliancePortalID *gid.GID
 	if f.compliancePortalID != nil {
@@ -83,8 +79,19 @@ func (f *InternalControlFilter) SQLArguments() pgx.StrictNamedArgs {
 		compliancePortalID = &value
 	}
 
+	args["compliance_portal_id"] = compliancePortalID
+
+	return args
+}
+
+func (f *InternalControlFilter) EventSQLArguments() pgx.StrictNamedArgs {
+	var ownerID *string
+	if f.ownerID != nil {
+		value := f.ownerID.String()
+		ownerID = &value
+	}
+
 	return pgx.StrictNamedArgs{
-		"compliance_portal_id":    compliancePortalID,
 		"query":                   f.query,
 		"state":                   f.state,
 		"implementation_status":   f.implementationStatus,

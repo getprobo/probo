@@ -18,42 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { useEffect, useRef, useState } from "react";
+import { useDebouncedQuery } from "#/lib/search/useDebouncedQuery";
 
 import { useSubprocessorFilters } from "./useSubprocessorFilters";
 
-const SEARCH_DEBOUNCE_MS = 300;
-
-// Owns the debounced search input for the toolbar. Mount this in exactly ONE
-// component (the toolbar) — it is the single writer of the `q` URL param. It
-// keeps an immediate local value for the input and, after a debounce, commits it
-// to the URL. A ref tracks our own writes so the URL→input sync only reacts to
-// *external* changes (clear button, back/forward), never echoing our own commit
-// back onto the input (which would drop in-flight keystrokes).
 export function useSubprocessorSearch(): [string, (value: string) => void] {
   const { query, setQuery } = useSubprocessorFilters();
-  const [input, setInput] = useState(query);
-  const lastCommittedRef = useRef(query);
 
-  useEffect(() => {
-    if (input === query) {
-      return;
-    }
-
-    const handle = setTimeout(() => {
-      lastCommittedRef.current = input;
-      setQuery(input);
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => clearTimeout(handle);
-  }, [input, query, setQuery]);
-
-  useEffect(() => {
-    if (query !== lastCommittedRef.current) {
-      lastCommittedRef.current = query;
-      setInput(query);
-    }
-  }, [query]);
-
-  return [input, setInput];
+  return useDebouncedQuery(query, setQuery);
 }

@@ -32,7 +32,7 @@ import { useLocalizedPath } from "#/lib/i18n/useLocale";
 
 import type { TopBar_query$key } from "./__generated__/TopBar_query.graphql";
 import { LocaleSelect } from "./LocaleSelect";
-import { TOP_BAR_NAV_ITEMS } from "./navItems";
+import { getVisibleTopBarNavItems } from "./navItems";
 import { TopBarMobileNav } from "./TopBarMobileNav";
 import { TopBarUserMenu } from "./TopBarUserMenu";
 import { topBar } from "./variants";
@@ -76,15 +76,10 @@ export function TopBar({ queryKey }: TopBarProps) {
   const { currentCompliancePortal } = data;
   const entityName = currentCompliancePortal.entityName;
   const logoUrl = currentCompliancePortal.themedLogoUrl ?? undefined;
-  const navItems = TOP_BAR_NAV_ITEMS.filter((item) => {
-    if (item.to === "/requests") {
-      return currentCompliancePortal.capabilities.rightsRequests;
-    }
-    if (item.to === "/controls") {
-      return currentCompliancePortal.capabilities.controls
-        && currentCompliancePortal.controls.totalCount > 0;
-    }
-    return true;
+  const navItems = getVisibleTopBarNavItems({
+    rightsRequests: currentCompliancePortal.capabilities.rightsRequests,
+    controls: currentCompliancePortal.capabilities.controls,
+    controlsCount: currentCompliancePortal.controls.totalCount,
   });
 
   const slots = topBar();

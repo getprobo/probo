@@ -40,6 +40,11 @@ export const homePageQuery = graphql`
       capabilities {
         controls
       }
+      complianceFrameworks(first: 8) {
+        edges {
+          __typename
+        }
+      }
       controls(first: 250) {
         totalCount
       }
@@ -63,6 +68,7 @@ export function HomePage({ queryRef }: HomePageProps) {
   const data = usePreloadedQuery<HomePageQuery>(homePageQuery, queryRef);
   const { currentCompliancePortal } = data;
   const { entityName } = currentCompliancePortal;
+  const hasFrameworks = currentCompliancePortal.complianceFrameworks.edges.length > 0;
   const hasControls
     = currentCompliancePortal.capabilities.controls
       && currentCompliancePortal.controls.totalCount > 0;
@@ -77,7 +83,7 @@ export function HomePage({ queryRef }: HomePageProps) {
       </Hero>
       <div className="flex w-full flex-col items-center px-8 max-md:px-4">
         <div className="flex w-full max-w-5xl flex-col">
-          {hasControls
+          {hasFrameworks && hasControls
             ? (
                 <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-8 max-lg:grid-cols-1 max-lg:gap-0">
                   <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} compact />
@@ -85,7 +91,10 @@ export function HomePage({ queryRef }: HomePageProps) {
                 </div>
               )
             : (
-                <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} />
+                <>
+                  <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} />
+                  {hasControls && <ControlsSection compliancePortalKey={currentCompliancePortal} />}
+                </>
               )}
           <DocumentsSection compliancePortalKey={currentCompliancePortal} />
           <SecurityCommitmentsSection compliancePortalKey={currentCompliancePortal} />

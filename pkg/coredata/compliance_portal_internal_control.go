@@ -127,6 +127,64 @@ ON CONFLICT (compliance_portal_id, internal_control_id) DO NOTHING
 	return nil
 }
 
+func BulkInsertCompliancePortalInternalControls(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	organizationID gid.GID,
+	compliancePortalID gid.GID,
+	internalControlIDs []gid.GID,
+	now time.Time,
+) error {
+	if len(internalControlIDs) == 0 {
+		return nil
+	}
+
+	ids := make([]gid.GID, len(internalControlIDs))
+	for i := range internalControlIDs {
+		ids[i] = gid.New(scope.GetTenantID(), CompliancePortalInternalControlEntityType)
+	}
+
+	q := `
+INSERT INTO cp_internal_controls (
+	id,
+	tenant_id,
+	organization_id,
+	compliance_portal_id,
+	internal_control_id,
+	created_at,
+	updated_at
+)
+SELECT
+	u.id,
+	@tenant_id,
+	@organization_id,
+	@compliance_portal_id,
+	u.internal_control_id,
+	@created_at,
+	@updated_at
+FROM
+	unnest(@ids::text[], @internal_control_ids::text[]) AS u(id, internal_control_id)
+ON CONFLICT (compliance_portal_id, internal_control_id) DO NOTHING
+`
+
+	args := pgx.StrictNamedArgs{
+		"ids":                  ids,
+		"tenant_id":            scope.GetTenantID(),
+		"organization_id":      organizationID,
+		"compliance_portal_id": compliancePortalID,
+		"internal_control_ids": internalControlIDs,
+		"created_at":           now,
+		"updated_at":           now,
+	}
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot bulk insert compliance portal internal controls: %w", err)
+	}
+
+	return nil
+}
+
 func DeleteCompliancePortalInternalControlByID(
 	ctx context.Context,
 	conn pg.Tx,

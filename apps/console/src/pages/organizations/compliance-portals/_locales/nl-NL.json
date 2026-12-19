@@ -290,7 +290,7 @@
   "internalControlListItem": {
     "messages": { "linked": "Beheersmaatregel toegevoegd aan het portaal.", "removed": "Beheersmaatregel verwijderd van het portaal." },
     "errors": { "link": "Toevoegen van beheersmaatregel aan het portaal mislukt", "remove": "Verwijderen van beheersmaatregel van het portaal mislukt" },
-    "actions": { "toggle": "{{title}} weergeven of verbergen op het complianceportaal" }
+    "actions": { "toggle": "{{title}} weergeven of verbergen op de compliancepagina" }
   },
   "internalControlList": {
     "columns": { "displayed": "Weergegeven", "name": "Naam", "category": "Categorie", "status": "Status" },

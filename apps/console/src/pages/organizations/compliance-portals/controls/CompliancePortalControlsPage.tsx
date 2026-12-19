@@ -82,16 +82,20 @@ export function CompliancePortalControlsPage(props: {
   const compliancePortal = data.compliancePortal;
 
   const handleToggleControls = async (controls: boolean) => {
-    await updateCompliancePortal({
-      variables: {
-        input: {
-          compliancePortalId: compliancePortal.id,
-          capabilities: { controls },
+    try {
+      await updateCompliancePortal({
+        variables: {
+          input: {
+            compliancePortalId: compliancePortal.id,
+            capabilities: { controls },
+          },
         },
-      },
-    });
-    if (controls) {
-      setRefreshCount(count => count + 1);
+      });
+      if (controls) {
+        setRefreshCount(count => count + 1);
+      }
+    } catch {
+      // Error toast is already handled by useUpdateCompliancePortalMutation.
     }
   };
 

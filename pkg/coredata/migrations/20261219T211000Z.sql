@@ -28,3 +28,6 @@ CREATE TABLE cp_internal_controls (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
     UNIQUE (compliance_portal_id, internal_control_id)
 );
+
+CREATE INDEX cp_internal_controls_organization_id_idx ON cp_internal_controls (organization_id);
+CREATE INDEX cp_internal_controls_internal_control_id_idx ON cp_internal_controls (internal_control_id);

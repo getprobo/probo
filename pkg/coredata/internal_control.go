@@ -601,7 +601,7 @@ WHERE
 		"deleted":              InternalControlEventTypeDeleted,
 	}
 	maps.Copy(args, scope.SQLArguments())
-	maps.Copy(args, filter.SQLArguments())
+	maps.Copy(args, filter.EventSQLArguments())
 	maps.Copy(args, cursor.SQLArguments())
 
 	rows, err := conn.Query(ctx, q, args)
@@ -685,7 +685,7 @@ WHERE
 		"deleted":              InternalControlEventTypeDeleted,
 	}
 	maps.Copy(args, scope.SQLArguments())
-	maps.Copy(args, filter.SQLArguments())
+	maps.Copy(args, filter.EventSQLArguments())
 
 	row := conn.QueryRow(ctx, q, args)
 
@@ -916,6 +916,10 @@ ORDER BY
 		return nil, fmt.Errorf("cannot collect compliance portal internal control categories: %w", err)
 	}
 
+	if categories == nil {
+		return []string{}, nil
+	}
+
 	return categories, nil
 }
 
@@ -927,18 +931,28 @@ func (m *InternalControls) LoadLatestCompliancePortalUpdatedAtByCompliancePortal
 ) (*time.Time, error) {
 	q := `
 SELECT
-    MAX(updated_at)
-FROM
-    internal_controls
-WHERE
-    %s
-    AND id IN (
-        SELECT internal_control_id
-        FROM cp_internal_controls
-        WHERE compliance_portal_id = @compliance_portal_id
+    GREATEST(
+        (
+            SELECT MAX(updated_at)
+            FROM internal_controls
+            WHERE
+                %s
+                AND id IN (
+                    SELECT internal_control_id
+                    FROM cp_internal_controls
+                    WHERE compliance_portal_id = @compliance_portal_id
+                )
+        ),
+        (
+            SELECT MAX(updated_at)
+            FROM cp_internal_controls
+            WHERE
+                %s
+                AND compliance_portal_id = @compliance_portal_id
+        )
     )
 `
-	q = fmt.Sprintf(q, scope.SQLFragment())
+	q = fmt.Sprintf(q, scope.SQLFragment(), scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{"compliance_portal_id": compliancePortalID}
 	maps.Copy(args, scope.SQLArguments())

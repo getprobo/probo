@@ -443,19 +443,21 @@ func (s *Service) Update(
 					return fmt.Errorf("cannot load implemented internal controls: %w", err)
 				}
 
-				now := time.Now()
+				internalControlIDs := make([]gid.GID, 0, len(implementedControls))
 				for _, ic := range implementedControls {
-					row := &coredata.CompliancePortalInternalControl{
-						ID:                 gid.New(scope.GetTenantID(), coredata.CompliancePortalInternalControlEntityType),
-						OrganizationID:     portal.OrganizationID,
-						CompliancePortalID: portal.ID,
-						InternalControlID:  ic.ID,
-						CreatedAt:          now,
-						UpdatedAt:          now,
-					}
-					if err := row.Insert(ctx, conn, scope); err != nil {
-						return fmt.Errorf("cannot auto-publish implemented internal control: %w", err)
-					}
+					internalControlIDs = append(internalControlIDs, ic.ID)
+				}
+
+				if err := coredata.BulkInsertCompliancePortalInternalControls(
+					ctx,
+					conn,
+					scope,
+					portal.OrganizationID,
+					portal.ID,
+					internalControlIDs,
+					time.Now(),
+				); err != nil {
+					return fmt.Errorf("cannot auto-publish implemented internal controls: %w", err)
 				}
 			}
 			if req.EntityName != nil {

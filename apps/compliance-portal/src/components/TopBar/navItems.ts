@@ -25,3 +25,19 @@ export const TOP_BAR_NAV_ITEMS = [
   { to: "/updates", labelKey: "topBar.nav.updates" },
   { to: "/requests", labelKey: "topBar.nav.requests" },
 ] as const;
+
+export function getVisibleTopBarNavItems(options: {
+  rightsRequests: boolean;
+  controls: boolean;
+  controlsCount: number;
+}) {
+  return TOP_BAR_NAV_ITEMS.filter((item) => {
+    if (item.to === "/requests") {
+      return options.rightsRequests;
+    }
+    if (item.to === "/controls") {
+      return options.controls && options.controlsCount > 0;
+    }
+    return true;
+  });
+}

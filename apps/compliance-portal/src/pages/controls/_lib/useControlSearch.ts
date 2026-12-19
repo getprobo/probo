@@ -18,36 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { useEffect, useRef, useState } from "react";
+import { useDebouncedQuery } from "#/lib/search/useDebouncedQuery";
 
 import { useControlFilters } from "./useControlFilters";
 
-const SEARCH_DEBOUNCE_MS = 300;
-
 export function useControlSearch(): [string, (value: string) => void] {
   const { query, setQuery } = useControlFilters();
-  const [input, setInput] = useState(query);
-  const lastCommittedRef = useRef(query);
 
-  useEffect(() => {
-    if (input === query) {
-      return;
-    }
-
-    const handle = setTimeout(() => {
-      lastCommittedRef.current = input;
-      setQuery(input);
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => clearTimeout(handle);
-  }, [input, query, setQuery]);
-
-  useEffect(() => {
-    if (query !== lastCommittedRef.current) {
-      lastCommittedRef.current = query;
-      setInput(query);
-    }
-  }, [query]);
-
-  return [input, setInput];
+  return useDebouncedQuery(query, setQuery);
 }

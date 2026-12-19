@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 import { Tbody, Td, Th, Thead, Tr } from "@probo/ui";
-import { type ComponentProps, useEffect } from "react";
+import { type ComponentProps, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useFragment, usePaginationFragment } from "react-relay";
 import { graphql } from "relay-runtime";
@@ -94,25 +94,34 @@ export function CompliancePortalInternalControlList(props: {
 
   const { refetch: refetchList } = pagination;
   const refreshCount = props.refreshCount ?? 0;
+  const currentOrderRef = useRef<{
+    direction: "ASC" | "DESC";
+    field: InternalControlOrderField;
+  }>({ direction: "ASC", field: "NAME" });
 
   useEffect(() => {
     if (refreshCount === 0) {
       return;
     }
     refetchList(
-      { compliancePortalId: compliancePortal.id },
+      {
+        compliancePortalId: compliancePortal.id,
+        order: currentOrderRef.current,
+      },
       { fetchPolicy: "network-only" },
     );
   }, [compliancePortal.id, refetchList, refreshCount]);
 
   const internalControls = pagination.data.internalControls.edges.map(({ node }) => node);
   const refetch: ComponentProps<typeof SortableTable>["refetch"] = ({ order }) => {
+    const nextOrder = {
+      direction: order.direction,
+      field: order.field as InternalControlOrderField,
+    };
+    currentOrderRef.current = nextOrder;
     pagination.refetch({
       compliancePortalId: compliancePortal.id,
-      order: {
-        direction: order.direction,
-        field: order.field as InternalControlOrderField,
-      },
+      order: nextOrder,
     });
   };
 

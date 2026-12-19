@@ -18,10 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { Button } from "@probo/ui/src/v2/Button/Button";
 import { useEffect, useRef, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import type { PreloadedQuery } from "react-relay";
-import { graphql, usePreloadedQuery, useRefetchableFragment } from "react-relay";
+import { graphql, usePaginationFragment, usePreloadedQuery } from "react-relay";
 
 import { ListErrorBoundary } from "#/components/errors/ListErrorBoundary";
 import { PageHeader } from "#/components/PageHeader/PageHeader";
@@ -37,6 +38,8 @@ import { groupByCategory } from "./_lib/groupByCategory";
 import { toQueryVariables } from "./_lib/toQueryVariables";
 import { useControlFilters } from "./_lib/useControlFilters";
 
+const PAGE_SIZE = 100;
+
 export const controlsPageQuery = graphql`
   query ControlsPageQuery($query: String, $category: String) {
     ...ControlsPage_query @arguments(query: $query, category: $category)
@@ -48,11 +51,17 @@ const controlsPageFragment = graphql`
   fragment ControlsPage_query on Query
   @refetchable(queryName: "ControlsPageRefetchQuery")
   @argumentDefinitions(
+    count: { type: "Int", defaultValue: 100 }
+    cursor: { type: "CursorKey" }
     query: { type: "String" }
     category: { type: "String" }
   ) {
     currentCompliancePortal @required(action: THROW) {
-      controls(first: 250, filter: { query: $query, category: $category }) {
+      controls(
+        first: $count
+        after: $cursor
+        filter: { query: $query, category: $category }
+      ) @connection(key: "ControlsPage_controls", filters: ["filter"]) {
         totalCount
         edges {
           node {
@@ -73,7 +82,13 @@ interface ControlsPageProps {
 export function ControlsPage({ queryRef }: ControlsPageProps) {
   const { t } = useTranslation("controls");
   const root = usePreloadedQuery<ControlsPageQuery>(controlsPageQuery, queryRef);
-  const [data, refetch] = useRefetchableFragment<ControlsPageRefetchQuery, ControlsPage_query$key>(
+  const {
+    data,
+    loadNext,
+    hasNext,
+    isLoadingNext,
+    refetch,
+  } = usePaginationFragment<ControlsPageRefetchQuery, ControlsPage_query$key>(
     controlsPageFragment,
     root,
   );
@@ -82,14 +97,26 @@ export function ControlsPage({ queryRef }: ControlsPageProps) {
   const { query, category } = filters;
   const [isRefetching, startTransition] = useTransition();
 
-  const isFirstRender = useRef(true);
+  const lastLoadedRef = useRef<{ query?: string | null; category?: string | null }>({
+    query: queryRef.variables.query ?? null,
+    category: queryRef.variables.category ?? null,
+  });
+
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    const nextVariables = toQueryVariables({ query, category });
+    const nextQuery = nextVariables.query ?? null;
+    const nextCategory = nextVariables.category ?? null;
+
+    if (
+      lastLoadedRef.current.query === nextQuery
+      && lastLoadedRef.current.category === nextCategory
+    ) {
       return;
     }
+
+    lastLoadedRef.current = { query: nextQuery, category: nextCategory };
     startTransition(() => {
-      refetch(toQueryVariables({ query, category }), { fetchPolicy: "store-or-network" });
+      refetch(nextVariables, { fetchPolicy: "network-only" });
     });
   }, [refetch, query, category]);
 
@@ -117,13 +144,30 @@ export function ControlsPage({ queryRef }: ControlsPageProps) {
           >
             {groups.length === 0
               ? <ControlsEmpty />
-              : groups.map(group => (
-                  <ControlCategorySection
-                    key={group.category}
-                    category={group.category}
-                    controls={group.nodes}
-                  />
-                ))}
+              : (
+                  <>
+                    {groups.map(group => (
+                      <ControlCategorySection
+                        key={group.category}
+                        category={group.category}
+                        controls={group.nodes}
+                      />
+                    ))}
+                    {hasNext && (
+                      <div className="flex justify-center pt-2">
+                        <Button
+                          variant="soft"
+                          color="neutral"
+                          size={2}
+                          disabled={isLoadingNext}
+                          onClick={() => loadNext(PAGE_SIZE)}
+                        >
+                          {t("loadMore")}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
           </ListErrorBoundary>
         </div>
       </div>

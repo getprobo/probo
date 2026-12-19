@@ -123,13 +123,16 @@ func TestCompliancePortalCapabilities_Scan(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name  string
-		value any
-		want  bool
+		name               string
+		value              any
+		wantRightsRequests bool
+		wantControls       bool
 	}{
-		{"null column", nil, true},
-		{"object without the key", []byte(`{}`), true},
-		{"explicit false", []byte(`{"rights_requests": false}`), false},
+		{"null column", nil, true, false},
+		{"object without keys", []byte(`{}`), true, false},
+		{"explicit false rights_requests", []byte(`{"rights_requests": false}`), false, false},
+		{"explicit true controls", []byte(`{"controls": true}`), true, true},
+		{"both explicit", []byte(`{"rights_requests": false, "controls": true}`), false, true},
 	}
 
 	for _, tt := range tests {
@@ -140,7 +143,8 @@ func TestCompliancePortalCapabilities_Scan(t *testing.T) {
 
 				var capabilities coredata.CompliancePortalCapabilities
 				require.NoError(t, capabilities.Scan(tt.value))
-				assert.Equal(t, tt.want, capabilities.RightsRequests)
+				assert.Equal(t, tt.wantRightsRequests, capabilities.RightsRequests)
+				assert.Equal(t, tt.wantControls, capabilities.Controls)
 			},
 		)
 	}
@@ -149,15 +153,28 @@ func TestCompliancePortalCapabilities_Scan(t *testing.T) {
 func TestCompliancePortalCapabilitiesPatch_Apply(t *testing.T) {
 	t.Parallel()
 
-	current := coredata.CompliancePortalCapabilities{RightsRequests: true}
+	current := coredata.CompliancePortalCapabilities{RightsRequests: true, Controls: false}
 
 	assert.Equal(
 		t,
 		current,
 		coredata.CompliancePortalCapabilitiesPatch{}.Apply(current),
 	)
-	assert.False(
+	assert.Equal(
 		t,
-		coredata.CompliancePortalCapabilitiesPatch{RightsRequests: new(false)}.Apply(current).RightsRequests,
+		coredata.CompliancePortalCapabilities{RightsRequests: false, Controls: false},
+		coredata.CompliancePortalCapabilitiesPatch{RightsRequests: new(false)}.Apply(current),
+	)
+	assert.Equal(
+		t,
+		coredata.CompliancePortalCapabilities{RightsRequests: true, Controls: true},
+		coredata.CompliancePortalCapabilitiesPatch{Controls: new(true)}.Apply(current),
+	)
+	assert.Equal(
+		t,
+		coredata.CompliancePortalCapabilities{RightsRequests: true, Controls: false},
+		coredata.CompliancePortalCapabilitiesPatch{Controls: new(false)}.Apply(
+			coredata.CompliancePortalCapabilities{RightsRequests: true, Controls: true},
+		),
 	)
 }

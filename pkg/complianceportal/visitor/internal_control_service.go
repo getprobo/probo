@@ -75,6 +75,10 @@ func (s *Service) GetInternalControlForCompliancePortalID(
 				return fmt.Errorf("cannot load internal control: %w", err)
 			}
 
+			if internalControl.OrganizationID != compliancePortal.OrganizationID {
+				return ErrInternalControlNotFound
+			}
+
 			return nil
 		},
 	)
@@ -178,7 +182,7 @@ func (s *Service) ListDistinctPortalInternalControlCategoriesForPortalID(
 	scope coredata.Scoper,
 	compliancePortalID gid.GID,
 ) ([]string, error) {
-	var categories []string
+	categories := []string{}
 
 	err := s.pg.WithConn(
 		ctx,

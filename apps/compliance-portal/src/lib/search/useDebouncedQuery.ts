@@ -18,35 +18,41 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-const UNITS: { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
-  { unit: "year", seconds: 60 * 60 * 24 * 365 },
-  { unit: "month", seconds: 60 * 60 * 24 * 30 },
-  { unit: "week", seconds: 60 * 60 * 24 * 7 },
-  { unit: "day", seconds: 60 * 60 * 24 },
-  { unit: "hour", seconds: 60 * 60 },
-  { unit: "minute", seconds: 60 },
-  { unit: "second", seconds: 1 },
-];
+import { useEffect, useRef, useState } from "react";
 
-export function formatRelativeTime(isoDate: string, locale: string): string {
-  const timestamp = Date.parse(isoDate);
-  if (Number.isNaN(timestamp)) {
-    return "";
-  }
+const SEARCH_DEBOUNCE_MS = 300;
 
-  const diffSeconds = Math.round((timestamp - Date.now()) / 1000);
-  const absSeconds = Math.abs(diffSeconds);
-  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+// Owns a debounced search input backed by a URL query param. Keeps an immediate
+// local value for the input and commits it to the URL after a debounce. A ref
+// tracks our own writes so URL→input sync only reacts to external changes
+// (clear button, back/forward), never echoing our own commit back onto the
+// input.
+export function useDebouncedQuery(
+  query: string,
+  setQuery: (value: string) => void,
+): [string, (value: string) => void] {
+  const [input, setInput] = useState(query);
+  const lastCommittedRef = useRef(query);
 
-  if (absSeconds < 45) {
-    return formatter.format(0, "second");
-  }
-
-  for (const { unit, seconds } of UNITS) {
-    if (absSeconds >= seconds || unit === "second") {
-      return formatter.format(Math.round(diffSeconds / seconds), unit);
+  useEffect(() => {
+    if (input === query) {
+      return;
     }
-  }
 
-  return formatter.format(0, "second");
+    const handle = setTimeout(() => {
+      lastCommittedRef.current = input;
+      setQuery(input);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(handle);
+  }, [input, query, setQuery]);
+
+  useEffect(() => {
+    if (query !== lastCommittedRef.current) {
+      lastCommittedRef.current = query;
+      setInput(query);
+    }
+  }, [query]);
+
+  return [input, setInput];
 }

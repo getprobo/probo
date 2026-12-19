@@ -29,7 +29,7 @@ import { graphql, useFragment } from "react-relay";
 
 import { InlineErrorCard } from "#/components/errors/InlineErrorCard";
 import { HomeSection } from "#/components/HomeSection/HomeSection";
-import { formatRelativeTime } from "#/lib/formatRelativeTime";
+import { formatRelativeTime } from "#/lib/datetime/relativeTime";
 import { useLocalizedPath } from "#/lib/i18n/useLocale";
 
 import type { ControlsSection_compliancePortal$key } from "./__generated__/ControlsSection_compliancePortal.graphql";
@@ -43,6 +43,9 @@ const controlsSectionFragment = graphql`
   fragment ControlsSection_compliancePortal on CompliancePortal @throwOnFieldError {
     controlsUpdatedAt
     controls(first: 250) {
+      pageInfo {
+        hasNextPage
+      }
       edges {
         node {
           id
@@ -97,6 +100,7 @@ function ControlsSectionContent({ compliancePortalKey, compact = false }: Contro
     ? formatRelativeTime(data.controlsUpdatedAt, i18n.language)
     : "";
 
+  const isCapped = data.controls.pageInfo.hasNextPage;
   const controlsBasePath = localizedPath("/controls");
 
   return (
@@ -150,7 +154,12 @@ function ControlsSectionContent({ compliancePortalKey, compact = false }: Contro
               <ul className="flex flex-col gap-3">
                 {previewItems.map(control => (
                   <li key={control.id} className="flex min-w-0 items-center gap-2.5">
-                    <ControlStatusIcon status={control.implementationStatus} />
+                    <ControlStatusIcon
+                      status={control.implementationStatus}
+                      label={t(`home.controls.status.${control.implementationStatus}`, {
+                        defaultValue: control.implementationStatus,
+                      })}
+                    />
                     <Text size={2} color="neutral" highContrast className="truncate">
                       {control.name}
                     </Text>
@@ -158,13 +167,15 @@ function ControlsSectionContent({ compliancePortalKey, compact = false }: Contro
                 ))}
               </ul>
 
-              {remainingCount > 0 && (
+              {(remainingCount > 0 || isCapped) && (
                 <div className="mt-auto pt-1">
                   <Link to={categoryTo} size={2} color="green" underline>
-                    {t("home.controls.viewMore", {
-                      count: remainingCount,
-                      category: group.category,
-                    })}
+                    {isCapped
+                      ? t("home.controls.viewCategory", { category: group.category })
+                      : t("home.controls.viewMore", {
+                          count: remainingCount,
+                          category: group.category,
+                        })}
                   </Link>
                 </div>
               )}

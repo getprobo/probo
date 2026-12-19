@@ -40,6 +40,7 @@ const documentsSectionFragment = graphql`
       edges {
         node {
           id
+          alias
           title
           isUserAuthorized
         }
@@ -55,6 +56,7 @@ const documentsSectionFragment = graphql`
           }
           reportFiles {
             id
+            alias
             fileName
             isUserAuthorized
           }
@@ -65,6 +67,7 @@ const documentsSectionFragment = graphql`
       edges {
         node {
           id
+          alias
           name
           isUserAuthorized
         }
@@ -80,7 +83,32 @@ interface DocumentsSectionProps {
 interface PreviewDocumentItem {
   id: string;
   title: string;
+  path: string;
   isAuthorized: boolean;
+}
+
+function interleavePreviewItems(
+  buckets: PreviewDocumentItem[][],
+  limit: number,
+): PreviewDocumentItem[] {
+  const result: PreviewDocumentItem[] = [];
+  let index = 0;
+
+  while (result.length < limit) {
+    let added = false;
+    for (const bucket of buckets) {
+      if (index < bucket.length && result.length < limit) {
+        result.push(bucket[index]);
+        added = true;
+      }
+    }
+    if (!added) {
+      break;
+    }
+    index++;
+  }
+
+  return result;
 }
 
 export function DocumentsSection({ compliancePortalKey }: DocumentsSectionProps) {
@@ -104,54 +132,44 @@ function DocumentsSectionContent({ compliancePortalKey }: DocumentsSectionProps)
   const localizedPath = useLocalizedPath();
   const data = useFragment(documentsSectionFragment, compliancePortalKey);
 
-  const items: PreviewDocumentItem[] = [];
-
+  const reportItems: PreviewDocumentItem[] = [];
   for (const edge of data.audits.edges) {
     const audit = edge.node;
     const label = audit.name || audit.frameworks.map(fw => fw.name).join(", ");
     for (const report of audit.reportFiles) {
-      items.push({
+      reportItems.push({
         id: `report:${report.id}`,
         title: label ? `${label} — ${report.fileName}` : report.fileName,
+        path: localizedPath(`/documents/${encodeURIComponent(report.alias ?? report.id)}`),
         isAuthorized: report.isUserAuthorized,
       });
     }
   }
 
-  for (const edge of data.documents.edges) {
-    items.push({
-      id: `doc:${edge.node.id}`,
-      title: edge.node.title,
-      isAuthorized: edge.node.isUserAuthorized,
-    });
-  }
+  const documentItems: PreviewDocumentItem[] = data.documents.edges.map(edge => ({
+    id: `doc:${edge.node.id}`,
+    title: edge.node.title,
+    path: localizedPath(`/documents/${encodeURIComponent(edge.node.alias ?? edge.node.id)}`),
+    isAuthorized: edge.node.isUserAuthorized,
+  }));
 
-  for (const edge of data.compliancePortalFiles.edges) {
-    items.push({
-      id: `file:${edge.node.id}`,
-      title: edge.node.name,
-      isAuthorized: edge.node.isUserAuthorized,
-    });
-  }
+  const fileItems: PreviewDocumentItem[] = data.compliancePortalFiles.edges.map(edge => ({
+    id: `file:${edge.node.id}`,
+    title: edge.node.name,
+    path: localizedPath(`/documents/${encodeURIComponent(edge.node.alias ?? edge.node.id)}`),
+    isAuthorized: edge.node.isUserAuthorized,
+  }));
 
-  const previewItems = items.slice(0, PREVIEW_DOCUMENT_LIMIT);
-  const documentsPath = localizedPath("/documents");
+  const previewItems = interleavePreviewItems(
+    [reportItems, documentItems, fileItems],
+    PREVIEW_DOCUMENT_LIMIT,
+  );
 
   if (previewItems.length === 0) {
-    return (
-      <div className="flex justify-center pb-8">
-        <ButtonLink
-          to={documentsPath}
-          variant="soft"
-          color="neutral"
-          highContrast
-          size={2}
-        >
-          {t("home.compliance.viewDocuments")}
-        </ButtonLink>
-      </div>
-    );
+    return null;
   }
+
+  const documentsPath = localizedPath("/documents");
 
   return (
     <HomeSection
@@ -166,7 +184,7 @@ function DocumentsSectionContent({ compliancePortalKey }: DocumentsSectionProps)
         {previewItems.map(item => (
           <RouterLink
             key={item.id}
-            to={documentsPath}
+            to={item.path}
             className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-sand-2"
           >
             <span className="flex min-w-0 items-center gap-2.5">
@@ -176,7 +194,12 @@ function DocumentsSectionContent({ compliancePortalKey }: DocumentsSectionProps)
               </Text>
             </span>
             <span className="flex shrink-0 items-center gap-2 text-sand-11">
-              {!item.isAuthorized && <LockSimpleIcon className="size-3.5" aria-hidden />}
+              {!item.isAuthorized && (
+                <>
+                  <LockSimpleIcon className="size-3.5" aria-hidden />
+                  <span className="sr-only">{t("home.documents.restricted")}</span>
+                </>
+              )}
               <CaretRightIcon className="size-4" aria-hidden />
             </span>
           </RouterLink>

@@ -386,6 +386,10 @@ func (s *Service) UpdateInternalControlPublished(
 				return fmt.Errorf("cannot load internal control: %w", err)
 			}
 
+			if internalControl.OrganizationID != portal.OrganizationID {
+				return coredata.ErrResourceNotFound
+			}
+
 			now := time.Now()
 			row := &coredata.CompliancePortalInternalControl{
 				ID:                 gid.New(scope.GetTenantID(), coredata.CompliancePortalInternalControlEntityType),

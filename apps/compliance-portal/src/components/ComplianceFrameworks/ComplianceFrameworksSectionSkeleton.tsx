@@ -32,9 +32,11 @@ export function ComplianceFrameworksSectionSkeleton() {
         <TextSkeleton size={2} className="w-24" />
       </div>
       <div className="grid grid-cols-2 gap-4 max-lg:grid-cols-3 max-sm:grid-cols-2">
-        {Array.from({ length: 2 }, (_, index) => (
-          <MediaTileSkeleton key={index} />
-        ))}
+        <MediaTileSkeleton />
+        <MediaTileSkeleton />
+        <div className="hidden max-lg:block max-sm:hidden">
+          <MediaTileSkeleton />
+        </div>
       </div>
     </section>
   );
