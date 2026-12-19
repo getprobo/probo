@@ -119,7 +119,12 @@ export function initDisplayMode(options: InitDisplayModeOptions = {}): void {
 
   const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
   window.addEventListener("storage", (event) => {
-    if (storageKey == null || event.key !== storageKey) {
+    // A null key means the whole storage area was cleared.
+    if (
+      storageKey == null
+      || event.storageArea !== window.localStorage
+      || (event.key !== null && event.key !== storageKey)
+    ) {
       return;
     }
     override = isDisplayMode(event.newValue) ? event.newValue : null;
