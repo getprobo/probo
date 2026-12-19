@@ -166,6 +166,56 @@ export const description: INodeProperties[] = [
 		default: '',
 		description: 'The headquarter address shown on the compliance page',
 	},
+	{
+		displayName: 'Neutral Palette',
+		name: 'neutralPalette',
+		type: 'options',
+		displayOptions: {
+			show: {
+				resource: ['compliancePortal'],
+				operation: ['update'],
+			},
+		},
+		options: [
+			{ name: '(Unchanged)', value: '' },
+			{ name: 'Sand (Default)', value: 'SAND' },
+			{ name: 'Slate', value: 'SLATE' },
+			{ name: 'Gray', value: 'GRAY' },
+			{ name: 'Zinc', value: 'ZINC' },
+		],
+		default: '',
+		description: 'Neutral surface palette for the compliance page',
+	},
+	{
+		displayName: 'Accent Color',
+		name: 'accentColor',
+		type: 'string',
+		placeholder: '#2563eb',
+		displayOptions: {
+			show: {
+				resource: ['compliancePortal'],
+				operation: ['update'],
+			},
+		},
+		default: '',
+		description: 'Brand accent hex color (#RRGGBB) for the compliance page',
+	},
+	{
+		displayName: 'Custom CSS',
+		name: 'customCss',
+		type: 'string',
+		typeOptions: {
+			rows: 6,
+		},
+		displayOptions: {
+			show: {
+				resource: ['compliancePortal'],
+				operation: ['update'],
+			},
+		},
+		default: '',
+		description: 'Custom CSS applied to the public compliance page',
+	},
 ];
 
 export async function execute(
@@ -180,6 +230,9 @@ export async function execute(
 	const websiteUrl = this.getNodeParameter('websiteUrl', itemIndex, '') as string;
 	const email = this.getNodeParameter('email', itemIndex, '') as string;
 	const headquarterAddress = this.getNodeParameter('headquarterAddress', itemIndex, '') as string;
+	const neutralPalette = this.getNodeParameter('neutralPalette', itemIndex, '') as string;
+	const accentColor = this.getNodeParameter('accentColor', itemIndex, '') as string;
+	const customCss = this.getNodeParameter('customCss', itemIndex, '') as string;
 	const entityName = this.getNodeParameter('entityName', itemIndex, '') as string;
 
 	const query = `
@@ -190,11 +243,22 @@ export async function execute(
 					active
 					searchEngineIndexing
 					capabilities { rightsRequests }
+					theme {
+						neutralPalette
+						accentColor
+						darkAccentColor
+						primaryButtonStyle
+						headerStyle
+						activeNavAccent
+						accentFocusRing
+						radius
+					}
 					entityName
 					description
 					websiteUrl
 					email
 					headquarterAddress
+					customCss
 					createdAt
 					updatedAt
 				}
@@ -211,6 +275,11 @@ export async function execute(
 		headquarterAddress,
 	};
 	if (active !== undefined) input.active = active;
+	if (customCss) input.customCss = customCss;
+	const theme: Record<string, unknown> = {};
+	if (neutralPalette) theme.neutralPalette = neutralPalette;
+	if (accentColor) theme.accentColor = accentColor;
+	if (Object.keys(theme).length > 0) input.theme = theme;
 	if (searchEngineIndexing) input.searchEngineIndexing = searchEngineIndexing;
 	if (rightsRequestsEnabled === 'true') input.capabilities = { rightsRequests: true };
 	if (rightsRequestsEnabled === 'false') input.capabilities = { rightsRequests: false };

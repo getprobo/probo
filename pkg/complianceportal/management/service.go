@@ -34,6 +34,7 @@ const (
 	NameMaxLength          = 100
 	TitleMaxLength         = 1000
 	ContentMaxLength       = 5000
+	CustomCSSMaxLength     = 65536
 	MemberCandidateLimit   = 20
 	DefaultNDAContactEmail = "security@probo.com"
 )

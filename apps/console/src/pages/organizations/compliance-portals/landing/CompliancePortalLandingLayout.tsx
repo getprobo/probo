@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { PaletteIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
 import { IconBook, IconImage, TabLink, Tabs } from "@probo/ui";
 import { useTranslation } from "react-i18next";
@@ -37,6 +38,7 @@ export const compliancePortalLandingLayoutQuery = graphql`
       __typename
       ... on CompliancePortal {
         canListCustomLinks: permission(action: "compliance-portal:compliance-custom-link:list")
+        canUpdate: permission(action: "compliance-portal:portal:update")
         canListFrameworks: permission(action: "compliance-portal:compliance-framework:list")
         canListCommitmentGroups: permission(action: "compliance-portal:commitment-group:list")
         canListCommitments: permission(action: "compliance-portal:commitment:list")
@@ -57,7 +59,12 @@ export function CompliancePortalLandingLayout({ queryRef }: CompliancePortalLand
   const { pathname } = useLocation();
   const landingBase = `/organizations/${organizationId}/compliance-portals/${compliancePortalId}/landing`;
   const isContent = pathname.startsWith(`${landingBase}/content`);
-  const pageKey = isContent ? "contentPage" : "brandingPage";
+  const isAppearance = pathname.startsWith(`${landingBase}/appearance`);
+  const pageKey = isContent
+    ? "contentPage"
+    : isAppearance
+      ? "appearancePage"
+      : "brandingPage";
   const title = t(`${pageKey}.title`);
   usePageTitle(title);
 
@@ -70,16 +77,21 @@ export function CompliancePortalLandingLayout({ queryRef }: CompliancePortalLand
   }
 
   const canBranding = compliancePortal.canListCustomLinks;
+  const canAppearance = canBranding || compliancePortal.canUpdate;
   const canContent
     = compliancePortal.canListFrameworks
       && compliancePortal.canListCommitmentGroups
       && compliancePortal.canListCommitments
       && compliancePortal.canListReferences;
 
-  if (!isContent && !canBranding && canContent) {
+  if (!isContent && !isAppearance && !canBranding && canContent) {
     return <Navigate to={`${landingBase}/content`} replace />;
   }
-  if (isContent ? !canContent : !canBranding) {
+  if (
+    (isContent && !canContent)
+    || (isAppearance && !canAppearance)
+    || (!isContent && !isAppearance && !canBranding)
+  ) {
     throw new NotFoundError("Compliance portal landing not found");
   }
 
@@ -94,6 +106,12 @@ export function CompliancePortalLandingLayout({ queryRef }: CompliancePortalLand
           <TabLink to={landingBase} end>
             <IconImage className="size-4" />
             {t("landingLayout.tabs.branding")}
+          </TabLink>
+        )}
+        {canAppearance && (
+          <TabLink to={`${landingBase}/appearance`}>
+            <PaletteIcon className="size-4" />
+            {t("landingLayout.tabs.appearance")}
           </TabLink>
         )}
         {canContent && (

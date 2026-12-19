@@ -39,11 +39,28 @@ mutation CompliancePortalUpdate($input: UpdateCompliancePortalInput!) {
       capabilities {
         rightsRequests
       }
+      theme {
+        neutralPalette
+        accentColor
+        darkAccentColor
+        lightBackgroundColor
+        lightSurfaceColor
+        lightTextColor
+        darkBackgroundColor
+        darkSurfaceColor
+        darkTextColor
+        primaryButtonStyle
+        headerStyle
+        activeNavAccent
+        accentFocusRing
+        radius
+      }
       entityName
       description
       websiteUrl
       email
       headquarterAddress
+      customCss
     }
   }
 }
@@ -58,11 +75,28 @@ type updateResponse struct {
 			Capabilities         struct {
 				RightsRequests bool `json:"rightsRequests"`
 			} `json:"capabilities"`
+			Theme struct {
+				NeutralPalette       string  `json:"neutralPalette"`
+				AccentColor          *string `json:"accentColor"`
+				DarkAccentColor      *string `json:"darkAccentColor"`
+				LightBackgroundColor *string `json:"lightBackgroundColor"`
+				LightSurfaceColor    *string `json:"lightSurfaceColor"`
+				LightTextColor       *string `json:"lightTextColor"`
+				DarkBackgroundColor  *string `json:"darkBackgroundColor"`
+				DarkSurfaceColor     *string `json:"darkSurfaceColor"`
+				DarkTextColor        *string `json:"darkTextColor"`
+				PrimaryButtonStyle   string  `json:"primaryButtonStyle"`
+				HeaderStyle          string  `json:"headerStyle"`
+				ActiveNavAccent      bool    `json:"activeNavAccent"`
+				AccentFocusRing      bool    `json:"accentFocusRing"`
+				Radius               string  `json:"radius"`
+			} `json:"theme"`
 			EntityName         string  `json:"entityName"`
 			Description        *string `json:"description"`
 			WebsiteURL         *string `json:"websiteUrl"`
 			Email              *string `json:"email"`
 			HeadquarterAddress *string `json:"headquarterAddress"`
+			CustomCSS          *string `json:"customCss"`
 		} `json:"compliancePortal"`
 	} `json:"updateCompliancePortal"`
 }
@@ -77,7 +111,16 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		flagWebsiteURL            string
 		flagEmail                 string
 		flagHeadquarterAddress    string
+		flagCustomCSS             string
 		flagEntityName            string
+		flagNeutralPalette        string
+		flagAccentColor           string
+		flagDarkAccentColor       string
+		flagPrimaryButtonStyle    string
+		flagHeaderStyle           string
+		flagActiveNavAccent       bool
+		flagAccentFocusRing       bool
+		flagRadius                string
 	)
 
 	cmd := &cobra.Command{
@@ -153,8 +196,78 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				input["headquarterAddress"] = flagHeadquarterAddress
 			}
 
+			if cmd.Flags().Changed("custom-css") {
+				if flagCustomCSS == "" {
+					input["customCss"] = nil
+				} else {
+					input["customCss"] = flagCustomCSS
+				}
+			}
+
 			if cmd.Flags().Changed("entity-name") {
 				input["entityName"] = flagEntityName
+			}
+
+			theme := map[string]any{}
+
+			if cmd.Flags().Changed("neutral-palette") {
+				if err := cmdutil.ValidateEnum("neutral-palette", flagNeutralPalette, []string{"SAND", "SLATE", "GRAY", "ZINC"}); err != nil {
+					return err
+				}
+
+				theme["neutralPalette"] = flagNeutralPalette
+			}
+
+			if cmd.Flags().Changed("accent-color") {
+				if flagAccentColor == "" {
+					theme["accentColor"] = nil
+				} else {
+					theme["accentColor"] = flagAccentColor
+				}
+			}
+
+			if cmd.Flags().Changed("dark-accent-color") {
+				if flagDarkAccentColor == "" {
+					theme["darkAccentColor"] = nil
+				} else {
+					theme["darkAccentColor"] = flagDarkAccentColor
+				}
+			}
+
+			if cmd.Flags().Changed("primary-button-style") {
+				if err := cmdutil.ValidateEnum("primary-button-style", flagPrimaryButtonStyle, []string{"DEFAULT", "ACCENT"}); err != nil {
+					return err
+				}
+
+				theme["primaryButtonStyle"] = flagPrimaryButtonStyle
+			}
+
+			if cmd.Flags().Changed("header-style") {
+				if err := cmdutil.ValidateEnum("header-style", flagHeaderStyle, []string{"DEFAULT", "BORDERED", "ELEVATED"}); err != nil {
+					return err
+				}
+
+				theme["headerStyle"] = flagHeaderStyle
+			}
+
+			if cmd.Flags().Changed("active-nav-accent") {
+				theme["activeNavAccent"] = flagActiveNavAccent
+			}
+
+			if cmd.Flags().Changed("accent-focus-ring") {
+				theme["accentFocusRing"] = flagAccentFocusRing
+			}
+
+			if cmd.Flags().Changed("radius") {
+				if err := cmdutil.ValidateEnum("radius", flagRadius, []string{"DEFAULT", "NONE", "SMALL", "LARGE"}); err != nil {
+					return err
+				}
+
+				theme["radius"] = flagRadius
+			}
+
+			if len(theme) > 0 {
+				input["theme"] = theme
 			}
 
 			if len(input) == 1 {
@@ -195,7 +308,16 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagWebsiteURL, "website-url", "", "Compliance page website URL")
 	cmd.Flags().StringVar(&flagEmail, "email", "", "Compliance page contact email")
 	cmd.Flags().StringVar(&flagHeadquarterAddress, "headquarter-address", "", "Compliance page headquarter address")
+	cmd.Flags().StringVar(&flagCustomCSS, "custom-css", "", "Custom CSS applied to the public compliance page (pass empty string to clear)")
 	cmd.Flags().StringVar(&flagEntityName, "entity-name", "", "Entity name shown on the public compliance page")
+	cmd.Flags().StringVar(&flagNeutralPalette, "neutral-palette", "", "Neutral surface palette: SAND, SLATE, GRAY, ZINC")
+	cmd.Flags().StringVar(&flagAccentColor, "accent-color", "", "Brand accent hex color (#RRGGBB, pass empty string to reset)")
+	cmd.Flags().StringVar(&flagDarkAccentColor, "dark-accent-color", "", "Dark mode accent hex color (#RRGGBB, pass empty string to auto-derive)")
+	cmd.Flags().StringVar(&flagPrimaryButtonStyle, "primary-button-style", "", "Primary button style: DEFAULT, ACCENT")
+	cmd.Flags().StringVar(&flagHeaderStyle, "header-style", "", "Header style: DEFAULT, BORDERED, ELEVATED")
+	cmd.Flags().BoolVar(&flagActiveNavAccent, "active-nav-accent", false, "Highlight active nav items with accent color")
+	cmd.Flags().BoolVar(&flagAccentFocusRing, "accent-focus-ring", false, "Use brand accent color for focus outlines")
+	cmd.Flags().StringVar(&flagRadius, "radius", "", "Corner radius scale: DEFAULT, NONE, SMALL, LARGE")
 
 	return cmd
 }

@@ -39,6 +39,17 @@ query CompliancePortalView($id: ID!) {
       active
       searchEngineIndexing
       publicUrl
+      theme {
+        neutralPalette
+        accentColor
+        darkAccentColor
+        primaryButtonStyle
+        headerStyle
+        activeNavAccent
+        accentFocusRing
+        radius
+      }
+      customCss
       logo { fileName downloadUrl }
       darkLogo { fileName downloadUrl }
       nda { fileName downloadUrl }
@@ -85,15 +96,26 @@ type (
 
 	viewResponse struct {
 		Node *struct {
-			Typename             string      `json:"__typename"`
-			ID                   string      `json:"id"`
-			Active               bool        `json:"active"`
-			SearchEngineIndexing string      `json:"searchEngineIndexing"`
-			PublicURL            string      `json:"publicUrl"`
-			Logo                 *portalFile `json:"logo"`
-			DarkLogo             *portalFile `json:"darkLogo"`
-			Nda                  *portalFile `json:"nda"`
-			CustomDomain         *struct {
+			Typename             string `json:"__typename"`
+			ID                   string `json:"id"`
+			Active               bool   `json:"active"`
+			SearchEngineIndexing string `json:"searchEngineIndexing"`
+			PublicURL            string `json:"publicUrl"`
+			Theme                struct {
+				NeutralPalette     string  `json:"neutralPalette"`
+				AccentColor        *string `json:"accentColor"`
+				DarkAccentColor    *string `json:"darkAccentColor"`
+				PrimaryButtonStyle string  `json:"primaryButtonStyle"`
+				HeaderStyle        string  `json:"headerStyle"`
+				ActiveNavAccent    bool    `json:"activeNavAccent"`
+				AccentFocusRing    bool    `json:"accentFocusRing"`
+				Radius             string  `json:"radius"`
+			} `json:"theme"`
+			CustomCSS    *string     `json:"customCss"`
+			Logo         *portalFile `json:"logo"`
+			DarkLogo     *portalFile `json:"darkLogo"`
+			Nda          *portalFile `json:"nda"`
+			CustomDomain *struct {
 				Domain     string      `json:"domain"`
 				DNSRecords []dnsRecord `json:"dnsRecords"`
 			} `json:"customDomain"`
@@ -230,6 +252,18 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 
 			if tc.DarkLogo != nil && tc.DarkLogo.DownloadURL != "" {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Dark Logo URL:"), tc.DarkLogo.DownloadURL)
+			}
+
+			if tc.Theme.NeutralPalette != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Neutral Palette:"), tc.Theme.NeutralPalette)
+			}
+
+			if tc.Theme.AccentColor != nil && *tc.Theme.AccentColor != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Accent Color:"), *tc.Theme.AccentColor)
+			}
+
+			if tc.CustomCSS != nil && *tc.CustomCSS != "" {
+				_, _ = fmt.Fprintf(out, "%s%d bytes\n", label.Render("Custom CSS:"), len(*tc.CustomCSS))
 			}
 
 			_, _ = fmt.Fprintln(out)

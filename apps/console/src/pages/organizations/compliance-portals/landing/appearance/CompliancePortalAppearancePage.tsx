@@ -1,0 +1,668 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+import { ArrowCounterClockwiseIcon, CheckIcon } from "@phosphor-icons/react";
+import { Button, Card, Label, Textarea, Toggle } from "@probo/ui";
+import { type FormEvent, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { graphql } from "relay-runtime";
+
+import type { CompliancePortalAppearancePageMutation } from "#/__generated__/core/CompliancePortalAppearancePageMutation.graphql";
+import type { CompliancePortalAppearancePageQuery } from "#/__generated__/core/CompliancePortalAppearancePageQuery.graphql";
+import { useMutation } from "#/lib/relay/useMutation";
+
+import { CompliancePortalColorField } from "./_components/CompliancePortalColorField";
+import { CompliancePortalThemePreview } from "./_components/CompliancePortalThemePreview";
+import {
+  ACCENT_SWATCHES,
+  type ButtonStyle,
+  type CornerRadius,
+  DEFAULT_THEME_DRAFT,
+  deriveDarkAccentHex,
+  type HeaderStyle,
+  isValidHexColor,
+  type NeutralPalette,
+  THEME_PRESETS,
+  type ThemeDraft,
+  themesEqual,
+} from "./_lib/themePresets";
+
+export const compliancePortalAppearancePageQuery = graphql`
+  query CompliancePortalAppearancePageQuery($compliancePortalId: ID!) {
+    compliancePortal: node(id: $compliancePortalId) {
+      __typename
+      ... on CompliancePortal {
+        id
+        entityName
+        description
+        logo {
+          downloadUrl
+        }
+        darkLogo {
+          downloadUrl
+        }
+        theme {
+          neutralPalette
+          accentColor
+          darkAccentColor
+          lightBackgroundColor
+          lightSurfaceColor
+          lightTextColor
+          darkBackgroundColor
+          darkSurfaceColor
+          darkTextColor
+          primaryButtonStyle
+          headerStyle
+          activeNavAccent
+          accentFocusRing
+          radius
+        }
+        customCss
+        canUpdate: permission(action: "compliance-portal:portal:update")
+      }
+    }
+  }
+`;
+
+const updateAppearanceMutation = graphql`
+  mutation CompliancePortalAppearancePageMutation($input: UpdateCompliancePortalInput!) {
+    updateCompliancePortal(input: $input) {
+      compliancePortal {
+        id
+        theme {
+          neutralPalette
+          accentColor
+          darkAccentColor
+          lightBackgroundColor
+          lightSurfaceColor
+          lightTextColor
+          darkBackgroundColor
+          darkSurfaceColor
+          darkTextColor
+          primaryButtonStyle
+          headerStyle
+          activeNavAccent
+          accentFocusRing
+          radius
+        }
+        customCss
+      }
+    }
+  }
+`;
+
+const maxCustomCSSLength = 65536;
+
+const NEUTRAL_PALETTES: readonly NeutralPalette[] = ["SAND", "SLATE", "GRAY", "ZINC"];
+const BUTTON_STYLES: readonly ButtonStyle[] = ["DEFAULT", "ACCENT"];
+const HEADER_STYLES: readonly HeaderStyle[] = ["DEFAULT", "BORDERED", "ELEVATED"];
+const CORNER_RADII: readonly CornerRadius[] = ["DEFAULT", "NONE", "SMALL", "LARGE"];
+
+interface CompliancePortalAppearancePageProps {
+  queryRef: PreloadedQuery<CompliancePortalAppearancePageQuery>;
+}
+
+function hasInvalidColors(theme: ThemeDraft): boolean {
+  const fields = [
+    theme.accentColor,
+    theme.darkAccentColor,
+    theme.lightBackgroundColor,
+    theme.lightSurfaceColor,
+    theme.lightTextColor,
+    theme.darkBackgroundColor,
+    theme.darkSurfaceColor,
+    theme.darkTextColor,
+  ];
+  return fields.some(value => value !== null && value.trim().length > 0 && !isValidHexColor(value));
+}
+
+function normalizeColor(value: string | null): string | null {
+  if (value === null) return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed.toLowerCase() : null;
+}
+
+export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalAppearancePageProps) {
+  const { t, i18n } = useTranslation("organizations/compliance-portals");
+  const customCSSId = useId();
+
+  const { compliancePortal } = usePreloadedQuery<CompliancePortalAppearancePageQuery>(
+    compliancePortalAppearancePageQuery,
+    queryRef,
+  );
+  if (compliancePortal.__typename !== "CompliancePortal") {
+    throw new Error("invalid type for node");
+  }
+
+  const savedTheme: ThemeDraft = {
+    neutralPalette: compliancePortal.theme.neutralPalette,
+    accentColor: compliancePortal.theme.accentColor ?? null,
+    darkAccentColor: compliancePortal.theme.darkAccentColor ?? null,
+    lightBackgroundColor: compliancePortal.theme.lightBackgroundColor ?? null,
+    lightSurfaceColor: compliancePortal.theme.lightSurfaceColor ?? null,
+    lightTextColor: compliancePortal.theme.lightTextColor ?? null,
+    darkBackgroundColor: compliancePortal.theme.darkBackgroundColor ?? null,
+    darkSurfaceColor: compliancePortal.theme.darkSurfaceColor ?? null,
+    darkTextColor: compliancePortal.theme.darkTextColor ?? null,
+    primaryButtonStyle: compliancePortal.theme.primaryButtonStyle,
+    headerStyle: compliancePortal.theme.headerStyle,
+    activeNavAccent: compliancePortal.theme.activeNavAccent,
+    accentFocusRing: compliancePortal.theme.accentFocusRing,
+    radius: compliancePortal.theme.radius,
+  };
+  const savedCustomCSS = compliancePortal.customCss ?? "";
+
+  const [themeDraft, setThemeDraft] = useState<ThemeDraft | null>(null);
+  const [customCSSDraft, setCustomCSSDraft] = useState<string | null>(null);
+  const [showSurfaceOverrides, setShowSurfaceOverrides] = useState<boolean>(
+    () =>
+      savedTheme.lightBackgroundColor !== null
+      || savedTheme.lightSurfaceColor !== null
+      || savedTheme.lightTextColor !== null
+      || savedTheme.darkBackgroundColor !== null
+      || savedTheme.darkSurfaceColor !== null
+      || savedTheme.darkTextColor !== null,
+  );
+
+  const currentTheme = themeDraft ?? savedTheme;
+  const currentCustomCSS = customCSSDraft ?? savedCustomCSS;
+
+  const isDirty
+    = (themeDraft !== null && !themesEqual(themeDraft, savedTheme))
+      || (customCSSDraft !== null && customCSSDraft !== savedCustomCSS);
+  const isDefaultState = themesEqual(currentTheme, DEFAULT_THEME_DRAFT) && currentCustomCSS.trim().length === 0;
+  const invalidColors = hasInvalidColors(currentTheme);
+
+  const [updateAppearance, isUpdating] = useMutation<CompliancePortalAppearancePageMutation>(
+    updateAppearanceMutation,
+    {
+      successMessage: t("appearancePage.messages.updated"),
+      errorToast: t("appearancePage.errors.update"),
+    },
+  );
+
+  const canUpdate = compliancePortal.canUpdate;
+  const numberFormat = new Intl.NumberFormat(i18n.language);
+
+  const updateTheme = (patch: Partial<ThemeDraft>) => {
+    setThemeDraft(prev => ({
+      ...(prev ?? savedTheme),
+      ...patch,
+    }));
+  };
+
+  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canUpdate || !isDirty || isUpdating || invalidColors) {
+      return;
+    }
+
+    const nextCustomCSS = currentCustomCSS.trim().length > 0 ? currentCustomCSS : null;
+
+    void updateAppearance({
+      variables: {
+        input: {
+          compliancePortalId: compliancePortal.id,
+          theme: {
+            neutralPalette: currentTheme.neutralPalette,
+            accentColor: normalizeColor(currentTheme.accentColor),
+            darkAccentColor: normalizeColor(currentTheme.darkAccentColor),
+            lightBackgroundColor: normalizeColor(currentTheme.lightBackgroundColor),
+            lightSurfaceColor: normalizeColor(currentTheme.lightSurfaceColor),
+            lightTextColor: normalizeColor(currentTheme.lightTextColor),
+            darkBackgroundColor: normalizeColor(currentTheme.darkBackgroundColor),
+            darkSurfaceColor: normalizeColor(currentTheme.darkSurfaceColor),
+            darkTextColor: normalizeColor(currentTheme.darkTextColor),
+            primaryButtonStyle: currentTheme.primaryButtonStyle,
+            headerStyle: currentTheme.headerStyle,
+            activeNavAccent: currentTheme.activeNavAccent,
+            accentFocusRing: currentTheme.accentFocusRing,
+            radius: currentTheme.radius,
+          },
+          customCss: nextCustomCSS,
+        },
+      },
+      onCompleted: () => {
+        setThemeDraft(null);
+        setCustomCSSDraft(null);
+      },
+    });
+  };
+
+  const handleResetToDefault = () => {
+    if (!canUpdate || isUpdating) return;
+    setThemeDraft({ ...DEFAULT_THEME_DRAFT });
+    setCustomCSSDraft("");
+  };
+
+  const handleDiscard = () => {
+    setThemeDraft(null);
+    setCustomCSSDraft(null);
+  };
+
+  const darkAccentFallback = currentTheme.accentColor && isValidHexColor(currentTheme.accentColor)
+    ? deriveDarkAccentHex(currentTheme.accentColor)
+    : "#978365";
+
+  return (
+    <form onSubmit={handleSave} className="space-y-8">
+      {/* Live interactive preview */}
+      <CompliancePortalThemePreview
+        entityName={compliancePortal.entityName}
+        description={compliancePortal.description ?? null}
+        logoUrl={compliancePortal.logo?.downloadUrl ?? null}
+        darkLogoUrl={compliancePortal.darkLogo?.downloadUrl ?? null}
+        theme={currentTheme}
+      />
+
+      {/* Sticky action bar when dirty */}
+      {canUpdate && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-solid bg-surface-secondary px-4 py-3">
+          <p className="text-sm text-txt-secondary">
+            {isDirty
+              ? t("appearancePage.unsavedChanges")
+              : t("appearancePage.savedHint")}
+          </p>
+          <div className="flex items-center gap-2">
+            {!isDefaultState && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleResetToDefault}
+                disabled={isUpdating}
+                className="gap-1.5"
+              >
+                <ArrowCounterClockwiseIcon className="size-4" />
+                {t("appearancePage.actions.resetDefault")}
+              </Button>
+            )}
+            {isDirty && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleDiscard}
+                disabled={isUpdating}
+              >
+                {t("appearancePage.actions.discard")}
+              </Button>
+            )}
+            <Button
+              type="submit"
+              disabled={!isDirty || isUpdating || invalidColors}
+            >
+              {isUpdating
+                ? t("appearancePage.actions.saving")
+                : t("appearancePage.actions.save")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Presets */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-medium">{t("appearancePage.presets.title")}</h2>
+          <p className="text-sm text-txt-tertiary">{t("appearancePage.presets.description")}</p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {THEME_PRESETS.map((preset) => {
+            const isSelected = themesEqual(currentTheme, preset.theme);
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={!canUpdate || isUpdating}
+                onClick={() => setThemeDraft({ ...preset.theme })}
+                className={`flex flex-col gap-3 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                  isSelected
+                    ? "border-border-active bg-surface-secondary ring-1 ring-border-active"
+                    : "border-border-solid bg-level-1 hover:bg-surface-secondary"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="size-5 rounded-full border border-black/15"
+                      style={{ backgroundColor: preset.swatchLight }}
+                    />
+                    <span
+                      className="size-5 rounded-full border border-black/15"
+                      style={{ backgroundColor: preset.swatchDark }}
+                    />
+                    <span
+                      className="size-5 rounded-full border border-black/15"
+                      style={{ backgroundColor: preset.swatchAccent }}
+                    />
+                  </div>
+                  {isSelected && <CheckIcon className="size-4 text-txt-primary" weight="bold" />}
+                </div>
+                <div className="text-xs font-medium text-txt-primary">
+                  {t(`appearancePage.presets.items.${preset.id}`)}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Brand & Accent Colors */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-medium">{t("appearancePage.colors.title")}</h2>
+          <p className="text-sm text-txt-tertiary">{t("appearancePage.colors.description")}</p>
+        </div>
+
+        <Card padded className="space-y-6">
+          <div className="space-y-3">
+            <Label>{t("appearancePage.colors.quickSwatches")}</Label>
+            <div className="flex flex-wrap items-center gap-2">
+              {ACCENT_SWATCHES.map((hex) => {
+                const selected = normalizeColor(currentTheme.accentColor) === hex;
+                return (
+                  <button
+                    key={hex}
+                    type="button"
+                    disabled={!canUpdate || isUpdating}
+                    aria-label={hex}
+                    onClick={() => updateTheme({ accentColor: hex, darkAccentColor: null })}
+                    className={`flex size-8 items-center justify-center rounded-full border transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 ${
+                      selected ? "ring-2 ring-offset-2 ring-txt-primary" : "border-black/15"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  >
+                    {selected && <CheckIcon className="size-4 text-white" weight="bold" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <CompliancePortalColorField
+              label={t("appearancePage.colors.accentColor.label")}
+              description={t("appearancePage.colors.accentColor.description")}
+              value={currentTheme.accentColor}
+              fallbackHex="#978365"
+              disabled={!canUpdate || isUpdating}
+              onChange={next => updateTheme({ accentColor: next })}
+              resetLabel={t("appearancePage.colors.auto")}
+            />
+
+            <CompliancePortalColorField
+              label={t("appearancePage.colors.darkAccentColor.label")}
+              description={t("appearancePage.colors.darkAccentColor.description")}
+              value={currentTheme.darkAccentColor}
+              fallbackHex={darkAccentFallback}
+              disabled={!canUpdate || isUpdating}
+              onChange={next => updateTheme({ darkAccentColor: next })}
+              resetLabel={t("appearancePage.colors.auto")}
+            />
+          </div>
+        </Card>
+      </section>
+
+      {/* Neutral & Surface Palette */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-medium">{t("appearancePage.surfaces.title")}</h2>
+          <p className="text-sm text-txt-tertiary">{t("appearancePage.surfaces.description")}</p>
+        </div>
+
+        <Card padded className="space-y-6">
+          <div className="space-y-2">
+            <Label>{t("appearancePage.surfaces.neutralPaletteLabel")}</Label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {NEUTRAL_PALETTES.map((palette) => {
+                const selected = currentTheme.neutralPalette === palette;
+                return (
+                  <Button
+                    key={palette}
+                    type="button"
+                    variant={selected ? "primary" : "secondary"}
+                    disabled={!canUpdate || isUpdating}
+                    onClick={() => updateTheme({ neutralPalette: palette })}
+                    className="justify-center"
+                  >
+                    {t(`appearancePage.surfaces.palettes.${palette}`)}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="border-t border-border-solid pt-4 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <div className="text-sm font-medium">{t("appearancePage.surfaces.customOverridesTitle")}</div>
+                <p className="text-xs text-txt-tertiary">{t("appearancePage.surfaces.customOverridesDescription")}</p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setShowSurfaceOverrides(prev => !prev)}
+              >
+                {showSurfaceOverrides
+                  ? t("appearancePage.surfaces.hideOverrides")
+                  : t("appearancePage.surfaces.showOverrides")}
+              </Button>
+            </div>
+
+            {showSurfaceOverrides && (
+              <div className="space-y-5 pt-2">
+                <div className="space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-txt-tertiary">
+                    {t("appearancePage.preview.light")}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <CompliancePortalColorField
+                      label={t("appearancePage.surfaces.background")}
+                      value={currentTheme.lightBackgroundColor}
+                      fallbackHex="#f6f8fc"
+                      disabled={!canUpdate || isUpdating}
+                      onChange={next => updateTheme({ lightBackgroundColor: next })}
+                      resetLabel={t("appearancePage.colors.auto")}
+                    />
+                    <CompliancePortalColorField
+                      label={t("appearancePage.surfaces.surface")}
+                      value={currentTheme.lightSurfaceColor}
+                      fallbackHex="#ffffff"
+                      disabled={!canUpdate || isUpdating}
+                      onChange={next => updateTheme({ lightSurfaceColor: next })}
+                      resetLabel={t("appearancePage.colors.auto")}
+                    />
+                    <CompliancePortalColorField
+                      label={t("appearancePage.surfaces.text")}
+                      value={currentTheme.lightTextColor}
+                      fallbackHex="#101a2b"
+                      disabled={!canUpdate || isUpdating}
+                      onChange={next => updateTheme({ lightTextColor: next })}
+                      resetLabel={t("appearancePage.colors.auto")}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-txt-tertiary">
+                    {t("appearancePage.preview.dark")}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <CompliancePortalColorField
+                      label={t("appearancePage.surfaces.background")}
+                      value={currentTheme.darkBackgroundColor}
+                      fallbackHex="#091323"
+                      disabled={!canUpdate || isUpdating}
+                      onChange={next => updateTheme({ darkBackgroundColor: next })}
+                      resetLabel={t("appearancePage.colors.auto")}
+                    />
+                    <CompliancePortalColorField
+                      label={t("appearancePage.surfaces.surface")}
+                      value={currentTheme.darkSurfaceColor}
+                      fallbackHex="#101c30"
+                      disabled={!canUpdate || isUpdating}
+                      onChange={next => updateTheme({ darkSurfaceColor: next })}
+                      resetLabel={t("appearancePage.colors.auto")}
+                    />
+                    <CompliancePortalColorField
+                      label={t("appearancePage.surfaces.text")}
+                      value={currentTheme.darkTextColor}
+                      fallbackHex="#f1f6ff"
+                      disabled={!canUpdate || isUpdating}
+                      onChange={next => updateTheme({ darkTextColor: next })}
+                      resetLabel={t("appearancePage.colors.auto")}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      </section>
+
+      {/* Header, Navigation & Controls */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-medium">{t("appearancePage.components.title")}</h2>
+          <p className="text-sm text-txt-tertiary">{t("appearancePage.components.description")}</p>
+        </div>
+
+        <Card padded className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-2">
+              <Label>{t("appearancePage.components.primaryButtonStyle.label")}</Label>
+              <div className="flex flex-wrap gap-2">
+                {BUTTON_STYLES.map(style => (
+                  <Button
+                    key={style}
+                    type="button"
+                    variant={currentTheme.primaryButtonStyle === style ? "primary" : "secondary"}
+                    disabled={!canUpdate || isUpdating}
+                    onClick={() => updateTheme({ primaryButtonStyle: style })}
+                  >
+                    {t(`appearancePage.components.primaryButtonStyle.options.${style}`)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>{t("appearancePage.components.headerStyle.label")}</Label>
+              <div className="flex flex-wrap gap-2">
+                {HEADER_STYLES.map(style => (
+                  <Button
+                    key={style}
+                    type="button"
+                    variant={currentTheme.headerStyle === style ? "primary" : "secondary"}
+                    disabled={!canUpdate || isUpdating}
+                    onClick={() => updateTheme({ headerStyle: style })}
+                  >
+                    {t(`appearancePage.components.headerStyle.options.${style}`)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>{t("appearancePage.components.radius.label")}</Label>
+              <div className="flex flex-wrap gap-2">
+                {CORNER_RADII.map(radius => (
+                  <Button
+                    key={radius}
+                    type="button"
+                    variant={currentTheme.radius === radius ? "primary" : "secondary"}
+                    disabled={!canUpdate || isUpdating}
+                    onClick={() => updateTheme({ radius })}
+                  >
+                    {t(`appearancePage.components.radius.options.${radius}`)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-border-solid pt-4 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <div className="text-sm font-medium">{t("appearancePage.components.activeNavAccent.label")}</div>
+                <p className="text-xs text-txt-tertiary">{t("appearancePage.components.activeNavAccent.description")}</p>
+              </div>
+              <Toggle
+                checked={currentTheme.activeNavAccent}
+                onChange={checked => updateTheme({ activeNavAccent: checked })}
+                disabled={!canUpdate || isUpdating}
+                aria-label={t("appearancePage.components.activeNavAccent.label")}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <div className="text-sm font-medium">{t("appearancePage.components.accentFocusRing.label")}</div>
+                <p className="text-xs text-txt-tertiary">{t("appearancePage.components.accentFocusRing.description")}</p>
+              </div>
+              <Toggle
+                checked={currentTheme.accentFocusRing}
+                onChange={checked => updateTheme({ accentFocusRing: checked })}
+                disabled={!canUpdate || isUpdating}
+                aria-label={t("appearancePage.components.accentFocusRing.label")}
+              />
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      {/* Advanced: Custom CSS */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-medium">{t("appearancePage.customCss.title")}</h2>
+          <p className="text-sm text-txt-tertiary">{t("appearancePage.customCss.description")}</p>
+        </div>
+
+        <Card padded className="space-y-2">
+          <Label htmlFor={customCSSId}>{t("appearancePage.customCss.fieldLabel")}</Label>
+          <Textarea
+            id={customCSSId}
+            name="customCss"
+            value={currentCustomCSS}
+            onChange={event => setCustomCSSDraft(event.target.value)}
+            readOnly={!canUpdate}
+            disabled={isUpdating}
+            rows={10}
+            maxLength={maxCustomCSSLength}
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            placeholder={t("appearancePage.customCss.placeholder")}
+            className="font-mono text-xs"
+          />
+          <div className="flex items-center justify-between gap-4 text-xs text-txt-tertiary">
+            <p>{t("appearancePage.customCss.hint")}</p>
+            <span className="shrink-0 tabular-nums">
+              {t("appearancePage.customCss.characterCount", {
+                count: numberFormat.format(currentCustomCSS.length),
+                max: numberFormat.format(maxCustomCSSLength),
+              })}
+            </span>
+          </div>
+        </Card>
+      </section>
+    </form>
+  );
+}

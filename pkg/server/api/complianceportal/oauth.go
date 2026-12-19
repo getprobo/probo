@@ -24,6 +24,7 @@ const (
 	CIMDMetadataPath  = visitor.CIMDMetadataPath
 	BrandLogoPath     = visitor.BrandLogoPath
 	BrandDarkLogoPath = visitor.BrandDarkLogoPath
+	BrandThemeCSSPath = visitor.BrandThemeCSSPath
 	OAuthInitiatePath = "/initiate"
 	OAuthCallbackPath = visitor.OAuthCallbackPath
 

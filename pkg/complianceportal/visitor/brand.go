@@ -17,6 +17,7 @@ package visitor
 const (
 	BrandLogoPath     = "/brand/logo"
 	BrandDarkLogoPath = "/brand/dark-logo"
+	BrandThemeCSSPath = "/brand/theme.css"
 )
 
 func BrandLogoURL(portalBaseURL string) (string, error) {

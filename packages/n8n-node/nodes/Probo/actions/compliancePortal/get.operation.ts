@@ -50,11 +50,22 @@ export async function execute(
 					active
 					searchEngineIndexing
 					capabilities { rightsRequests }
+					theme {
+						neutralPalette
+						accentColor
+						darkAccentColor
+						primaryButtonStyle
+						headerStyle
+						activeNavAccent
+						accentFocusRing
+						radius
+					}
 					entityName
 					description
 					websiteUrl
 					email
 					headquarterAddress
+					customCss
 					publicUrl
 					customDomain {
 						id

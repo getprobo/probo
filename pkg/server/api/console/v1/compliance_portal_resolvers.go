@@ -1388,6 +1388,26 @@ func (r *mutationResolver) UpdateCompliancePortal(ctx context.Context, input typ
 		}
 	}
 
+	var theme *coredata.CompliancePortalThemePatch
+	if input.Theme != nil {
+		theme = &coredata.CompliancePortalThemePatch{
+			NeutralPalette:       input.Theme.NeutralPalette,
+			AccentColor:          gqlx.UnwrapOmittable(input.Theme.AccentColor),
+			DarkAccentColor:      gqlx.UnwrapOmittable(input.Theme.DarkAccentColor),
+			LightBackgroundColor: gqlx.UnwrapOmittable(input.Theme.LightBackgroundColor),
+			LightSurfaceColor:    gqlx.UnwrapOmittable(input.Theme.LightSurfaceColor),
+			LightTextColor:       gqlx.UnwrapOmittable(input.Theme.LightTextColor),
+			DarkBackgroundColor:  gqlx.UnwrapOmittable(input.Theme.DarkBackgroundColor),
+			DarkSurfaceColor:     gqlx.UnwrapOmittable(input.Theme.DarkSurfaceColor),
+			DarkTextColor:        gqlx.UnwrapOmittable(input.Theme.DarkTextColor),
+			PrimaryButtonStyle:   input.Theme.PrimaryButtonStyle,
+			HeaderStyle:          input.Theme.HeaderStyle,
+			ActiveNavAccent:      input.Theme.ActiveNavAccent,
+			AccentFocusRing:      input.Theme.AccentFocusRing,
+			Radius:               input.Theme.Radius,
+		}
+	}
+
 	compliancePortal, _, err := r.management.Update(
 		ctx, scope,
 		&management.UpdateRequest{
@@ -1395,10 +1415,12 @@ func (r *mutationResolver) UpdateCompliancePortal(ctx context.Context, input typ
 			Active:               input.Active,
 			SearchEngineIndexing: input.SearchEngineIndexing,
 			Capabilities:         capabilities,
+			Theme:                theme,
 			Description:          gqlx.UnwrapOmittable(input.Description),
 			WebsiteURL:           gqlx.UnwrapOmittable(input.WebsiteURL),
 			Email:                gqlx.UnwrapOmittable(input.Email),
 			HeadquarterAddress:   gqlx.UnwrapOmittable(input.HeadquarterAddress),
+			CustomCSS:            gqlx.UnwrapOmittable(input.CustomCSS),
 			EntityName:           input.EntityName,
 		},
 	)

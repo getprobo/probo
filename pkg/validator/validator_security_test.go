@@ -1122,3 +1122,84 @@ func TestSafeTextNoNewLine(t *testing.T) {
 		}
 	})
 }
+
+func TestSafeCSS(t *testing.T) {
+	t.Parallel()
+
+	t.Run("valid - theme overrides with child combinators and tabs", func(t *testing.T) {
+		t.Parallel()
+
+		css := ":root {\n\t--gold-9: #2563eb;\n}\nheader > div > a:first-child { color: var(--gold-9); }"
+
+		err := SafeCSS(1024)(&css)
+		if err != nil {
+			t.Errorf("expected no error for valid CSS, got: %v", err)
+		}
+	})
+
+	t.Run("valid - empty string", func(t *testing.T) {
+		t.Parallel()
+
+		css := ""
+
+		err := SafeCSS(1024)(&css)
+		if err != nil {
+			t.Errorf("expected no error for empty CSS, got: %v", err)
+		}
+	})
+
+	t.Run("valid - nil pointer", func(t *testing.T) {
+		t.Parallel()
+
+		var css *string
+
+		err := SafeCSS(1024)(css)
+		if err != nil {
+			t.Errorf("expected no error for nil pointer, got: %v", err)
+		}
+	})
+
+	t.Run("invalid - exceeds max length", func(t *testing.T) {
+		t.Parallel()
+
+		css := strings.Repeat("a", 11)
+
+		err := SafeCSS(10)(&css)
+		if err == nil {
+			t.Fatal("expected validation error for exceeding max length")
+		}
+	})
+
+	t.Run("invalid - contains NUL byte", func(t *testing.T) {
+		t.Parallel()
+
+		css := "body { color: red;\x00 }"
+
+		err := SafeCSS(1024)(&css)
+		if err == nil {
+			t.Fatal("expected validation error for NUL byte")
+		}
+	})
+
+	t.Run("invalid - contains bidi override", func(t *testing.T) {
+		t.Parallel()
+
+		css := "body { /* \u202e */ color: red; }"
+
+		err := SafeCSS(1024)(&css)
+		if err == nil {
+			t.Fatal("expected validation error for bidi override")
+		}
+	})
+
+	t.Run("invalid - invalid UTF-8", func(t *testing.T) {
+		t.Parallel()
+
+		css := "body { content: \"\xff\"; }"
+
+		err := SafeCSS(1024)(&css)
+		if err == nil {
+			t.Fatal("expected validation error for invalid UTF-8")
+		}
+	})
+}

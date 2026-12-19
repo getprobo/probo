@@ -81,3 +81,144 @@ func TestCompliancePortal_UpdateProfile(t *testing.T) {
 	require.NotNil(t, tc.HeadquarterAddress)
 	assert.Equal(t, "123 Main St, San Francisco, CA 94102", *tc.HeadquarterAddress)
 }
+
+func TestCompliancePortal_UpdateAppearance(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	compliancePortalID := compliancePortalID(t, owner)
+
+	const updateMutation = `
+		mutation UpdateCompliancePortal($input: UpdateCompliancePortalInput!) {
+			updateCompliancePortal(input: $input) {
+				compliancePortal {
+					id
+					theme {
+						neutralPalette
+						accentColor
+						darkAccentColor
+						primaryButtonStyle
+						headerStyle
+						activeNavAccent
+						accentFocusRing
+						radius
+					}
+					customCss
+				}
+			}
+		}
+	`
+
+	type updateResponse struct {
+		UpdateCompliancePortal struct {
+			CompliancePortal struct {
+				ID    string `json:"id"`
+				Theme struct {
+					NeutralPalette     string  `json:"neutralPalette"`
+					AccentColor        *string `json:"accentColor"`
+					DarkAccentColor    *string `json:"darkAccentColor"`
+					PrimaryButtonStyle string  `json:"primaryButtonStyle"`
+					HeaderStyle        string  `json:"headerStyle"`
+					ActiveNavAccent    bool    `json:"activeNavAccent"`
+					AccentFocusRing    bool    `json:"accentFocusRing"`
+					Radius             string  `json:"radius"`
+				} `json:"theme"`
+				CustomCSS *string `json:"customCss"`
+			} `json:"compliancePortal"`
+		} `json:"updateCompliancePortal"`
+	}
+
+	css := "header > div { letter-spacing: -0.01em; }"
+
+	var setResult updateResponse
+	err := owner.Execute(
+		updateMutation,
+		map[string]any{
+			"input": map[string]any{
+				"compliancePortalId": compliancePortalID,
+				"theme": map[string]any{
+					"neutralPalette":     "SLATE",
+					"accentColor":        "#2563EB",
+					"darkAccentColor":    "#609FFA",
+					"primaryButtonStyle": "ACCENT",
+					"headerStyle":        "BORDERED",
+					"activeNavAccent":    true,
+					"accentFocusRing":    true,
+					"radius":             "SMALL",
+				},
+				"customCss": css,
+			},
+		},
+		&setResult,
+	)
+	require.NoError(t, err)
+
+	got := setResult.UpdateCompliancePortal.CompliancePortal
+	assert.Equal(t, "SLATE", got.Theme.NeutralPalette)
+	require.NotNil(t, got.Theme.AccentColor)
+	assert.Equal(t, "#2563eb", *got.Theme.AccentColor)
+	require.NotNil(t, got.Theme.DarkAccentColor)
+	assert.Equal(t, "#609ffa", *got.Theme.DarkAccentColor)
+	assert.Equal(t, "ACCENT", got.Theme.PrimaryButtonStyle)
+	assert.Equal(t, "BORDERED", got.Theme.HeaderStyle)
+	assert.True(t, got.Theme.ActiveNavAccent)
+	assert.True(t, got.Theme.AccentFocusRing)
+	assert.Equal(t, "SMALL", got.Theme.Radius)
+	require.NotNil(t, got.CustomCSS)
+	assert.Equal(t, css, *got.CustomCSS)
+
+	// Invalid hex color is rejected.
+	err = owner.Execute(
+		updateMutation,
+		map[string]any{
+			"input": map[string]any{
+				"compliancePortalId": compliancePortalID,
+				"theme": map[string]any{
+					"accentColor": "not-a-hex",
+				},
+			},
+		},
+		&setResult,
+	)
+	require.Error(t, err)
+
+	// Resetting custom CSS and accent color with null works.
+	var clearResult updateResponse
+	err = owner.Execute(
+		updateMutation,
+		map[string]any{
+			"input": map[string]any{
+				"compliancePortalId": compliancePortalID,
+				"theme": map[string]any{
+					"neutralPalette":     "SAND",
+					"accentColor":        nil,
+					"darkAccentColor":    nil,
+					"primaryButtonStyle": "DEFAULT",
+					"headerStyle":        "DEFAULT",
+					"activeNavAccent":    false,
+					"accentFocusRing":    false,
+					"radius":             "DEFAULT",
+				},
+				"customCss": nil,
+			},
+		},
+		&clearResult,
+	)
+	require.NoError(t, err)
+	assert.Nil(t, clearResult.UpdateCompliancePortal.CompliancePortal.Theme.AccentColor)
+	assert.Nil(t, clearResult.UpdateCompliancePortal.CompliancePortal.CustomCSS)
+
+	// Control characters in customCss are rejected.
+	err = owner.Execute(
+		updateMutation,
+		map[string]any{
+			"input": map[string]any{
+				"compliancePortalId": compliancePortalID,
+				"customCss":          "body { color: red;\x00 }",
+			},
+		},
+		&clearResult,
+	)
+	require.Error(t, err)
+}

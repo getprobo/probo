@@ -5512,10 +5512,46 @@ func (r *Resolver) UpdateCompliancePortalTool(ctx context.Context, req *mcp.Call
 		}
 	}
 
+	if theme := UnwrapOmittable(input.Theme); theme != nil && *theme != nil {
+		t := *theme
+		patch := &coredata.CompliancePortalThemePatch{
+			AccentColor:          UnwrapOmittable(t.AccentColor),
+			DarkAccentColor:      UnwrapOmittable(t.DarkAccentColor),
+			LightBackgroundColor: UnwrapOmittable(t.LightBackgroundColor),
+			LightSurfaceColor:    UnwrapOmittable(t.LightSurfaceColor),
+			LightTextColor:       UnwrapOmittable(t.LightTextColor),
+			DarkBackgroundColor:  UnwrapOmittable(t.DarkBackgroundColor),
+			DarkSurfaceColor:     UnwrapOmittable(t.DarkSurfaceColor),
+			DarkTextColor:        UnwrapOmittable(t.DarkTextColor),
+		}
+
+		if v := UnwrapOmittable(t.NeutralPalette); v != nil {
+			patch.NeutralPalette = *v
+		}
+		if v := UnwrapOmittable(t.PrimaryButtonStyle); v != nil {
+			patch.PrimaryButtonStyle = *v
+		}
+		if v := UnwrapOmittable(t.HeaderStyle); v != nil {
+			patch.HeaderStyle = *v
+		}
+		if v := UnwrapOmittable(t.ActiveNavAccent); v != nil {
+			patch.ActiveNavAccent = *v
+		}
+		if v := UnwrapOmittable(t.AccentFocusRing); v != nil {
+			patch.AccentFocusRing = *v
+		}
+		if v := UnwrapOmittable(t.Radius); v != nil {
+			patch.Radius = *v
+		}
+
+		updateReq.Theme = patch
+	}
+
 	updateReq.Description = UnwrapOmittable(input.Description)
 	updateReq.WebsiteURL = UnwrapOmittable(input.WebsiteURL)
 	updateReq.Email = UnwrapOmittable(input.Email)
 	updateReq.HeadquarterAddress = UnwrapOmittable(input.HeadquarterAddress)
+	updateReq.CustomCSS = UnwrapOmittable(input.CustomCSS)
 
 	if entityName := UnwrapOmittable(input.EntityName); entityName != nil {
 		updateReq.EntityName = *entityName
@@ -14019,3 +14055,45 @@ func (r *Resolver) GetAccessInventoryChangeEventTool(ctx context.Context, req *m
 		ChangeEvent: types.NewAccessInventoryChangeEvent(event),
 	}, nil
 }
+
+// ==============================================================================
+// Orphaned Handlers
+// ==============================================================================
+// The following handlers were found in the resolver file but are no longer
+// defined in the MCP specification. They have been preserved here as comments
+// in case you need to reference or restore them.
+// ==============================================================================
+
+// Orphaned: authorizeAppliedTagChanges
+// Uncomment and update signature if you want to restore this handler.
+// func (r *Resolver) authorizeAppliedTagChanges(
+// 	ctx context.Context,
+// 	input *types.ApplyTagChangesInput,
+// ) (*coredata.Scope, error) {
+// 	var (
+// 		scope *coredata.Scope
+// 		err   error
+// 	)
+
+// 	if len(input.DetachTagIds) > 0 {
+// 		scope, err = r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentDetach)
+// 		if err != nil {
+// 			return nil, err
+// 		}
+// 	}
+
+// 	if len(input.AttachTagIds) > 0 || len(input.CreateNames) > 0 {
+// 		scope, err = r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentAttach)
+// 		if err != nil {
+// 			return nil, err
+// 		}
+// 	}
+
+// 	if len(input.CreateNames) > 0 {
+// 		if _, err = r.Authorize(ctx, input.OrganizationID, tag.ActionCreate); err != nil {
+// 			return nil, err
+// 		}
+// 	}
+
+// 	return scope, nil
+// }

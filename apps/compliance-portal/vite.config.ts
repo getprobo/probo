@@ -226,6 +226,25 @@ function goHtmlTemplateDevDefaults(): Plugin {
   };
 }
 
+// Appends the theme CSS template link at the end of <head> after Vite injects
+// the compiled application stylesheet, so theme overrides apply after base styles
+// regardless of selector specificity.
+function injectThemeCssLink(): Plugin {
+  return {
+    name: "inject-theme-css-link",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        return html.replace(
+          "</head>",
+          "  {{if .ThemeCSSURL}}<link rel=\"stylesheet\" href=\"{{.ThemeCSSURL}}\">{{end}}\n</head>",
+        );
+      },
+    },
+  };
+}
+
 // https://vite.dev/config/
 // @vitejs/plugin-react@6 (Vite 8) no longer runs Babel, so the Relay tagged
 // template transform is applied via @rolldown/plugin-babel instead.
@@ -246,6 +265,7 @@ export default defineConfig(({ mode, command }) => {
   return {
     plugins: [
       goHtmlTemplateDevDefaults(),
+      injectThemeCssLink(),
       react(),
       babel({ plugins: ["relay"] }),
       tailwindcss(),
@@ -299,7 +319,7 @@ export default defineConfig(({ mode, command }) => {
         ? {
             // Host-routed compliance-portal API (trust-center HTTPS listener).
             // Match pathname only; req.url may include ?continue=… etc.
-            "^/(?:graphql|initiate|callback|brand/(?:logo|dark-logo)|\\.well-known/oauth-client-metadata)(?:\\?|$)":
+            "^/(?:graphql|initiate|callback|brand/(?:logo|dark-logo|theme\\.css)|\\.well-known/oauth-client-metadata)(?:\\?|$)":
               {
                 target: proxyTarget,
                 changeOrigin: true,
