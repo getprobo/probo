@@ -418,6 +418,110 @@ func publicIPSKU(ip *armnetwork.PublicIPAddress) string {
 	return azureEnum(ip.SKU.Name)
 }
 
+// ListPrivateEndpoints lists Microsoft.Network/privateEndpoints in the subscription.
+func ListPrivateEndpoints(ctx context.Context, session *azure.Session) ([]AssetObservation, error) {
+	if err := requireAzureSubscription(session, "private endpoints"); err != nil {
+		return nil, err
+	}
+
+	client, err := armnetwork.NewPrivateEndpointsClient(
+		session.AccountID(),
+		session.TokenCredential(),
+		session.ARMClientOptions(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot list private endpoints: %w", err)
+	}
+
+	pager := client.NewListBySubscriptionPager(nil)
+
+	listed, err := listAzurePages(
+		ctx,
+		"private endpoints",
+		pager.More,
+		func(ctx context.Context) ([]*armnetwork.PrivateEndpoint, error) {
+			page, err := pager.NextPage(ctx)
+			if err != nil {
+				return nil, err
+			}
+
+			return page.Value, nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return mapAzureList(listed, mapPrivateEndpoint)
+}
+
+func mapPrivateEndpoint(endpoint *armnetwork.PrivateEndpoint) (AssetObservation, error) {
+	if endpoint == nil {
+		return AssetObservation{}, fmt.Errorf("cannot map private endpoint: missing resource id")
+	}
+
+	identity, err := azureIdentityFrom(
+		azureString(endpoint.ID),
+		endpoint.Name,
+		endpoint.Location,
+		endpoint.Tags,
+		"private endpoint",
+	)
+	if err != nil {
+		return AssetObservation{}, err
+	}
+
+	config := PrivateEndpointConfiguration{
+		ResourceGroup: identity.group,
+		Connections:   []PrivateEndpointConnection{},
+	}
+	if props := endpoint.Properties; props != nil {
+		config.ProvisioningState = azureEnum(props.ProvisioningState)
+		if props.Subnet != nil {
+			config.SubnetID = azureString(props.Subnet.ID)
+		}
+
+		config.Connections = appendPrivateConnections(config.Connections, props.PrivateLinkServiceConnections, false)
+		config.Connections = appendPrivateConnections(config.Connections, props.ManualPrivateLinkServiceConnections, true)
+	}
+
+	return AssetObservation{
+		ExternalID:    identity.id,
+		Name:          identity.name,
+		Region:        identity.region,
+		Configuration: config,
+		SchemaVersion: PrivateEndpointSchemaVersion,
+		Tags:          identity.tags,
+	}, nil
+}
+
+func appendPrivateConnections(
+	dst []PrivateEndpointConnection,
+	connections []*armnetwork.PrivateLinkServiceConnection,
+	manual bool,
+) []PrivateEndpointConnection {
+	for _, connection := range connections {
+		if connection == nil || connection.Properties == nil {
+			continue
+		}
+
+		props := connection.Properties
+
+		item := PrivateEndpointConnection{
+			ServiceID: azureString(props.PrivateLinkServiceID),
+			GroupIDs:  azureStrings(props.GroupIDs),
+			Manual:    manual,
+		}
+		if state := props.PrivateLinkServiceConnectionState; state != nil {
+			item.Status = azureString(state.Status)
+		}
+
+		dst = append(dst, item)
+	}
+
+	return dst
+}
+
 // ListNetworkInterfaces lists Microsoft.Network/networkInterfaces in the
 // session's subscription. Scale-set interfaces use a different list and
 // are not returned here.
