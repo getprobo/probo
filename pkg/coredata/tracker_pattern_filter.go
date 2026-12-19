@@ -154,14 +154,14 @@ func (f *TrackerPatternFilter) SQLFragment() string {
 	AND
 	CASE
 		WHEN @filter_query::text IS NOT NULL AND @filter_query::text != '' THEN
-			(pattern ILIKE '%' || @filter_query || '%'
-			 OR description ILIKE '%' || @filter_query || '%')
+			(pattern ILIKE '%' || @filter_query || '%' ESCAPE '\'
+			 OR description ILIKE '%' || @filter_query || '%' ESCAPE '\')
 		ELSE TRUE
 	END
 	AND
 	CASE
 		WHEN @filter_pattern_keyword::text IS NOT NULL AND @filter_pattern_keyword::text != '' THEN
-			pattern ILIKE '%' || @filter_pattern_keyword || '%'
+			pattern ILIKE '%' || @filter_pattern_keyword || '%' ESCAPE '\'
 		ELSE TRUE
 	END
 	AND
@@ -253,11 +253,11 @@ func (f *TrackerPatternFilter) SQLArguments() pgx.StrictNamedArgs {
 	}
 
 	if f.query != nil {
-		args["filter_query"] = *f.query
+		args["filter_query"] = escapeLikePattern(*f.query)
 	}
 
 	if f.patternKeyword != nil {
-		args["filter_pattern_keyword"] = *f.patternKeyword
+		args["filter_pattern_keyword"] = escapeLikePattern(*f.patternKeyword)
 	}
 
 	if f.source != nil {
