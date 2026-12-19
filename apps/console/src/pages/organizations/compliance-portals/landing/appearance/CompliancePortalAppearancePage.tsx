@@ -25,7 +25,11 @@ import { useTranslation } from "react-i18next";
 import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
 import { graphql } from "relay-runtime";
 
-import type { CompliancePortalAppearancePageMutation } from "#/__generated__/core/CompliancePortalAppearancePageMutation.graphql";
+import type {
+  CompliancePortalAppearancePageMutation,
+  CompliancePortalThemeInput,
+  UpdateCompliancePortalInput,
+} from "#/__generated__/core/CompliancePortalAppearancePageMutation.graphql";
 import type { CompliancePortalAppearancePageQuery } from "#/__generated__/core/CompliancePortalAppearancePageQuery.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
@@ -108,7 +112,8 @@ const updateAppearanceMutation = graphql`
   }
 `;
 
-const maxCustomCSSLength = 65536;
+const maxCustomCSSBytes = 65536;
+const utf8Encoder = new TextEncoder();
 
 const BUTTON_STYLES: readonly ButtonStyle[] = ["DEFAULT", "ACCENT"];
 const HEADER_STYLES: readonly HeaderStyle[] = ["DEFAULT", "BORDERED", "ELEVATED"];
@@ -188,6 +193,9 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
       || (customCSSDraft !== null && customCSSDraft !== savedCustomCSS);
   const isDefaultState = themesEqual(currentTheme, DEFAULT_THEME_DRAFT) && currentCustomCSS.trim().length === 0;
   const invalidColors = hasInvalidColors(currentTheme);
+  const customCSSByteLength = utf8Encoder.encode(currentCustomCSS).length;
+  const customCSSTooLong = customCSSByteLength > maxCustomCSSBytes;
+  const matchedPreset = THEME_PRESETS.find(preset => themesEqual(currentTheme, preset.theme));
 
   const [updateAppearance, isUpdating] = useMutation<CompliancePortalAppearancePageMutation>(
     updateAppearanceMutation,
@@ -209,35 +217,72 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canUpdate || !isDirty || isUpdating || invalidColors) {
+    if (!canUpdate || !isDirty || isUpdating || invalidColors || customCSSTooLong) {
       return;
     }
 
+    const themePatch: CompliancePortalThemeInput = {};
+    if (currentTheme.neutralPalette !== savedTheme.neutralPalette) {
+      themePatch.neutralPalette = currentTheme.neutralPalette;
+    }
+    if (normalizeColor(currentTheme.accentColor) !== normalizeColor(savedTheme.accentColor)) {
+      themePatch.accentColor = normalizeColor(currentTheme.accentColor);
+    }
+    if (normalizeColor(currentTheme.darkAccentColor) !== normalizeColor(savedTheme.darkAccentColor)) {
+      themePatch.darkAccentColor = normalizeColor(currentTheme.darkAccentColor);
+    }
+    if (normalizeColor(currentTheme.lightBackgroundColor) !== normalizeColor(savedTheme.lightBackgroundColor)) {
+      themePatch.lightBackgroundColor = normalizeColor(currentTheme.lightBackgroundColor);
+    }
+    if (normalizeColor(currentTheme.lightSurfaceColor) !== normalizeColor(savedTheme.lightSurfaceColor)) {
+      themePatch.lightSurfaceColor = normalizeColor(currentTheme.lightSurfaceColor);
+    }
+    if (normalizeColor(currentTheme.lightTextColor) !== normalizeColor(savedTheme.lightTextColor)) {
+      themePatch.lightTextColor = normalizeColor(currentTheme.lightTextColor);
+    }
+    if (normalizeColor(currentTheme.darkBackgroundColor) !== normalizeColor(savedTheme.darkBackgroundColor)) {
+      themePatch.darkBackgroundColor = normalizeColor(currentTheme.darkBackgroundColor);
+    }
+    if (normalizeColor(currentTheme.darkSurfaceColor) !== normalizeColor(savedTheme.darkSurfaceColor)) {
+      themePatch.darkSurfaceColor = normalizeColor(currentTheme.darkSurfaceColor);
+    }
+    if (normalizeColor(currentTheme.darkTextColor) !== normalizeColor(savedTheme.darkTextColor)) {
+      themePatch.darkTextColor = normalizeColor(currentTheme.darkTextColor);
+    }
+    if (currentTheme.primaryButtonStyle !== savedTheme.primaryButtonStyle) {
+      themePatch.primaryButtonStyle = currentTheme.primaryButtonStyle;
+    }
+    if (currentTheme.headerStyle !== savedTheme.headerStyle) {
+      themePatch.headerStyle = currentTheme.headerStyle;
+    }
+    if (currentTheme.activeNavAccent !== savedTheme.activeNavAccent) {
+      themePatch.activeNavAccent = currentTheme.activeNavAccent;
+    }
+    if (currentTheme.accentFocusRing !== savedTheme.accentFocusRing) {
+      themePatch.accentFocusRing = currentTheme.accentFocusRing;
+    }
+    if (currentTheme.radius !== savedTheme.radius) {
+      themePatch.radius = currentTheme.radius;
+    }
+
     const nextCustomCSS = currentCustomCSS.trim().length > 0 ? currentCustomCSS : null;
+    const prevCustomCSS = savedCustomCSS.trim().length > 0 ? savedCustomCSS : null;
+
+    const input: UpdateCompliancePortalInput = {
+      compliancePortalId: compliancePortal.id,
+    };
+    if (Object.keys(themePatch).length > 0) {
+      input.theme = themePatch;
+    }
+    if (nextCustomCSS !== prevCustomCSS) {
+      input.customCss = nextCustomCSS;
+    }
+    if (input.theme === undefined && input.customCss === undefined) {
+      return;
+    }
 
     void updateAppearance({
-      variables: {
-        input: {
-          compliancePortalId: compliancePortal.id,
-          theme: {
-            neutralPalette: currentTheme.neutralPalette,
-            accentColor: normalizeColor(currentTheme.accentColor),
-            darkAccentColor: normalizeColor(currentTheme.darkAccentColor),
-            lightBackgroundColor: normalizeColor(currentTheme.lightBackgroundColor),
-            lightSurfaceColor: normalizeColor(currentTheme.lightSurfaceColor),
-            lightTextColor: normalizeColor(currentTheme.lightTextColor),
-            darkBackgroundColor: normalizeColor(currentTheme.darkBackgroundColor),
-            darkSurfaceColor: normalizeColor(currentTheme.darkSurfaceColor),
-            darkTextColor: normalizeColor(currentTheme.darkTextColor),
-            primaryButtonStyle: currentTheme.primaryButtonStyle,
-            headerStyle: currentTheme.headerStyle,
-            activeNavAccent: currentTheme.activeNavAccent,
-            accentFocusRing: currentTheme.accentFocusRing,
-            radius: currentTheme.radius,
-          },
-          customCss: nextCustomCSS,
-        },
-      },
+      variables: { input },
       onCompleted: () => {
         setThemeDraft(null);
         setCustomCSSDraft(null);
@@ -284,7 +329,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
         theme={currentTheme}
       />
 
-      {/* Sticky action bar when dirty */}
+      {/* Action bar */}
       {canUpdate && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-solid bg-surface-secondary px-4 py-3">
           <p className="text-sm text-txt-secondary">
@@ -317,7 +362,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
             )}
             <Button
               type="submit"
-              disabled={!isDirty || isUpdating || invalidColors}
+              disabled={!isDirty || isUpdating || invalidColors || customCSSTooLong}
             >
               {isUpdating
                 ? t("appearancePage.actions.saving")
@@ -329,9 +374,16 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
 
       {/* Theme & Color Overrides */}
       <section className="space-y-4">
-        <div>
-          <h2 className="text-base font-medium">{t("appearancePage.theme.title")}</h2>
-          <p className="text-sm text-txt-tertiary">{t("appearancePage.theme.description")}</p>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-base font-medium">{t("appearancePage.theme.title")}</h2>
+            <p className="text-sm text-txt-tertiary">{t("appearancePage.theme.description")}</p>
+          </div>
+          {!matchedPreset && (
+            <span className="shrink-0 rounded-md border border-border-solid bg-surface-secondary px-2 py-0.5 text-xs font-medium text-txt-secondary">
+              {t("appearancePage.theme.customized")}
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -385,6 +437,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
               disabled={!canUpdate || isUpdating}
               onChange={handleAccentColorChange}
               resetLabel={t("appearancePage.colors.auto")}
+              invalidMessage={t("appearancePage.colors.invalidHex", { example: "#978365" })}
             />
 
             <CompliancePortalColorField
@@ -395,6 +448,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
               disabled={!canUpdate || isUpdating}
               onChange={next => updateTheme({ darkAccentColor: next })}
               resetLabel={t("appearancePage.colors.auto")}
+              invalidMessage={t("appearancePage.colors.invalidHex", { example: darkAccentFallback })}
             />
           </div>
 
@@ -429,6 +483,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ lightBackgroundColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
+                      invalidMessage={t("appearancePage.colors.invalidHex", { example: neutralDefaults.lightBackground })}
                     />
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.surface")}
@@ -437,6 +492,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ lightSurfaceColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
+                      invalidMessage={t("appearancePage.colors.invalidHex", { example: neutralDefaults.lightSurface })}
                     />
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.text")}
@@ -445,6 +501,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ lightTextColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
+                      invalidMessage={t("appearancePage.colors.invalidHex", { example: neutralDefaults.lightText })}
                     />
                   </div>
                 </div>
@@ -461,6 +518,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ darkBackgroundColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
+                      invalidMessage={t("appearancePage.colors.invalidHex", { example: neutralDefaults.darkBackground })}
                     />
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.surface")}
@@ -469,6 +527,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ darkSurfaceColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
+                      invalidMessage={t("appearancePage.colors.invalidHex", { example: neutralDefaults.darkSurface })}
                     />
                     <CompliancePortalColorField
                       label={t("appearancePage.surfaces.text")}
@@ -477,6 +536,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
                       disabled={!canUpdate || isUpdating}
                       onChange={next => updateTheme({ darkTextColor: next })}
                       resetLabel={t("appearancePage.colors.auto")}
+                      invalidMessage={t("appearancePage.colors.invalidHex", { example: neutralDefaults.darkText })}
                     />
                   </div>
                 </div>
@@ -621,7 +681,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
             readOnly={!canUpdate}
             disabled={isUpdating}
             rows={10}
-            maxLength={maxCustomCSSLength}
+            aria-invalid={customCSSTooLong || undefined}
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="off"
@@ -629,11 +689,15 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
             className="font-mono text-xs"
           />
           <div className="flex items-center justify-between gap-4 text-xs text-txt-tertiary">
-            <p>{t("appearancePage.customCss.hint")}</p>
-            <span className="shrink-0 tabular-nums">
+            <p className={customCSSTooLong ? "text-red-600" : undefined}>
+              {customCSSTooLong
+                ? t("appearancePage.customCss.tooLong", { max: numberFormat.format(maxCustomCSSBytes) })
+                : t("appearancePage.customCss.hint")}
+            </p>
+            <span className={`shrink-0 tabular-nums ${customCSSTooLong ? "text-red-600 font-medium" : ""}`}>
               {t("appearancePage.customCss.characterCount", {
-                count: numberFormat.format(currentCustomCSS.length),
-                max: numberFormat.format(maxCustomCSSLength),
+                count: numberFormat.format(customCSSByteLength),
+                max: numberFormat.format(maxCustomCSSBytes),
               })}
             </span>
           </div>

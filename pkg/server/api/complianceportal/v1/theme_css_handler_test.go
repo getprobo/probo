@@ -132,4 +132,44 @@ func TestThemeCSSHandler(t *testing.T) {
 			assert.Equal(t, "public, max-age=31536000, immutable", versionedRec.Header().Get("Cache-Control"))
 		},
 	)
+
+	t.Run(
+		"isolates compiled themes across independent portals",
+		func(t *testing.T) {
+			t.Parallel()
+
+			portalA := &coredata.CompliancePortal{
+				EntityName: "Alpha",
+				Theme: coredata.CompliancePortalTheme{
+					NeutralPalette: coredata.CompliancePortalNeutralPaletteSlate,
+					AccentColor:    new("#2563eb"),
+				},
+			}
+			portalB := &coredata.CompliancePortal{
+				EntityName: "Beta",
+				Theme: coredata.CompliancePortalTheme{
+					NeutralPalette: coredata.CompliancePortalNeutralPaletteZinc,
+					AccentColor:    new("#047857"),
+				},
+			}
+
+			reqA := httptest.NewRequest(http.MethodGet, complianceportal.BrandThemeCSSPath, nil)
+			reqA = reqA.WithContext(complianceportal.ContextWithCompliancePortal(reqA.Context(), portalA))
+			recA := httptest.NewRecorder()
+			handler.ServeHTTP(recA, reqA)
+
+			reqB := httptest.NewRequest(http.MethodGet, complianceportal.BrandThemeCSSPath, nil)
+			reqB = reqB.WithContext(complianceportal.ContextWithCompliancePortal(reqB.Context(), portalB))
+			recB := httptest.NewRecorder()
+			handler.ServeHTTP(recB, reqB)
+
+			require.Equal(t, http.StatusOK, recA.Code)
+			require.Equal(t, http.StatusOK, recB.Code)
+			assert.Contains(t, recA.Body.String(), "--gold-9: #2563eb;")
+			assert.NotContains(t, recA.Body.String(), "#047857")
+			assert.Contains(t, recB.Body.String(), "--gold-9: #047857;")
+			assert.NotContains(t, recB.Body.String(), "#2563eb")
+			assert.NotEqual(t, recA.Header().Get("ETag"), recB.Header().Get("ETag"))
+		},
+	)
 }

@@ -276,8 +276,25 @@ func (t CompliancePortalTheme) IsDefault() bool {
 		(t.Radius == "" || t.Radius == CompliancePortalRadiusDefault)
 }
 
+func (t CompliancePortalTheme) Normalized() CompliancePortalTheme {
+	if t.NeutralPalette == "" {
+		t.NeutralPalette = CompliancePortalNeutralPaletteSand
+	}
+	if t.PrimaryButtonStyle == "" {
+		t.PrimaryButtonStyle = CompliancePortalButtonStyleDefault
+	}
+	if t.HeaderStyle == "" {
+		t.HeaderStyle = CompliancePortalHeaderStyleDefault
+	}
+	if t.Radius == "" {
+		t.Radius = CompliancePortalRadiusDefault
+	}
+
+	return t
+}
+
 func (t CompliancePortalTheme) Value() (driver.Value, error) {
-	data, err := json.Marshal(t)
+	data, err := json.Marshal(t.Normalized())
 	if err != nil {
 		return nil, fmt.Errorf("cannot marshal compliance portal theme: %w", err)
 	}
@@ -307,21 +324,63 @@ func (t *CompliancePortalTheme) Scan(value any) error {
 		return nil
 	}
 
-	if err := json.Unmarshal(data, t); err != nil {
+	type rawTheme struct {
+		NeutralPalette       *string `json:"neutral_palette"`
+		AccentColor          *string `json:"accent_color"`
+		DarkAccentColor      *string `json:"dark_accent_color"`
+		LightBackgroundColor *string `json:"light_background_color"`
+		LightSurfaceColor    *string `json:"light_surface_color"`
+		LightTextColor       *string `json:"light_text_color"`
+		DarkBackgroundColor  *string `json:"dark_background_color"`
+		DarkSurfaceColor     *string `json:"dark_surface_color"`
+		DarkTextColor        *string `json:"dark_text_color"`
+		PrimaryButtonStyle   *string `json:"primary_button_style"`
+		HeaderStyle          *string `json:"header_style"`
+		ActiveNavAccent      *bool   `json:"active_nav_accent"`
+		AccentFocusRing      *bool   `json:"accent_focus_ring"`
+		Radius               *string `json:"radius"`
+	}
+
+	var raw rawTheme
+	if err := json.Unmarshal(data, &raw); err != nil {
 		return fmt.Errorf("cannot unmarshal compliance portal theme: %w", err)
 	}
 
-	if t.NeutralPalette == "" {
-		t.NeutralPalette = CompliancePortalNeutralPaletteSand
+	if raw.NeutralPalette != nil && *raw.NeutralPalette != "" {
+		if err := t.NeutralPalette.UnmarshalText([]byte(*raw.NeutralPalette)); err != nil {
+			return fmt.Errorf("cannot unmarshal compliance portal theme: %w", err)
+		}
 	}
-	if t.PrimaryButtonStyle == "" {
-		t.PrimaryButtonStyle = CompliancePortalButtonStyleDefault
+	if raw.PrimaryButtonStyle != nil && *raw.PrimaryButtonStyle != "" {
+		if err := t.PrimaryButtonStyle.UnmarshalText([]byte(*raw.PrimaryButtonStyle)); err != nil {
+			return fmt.Errorf("cannot unmarshal compliance portal theme: %w", err)
+		}
 	}
-	if t.HeaderStyle == "" {
-		t.HeaderStyle = CompliancePortalHeaderStyleDefault
+	if raw.HeaderStyle != nil && *raw.HeaderStyle != "" {
+		if err := t.HeaderStyle.UnmarshalText([]byte(*raw.HeaderStyle)); err != nil {
+			return fmt.Errorf("cannot unmarshal compliance portal theme: %w", err)
+		}
 	}
-	if t.Radius == "" {
-		t.Radius = CompliancePortalRadiusDefault
+	if raw.Radius != nil && *raw.Radius != "" {
+		if err := t.Radius.UnmarshalText([]byte(*raw.Radius)); err != nil {
+			return fmt.Errorf("cannot unmarshal compliance portal theme: %w", err)
+		}
+	}
+
+	t.AccentColor = raw.AccentColor
+	t.DarkAccentColor = raw.DarkAccentColor
+	t.LightBackgroundColor = raw.LightBackgroundColor
+	t.LightSurfaceColor = raw.LightSurfaceColor
+	t.LightTextColor = raw.LightTextColor
+	t.DarkBackgroundColor = raw.DarkBackgroundColor
+	t.DarkSurfaceColor = raw.DarkSurfaceColor
+	t.DarkTextColor = raw.DarkTextColor
+
+	if raw.ActiveNavAccent != nil {
+		t.ActiveNavAccent = *raw.ActiveNavAccent
+	}
+	if raw.AccentFocusRing != nil {
+		t.AccentFocusRing = *raw.AccentFocusRing
 	}
 
 	return nil

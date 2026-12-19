@@ -1007,7 +1007,8 @@
     },
     "theme": {
       "title": "Thème",
-      "description": "Choisissez une palette de thème, puis ajustez si besoin la couleur d’accent ou les surfaces."
+      "description": "Choisissez une palette de thème, puis ajustez si besoin la couleur d’accent ou les surfaces.",
+      "customized": "Personnalisé"
     },
     "presets": {
       "items": {
@@ -1020,6 +1021,7 @@
     },
     "colors": {
       "auto": "Auto",
+      "invalidHex": "Couleur hexadécimale attendue (ex. {{example}})",
       "accentColor": {
         "label": "Couleur d’accent",
         "description": "Utilisée pour les icônes, les mises en avant, les contours de focus et les boutons principaux en mode clair."
@@ -1080,7 +1082,8 @@
       "fieldLabel": "CSS supplémentaire",
       "placeholder": "/* Règles CSS supplémentaires optionnelles */\nheader { letter-spacing: -0.01em; }",
       "hint": "Servi avec vos réglages de thème à l’adresse /brand/theme.css après la feuille de style de base.",
-      "characterCount": "{{count}} / {{max}}"
+      "tooLong": "Le CSS personnalisé dépasse la taille maximale de {{max}} octets.",
+      "characterCount": "{{count}} / {{max}} octets"
     }
   },
   "landingLayout": {

@@ -31,6 +31,7 @@ interface CompliancePortalColorFieldProps {
   disabled?: boolean;
   onChange: (next: string | null) => void;
   resetLabel: string;
+  invalidMessage: string;
 }
 
 export function CompliancePortalColorField({
@@ -41,8 +42,10 @@ export function CompliancePortalColorField({
   disabled,
   onChange,
   resetLabel,
+  invalidMessage,
 }: CompliancePortalColorFieldProps) {
   const inputId = useId();
+  const errorId = useId();
   const displayHex = value ?? "";
   const swatchHex = value && isValidHexColor(value) ? normalizeToSixHex(value) : fallbackHex;
   const isInvalid = displayHex.trim().length > 0 && !isValidHexColor(displayHex);
@@ -80,6 +83,8 @@ export function CompliancePortalColorField({
           placeholder={fallbackHex}
           disabled={disabled}
           maxLength={7}
+          aria-invalid={isInvalid || undefined}
+          aria-describedby={isInvalid ? errorId : undefined}
           onChange={(event) => {
             const raw = event.target.value;
             onChange(raw.length === 0 ? null : raw);
@@ -88,7 +93,7 @@ export function CompliancePortalColorField({
         />
       </div>
       {isInvalid && (
-        <p className="text-xs text-red-600">{`Expected hex color (e.g. ${fallbackHex})`}</p>
+        <p id={errorId} className="text-xs text-red-600">{invalidMessage}</p>
       )}
     </div>
   );

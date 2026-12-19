@@ -63,6 +63,7 @@ export function CompliancePortalThemePreview({
           <Button
             type="button"
             variant={mode === "light" ? "secondary" : "quaternary"}
+            aria-pressed={mode === "light"}
             onClick={() => setMode("light")}
             className="h-7 gap-1.5 px-2.5 text-xs"
           >
@@ -72,6 +73,7 @@ export function CompliancePortalThemePreview({
           <Button
             type="button"
             variant={mode === "dark" ? "secondary" : "quaternary"}
+            aria-pressed={mode === "dark"}
             onClick={() => setMode("dark")}
             className="h-7 gap-1.5 px-2.5 text-xs"
           >

@@ -1007,7 +1007,8 @@
     },
     "theme": {
       "title": "Theme",
-      "description": "Choose a theme palette, then optionally override accent or surface colors."
+      "description": "Choose a theme palette, then optionally override accent or surface colors.",
+      "customized": "Customized"
     },
     "presets": {
       "items": {
@@ -1020,6 +1021,7 @@
     },
     "colors": {
       "auto": "Auto",
+      "invalidHex": "Expected a hex color (e.g. {{example}})",
       "accentColor": {
         "label": "Accent color",
         "description": "Used for icons, highlights, focus rings, and optional primary buttons in light mode."
@@ -1080,7 +1082,8 @@
       "fieldLabel": "Additional CSS",
       "placeholder": "/* Optional extra CSS rules appended after generated theme tokens */\nheader { letter-spacing: -0.01em; }",
       "hint": "Served alongside your theme settings at /brand/theme.css after the base portal stylesheet.",
-      "characterCount": "{{count}} / {{max}}"
+      "tooLong": "Custom CSS exceeds the maximum size of {{max}} bytes.",
+      "characterCount": "{{count}} / {{max}} bytes"
     }
   },
   "landingLayout": {

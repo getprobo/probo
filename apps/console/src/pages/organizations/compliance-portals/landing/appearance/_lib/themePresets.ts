@@ -109,11 +109,11 @@ export const THEME_PRESETS: ThemePreset[] = [
     id: "emeraldTrust",
     swatchLight: "#f6f8fc",
     swatchDark: "#091323",
-    swatchAccent: "#059669",
+    swatchAccent: "#047857",
     theme: {
       ...DEFAULT_THEME_DRAFT,
       neutralPalette: "SLATE",
-      accentColor: "#059669",
+      accentColor: "#047857",
       darkAccentColor: "#34d399",
       primaryButtonStyle: "ACCENT",
       headerStyle: "BORDERED",
@@ -356,13 +356,24 @@ export function deriveDarkAccentHex(lightHex: string): string {
   return formatHex(hslToRGB(h, s, l));
 }
 
-function contrastInk(c: RGB): string {
+function relativeLuminance(c: RGB): number {
   const lin = (ch: number) => {
     const v = ch / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   };
-  const lum = 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
-  return lum > 0.42 ? "#090d16" : "#ffffff";
+  return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+}
+
+function contrastRatio(a: RGB, b: RGB): number {
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function contrastInk(c: RGB): string {
+  const darkInk: RGB = { r: 0x09, g: 0x0d, b: 0x16 };
+  const lightInk: RGB = { r: 0xff, g: 0xff, b: 0xff };
+  return contrastRatio(c, darkInk) >= contrastRatio(c, lightInk) ? "#090d16" : "#ffffff";
 }
 
 function resolveNeutral(

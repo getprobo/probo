@@ -83,6 +83,12 @@ export async function execute(
 									neutralPalette
 									accentColor
 									darkAccentColor
+									lightBackgroundColor
+									lightSurfaceColor
+									lightTextColor
+									darkBackgroundColor
+									darkSurfaceColor
+									darkTextColor
 									primaryButtonStyle
 									headerStyle
 									activeNavAccent

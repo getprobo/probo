@@ -1202,4 +1202,107 @@ func TestSafeCSS(t *testing.T) {
 			t.Fatal("expected validation error for invalid UTF-8")
 		}
 	})
+
+	t.Run("valid - media query, comments, gradients, and unicode content", func(t *testing.T) {
+		t.Parallel()
+
+		css := "/* Accent header */\n@media (min-width: 768px) {\n\theader > nav { background: linear-gradient(135deg, #091323, #101c30); }\n\t.arrow::after { content: \"→\"; }\n}"
+
+		err := SafeCSS(1024)(&css)
+		if err != nil {
+			t.Errorf("expected no error for valid CSS, got: %v", err)
+		}
+	})
+
+	t.Run("invalid - @import rule", func(t *testing.T) {
+		t.Parallel()
+
+		css := `@import "https://evil.example/a.css";`
+
+		if err := SafeCSS(1024)(&css); err == nil {
+			t.Fatal("expected validation error for @import")
+		}
+	})
+
+	t.Run("invalid - escape-obfuscated @import", func(t *testing.T) {
+		t.Parallel()
+
+		css := `@\69mport "https://evil.example/a.css";`
+
+		if err := SafeCSS(1024)(&css); err == nil {
+			t.Fatal("expected validation error for escaped @import")
+		}
+	})
+
+	t.Run("invalid - comment-obfuscated @import", func(t *testing.T) {
+		t.Parallel()
+
+		css := `@imp/**/ort "https://evil.example/a.css";`
+
+		if err := SafeCSS(1024)(&css); err == nil {
+			t.Fatal("expected validation error for comment-obfuscated @import")
+		}
+	})
+
+	t.Run("invalid - url() external fetch", func(t *testing.T) {
+		t.Parallel()
+
+		css := `body { background-image: url("https://evil.example/pixel.png"); }`
+
+		if err := SafeCSS(1024)(&css); err == nil {
+			t.Fatal("expected validation error for url()")
+		}
+	})
+
+	t.Run("invalid - escape-obfuscated url()", func(t *testing.T) {
+		t.Parallel()
+
+		css := `body { background: u\72l(https://evil.example/leak); }`
+
+		if err := SafeCSS(1024)(&css); err == nil {
+			t.Fatal("expected validation error for escaped url()")
+		}
+	})
+
+	t.Run("invalid - image-set() and expression()", func(t *testing.T) {
+		t.Parallel()
+
+		for _, css := range []string{
+			`body { background: image-set("a.png" 1x); }`,
+			`body { width: expression(alert(1)); }`,
+			`body { behavior: something; }`,
+			`body { -moz-binding: something; }`,
+		} {
+			if err := SafeCSS(1024)(&css); err == nil {
+				t.Errorf("expected validation error for %q", css)
+			}
+		}
+	})
+
+	t.Run("invalid - HTML style breakout", func(t *testing.T) {
+		t.Parallel()
+
+		for _, css := range []string{
+			`body { color: red; }</style><script>alert(1)</script>`,
+			`body { content: "</style>"; }`,
+			`<!-- comment -->`,
+		} {
+			if err := SafeCSS(1024)(&css); err == nil {
+				t.Errorf("expected validation error for %q", css)
+			}
+		}
+	})
+
+	t.Run("invalid - unclosed comment or string", func(t *testing.T) {
+		t.Parallel()
+
+		for _, css := range []string{
+			`body { color: red; } /* unclosed`,
+			`body { content: "unclosed; }`,
+		} {
+			if err := SafeCSS(1024)(&css); err == nil {
+				t.Errorf("expected validation error for %q", css)
+			}
+		}
+	})
 }

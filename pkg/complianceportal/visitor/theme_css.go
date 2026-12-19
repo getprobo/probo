@@ -251,10 +251,10 @@ func RenderThemeCSS(theme coredata.CompliancePortalTheme, customCSS *string) str
 
 		fmt.Fprintf(
 			&b,
-			"header nav button.bg-sand-12 { background: var(--gold-9); color: %s; }\n",
+			"[data-portal-primary-cta] { background: var(--gold-9); color: %s; }\n",
 			lightButtonText,
 		)
-		b.WriteString("header nav button.bg-sand-12:hover { background: var(--gold-10); }\n")
+		b.WriteString("[data-portal-primary-cta]:hover { background: var(--gold-10); }\n")
 
 		if hasDarkAccent {
 			if darkRGB, ok := parseHexColor(darkAccent[8]); ok {
@@ -262,7 +262,7 @@ func RenderThemeCSS(theme coredata.CompliancePortalTheme, customCSS *string) str
 				if darkButtonText != lightButtonText {
 					fmt.Fprintf(
 						&b,
-						":root.dark header nav button.bg-sand-12, .dark header nav button.bg-sand-12 { color: %s; }\n",
+						":root.dark [data-portal-primary-cta], .dark [data-portal-primary-cta] { color: %s; }\n",
 						darkButtonText,
 					)
 				}
@@ -271,7 +271,7 @@ func RenderThemeCSS(theme coredata.CompliancePortalTheme, customCSS *string) str
 	}
 
 	if theme.ActiveNavAccent {
-		b.WriteString("header nav a[aria-current=\"page\"] { color: var(--gold-11); background: var(--gold-3); }\n")
+		b.WriteString("[data-portal-nav-link][aria-current=\"page\"] { color: var(--gold-11); background: var(--gold-3); }\n")
 	}
 
 	if theme.AccentFocusRing {
@@ -502,8 +502,21 @@ func relativeLuminance(c rgb) float64 {
 	return 0.2126*linearize(c.r) + 0.7152*linearize(c.g) + 0.0722*linearize(c.b)
 }
 
+func contrastRatio(a, b rgb) float64 {
+	l1 := relativeLuminance(a)
+	l2 := relativeLuminance(b)
+	if l2 > l1 {
+		l1, l2 = l2, l1
+	}
+
+	return (l1 + 0.05) / (l2 + 0.05)
+}
+
 func contrastInk(bg rgb) string {
-	if relativeLuminance(bg) > 0.42 {
+	darkInk := rgb{r: 0x09, g: 0x0d, b: 0x16}
+	lightInk := rgb{r: 0xff, g: 0xff, b: 0xff}
+
+	if contrastRatio(bg, darkInk) >= contrastRatio(bg, lightInk) {
 		return "#090d16"
 	}
 

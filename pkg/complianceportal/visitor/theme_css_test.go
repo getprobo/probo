@@ -70,8 +70,9 @@ func TestRenderThemeCSS(t *testing.T) {
 			assert.Contains(t, css, "--sand-2: #091323;")
 			assert.Contains(t, css, "--gold-9: #609ffa;")
 			assert.Contains(t, css, "header { box-shadow: 0 1px 0 var(--sand-4); }")
-			assert.Contains(t, css, "header nav button.bg-sand-12 { background: var(--gold-9); color: #ffffff; }")
-			assert.Contains(t, css, "header nav a[aria-current=\"page\"] { color: var(--gold-11); background: var(--gold-3); }")
+			assert.Contains(t, css, "[data-portal-primary-cta] { background: var(--gold-9); color: #ffffff; }")
+			assert.Contains(t, css, ":root.dark [data-portal-primary-cta], .dark [data-portal-primary-cta] { color: #090d16; }")
+			assert.Contains(t, css, "[data-portal-nav-link][aria-current=\"page\"] { color: var(--gold-11); background: var(--gold-3); }")
 			assert.Contains(t, css, ":focus-visible { outline-color: var(--gold-9); --tw-ring-color: var(--gold-9); }")
 		},
 	)
@@ -93,16 +94,69 @@ func TestRenderThemeCSS(t *testing.T) {
 	)
 
 	t.Run(
-		"uses dark text on bright accent buttons for contrast",
+		"selects WCAG-compliant button ink for every built-in preset",
 		func(t *testing.T) {
 			t.Parallel()
 
-			theme := coredata.DefaultCompliancePortalTheme()
-			theme.AccentColor = new("#d0fc35")
-			theme.PrimaryButtonStyle = coredata.CompliancePortalButtonStyleAccent
+			cases := []struct {
+				name             string
+				lightAccent      string
+				darkAccent       string
+				expectedLightInk string
+				expectedDarkInk  string
+			}{
+				{
+					name:             "Slate Blue",
+					lightAccent:      "#2563eb",
+					darkAccent:       "#609ffa",
+					expectedLightInk: "#ffffff",
+					expectedDarkInk:  "#090d16",
+				},
+				{
+					name:             "Midnight Indigo",
+					lightAccent:      "#4f46e5",
+					darkAccent:       "#818cf8",
+					expectedLightInk: "#ffffff",
+					expectedDarkInk:  "#090d16",
+				},
+				{
+					name:             "Emerald Trust",
+					lightAccent:      "#047857",
+					darkAccent:       "#34d399",
+					expectedLightInk: "#ffffff",
+					expectedDarkInk:  "#090d16",
+				},
+				{
+					name:             "Bright Lime",
+					lightAccent:      "#d0fc35",
+					darkAccent:       "#d0fc35",
+					expectedLightInk: "#090d16",
+					expectedDarkInk:  "#090d16",
+				},
+			}
 
-			css := visitor.RenderThemeCSS(theme, nil)
-			assert.Contains(t, css, "color: #090d16;")
+			for _, tc := range cases {
+				theme := coredata.DefaultCompliancePortalTheme()
+				theme.AccentColor = new(tc.lightAccent)
+				theme.DarkAccentColor = new(tc.darkAccent)
+				theme.PrimaryButtonStyle = coredata.CompliancePortalButtonStyleAccent
+
+				css := visitor.RenderThemeCSS(theme, nil)
+				assert.Contains(
+					t,
+					css,
+					"[data-portal-primary-cta] { background: var(--gold-9); color: "+tc.expectedLightInk+"; }",
+					tc.name,
+				)
+				if tc.expectedDarkInk != tc.expectedLightInk {
+					assert.Contains(
+						t,
+						css,
+						":root.dark [data-portal-primary-cta], .dark [data-portal-primary-cta] { color: "+tc.expectedDarkInk+"; }",
+						tc.name,
+					)
+				}
+			}
 		},
 	)
 }

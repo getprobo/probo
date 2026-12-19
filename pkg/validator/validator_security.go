@@ -23,11 +23,18 @@ package validator
 import (
 	"fmt"
 	"regexp"
+	"strconv"
+	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
 var (
-	htmlTagRegex = regexp.MustCompile(`</?[a-zA-Z][^>]*>|<![^>]*>`)
+	htmlTagRegex            = regexp.MustCompile(`</?[a-zA-Z][^>]*>|<![^>]*>`)
+	unsafeCSSDirectiveRe    = regexp.MustCompile(`@(?:import|charset|namespace)\b`)
+	unsafeCSSFunctionRe     = regexp.MustCompile(`(?:^|[^a-z0-9_-])(?:url|image-set|-webkit-image-set|expression|src)\s*\(`)
+	unsafeCSSPropertyRe     = regexp.MustCompile(`(?:^|[^a-z0-9_-])(?:behavior|-moz-binding)\s*:`)
+	unsafeCSSHTMLBreakoutRe = regexp.MustCompile(`</|<!--|-->`)
 )
 
 // NoHTML validates that a string does not contain HTML tags.
@@ -169,9 +176,11 @@ func validatePrintableRune(i int, r rune, allowTab bool) *ValidationError {
 	return nil
 }
 
-// SafeCSS validates that a string is bounded, valid UTF-8, and contains only
-// printable characters suitable for a CSS stylesheet. Unlike SafeText, it
-// permits tab indentation and CSS combinators such as '>'.
+// SafeCSS validates that a string is bounded, valid UTF-8, contains only
+// printable characters suitable for a CSS stylesheet, and excludes constructs
+// that load external resources, execute legacy script bindings, or break out
+// of HTML style contexts. Unlike SafeText, it permits tab indentation and CSS
+// combinators such as '>'.
 func SafeCSS(maxLen int) ValidatorFunc {
 	maxLenValidator := MaxLen(maxLen)
 
@@ -200,8 +209,181 @@ func SafeCSS(maxLen int) ValidatorFunc {
 			}
 		}
 
-		return nil
+		if str == "" {
+			return nil
+		}
+
+		return validateCSSContent(str)
 	}
+}
+
+func validateCSSContent(raw string) *ValidationError {
+	spaced, collapsed, err := normalizeCSS(raw)
+	if err != nil {
+		return err
+	}
+
+	candidates := []string{
+		strings.ToLower(raw),
+		spaced,
+		collapsed,
+	}
+
+	for _, candidate := range candidates {
+		if unsafeCSSHTMLBreakoutRe.MatchString(candidate) {
+			return newValidationError(ErrorCodeInvalidFormat, "CSS must not contain HTML tags or comment delimiters")
+		}
+		if unsafeCSSDirectiveRe.MatchString(candidate) {
+			return newValidationError(ErrorCodeInvalidFormat, "CSS must not contain @import, @charset, or @namespace rules")
+		}
+		if unsafeCSSFunctionRe.MatchString(candidate) {
+			return newValidationError(ErrorCodeInvalidFormat, "CSS must not contain url(), image-set(), src(), or expression() functions")
+		}
+		if unsafeCSSPropertyRe.MatchString(candidate) {
+			return newValidationError(ErrorCodeInvalidFormat, "CSS must not contain behavior or -moz-binding properties")
+		}
+	}
+
+	return nil
+}
+
+// normalizeCSS decodes CSS backslash escapes, strips comments, and checks for
+// unclosed comments or string literals. It returns both a comment-spaced and a
+// comment-collapsed lowercase representation so obfuscated tokens are caught.
+func normalizeCSS(input string) (string, string, *ValidationError) {
+	var (
+		spaced    strings.Builder
+		collapsed strings.Builder
+		quote     byte
+	)
+
+	spaced.Grow(len(input))
+	collapsed.Grow(len(input))
+
+	for i := 0; i < len(input); {
+		ch := input[i]
+
+		if quote != 0 {
+			if ch == '\\' {
+				if i+1 >= len(input) {
+					return "", "", newValidationError(ErrorCodeInvalidFormat, "CSS contains unterminated escape sequence")
+				}
+				// Escaped newline continues a CSS string literal.
+				if input[i+1] == '\n' {
+					i += 2
+					continue
+				}
+				if input[i+1] == '\r' {
+					if i+2 < len(input) && input[i+2] == '\n' {
+						i += 3
+					} else {
+						i += 2
+					}
+					continue
+				}
+				decoded, next := decodeCSSEscape(input, i)
+				lower := unicode.ToLower(decoded)
+				spaced.WriteRune(lower)
+				collapsed.WriteRune(lower)
+				i = next
+				continue
+			}
+
+			if ch == '\n' || ch == '\r' {
+				return "", "", newValidationError(ErrorCodeInvalidFormat, "CSS contains unterminated string literal")
+			}
+
+			r, size := utf8.DecodeRuneInString(input[i:])
+			lower := unicode.ToLower(r)
+			spaced.WriteRune(lower)
+			collapsed.WriteRune(lower)
+			if ch == quote {
+				quote = 0
+			}
+			i += size
+			continue
+		}
+
+		if ch == '/' && i+1 < len(input) && input[i+1] == '*' {
+			end := strings.Index(input[i+2:], "*/")
+			if end < 0 {
+				return "", "", newValidationError(ErrorCodeInvalidFormat, "CSS contains unclosed comment")
+			}
+			spaced.WriteByte(' ')
+			i += 2 + end + 2
+			continue
+		}
+
+		if ch == '"' || ch == '\'' {
+			quote = ch
+			spaced.WriteByte(ch)
+			collapsed.WriteByte(ch)
+			i++
+			continue
+		}
+
+		if ch == '\\' {
+			if i+1 >= len(input) {
+				return "", "", newValidationError(ErrorCodeInvalidFormat, "CSS contains unterminated escape sequence")
+			}
+			decoded, next := decodeCSSEscape(input, i)
+			lower := unicode.ToLower(decoded)
+			spaced.WriteRune(lower)
+			collapsed.WriteRune(lower)
+			i = next
+			continue
+		}
+
+		r, size := utf8.DecodeRuneInString(input[i:])
+		lower := unicode.ToLower(r)
+		spaced.WriteRune(lower)
+		collapsed.WriteRune(lower)
+		i += size
+	}
+
+	if quote != 0 {
+		return "", "", newValidationError(ErrorCodeInvalidFormat, "CSS contains unterminated string literal")
+	}
+
+	return spaced.String(), collapsed.String(), nil
+}
+
+func decodeCSSEscape(input string, backslashIdx int) (rune, int) {
+	j := backslashIdx + 1
+	hexEnd := j
+	for hexEnd < len(input) && hexEnd-j < 6 && isHexDigit(input[hexEnd]) {
+		hexEnd++
+	}
+
+	if hexEnd > j {
+		codepoint, err := strconv.ParseUint(input[j:hexEnd], 16, 32)
+		next := hexEnd
+		// Per CSS Syntax Level 3, a single whitespace character after a hex escape is consumed.
+		if next < len(input) {
+			switch input[next] {
+			case ' ', '\t', '\n', '\f':
+				next++
+			case '\r':
+				next++
+				if next < len(input) && input[next] == '\n' {
+					next++
+				}
+			}
+		}
+
+		if err != nil || codepoint == 0 || codepoint > utf8.MaxRune || (codepoint >= 0xD800 && codepoint <= 0xDFFF) {
+			return unicode.ReplacementChar, next
+		}
+
+		return rune(codepoint), next
+	}
+
+	r, size := utf8.DecodeRuneInString(input[j:])
+	return r, j + size
+}
+
+func isHexDigit(b byte) bool {
+	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F')
 }
 
 // NoNewLine validates that a string does not contain newline or carriage return characters.

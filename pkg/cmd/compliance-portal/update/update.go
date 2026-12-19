@@ -116,6 +116,12 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		flagNeutralPalette        string
 		flagAccentColor           string
 		flagDarkAccentColor       string
+		flagLightBackgroundColor  string
+		flagLightSurfaceColor     string
+		flagLightTextColor        string
+		flagDarkBackgroundColor   string
+		flagDarkSurfaceColor      string
+		flagDarkTextColor         string
 		flagPrimaryButtonStyle    string
 		flagHeaderStyle           string
 		flagActiveNavAccent       bool
@@ -234,6 +240,54 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				}
 			}
 
+			if cmd.Flags().Changed("light-background-color") {
+				if flagLightBackgroundColor == "" {
+					theme["lightBackgroundColor"] = nil
+				} else {
+					theme["lightBackgroundColor"] = flagLightBackgroundColor
+				}
+			}
+
+			if cmd.Flags().Changed("light-surface-color") {
+				if flagLightSurfaceColor == "" {
+					theme["lightSurfaceColor"] = nil
+				} else {
+					theme["lightSurfaceColor"] = flagLightSurfaceColor
+				}
+			}
+
+			if cmd.Flags().Changed("light-text-color") {
+				if flagLightTextColor == "" {
+					theme["lightTextColor"] = nil
+				} else {
+					theme["lightTextColor"] = flagLightTextColor
+				}
+			}
+
+			if cmd.Flags().Changed("dark-background-color") {
+				if flagDarkBackgroundColor == "" {
+					theme["darkBackgroundColor"] = nil
+				} else {
+					theme["darkBackgroundColor"] = flagDarkBackgroundColor
+				}
+			}
+
+			if cmd.Flags().Changed("dark-surface-color") {
+				if flagDarkSurfaceColor == "" {
+					theme["darkSurfaceColor"] = nil
+				} else {
+					theme["darkSurfaceColor"] = flagDarkSurfaceColor
+				}
+			}
+
+			if cmd.Flags().Changed("dark-text-color") {
+				if flagDarkTextColor == "" {
+					theme["darkTextColor"] = nil
+				} else {
+					theme["darkTextColor"] = flagDarkTextColor
+				}
+			}
+
 			if cmd.Flags().Changed("primary-button-style") {
 				if err := cmdutil.ValidateEnum("primary-button-style", flagPrimaryButtonStyle, []string{"DEFAULT", "ACCENT"}); err != nil {
 					return err
@@ -300,7 +354,6 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.Flags().StringVar(&flagPortal, "portal", "", "Compliance portal ID")
 	_ = cmd.MarkFlagRequired("portal")
-	_ = cmd.MarkFlagRequired("portal")
 	cmd.Flags().BoolVar(&flagActive, "active", false, "Enable or disable the compliance portal")
 	cmd.Flags().StringVar(&flagSearchEngineIndexing, "search-engine-indexing", "", "Search engine indexing: INDEXABLE, NOT_INDEXABLE")
 	cmd.Flags().BoolVar(&flagRightsRequestsEnabled, "rights-requests-enabled", false, "Enable or disable rights requests on the compliance portal")
@@ -313,6 +366,12 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagNeutralPalette, "neutral-palette", "", "Neutral surface palette: SAND, SLATE, GRAY, ZINC")
 	cmd.Flags().StringVar(&flagAccentColor, "accent-color", "", "Brand accent hex color (#RRGGBB, pass empty string to reset)")
 	cmd.Flags().StringVar(&flagDarkAccentColor, "dark-accent-color", "", "Dark mode accent hex color (#RRGGBB, pass empty string to auto-derive)")
+	cmd.Flags().StringVar(&flagLightBackgroundColor, "light-background-color", "", "Light mode page background hex color (#RRGGBB, pass empty string to reset)")
+	cmd.Flags().StringVar(&flagLightSurfaceColor, "light-surface-color", "", "Light mode card/header surface hex color (#RRGGBB, pass empty string to reset)")
+	cmd.Flags().StringVar(&flagLightTextColor, "light-text-color", "", "Light mode primary text hex color (#RRGGBB, pass empty string to reset)")
+	cmd.Flags().StringVar(&flagDarkBackgroundColor, "dark-background-color", "", "Dark mode page background hex color (#RRGGBB, pass empty string to reset)")
+	cmd.Flags().StringVar(&flagDarkSurfaceColor, "dark-surface-color", "", "Dark mode card/header surface hex color (#RRGGBB, pass empty string to reset)")
+	cmd.Flags().StringVar(&flagDarkTextColor, "dark-text-color", "", "Dark mode primary text hex color (#RRGGBB, pass empty string to reset)")
 	cmd.Flags().StringVar(&flagPrimaryButtonStyle, "primary-button-style", "", "Primary button style: DEFAULT, ACCENT")
 	cmd.Flags().StringVar(&flagHeaderStyle, "header-style", "", "Header style: DEFAULT, BORDERED, ELEVATED")
 	cmd.Flags().BoolVar(&flagActiveNavAccent, "active-nav-accent", false, "Highlight active nav items with accent color")

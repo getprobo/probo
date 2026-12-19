@@ -227,8 +227,8 @@ function goHtmlTemplateDevDefaults(): Plugin {
 }
 
 // Appends the theme CSS template link at the end of <head> after Vite injects
-// the compiled application stylesheet, so theme overrides apply after base styles
-// regardless of selector specificity.
+// the compiled application stylesheet, so theme rules load last in source order
+// and unlayered rules override layered base styles.
 function injectThemeCssLink(): Plugin {
   return {
     name: "inject-theme-css-link",

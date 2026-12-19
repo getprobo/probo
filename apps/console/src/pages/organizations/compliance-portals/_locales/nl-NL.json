@@ -589,13 +589,15 @@
     },
     "theme": {
       "title": "Thema",
-      "description": "Kies een themapalet en overschrijf optioneel de accent- of oppervlaktekleuren."
+      "description": "Kies een themapalet en overschrijf optioneel de accent- of oppervlaktekleuren.",
+      "customized": "Aangepast"
     },
     "presets": {
       "items": { "proboDefault": "Probo Standaard", "slateBlue": "Leisteen Blauw", "midnightIndigo": "Middernacht Indigo", "emeraldTrust": "Smaragd", "monochrome": "Monochroom" }
     },
     "colors": {
       "auto": "Auto",
+      "invalidHex": "Verwacht een hex-kleur (bijv. {{example}})",
       "accentColor": { "label": "Accentkleur", "description": "Gebruikt voor iconen, accenten, focusranden en optionele primaire knoppen in lichte modus." },
       "darkAccentColor": { "label": "Accentkleur in donkere modus (optioneel)", "description": "Laat leeg om automatisch een goed leesbare donkere tint af te leiden." }
     },
@@ -623,7 +625,8 @@
       "fieldLabel": "Aanvullende CSS",
       "placeholder": "/* Optionele extra CSS-regels */\nheader { letter-spacing: -0.01em; }",
       "hint": "Wordt samen met uw thema-instellingen geserveerd op /brand/theme.css na de standaardstylesheet.",
-      "characterCount": "{{count}} / {{max}}"
+      "tooLong": "Aangepaste CSS overschrijdt de maximale grootte van {{max}} bytes.",
+      "characterCount": "{{count}} / {{max}} bytes"
     }
   },
   "landingLayout": {
