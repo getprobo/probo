@@ -1005,9 +1005,11 @@
       "sampleDocumentMeta": "Politique · Mis à jour récemment",
       "publicBadge": "Public"
     },
+    "theme": {
+      "title": "Thème",
+      "description": "Choisissez une palette de thème, puis ajustez si besoin la couleur d’accent ou les surfaces."
+    },
     "presets": {
-      "title": "Thèmes prédéfinis",
-      "description": "Partez d’un thème prédéfini ou affinez chaque option ci-dessous.",
       "items": {
         "proboDefault": "Probo par défaut",
         "slateBlue": "Ardoise bleue",
@@ -1017,9 +1019,6 @@
       }
     },
     "colors": {
-      "title": "Couleurs de marque et d’accent",
-      "description": "Choisissez votre couleur principale. Probo génère automatiquement une palette complète en 12 nuances pour les modes clair et sombre.",
-      "quickSwatches": "Nuances rapides",
       "auto": "Auto",
       "accentColor": {
         "label": "Couleur d’accent",
@@ -1031,29 +1030,8 @@
       }
     },
     "surfaces": {
-      "title": "Palette neutre et surfaces",
-      "description": "Définit les tons neutres utilisés pour les arrière-plans, cartes, bordures et textes en modes clair et sombre.",
-      "neutralPaletteLabel": "Palette neutre",
-      "palettes": {
-        "SAND": {
-          "label": "Sable chaud",
-          "description": "Teinte beige chaleureuse (défaut Probo)"
-        },
-        "SLATE": {
-          "label": "Ardoise fraîche",
-          "description": "Gris bleuté clair et bleu marine sombre"
-        },
-        "GRAY": {
-          "label": "Gris neutre",
-          "description": "Gris neutres purs sans dominante"
-        },
-        "ZINC": {
-          "label": "Zinc net",
-          "description": "Gris froid et anthracite contrasté"
-        }
-      },
-      "customOverridesTitle": "Couleurs personnalisées de fond, surface et texte",
-      "customOverridesDescription": "Remplacez si besoin des couleurs spécifiques pour les modes clair et sombre.",
+      "customOverridesTitle": "Surcharges des couleurs de surface",
+      "customOverridesDescription": "Remplacez si besoin des couleurs spécifiques de fond, de carte et de texte en modes clair et sombre.",
       "showOverrides": "Personnaliser les couleurs",
       "hideOverrides": "Masquer les surcharges",
       "background": "Arrière-plan de page",

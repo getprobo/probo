@@ -1005,9 +1005,11 @@
       "sampleDocumentMeta": "Policy · Updated recently",
       "publicBadge": "Public"
     },
+    "theme": {
+      "title": "Theme",
+      "description": "Choose a theme palette, then optionally override accent or surface colors."
+    },
     "presets": {
-      "title": "Theme presets",
-      "description": "Start from a curated theme or fine-tune individual options below.",
       "items": {
         "proboDefault": "Probo Default",
         "slateBlue": "Slate Blue",
@@ -1017,9 +1019,6 @@
       }
     },
     "colors": {
-      "title": "Brand & accent colors",
-      "description": "Pick your primary brand color. Probo automatically derives a full light and dark 12-step palette.",
-      "quickSwatches": "Quick swatches",
       "auto": "Auto",
       "accentColor": {
         "label": "Accent color",
@@ -1031,29 +1030,8 @@
       }
     },
     "surfaces": {
-      "title": "Neutral & surface palette",
-      "description": "Sets the base gray and tinted tones used for page backgrounds, cards, borders, and text in light and dark mode.",
-      "neutralPaletteLabel": "Neutral palette",
-      "palettes": {
-        "SAND": {
-          "label": "Warm Sand",
-          "description": "Warm beige tint (Probo default)"
-        },
-        "SLATE": {
-          "label": "Cool Slate",
-          "description": "Blue-gray light & deep navy dark"
-        },
-        "GRAY": {
-          "label": "Neutral Gray",
-          "description": "Pure neutral grays with no tint"
-        },
-        "ZINC": {
-          "label": "Crisp Zinc",
-          "description": "Cool gray & crisp charcoal dark"
-        }
-      },
-      "customOverridesTitle": "Custom background, surface, and text colors",
-      "customOverridesDescription": "Optionally override individual light and dark surface colors.",
+      "customOverridesTitle": "Surface color overrides",
+      "customOverridesDescription": "Optionally override individual light and dark background, card, and text colors.",
       "showOverrides": "Customize colors",
       "hideOverrides": "Hide overrides",
       "background": "Page background",

@@ -140,20 +140,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
 ];
 
-export const ACCENT_SWATCHES = [
-  "#2563eb",
-  "#4f46e5",
-  "#7c3aed",
-  "#059669",
-  "#0d9488",
-  "#d97706",
-  "#e11d48",
-  "#18181b",
-] as const;
-
-export interface NeutralPalettePreview {
-  id: NeutralPalette;
-  swatches: readonly [string, string, string, string];
+export interface NeutralPaletteDefaults {
   lightBackground: string;
   lightSurface: string;
   lightText: string;
@@ -162,10 +149,8 @@ export interface NeutralPalettePreview {
   darkText: string;
 }
 
-export const NEUTRAL_PALETTE_PREVIEWS: readonly NeutralPalettePreview[] = [
-  {
-    id: "SAND",
-    swatches: ["#f9f9f8", "#cfceca", "#222221", "#111110"],
+const NEUTRAL_PALETTE_DEFAULTS: Record<NeutralPalette, NeutralPaletteDefaults> = {
+  SAND: {
     lightBackground: "#f9f9f8",
     lightSurface: "#fdfdfc",
     lightText: "#21201c",
@@ -173,9 +158,7 @@ export const NEUTRAL_PALETTE_PREVIEWS: readonly NeutralPalettePreview[] = [
     darkSurface: "#111110",
     darkText: "#eeeeec",
   },
-  {
-    id: "SLATE",
-    swatches: ["#f6f8fc", "#b6c7df", "#172740", "#091323"],
+  SLATE: {
     lightBackground: "#f6f8fc",
     lightSurface: "#ffffff",
     lightText: "#101a2b",
@@ -183,9 +166,7 @@ export const NEUTRAL_PALETTE_PREVIEWS: readonly NeutralPalettePreview[] = [
     darkSurface: "#101c30",
     darkText: "#f1f6ff",
   },
-  {
-    id: "GRAY",
-    swatches: ["#f9f9f9", "#cecece", "#222222", "#111111"],
+  GRAY: {
     lightBackground: "#f9f9f9",
     lightSurface: "#fcfcfc",
     lightText: "#202020",
@@ -193,9 +174,7 @@ export const NEUTRAL_PALETTE_PREVIEWS: readonly NeutralPalettePreview[] = [
     darkSurface: "#111111",
     darkText: "#eeeeee",
   },
-  {
-    id: "ZINC",
-    swatches: ["#f8f9fa", "#adb5bd", "#1e1e23", "#0c0c0f"],
+  ZINC: {
     lightBackground: "#f8f9fa",
     lightSurface: "#ffffff",
     lightText: "#18181b",
@@ -203,10 +182,10 @@ export const NEUTRAL_PALETTE_PREVIEWS: readonly NeutralPalettePreview[] = [
     darkSurface: "#141417",
     darkText: "#f4f4f6",
   },
-];
+};
 
-export function getNeutralPalettePreview(palette: NeutralPalette): NeutralPalettePreview {
-  return NEUTRAL_PALETTE_PREVIEWS.find(item => item.id === palette) ?? NEUTRAL_PALETTE_PREVIEWS[0];
+export function getNeutralPaletteDefaults(palette: NeutralPalette): NeutralPaletteDefaults {
+  return NEUTRAL_PALETTE_DEFAULTS[palette];
 }
 
 interface RGB {

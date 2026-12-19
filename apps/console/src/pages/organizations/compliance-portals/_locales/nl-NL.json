@@ -587,31 +587,21 @@
       "sampleDocumentMeta": "Beleid · Recent bijgewerkt",
       "publicBadge": "Publiek"
     },
+    "theme": {
+      "title": "Thema",
+      "description": "Kies een themapalet en overschrijf optioneel de accent- of oppervlaktekleuren."
+    },
     "presets": {
-      "title": "Thema-voorinstellingen",
-      "description": "Start vanuit een voorinstelling of verfijn afzonderlijke opties hieronder.",
       "items": { "proboDefault": "Probo Standaard", "slateBlue": "Leisteen Blauw", "midnightIndigo": "Middernacht Indigo", "emeraldTrust": "Smaragd", "monochrome": "Monochroom" }
     },
     "colors": {
-      "title": "Merk- en accentkleuren",
-      "description": "Kies uw primaire merkkleur. Probo berekent automatisch een volledig palet van 12 tinten voor licht en donker.",
-      "quickSwatches": "Snelle kleurkeuze",
       "auto": "Auto",
       "accentColor": { "label": "Accentkleur", "description": "Gebruikt voor iconen, accenten, focusranden en optionele primaire knoppen in lichte modus." },
       "darkAccentColor": { "label": "Accentkleur in donkere modus (optioneel)", "description": "Laat leeg om automatisch een goed leesbare donkere tint af te leiden." }
     },
     "surfaces": {
-      "title": "Neutraal palet en oppervlakken",
-      "description": "Bepaalt de grijze en getinte basiskleuren voor achtergronden, kaarten, randen en tekst in lichte en donkere modus.",
-      "neutralPaletteLabel": "Neutraal palet",
-      "palettes": {
-        "SAND": { "label": "Warm Zand", "description": "Warme beigetint (Probo standaard)" },
-        "SLATE": { "label": "Koel Leisteen", "description": "Blauwgrijs licht en diep marineblauw donker" },
-        "GRAY": { "label": "Neutraal Grijs", "description": "Puur neutraal grijs zonder kleurtint" },
-        "ZINC": { "label": "Helder Zink", "description": "Koel grijs en strak antraciet donker" }
-      },
-      "customOverridesTitle": "Aangepaste achtergrond-, oppervlakte- en tekstkleuren",
-      "customOverridesDescription": "Overschrijf optioneel afzonderlijke kleuren voor lichte en donkere modus.",
+      "customOverridesTitle": "Aangepaste oppervlaktekleuren",
+      "customOverridesDescription": "Overschrijf optioneel afzonderlijke achtergrond-, kaart- en tekstkleuren voor lichte en donkere modus.",
       "showOverrides": "Kleuren aanpassen",
       "hideOverrides": "Verberg overschrijvingen",
       "background": "Pagina-achtergrond",

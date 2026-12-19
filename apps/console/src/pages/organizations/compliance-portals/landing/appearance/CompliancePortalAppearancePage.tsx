@@ -32,15 +32,13 @@ import { useMutation } from "#/lib/relay/useMutation";
 import { CompliancePortalColorField } from "./_components/CompliancePortalColorField";
 import { CompliancePortalThemePreview } from "./_components/CompliancePortalThemePreview";
 import {
-  ACCENT_SWATCHES,
   type ButtonStyle,
   type CornerRadius,
   DEFAULT_THEME_DRAFT,
   deriveDarkAccentHex,
-  getNeutralPalettePreview,
+  getNeutralPaletteDefaults,
   type HeaderStyle,
   isValidHexColor,
-  NEUTRAL_PALETTE_PREVIEWS,
   THEME_PRESETS,
   type ThemeDraft,
   themesEqual,
@@ -261,7 +259,19 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
   const darkAccentFallback = currentTheme.accentColor && isValidHexColor(currentTheme.accentColor)
     ? deriveDarkAccentHex(currentTheme.accentColor)
     : "#978365";
-  const neutralDefaults = getNeutralPalettePreview(currentTheme.neutralPalette);
+  const neutralDefaults = getNeutralPaletteDefaults(currentTheme.neutralPalette);
+
+  const handleAccentColorChange = (next: string | null) => {
+    const matchedPreset = THEME_PRESETS.find(
+      preset =>
+        normalizeColor(preset.theme.accentColor) === normalizeColor(currentTheme.accentColor)
+        && normalizeColor(preset.theme.darkAccentColor) === normalizeColor(currentTheme.darkAccentColor),
+    );
+    updateTheme({
+      accentColor: next,
+      ...(matchedPreset ? { darkAccentColor: null } : {}),
+    });
+  };
 
   return (
     <form onSubmit={handleSave} className="space-y-8">
@@ -317,11 +327,11 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
         </div>
       )}
 
-      {/* Presets */}
+      {/* Theme & Color Overrides */}
       <section className="space-y-4">
         <div>
-          <h2 className="text-base font-medium">{t("appearancePage.presets.title")}</h2>
-          <p className="text-sm text-txt-tertiary">{t("appearancePage.presets.description")}</p>
+          <h2 className="text-base font-medium">{t("appearancePage.theme.title")}</h2>
+          <p className="text-sm text-txt-tertiary">{t("appearancePage.theme.description")}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -331,6 +341,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={isSelected}
                 disabled={!canUpdate || isUpdating}
                 onClick={() => setThemeDraft({ ...preset.theme })}
                 className={`flex flex-col gap-3 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
@@ -363,40 +374,8 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
             );
           })}
         </div>
-      </section>
-
-      {/* Brand & Accent Colors */}
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-base font-medium">{t("appearancePage.colors.title")}</h2>
-          <p className="text-sm text-txt-tertiary">{t("appearancePage.colors.description")}</p>
-        </div>
 
         <Card padded className="space-y-6">
-          <div className="space-y-3">
-            <Label>{t("appearancePage.colors.quickSwatches")}</Label>
-            <div className="flex flex-wrap items-center gap-2">
-              {ACCENT_SWATCHES.map((hex) => {
-                const selected = normalizeColor(currentTheme.accentColor) === hex;
-                return (
-                  <button
-                    key={hex}
-                    type="button"
-                    disabled={!canUpdate || isUpdating}
-                    aria-label={hex}
-                    onClick={() => updateTheme({ accentColor: hex, darkAccentColor: null })}
-                    className={`flex size-8 items-center justify-center rounded-full border transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50 ${
-                      selected ? "ring-2 ring-offset-2 ring-txt-primary" : "border-black/15"
-                    }`}
-                    style={{ backgroundColor: hex }}
-                  >
-                    {selected && <CheckIcon className="size-4 text-white" weight="bold" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <CompliancePortalColorField
               label={t("appearancePage.colors.accentColor.label")}
@@ -404,7 +383,7 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
               value={currentTheme.accentColor}
               fallbackHex="#978365"
               disabled={!canUpdate || isUpdating}
-              onChange={next => updateTheme({ accentColor: next })}
+              onChange={handleAccentColorChange}
               resetLabel={t("appearancePage.colors.auto")}
             />
 
@@ -417,60 +396,6 @@ export function CompliancePortalAppearancePage({ queryRef }: CompliancePortalApp
               onChange={next => updateTheme({ darkAccentColor: next })}
               resetLabel={t("appearancePage.colors.auto")}
             />
-          </div>
-        </Card>
-      </section>
-
-      {/* Neutral & Surface Palette */}
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-base font-medium">{t("appearancePage.surfaces.title")}</h2>
-          <p className="text-sm text-txt-tertiary">{t("appearancePage.surfaces.description")}</p>
-        </div>
-
-        <Card padded className="space-y-6">
-          <div className="space-y-3">
-            <Label>{t("appearancePage.surfaces.neutralPaletteLabel")}</Label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {NEUTRAL_PALETTE_PREVIEWS.map((palette) => {
-                const selected = currentTheme.neutralPalette === palette.id;
-                return (
-                  <button
-                    key={palette.id}
-                    type="button"
-                    aria-pressed={selected}
-                    disabled={!canUpdate || isUpdating}
-                    onClick={() => updateTheme({ neutralPalette: palette.id })}
-                    className={`flex flex-col gap-2.5 rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                      selected
-                        ? "border-border-active bg-surface-secondary ring-1 ring-border-active"
-                        : "border-border-solid bg-level-1 hover:bg-surface-secondary"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1">
-                        {palette.swatches.map((hex, index) => (
-                          <span
-                            key={index}
-                            className="size-4 rounded-full border border-black/15"
-                            style={{ backgroundColor: hex }}
-                          />
-                        ))}
-                      </div>
-                      {selected && <CheckIcon className="size-4 text-txt-primary" weight="bold" />}
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="text-xs font-medium text-txt-primary">
-                        {t(`appearancePage.surfaces.palettes.${palette.id}.label`)}
-                      </div>
-                      <div className="text-[11px] text-txt-tertiary">
-                        {t(`appearancePage.surfaces.palettes.${palette.id}.description`)}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           <div className="border-t border-border-solid pt-4 space-y-4">
