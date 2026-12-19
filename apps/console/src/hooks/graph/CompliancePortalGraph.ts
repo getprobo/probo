@@ -34,6 +34,7 @@ const updateCompliancePortalMutation = graphql`
         searchEngineIndexing
         capabilities {
           rightsRequests
+          controls
         }
         entityName
         description

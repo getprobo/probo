@@ -19,10 +19,13 @@
 // SOFTWARE.
 
 import { usePageTitle } from "@probo/hooks";
+import { Card, Toggle } from "@probo/ui";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
 
 import type { CompliancePortalControlsPageQuery } from "#/__generated__/core/CompliancePortalControlsPageQuery.graphql";
+import { useUpdateCompliancePortalMutation } from "#/hooks/graph/CompliancePortalGraph";
 import { NotFoundError } from "#/lib/relay/errors";
 
 import { CompliancePortalPageHeader } from "../_components/CompliancePortalPageHeader";
@@ -44,6 +47,11 @@ export const compliancePortalControlsPageQuery = graphql`
     compliancePortal: node(id: $compliancePortalId) {
       __typename
       ... on CompliancePortal {
+        id
+        capabilities {
+          controls
+        }
+        canUpdate: permission(action: "compliance-portal:portal:update")
         ...CompliancePortalInternalControlList_compliancePortal
       }
     }
@@ -61,6 +69,9 @@ export function CompliancePortalControlsPage(props: {
     compliancePortalControlsPageQuery,
     props.queryRef,
   );
+  const [updateCompliancePortal, isUpdating] = useUpdateCompliancePortalMutation();
+  const [refreshCount, setRefreshCount] = useState(0);
+
   if (data.organization?.__typename !== "Organization") {
     throw new NotFoundError("Organization not found");
   }
@@ -68,16 +79,50 @@ export function CompliancePortalControlsPage(props: {
     throw new NotFoundError("Compliance portal not found");
   }
 
+  const compliancePortal = data.compliancePortal;
+
+  const handleToggleControls = async (controls: boolean) => {
+    await updateCompliancePortal({
+      variables: {
+        input: {
+          compliancePortalId: compliancePortal.id,
+          capabilities: { controls },
+        },
+      },
+    });
+    if (controls) {
+      setRefreshCount(count => count + 1);
+    }
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <CompliancePortalPageHeader
         title={title}
         description={t("controlsPage.description")}
       />
 
+      <Card padded>
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="font-medium">{t("controlsPage.toggle.title")}</h3>
+            <p className="text-sm text-txt-tertiary">
+              {t("controlsPage.toggle.description")}
+            </p>
+          </div>
+          <Toggle
+            checked={compliancePortal.capabilities.controls}
+            onChange={checked => void handleToggleControls(checked)}
+            disabled={isUpdating || !compliancePortal.canUpdate}
+            aria-label={t("controlsPage.toggle.title")}
+          />
+        </div>
+      </Card>
+
       <CompliancePortalInternalControlList
         organizationKey={data.organization}
-        compliancePortalKey={data.compliancePortal}
+        compliancePortalKey={compliancePortal}
+        refreshCount={refreshCount}
       />
     </div>
   );

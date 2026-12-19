@@ -16045,10 +16045,14 @@ components:
       type: object
       required:
         - rights_requests
+        - controls
       properties:
         rights_requests:
           type: boolean
           description: Whether visitors can submit rights requests on the compliance portal
+        controls:
+          type: boolean
+          description: Whether the controls section is displayed on the compliance portal
 
     CompliancePortalCapabilitiesInput:
       type: object
@@ -16059,6 +16063,11 @@ components:
             - boolean
             - "null"
           description: Whether visitors can submit rights requests on the compliance portal
+        controls:
+          type:
+            - boolean
+            - "null"
+          description: Whether the controls section is displayed on the compliance portal
 
     CompliancePortal:
       type: object

@@ -24,6 +24,7 @@ import { graphql, usePreloadedQuery } from "react-relay";
 
 import { ComplianceFrameworksSection } from "#/components/ComplianceFrameworks/ComplianceFrameworksSection";
 import { ControlsSection } from "#/components/Controls/ControlsSection";
+import { DocumentsSection } from "#/components/Documents/DocumentsSection";
 import { CompliancePortalHeroMeta } from "#/components/Hero/CompliancePortalHeroMeta";
 import { Hero } from "#/components/Hero/Hero";
 import { RecentUpdatesSection } from "#/components/RecentUpdates/RecentUpdatesSection";
@@ -36,9 +37,16 @@ export const homePageQuery = graphql`
   query HomePageQuery @throwOnFieldError {
     currentCompliancePortal @required(action: THROW) {
       entityName
+      capabilities {
+        controls
+      }
+      controls(first: 250) {
+        totalCount
+      }
       ...CompliancePortalHeroMeta_compliancePortal
       ...ComplianceFrameworksSection_compliancePortal
       ...ControlsSection_compliancePortal
+      ...DocumentsSection_compliancePortal
       ...SecurityCommitmentsSection_compliancePortal
       ...TrustedBySection_compliancePortal
       ...RecentUpdatesSection_compliancePortal
@@ -55,6 +63,9 @@ export function HomePage({ queryRef }: HomePageProps) {
   const data = usePreloadedQuery<HomePageQuery>(homePageQuery, queryRef);
   const { currentCompliancePortal } = data;
   const { entityName } = currentCompliancePortal;
+  const hasControls
+    = currentCompliancePortal.capabilities.controls
+      && currentCompliancePortal.controls.totalCount > 0;
 
   return (
     <>
@@ -66,8 +77,17 @@ export function HomePage({ queryRef }: HomePageProps) {
       </Hero>
       <div className="flex w-full flex-col items-center px-8 max-md:px-4">
         <div className="flex w-full max-w-5xl flex-col">
-          <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} />
-          <ControlsSection compliancePortalKey={currentCompliancePortal} />
+          {hasControls
+            ? (
+                <div className="grid grid-cols-2 items-start gap-8 max-lg:grid-cols-1 max-lg:gap-0">
+                  <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} compact />
+                  <ControlsSection compliancePortalKey={currentCompliancePortal} compact />
+                </div>
+              )
+            : (
+                <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} />
+              )}
+          <DocumentsSection compliancePortalKey={currentCompliancePortal} />
           <SecurityCommitmentsSection compliancePortalKey={currentCompliancePortal} />
           <TrustedBySection compliancePortalKey={currentCompliancePortal} />
           <RecentUpdatesSection compliancePortalKey={currentCompliancePortal} />

@@ -1,6 +1,7 @@
 type CompliancePortalCapabilities
   @goModel(model: "go.probo.inc/probo/pkg/coredata.CompliancePortalCapabilities") {
   rightsRequests: Boolean!
+  controls: Boolean!
 }
 
 type CompliancePortal implements Node {

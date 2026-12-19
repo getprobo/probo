@@ -57,12 +57,13 @@ const controlsSectionFragment = graphql`
 
 interface ControlsSectionProps {
   compliancePortalKey: ControlsSection_compliancePortal$key;
+  compact?: boolean;
 }
 
-// "Controls" section: 2-column grid of control category cards, each previewing
-// up to 3 published controls with status indicators and a link to the full
-// controls view. Hides when no controls are published on the portal.
-export function ControlsSection({ compliancePortalKey }: ControlsSectionProps) {
+// "Controls" section: category cards previewing up to 3 published controls
+// with status indicators and a link to the full controls view. Hides when no
+// controls are published on the portal.
+export function ControlsSection({ compliancePortalKey, compact = false }: ControlsSectionProps) {
   const { t } = useTranslation();
 
   return (
@@ -73,12 +74,12 @@ export function ControlsSection({ compliancePortalKey }: ControlsSectionProps) {
         </HomeSection>
       )}
     >
-      <ControlsSectionContent compliancePortalKey={compliancePortalKey} />
+      <ControlsSectionContent compliancePortalKey={compliancePortalKey} compact={compact} />
     </ErrorBoundary>
   );
 }
 
-function ControlsSectionContent({ compliancePortalKey }: ControlsSectionProps) {
+function ControlsSectionContent({ compliancePortalKey, compact = false }: ControlsSectionProps) {
   const { t, i18n } = useTranslation();
   const localizedPath = useLocalizedPath();
   const data = useFragment(controlsSectionFragment, compliancePortalKey);
@@ -122,7 +123,7 @@ function ControlsSectionContent({ compliancePortalKey }: ControlsSectionProps) {
         </Link>
       )}
     >
-      <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+      <div className={compact ? "grid grid-cols-1 gap-4" : "grid grid-cols-2 gap-4 max-md:grid-cols-1"}>
         {groups.map((group) => {
           const previewItems = group.items.slice(0, PREVIEW_CONTROL_LIMIT);
           const remainingCount = group.items.length - previewItems.length;

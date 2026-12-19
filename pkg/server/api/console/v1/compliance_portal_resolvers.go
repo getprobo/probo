@@ -1489,6 +1489,7 @@ func (r *mutationResolver) UpdateCompliancePortal(ctx context.Context, input typ
 	if input.Capabilities != nil {
 		capabilities = &coredata.CompliancePortalCapabilitiesPatch{
 			RightsRequests: input.Capabilities.RightsRequests,
+			Controls:       input.Capabilities.Controls,
 		}
 	}
 

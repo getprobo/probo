@@ -5509,6 +5509,7 @@ func (r *Resolver) UpdateCompliancePortalTool(ctx context.Context, req *mcp.Call
 	if capabilities := UnwrapOmittable(input.Capabilities); capabilities != nil && *capabilities != nil {
 		updateReq.Capabilities = &coredata.CompliancePortalCapabilitiesPatch{
 			RightsRequests: (*capabilities).RightsRequests,
+			Controls:       (*capabilities).Controls,
 		}
 	}
 

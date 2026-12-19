@@ -48,6 +48,7 @@ const topBarFragment = graphql`
       entityName
       capabilities {
         rightsRequests
+        controls
       }
       controls(first: 1) {
         totalCount
@@ -80,7 +81,8 @@ export function TopBar({ queryKey }: TopBarProps) {
       return currentCompliancePortal.capabilities.rightsRequests;
     }
     if (item.to === "/controls") {
-      return currentCompliancePortal.controls.totalCount > 0;
+      return currentCompliancePortal.capabilities.controls
+        && currentCompliancePortal.controls.totalCount > 0;
     }
     return true;
   });

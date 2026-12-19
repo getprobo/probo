@@ -68,6 +68,7 @@ const topBarMobileNavCompliancePortalFragment = graphql`
   fragment TopBarMobileNav_compliancePortal on CompliancePortal {
     capabilities {
       rightsRequests
+      controls
     }
     controls(first: 1) {
       totalCount
@@ -115,7 +116,8 @@ export function TopBarMobileNav({ identityKey, compliancePortalKey }: TopBarMobi
       return compliancePortal.capabilities.rightsRequests;
     }
     if (item.to === "/controls") {
-      return compliancePortal.controls.totalCount > 0;
+      return compliancePortal.capabilities.controls
+        && compliancePortal.controls.totalCount > 0;
     }
     return true;
   });

@@ -963,7 +963,11 @@
   },
   "controlsPage": {
     "title": "Controls",
-    "description": "Choose which internal controls are published on your compliance portal"
+    "description": "Choose which internal controls are published on your compliance portal",
+    "toggle": {
+      "title": "Show controls section",
+      "description": "Display the controls section on your compliance portal. Enabling this automatically selects all implemented and operating controls by default; you can still disable individual controls below."
+    }
   },
   "subprocessorsPage": {
     "title": "Subprocessors",

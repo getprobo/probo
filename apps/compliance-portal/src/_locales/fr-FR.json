@@ -52,6 +52,7 @@
     "sections": {
       "compliance": "Conformité",
       "controls": "Contrôles",
+      "documents": "Documents",
       "securityCommitments": "Engagements de sécurité",
       "trustedBy": "Ils nous font confiance",
       "recentUpdates": "Mises à jour récentes"
@@ -61,6 +62,9 @@
       "viewAll": "Voir tout",
       "viewMore_one": "Voir {{count}} autre contrôle {{category}}",
       "viewMore_other": "Voir {{count}} autres contrôles {{category}}"
+    },
+    "documents": {
+      "viewAll": "Voir tout"
     },
     "compliance": {
       "inProgress": "En cours",

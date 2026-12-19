@@ -404,10 +404,60 @@ func (s *Service) Update(
 				portal.SearchEngineIndexing = *req.SearchEngineIndexing
 			}
 
+			wasControlsEnabled := portal.Capabilities.Controls
+
 			if req.Capabilities != nil {
 				portal.Capabilities = req.Capabilities.Apply(portal.Capabilities)
 			}
 
+			if !wasControlsEnabled && portal.Capabilities.Controls {
+				implementedFilter := coredata.NewInternalControlFilter(
+					nil,
+					nil,
+					nil,
+					nil,
+					[]coredata.InternalControlImplementationStatus{
+						coredata.InternalControlImplementationStatusImplemented,
+						coredata.InternalControlImplementationStatusOperating,
+					},
+					nil,
+					nil,
+				)
+
+				implementedControls, err := page.LoadAll(
+					ctx,
+					page.OrderBy[coredata.InternalControlOrderField]{
+						Field:     coredata.InternalControlOrderFieldCreatedAt,
+						Direction: page.OrderDirectionAsc,
+					},
+					func(ctx context.Context, cursor *page.Cursor[coredata.InternalControlOrderField]) ([]*coredata.InternalControl, error) {
+						var batch coredata.InternalControls
+						if err := batch.LoadByOrganizationID(ctx, conn, scope, portal.OrganizationID, cursor, implementedFilter); err != nil {
+							return nil, err
+						}
+
+						return batch, nil
+					},
+				)
+				if err != nil {
+					return fmt.Errorf("cannot load implemented internal controls: %w", err)
+				}
+
+				now := time.Now()
+				for _, ic := range implementedControls {
+					row := &coredata.CompliancePortalInternalControl{
+						ID:                 gid.New(scope.GetTenantID(), coredata.CompliancePortalInternalControlEntityType),
+						OrganizationID:     portal.OrganizationID,
+						CompliancePortalID: portal.ID,
+						InternalControlID:  ic.ID,
+						CreatedAt:          now,
+						UpdatedAt:          now,
+					}
+					if err := row.Insert(ctx, conn, scope); err != nil {
+						return fmt.Errorf("cannot auto-publish implemented internal control: %w", err)
+					}
+				}
+			}
 			if req.EntityName != nil {
 				portal.EntityName = *req.EntityName
 			}

@@ -553,7 +553,11 @@
   },
   "controlsPage": {
     "title": "Beheersmaatregelen",
-    "description": "Kies welke interne beheersmaatregelen op uw complianceportaal worden gepubliceerd"
+    "description": "Kies welke interne beheersmaatregelen op uw complianceportaal worden gepubliceerd",
+    "toggle": {
+      "title": "Sectie beheersmaatregelen tonen",
+      "description": "Toon de sectie beheersmaatregelen op uw complianceportaal. Bij inschakelen worden alle geïmplementeerde en operationele beheersmaatregelen standaard ingeschakeld; u kunt afzonderlijke beheersmaatregelen hieronder uitschakelen."
+    }
   },
   "subprocessorsPage": {
     "title": "Subverwerkers",

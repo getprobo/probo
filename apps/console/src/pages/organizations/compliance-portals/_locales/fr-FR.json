@@ -963,7 +963,11 @@
   },
   "controlsPage": {
     "title": "Contrôles",
-    "description": "Choisissez les contrôles internes publiés sur votre portail de conformité"
+    "description": "Choisissez les contrôles internes publiés sur votre portail de conformité",
+    "toggle": {
+      "title": "Afficher la section contrôles",
+      "description": "Affichez la section contrôles sur votre portail de conformité. L’activation sélectionne automatiquement tous les contrôles implémentés et opérationnels par défaut ; vous pouvez toujours désactiver certains contrôles individuellement ci-dessous."
+    }
   },
   "subprocessorsPage": {
     "title": "Sous-traitants",

@@ -18,7 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ButtonSkeleton } from "@probo/ui/src/v2/Button/ButtonSkeleton";
 import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 
 import { homeSection } from "#/components/HomeSection/variants";
@@ -32,13 +31,10 @@ export function ComplianceFrameworksSectionSkeleton() {
       <div className={slots.header()}>
         <TextSkeleton size={2} className="w-24" />
       </div>
-      <div className="grid grid-cols-6 gap-4 max-lg:grid-cols-3 max-sm:grid-cols-2">
-        {Array.from({ length: 4 }, (_, index) => (
+      <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-2">
+        {Array.from({ length: 3 }, (_, index) => (
           <MediaTileSkeleton key={index} />
         ))}
-      </div>
-      <div className="flex justify-center">
-        <ButtonSkeleton size={2} className="w-32" />
       </div>
     </section>
   );

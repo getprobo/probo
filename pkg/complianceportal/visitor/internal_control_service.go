@@ -52,6 +52,10 @@ func (s *Service) GetInternalControlForCompliancePortalID(
 				return err
 			}
 
+			if !compliancePortal.Capabilities.Controls {
+				return ErrInternalControlNotFound
+			}
+
 			err := portalInternalControl.LoadByCompliancePortalIDAndInternalControlID(
 				ctx,
 				conn,
@@ -98,6 +102,10 @@ func (s *Service) ListInternalControlsForCompliancePortalID(
 				return err
 			}
 
+			if !compliancePortal.Capabilities.Controls {
+				return nil
+			}
+
 			err := internalControls.LoadByCompliancePortalID(
 				ctx,
 				conn,
@@ -137,6 +145,10 @@ func (s *Service) CountInternalControlsForCompliancePortalID(
 				return fmt.Errorf("cannot load compliance portal: %w", err)
 			}
 
+			if !compliancePortal.Capabilities.Controls {
+				return nil
+			}
+
 			internalControls := &coredata.InternalControls{}
 
 			count, err = internalControls.CountByCompliancePortalID(
@@ -171,6 +183,15 @@ func (s *Service) ListDistinctPortalInternalControlCategoriesForPortalID(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
+			compliancePortal := &coredata.CompliancePortal{}
+			if err := loadPortalByID(ctx, conn, scope, compliancePortalID, compliancePortal); err != nil {
+				return err
+			}
+
+			if !compliancePortal.Capabilities.Controls {
+				return nil
+			}
+
 			internalControls := &coredata.InternalControls{}
 
 			result, err := internalControls.LoadDistinctCompliancePortalCategoriesByCompliancePortalID(
@@ -205,6 +226,15 @@ func (s *Service) GetLatestInternalControlUpdatedAtForCompliancePortalID(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
+			compliancePortal := &coredata.CompliancePortal{}
+			if err := loadPortalByID(ctx, conn, scope, compliancePortalID, compliancePortal); err != nil {
+				return err
+			}
+
+			if !compliancePortal.Capabilities.Controls {
+				return nil
+			}
+
 			internalControls := &coredata.InternalControls{}
 
 			result, err := internalControls.LoadLatestCompliancePortalUpdatedAtByCompliancePortalID(

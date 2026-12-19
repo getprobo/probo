@@ -35,6 +35,7 @@ func TestCompliancePortal_Controls(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	compliancePortalID := lookupCompliancePortalID(t, owner)
 	activateCompliancePortal(t, owner, compliancePortalID)
+	setControlsCapability(t, owner, compliancePortalID, true)
 
 	infraName := factory.SafeName("Encryption key access restricted")
 	infraID := factory.CreateInternalControl(owner, factory.Attrs{
@@ -101,6 +102,46 @@ func TestCompliancePortal_Controls(t *testing.T) {
 		assert.Equal(t, productName, result.CurrentCompliancePortal.Controls.Edges[0].Node.Name)
 		assert.Equal(t, []string{"Product security"}, result.CurrentCompliancePortal.ControlCategories)
 	})
+
+	t.Run("disabling controls capability hides controls on portal", func(t *testing.T) {
+		setControlsCapability(t, owner, compliancePortalID, false)
+
+		result := queryPortalControls(t, owner, compliancePortalID, nil)
+		assert.Equal(t, 0, result.CurrentCompliancePortal.Controls.TotalCount)
+		assert.Empty(t, result.CurrentCompliancePortal.Controls.Edges)
+		assert.Empty(t, result.CurrentCompliancePortal.ControlCategories)
+		assert.Nil(t, result.CurrentCompliancePortal.ControlsUpdatedAt)
+	})
+}
+
+func setControlsCapability(
+	t *testing.T,
+	owner *testutil.Client,
+	compliancePortalID string,
+	enabled bool,
+) {
+	t.Helper()
+
+	const mutation = `
+		mutation($input: UpdateCompliancePortalInput!) {
+			updateCompliancePortal(input: $input) {
+				compliancePortal {
+					id
+					capabilities { controls }
+				}
+			}
+		}
+	`
+
+	err := owner.Execute(mutation, map[string]any{
+		"input": map[string]any{
+			"compliancePortalId": compliancePortalID,
+			"capabilities": map[string]any{
+				"controls": enabled,
+			},
+		},
+	}, nil)
+	require.NoError(t, err)
 }
 
 type portalControlsResult struct {

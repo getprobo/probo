@@ -22,7 +22,7 @@ import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 
 import { homeSection } from "#/components/HomeSection/variants";
 
-const CARD_PLACEHOLDERS = ["a", "b", "c", "d"];
+const CARD_PLACEHOLDERS = ["a", "b"];
 
 export function ControlsSectionSkeleton() {
   const slots = homeSection();
@@ -33,9 +33,9 @@ export function ControlsSectionSkeleton() {
         <TextSkeleton size={2} className="w-24" />
         <TextSkeleton size={2} className="w-16" />
       </div>
-      <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+      <div className="grid grid-cols-1 gap-4">
         {CARD_PLACEHOLDERS.map(placeholder => (
-          <div key={placeholder} className="h-52 animate-pulse rounded-5 bg-sand-3" />
+          <div key={placeholder} className="h-44 animate-pulse rounded-5 bg-sand-3" />
         ))}
       </div>
     </div>

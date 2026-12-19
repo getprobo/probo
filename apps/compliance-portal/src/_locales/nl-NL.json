@@ -62,6 +62,7 @@
     "sections": {
       "compliance": "Compliance",
       "controls": "Beheersmaatregelen",
+      "documents": "Documenten",
       "securityCommitments": "Beveiligingstoezeggingen",
       "trustedBy": "Vertrouwd door",
       "recentUpdates": "Recente updates"
@@ -71,6 +72,9 @@
       "viewAll": "Alles bekijken",
       "viewMore_one": "Bekijk nog {{count}} {{category}}-beheersmaatregel",
       "viewMore_other": "Bekijk nog {{count}} {{category}}-beheersmaatregelen"
+    },
+    "documents": {
+      "viewAll": "Alles bekijken"
     },
     "compliance": {
       "inProgress": "In uitvoering",

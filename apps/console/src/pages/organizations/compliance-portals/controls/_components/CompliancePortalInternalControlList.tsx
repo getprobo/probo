@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 import { Tbody, Td, Th, Thead, Tr } from "@probo/ui";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useFragment, usePaginationFragment } from "react-relay";
 import { graphql } from "relay-runtime";
@@ -80,6 +80,7 @@ const organizationFragment = graphql`
 export function CompliancePortalInternalControlList(props: {
   organizationKey: CompliancePortalInternalControlList_organization$key;
   compliancePortalKey: CompliancePortalInternalControlList_compliancePortal$key;
+  refreshCount?: number;
 }) {
   const { t } = useTranslation("organizations/compliance-portals");
   const compliancePortal = useFragment(
@@ -90,6 +91,19 @@ export function CompliancePortalInternalControlList(props: {
     CompliancePortalInternalControlListPaginationQuery,
     CompliancePortalInternalControlList_organization$key
   >(organizationFragment, props.organizationKey);
+
+  const { refetch: refetchList } = pagination;
+  const refreshCount = props.refreshCount ?? 0;
+
+  useEffect(() => {
+    if (refreshCount === 0) {
+      return;
+    }
+    refetchList(
+      { compliancePortalId: compliancePortal.id },
+      { fetchPolicy: "network-only" },
+    );
+  }, [compliancePortal.id, refetchList, refreshCount]);
 
   const internalControls = pagination.data.internalControls.edges.map(({ node }) => node);
   const refetch: ComponentProps<typeof SortableTable>["refetch"] = ({ order }) => {
