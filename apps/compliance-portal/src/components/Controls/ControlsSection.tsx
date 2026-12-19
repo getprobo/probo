@@ -123,7 +123,7 @@ function ControlsSectionContent({ compliancePortalKey, compact = false }: Contro
         </Link>
       )}
     >
-      <div className={compact ? "grid grid-cols-1 gap-4" : "grid grid-cols-2 gap-4 max-md:grid-cols-1"}>
+      <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
         {groups.map((group) => {
           const previewItems = group.items.slice(0, PREVIEW_CONTROL_LIMIT);
           const remainingCount = group.items.length - previewItems.length;
@@ -133,7 +133,7 @@ function ControlsSectionContent({ compliancePortalKey, compact = false }: Contro
           return (
             <div
               key={group.category}
-              className="flex flex-col gap-4 rounded-5 border border-sand-6 bg-sand-1 p-6 transition-colors hover:border-sand-7"
+              className={`flex min-w-0 flex-col gap-4 rounded-5 border border-sand-6 bg-sand-1 transition-colors hover:border-sand-7 ${compact ? "p-5" : "p-6"}`}
             >
               <Link
                 to={categoryTo}

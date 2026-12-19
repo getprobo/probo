@@ -93,7 +93,7 @@ function ComplianceFrameworksSectionContent({
       <div
         className={
           compact
-            ? "grid grid-cols-3 gap-4 max-sm:grid-cols-2"
+            ? "grid grid-cols-2 gap-4 max-lg:grid-cols-3 max-sm:grid-cols-2"
             : "grid grid-cols-6 gap-4 max-lg:grid-cols-3 max-sm:grid-cols-2"
         }
       >

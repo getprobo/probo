@@ -79,7 +79,7 @@ export function HomePage({ queryRef }: HomePageProps) {
         <div className="flex w-full max-w-5xl flex-col">
           {hasControls
             ? (
-                <div className="grid grid-cols-2 items-start gap-8 max-lg:grid-cols-1 max-lg:gap-0">
+                <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-8 max-lg:grid-cols-1 max-lg:gap-0">
                   <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} compact />
                   <ControlsSection compliancePortalKey={currentCompliancePortal} compact />
                 </div>

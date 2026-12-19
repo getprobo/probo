@@ -31,7 +31,7 @@ export function HomePageSkeleton() {
       <HeroSkeleton />
       <div className="flex w-full flex-col items-center px-8 max-md:px-4">
         <div className="flex w-full max-w-5xl flex-col">
-          <div className="grid grid-cols-2 items-start gap-8 max-lg:grid-cols-1 max-lg:gap-0">
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-8 max-lg:grid-cols-1 max-lg:gap-0">
             <ComplianceFrameworksSectionSkeleton />
             <ControlsSectionSkeleton />
           </div>
