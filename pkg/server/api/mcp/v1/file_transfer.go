@@ -51,7 +51,7 @@ import (
 const (
 	uploadFileTransferToolName = "uploadFileTransfer"
 	mcpFilesMaxInlineBytes     = 1 << 20
-	mcpFilesUploadTTL          = 15 * time.Minute
+	mcpFilesUploadTTL          = 30 * time.Minute
 	maxFileIDLength            = 128
 )
 
@@ -448,24 +448,19 @@ func handleUploadFileTransfer(
 		return toolErrorResult("internal error"), nil
 	}
 
-	return nil, &mcpfiles.UploadRequiredError{
-		Result: &mcpfiles.UploadRequiredResult{
-			ResultType: mcpfiles.ResultTypeUploadRequired,
-			Uploads: []mcpfiles.UploadTarget{
-				{
-					FileID: fileID,
-					Path:   "uploads/" + token,
-					Method: http.MethodPut,
-					Headers: map[string]string{
-						"Content-Type": mimeType,
-					},
-					Credentials: mcpfiles.CredentialsInclude,
-					ExpiresAt:   expiresAt.UTC().Format(time.RFC3339),
-				},
+	return mcpfiles.NewUploadRequestResult(
+		token,
+		mcpfiles.UploadTarget{
+			FileID: fileID,
+			Path:   "uploads/" + token,
+			Method: http.MethodPut,
+			Headers: map[string]string{
+				"Content-Type": "application/octet-stream",
 			},
-			RequestState: token,
+			Credentials: mcpfiles.CredentialsInclude,
+			ExpiresAt:   expiresAt.UTC().Format(time.RFC3339),
 		},
-	}
+	), nil
 }
 
 func (r *Resolver) saveUploadedFile(

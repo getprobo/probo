@@ -21,7 +21,6 @@
 package mcpfiles
 
 import (
-	"context"
 	"encoding/json"
 	"testing"
 
@@ -102,6 +101,43 @@ func TestParseFilesClientCapabilities(t *testing.T) {
 	})
 }
 
+func TestNewUploadRequestResult(t *testing.T) {
+	t.Parallel()
+
+	res := NewUploadRequestResult(
+		"tok-123",
+		UploadTarget{
+			FileID:      "file-1",
+			Path:        "uploads/tok-123",
+			Method:      "PUT",
+			Headers:     map[string]string{"Content-Type": "application/octet-stream"},
+			Credentials: CredentialsInclude,
+		},
+	)
+
+	assert.Equal(t, "tok-123", res.RequestState)
+	assert.Empty(t, res.Content)
+	assert.Empty(t, res.InputRequests)
+
+	raw, err := json.Marshal(res)
+	require.NoError(t, err)
+
+	var decoded map[string]any
+	require.NoError(t, json.Unmarshal(raw, &decoded))
+
+	assert.Equal(t, "tok-123", decoded["requestState"])
+
+	meta := decoded["_meta"].(map[string]any)
+	ext := meta[FilesExtensionID].(map[string]any)
+	uploads := ext["uploads"].([]any)
+	require.Len(t, uploads, 1)
+
+	first := uploads[0].(map[string]any)
+	assert.Equal(t, "file-1", first["fileId"])
+	assert.Equal(t, "uploads/tok-123", first["path"])
+	assert.Equal(t, "include", first["credentials"])
+}
+
 func TestSetDownloadTargets(t *testing.T) {
 	t.Parallel()
 
@@ -134,71 +170,4 @@ func TestSetDownloadTargets(t *testing.T) {
 	assert.Equal(t, "report.pdf", first["name"])
 	assert.Equal(t, "application/pdf", first["mimeType"])
 	assert.Equal(t, "omit", first["credentials"])
-}
-
-func TestFilesUploadMiddleware(t *testing.T) {
-	t.Parallel()
-
-	expected := &UploadRequiredResult{
-		ResultType: ResultTypeUploadRequired,
-		Uploads: []UploadTarget{
-			{
-				FileID:      "file-1",
-				Path:        "uploads/tok-123",
-				Method:      "PUT",
-				Credentials: CredentialsInclude,
-			},
-		},
-		RequestState: "tok-123",
-	}
-
-	mw := FilesUploadMiddleware()
-	handler := mw(func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-		return nil, &UploadRequiredError{Result: expected}
-	})
-
-	t.Run("converts when request declares upload", func(t *testing.T) {
-		t.Parallel()
-
-		req := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Meta: mcp.Meta{
-					ClientCapabilitiesMetaKey: map[string]any{
-						"extensions": map[string]any{
-							FilesExtensionID: map[string]any{
-								"upload": map[string]any{},
-							},
-						},
-					},
-				},
-			},
-		}
-
-		res, err := handler(context.Background(), "tools/call", req)
-		require.NoError(t, err)
-
-		uploadRes, ok := res.(*UploadRequiredResult)
-		require.True(t, ok)
-
-		raw, err := json.Marshal(uploadRes)
-		require.NoError(t, err)
-
-		var decoded map[string]any
-		require.NoError(t, json.Unmarshal(raw, &decoded))
-		assert.Equal(t, ResultTypeUploadRequired, decoded["resultType"])
-		assert.Equal(t, "tok-123", decoded["requestState"])
-	})
-
-	t.Run("returns tool error when request omits upload capability", func(t *testing.T) {
-		t.Parallel()
-
-		res, err := handler(context.Background(), "tools/call", &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{},
-		})
-		require.NoError(t, err)
-
-		toolRes, ok := res.(*mcp.CallToolResult)
-		require.True(t, ok)
-		assert.True(t, toolRes.IsError)
-	})
 }

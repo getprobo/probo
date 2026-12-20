@@ -26,7 +26,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -379,14 +378,19 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 			},
 		}
 
-		_, err := handleUploadFileTransfer(authedCtx, initialReq, store, deps)
-		uploadErr, ok := errors.AsType[*mcpfiles.UploadRequiredError](err)
-		require.True(t, ok)
-		require.NotNil(t, uploadErr.Result)
-		require.Len(t, uploadErr.Result.Uploads, 1)
+		uploadRes, err := handleUploadFileTransfer(authedCtx, initialReq, store, deps)
+		require.NoError(t, err)
+		require.NotNil(t, uploadRes)
+		assert.Empty(t, uploadRes.Content)
+		assert.Empty(t, uploadRes.InputRequests)
 
-		token := uploadErr.Result.RequestState
-		assert.Equal(t, "file-oob", uploadErr.Result.Uploads[0].FileID)
+		token := uploadRes.RequestState
+		require.NotEmpty(t, token)
+
+		meta, ok := uploadRes.Meta[mcpfiles.FilesExtensionID].(mcpfiles.UploadRequestMeta)
+		require.True(t, ok)
+		require.Len(t, meta.Uploads, 1)
+		assert.Equal(t, "file-oob", meta.Uploads[0].FileID)
 
 		require.NoError(t, store.storePayload(token, identityID, payload))
 
