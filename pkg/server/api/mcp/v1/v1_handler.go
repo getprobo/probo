@@ -143,7 +143,6 @@ func NewMux(
 	fileTransfers := newFileTransferStore()
 	registerFileTransferTool(mcpServer, resolver, fileTransfers, false)
 
-	mcpServer.AddReceivingMiddleware(mcpfiles.FilesUploadMiddleware())
 	mcpServer.AddReceivingMiddleware(mcpx.LoggingMiddleware(logger))
 	mcpServer.AddReceivingMiddleware(mcpx.ListToolsCacheMiddleware(5 * time.Minute))
 

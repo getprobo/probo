@@ -21,16 +21,12 @@
 package mcpfiles
 
 import (
-	"context"
-	"errors"
-
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const (
 	FilesExtensionID          = "io.modelcontextprotocol/files"
 	ClientCapabilitiesMetaKey = "io.modelcontextprotocol/clientCapabilities"
-	ResultTypeUploadRequired  = "upload_required"
 	CredentialsInclude        = "include"
 	CredentialsOmit           = "omit"
 )
@@ -78,13 +74,8 @@ type (
 		ExpiresAt   string            `json:"expiresAt,omitempty"`
 	}
 
-	// UploadRequiredResult is the wire response for an out-of-band upload
-	// challenge under io.modelcontextprotocol/files.
-	UploadRequiredResult struct {
-		mcp.ResultBase
-		ResultType   string         `json:"resultType"`
-		Uploads      []UploadTarget `json:"uploads"`
-		RequestState string         `json:"requestState"`
+	UploadRequestMeta struct {
+		Uploads []UploadTarget `json:"uploads"`
 	}
 
 	DownloadTarget struct {
@@ -102,17 +93,7 @@ type (
 	ResultFilesMeta struct {
 		Downloads []DownloadTarget `json:"downloads"`
 	}
-
-	// UploadRequiredError lets a tool handler signal an out-of-band upload
-	// response through FilesUploadMiddleware.
-	UploadRequiredError struct {
-		Result *UploadRequiredResult
-	}
 )
-
-func (e *UploadRequiredError) Error() string {
-	return "upload required"
-}
 
 // FilesServerCapability returns the server capability settings map for
 // io.modelcontextprotocol/files.
@@ -190,6 +171,17 @@ func parseFilesExtSettings(raw any) FilesClientCapabilities {
 	return caps
 }
 
+// NewUploadRequestResult builds an input_required CallToolResult carrying
+// io.modelcontextprotocol/files upload targets in _meta and requestState.
+func NewUploadRequestResult(requestState string, targets ...UploadTarget) *mcp.CallToolResult {
+	return &mcp.CallToolResult{
+		RequestState: requestState,
+		Meta: mcp.Meta{
+			FilesExtensionID: UploadRequestMeta{Uploads: targets},
+		},
+	}
+}
+
 // SetDownloadTargets attaches io.modelcontextprotocol/files download targets to
 // a CallToolResult's _meta.
 func SetDownloadTargets(res *mcp.CallToolResult, targets ...DownloadTarget) {
@@ -248,32 +240,5 @@ func FileInputJSONSchema(accept []string, maxSize int64) map[string]any {
 			},
 		},
 		"required": []string{"id", "mimeType", "size"},
-	}
-}
-
-// FilesUploadMiddleware intercepts UploadRequiredError returned by tools/call
-// handlers and converts it into a wire UploadRequiredResult only when the
-// current request declared io.modelcontextprotocol/files upload support.
-func FilesUploadMiddleware() func(mcp.MethodHandler) mcp.MethodHandler {
-	return func(next mcp.MethodHandler) mcp.MethodHandler {
-		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-			result, err := next(ctx, method, req)
-			if err != nil {
-				if uploadErr, ok := errors.AsType[*UploadRequiredError](err); ok && uploadErr.Result != nil {
-					if !ParseFilesClientCapabilities(req).Upload {
-						return &mcp.CallToolResult{
-							Content: []mcp.Content{
-								&mcp.TextContent{Text: "client does not declare io.modelcontextprotocol/files upload capability"},
-							},
-							IsError: true,
-						}, nil
-					}
-
-					return uploadErr.Result, nil
-				}
-			}
-
-			return result, err
-		}
 	}
 }
