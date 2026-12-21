@@ -52,6 +52,11 @@ type Identity implements Node {
     @goField(forceResolver: true)
     @authentication(required: PRESENT)
     @sessionOnly
+
+  slackConnected(organizationId: ID!): Boolean!
+    @goField(forceResolver: true)
+    @authentication(required: PRESENT)
+    @sessionOnly
 }
 
 extend type Mutation {

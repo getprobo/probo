@@ -18,13 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package probo
+package notification
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"sort"
 	"sync"
 	"time"
 
@@ -34,7 +33,6 @@ import (
 	"go.probo.inc/probo/packages/emails"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
-	"go.probo.inc/probo/pkg/notification"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/server/web/employeeportal"
 )
@@ -49,7 +47,7 @@ type (
 		recipientProfileID gid.GID
 	}
 
-	NotificationEmailWorkerConfig struct {
+	WorkerConfig struct {
 		DebounceDelay    time.Duration
 		ReminderInterval time.Duration
 		WeeklyWeekday    time.Weekday
@@ -57,8 +55,9 @@ type (
 	}
 
 	notificationEmailHandler struct {
-		service          *Service
-		mailer           *notification.Mailer
+		pg               *pg.Client
+		baseURL          string
+		mailer           *Mailer
 		logger           *log.Logger
 		debounceDelay    time.Duration
 		reminderInterval time.Duration
@@ -88,15 +87,17 @@ const (
 
 var errNotificationEmailDeferred = errors.New("notification email deferred")
 
-func NewNotificationEmailWorker(
-	service *Service,
-	mailer *notification.Mailer,
+func NewEmailWorker(
+	pgClient *pg.Client,
+	baseURL string,
+	mailer *Mailer,
 	logger *log.Logger,
-	cfg NotificationEmailWorkerConfig,
+	cfg WorkerConfig,
 	opts ...worker.Option,
 ) *worker.Worker[notificationEmailTask] {
 	h := &notificationEmailHandler{
-		service:          service,
+		pg:               pgClient,
+		baseURL:          baseURL,
 		mailer:           mailer,
 		logger:           logger,
 		debounceDelay:    cfg.DebounceDelay,
@@ -165,7 +166,7 @@ func (h *notificationEmailHandler) claimReminder(
 		group         coredata.NotificationEmailGroup
 	)
 
-	err := h.service.pg.WithTx(
+	err := h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			var (
@@ -312,7 +313,7 @@ func (h *notificationEmailHandler) claimWeekly(ctx context.Context, now time.Tim
 	for {
 		var recipient coredata.WeeklyNotificationRecipient
 
-		err := h.service.pg.WithTx(
+		err := h.pg.WithTx(
 			ctx,
 			func(ctx context.Context, tx pg.Tx) error {
 				var claimErr error
@@ -330,7 +331,7 @@ func (h *notificationEmailHandler) claimWeekly(ctx context.Context, now time.Tim
 			return notificationEmailTask{}, fmt.Errorf("cannot claim weekly notification: %w", err)
 		}
 
-		err = h.service.pg.WithTx(
+		err = h.pg.WithTx(
 			ctx,
 			func(ctx context.Context, tx pg.Tx) error {
 				return h.processWeekly(ctx, tx, recipient.OrganizationID, recipient.RecipientProfileID)
@@ -383,7 +384,7 @@ func (h *notificationEmailHandler) processReminder(
 
 	switch first.Type {
 	case coredata.NotificationTypeDocumentSignatureRequested:
-		return h.service.Documents.sendNotification(
+		return sendDocumentNotification(
 			ctx,
 			tx,
 			scope,
@@ -392,9 +393,10 @@ func (h *notificationEmailHandler) processReminder(
 			first.RecipientProfileID,
 			subjectIDs,
 			h.mailer,
+			h.baseURL,
 		)
 	case coredata.NotificationTypeDocumentApprovalRequested:
-		return h.service.Documents.sendNotification(
+		return sendDocumentNotification(
 			ctx,
 			tx,
 			scope,
@@ -403,11 +405,12 @@ func (h *notificationEmailHandler) processReminder(
 			first.RecipientProfileID,
 			subjectIDs,
 			h.mailer,
+			h.baseURL,
 		)
 	case coredata.NotificationTypeTaskAssigned:
-		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, notification.TaskEmailAssigned, subjectIDs)
+		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, TaskEmailAssigned, subjectIDs)
 	case coredata.NotificationTypeTaskMentioned:
-		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, notification.TaskEmailMentioned, subjectIDs)
+		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, TaskEmailMentioned, subjectIDs)
 	default:
 		return fmt.Errorf("unknown notification email type %q", first.Type)
 	}
@@ -419,7 +422,7 @@ func (h *notificationEmailHandler) sendTaskReminder(
 	scope coredata.Scoper,
 	organizationID gid.GID,
 	recipientID gid.GID,
-	reason notification.TaskEmailReason,
+	reason TaskEmailReason,
 	taskIDs []gid.GID,
 ) error {
 	if h.mailer == nil {
@@ -445,7 +448,7 @@ func (h *notificationEmailHandler) sendTaskReminder(
 		return fmt.Errorf("cannot load task notification organization: %w", err)
 	}
 
-	items := make([]notification.TaskEmailItem, 0, len(tasks))
+	items := make([]TaskEmailItem, 0, len(tasks))
 
 	var mainURL string
 
@@ -459,7 +462,7 @@ func (h *notificationEmailHandler) sendTaskReminder(
 			mainURL = taskURL
 		}
 
-		items = append(items, notification.TaskEmailItem{
+		items = append(items, TaskEmailItem{
 			Title: task.Name,
 			URL:   taskURL,
 		})
@@ -501,7 +504,7 @@ func (h *notificationEmailHandler) processWeekly(
 	weeklyTypes := map[coredata.NotificationType]struct{}{}
 
 	for _, preference := range preferences {
-		if preference.EmailDelivery == coredata.NotificationEmailDeliveryWeekly {
+		if preference.EmailDelivery == coredata.NotificationDeliveryWeekly {
 			weeklyTypes[preference.Type] = struct{}{}
 		}
 	}
@@ -536,7 +539,7 @@ func (h *notificationEmailHandler) processWeekly(
 		return fmt.Errorf("cannot build weekly notification settings link: %w", err)
 	}
 
-	presenter := emails.NewPresenter(h.service.baseURL, profile.FullName)
+	presenter := emails.NewPresenter(h.baseURL, profile.FullName)
 
 	subject, textBody, htmlBody, err := presenter.RenderNotificationDigest(
 		ctx,
@@ -886,159 +889,6 @@ const (
 	notificationKindSigning  notificationKind = "signing"
 	notificationKindApproval notificationKind = "approval"
 )
-
-func (s *DocumentService) sendNotification(
-	ctx context.Context,
-	tx pg.Tx,
-	scope coredata.Scoper,
-	kind notificationKind,
-	organizationID gid.GID,
-	recipientID gid.GID,
-	documentIDs []gid.GID,
-	mailer *notification.Mailer,
-) error {
-	if len(documentIDs) == 0 {
-		return nil
-	}
-
-	if mailer == nil {
-		return fmt.Errorf("cannot send notification email: mailer is not configured")
-	}
-
-	var loaded coredata.Documents
-	if err := loaded.LoadByIDs(ctx, tx, scope, documentIDs); err != nil && !errors.Is(err, coredata.ErrResourceNotFound) {
-		return fmt.Errorf("cannot load documents for notification: %w", err)
-	}
-
-	if len(loaded) == 0 {
-		return nil
-	}
-
-	var profiles coredata.MembershipProfiles
-	if err := profiles.LoadByIDs(ctx, tx, scope, []gid.GID{recipientID}); err != nil && !errors.Is(err, coredata.ErrResourceNotFound) {
-		return fmt.Errorf("cannot load notification recipient: %w", err)
-	}
-
-	if len(profiles) == 0 {
-		return nil
-	}
-
-	recipient := profiles[0]
-
-	organization := &coredata.Organization{}
-	if err := organization.LoadByID(ctx, tx, scope, organizationID); err != nil {
-		return fmt.Errorf("cannot load notification organization: %w", err)
-	}
-
-	type notificationDocument struct {
-		summary emails.DocumentSummary
-		path    string
-	}
-
-	rows := make([]notificationDocument, 0, len(loaded))
-	for _, document := range loaded {
-		documentPath, err := documentDestinationPath(kind, organizationID, document.ID)
-		if err != nil {
-			return fmt.Errorf("cannot build document destination path: %w", err)
-		}
-
-		rows = append(rows, notificationDocument{
-			summary: emails.DocumentSummary{
-				Title: document.Title,
-				Type:  document.DocumentType.Label(),
-			},
-			path: documentPath,
-		})
-	}
-
-	sort.Slice(rows, func(i, j int) bool {
-		return rows[i].summary.Title < rows[j].summary.Title
-	})
-
-	paths := make([]string, len(rows))
-	documents := make([]emails.DocumentSummary, len(rows))
-
-	for i, row := range rows {
-		paths[i] = row.path
-		documents[i] = row.summary
-	}
-
-	mainPath, err := mainDestinationPath(kind, organizationID)
-	if err != nil {
-		return fmt.Errorf("cannot build main destination path: %w", err)
-	}
-
-	settingsPath, err := notification.SettingsPath(ctx, tx, organizationID)
-	if err != nil {
-		return fmt.Errorf("cannot build notification settings path: %w", err)
-	}
-
-	links, err := mailer.LinkPaths(ctx, tx, recipient, append(paths, mainPath, settingsPath))
-	if err != nil {
-		return fmt.Errorf("cannot build notification links: %w", err)
-	}
-
-	for i := range documents {
-		documents[i].URL = links[i]
-	}
-
-	mainURL := links[len(documents)]
-	settingsURL := links[len(documents)+1]
-
-	email, err := s.renderNotificationEmail(ctx, kind, recipient, organization.Name, mainURL, documents, settingsURL)
-	if err != nil {
-		return fmt.Errorf("cannot render notification email: %w", err)
-	}
-
-	if err := email.Insert(ctx, tx); err != nil {
-		return fmt.Errorf("cannot insert notification email: %w", err)
-	}
-
-	return nil
-}
-
-func (s *DocumentService) renderNotificationEmail(
-	ctx context.Context,
-	kind notificationKind,
-	recipient *coredata.MembershipProfile,
-	organizationName string,
-	mainURL string,
-	documents []emails.DocumentSummary,
-	settingsURL string,
-) (*coredata.Email, error) {
-	emailPresenter := emails.NewPresenter(s.svc.baseURL, recipient.FullName)
-
-	var (
-		subject  string
-		textBody string
-		htmlBody *string
-		err      error
-	)
-
-	switch kind {
-	case notificationKindSigning:
-		subject, textBody, htmlBody, err = emailPresenter.RenderDocumentSigning(ctx, mainURL, organizationName, documents, settingsURL)
-	case notificationKindApproval:
-		subject, textBody, htmlBody, err = emailPresenter.RenderDocumentApproval(ctx, mainURL, organizationName, documents, settingsURL)
-	default:
-		return nil, fmt.Errorf("unknown notification kind %q", kind)
-	}
-
-	if err != nil {
-		return nil, fmt.Errorf("cannot render notification email body: %w", err)
-	}
-
-	return coredata.NewEmail(
-		recipient.FullName,
-		recipient.EmailAddress,
-		subject,
-		textBody,
-		htmlBody,
-		&coredata.EmailOptions{
-			SenderName: new(organizationName),
-		},
-	), nil
-}
 
 func mainDestinationPath(kind notificationKind, organizationID gid.GID) (string, error) {
 	path, err := employeeportal.OrganizationPath(organizationID.String(), notificationSection(kind))

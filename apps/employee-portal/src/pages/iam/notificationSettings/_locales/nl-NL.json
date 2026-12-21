@@ -2,8 +2,16 @@
   "title": "Meldingsinstellingen",
   "breadcrumb": "Meldingsinstellingen",
   "email": {
-    "heading": "E-mail",
-    "description": "Kies wanneer deze organisatie u e-mails stuurt."
+    "heading": "Meldingen",
+    "description": "Kies wanneer deze organisatie u meldingen stuurt via e-mail of Slack."
+  },
+  "columns": {
+    "email": "E-mail",
+    "slack": "Slack"
+  },
+  "slack": {
+    "manageLink": "Slack beheren",
+    "disabledHint": "Voer <cmd>/probot login</cmd> uit in Slack om uw account te koppelen en Slack-meldingen te ontvangen."
   },
   "types": {
     "DOCUMENT_SIGNATURE_REQUESTED": {
@@ -26,19 +34,19 @@
   "emailOptions": {
     "NONE": {
       "label": "Geen",
-      "description": "Geen e-mail."
+      "description": "Geen meldingen."
     },
     "EACH": {
       "label": "Elk",
-      "description": "Eén e-mail voor elk nieuw item."
+      "description": "Eén melding voor elk nieuw item."
     },
     "REMINDERS": {
       "label": "Herinneringen",
-      "description": "Tot vier gegroepeerde e-mails."
+      "description": "Tot vier gegroepeerde herinneringen."
     },
     "WEEKLY": {
       "label": "Wekelijks",
-      "description": "Eén e-mail op maandag voor open items."
+      "description": "Eén overzicht op maandag voor open items."
     }
   }
 }
