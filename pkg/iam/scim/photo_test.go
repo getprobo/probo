@@ -30,8 +30,6 @@ import (
 	scimfilter "github.com/scim2/filter-parser/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam/avatar"
 )
 
@@ -189,7 +187,7 @@ func TestIncomingPhoto_NoPhotoAttribute(t *testing.T) {
 
 	svc := &Service{}
 
-	staged, err := svc.incomingPhoto(context.Background(), gid.Nil, "")
+	staged, err := svc.incomingPhoto(context.Background(), "")
 
 	require.NoError(t, err)
 	assert.Nil(t, staged)

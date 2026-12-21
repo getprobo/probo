@@ -73,7 +73,6 @@ func selectPhotoURI(raw any) string {
 
 func (s *Service) incomingPhoto(
 	ctx context.Context,
-	organizationID gid.GID,
 	uri string,
 ) (*coredata.File, error) {
 	if uri == "" {
@@ -81,22 +80,6 @@ func (s *Service) incomingPhoto(
 	}
 
 	if s.fm == nil || s.bucket == "" {
-		return nil, nil
-	}
-
-	organization := &coredata.Organization{}
-
-	err := s.pg.WithConn(
-		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			return organization.LoadByID(ctx, conn, coredata.NewScopeFromObjectID(organizationID), organizationID)
-		},
-	)
-	if err != nil {
-		return nil, fmt.Errorf("cannot load organization: %w", err)
-	}
-
-	if !organization.SCIMAvatarSyncEnabled {
 		return nil, nil
 	}
 
