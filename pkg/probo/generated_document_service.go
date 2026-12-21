@@ -1243,7 +1243,7 @@ func (s *GeneratedDocumentService) buildFindingListDocumentData(
 		}
 
 		description := "-"
-		if f.Description != nil && *f.Description != "" {
+		if f.Description != nil && strings.TrimSpace(*f.Description) != "" {
 			description = *f.Description
 		}
 
@@ -1411,12 +1411,67 @@ var findingListTemplate = template.Must(
 )
 
 func BuildFindingListDocument(data docgen.FindingListData) (string, error) {
+	for i := range data.Rows {
+		if data.Rows[i].DescriptionBlocks != "" {
+			continue
+		}
+
+		blocks, err := proseMirrorBlocksFromFindingDescription(data.Rows[i].Description)
+		if err != nil {
+			return "", fmt.Errorf("cannot convert finding description: %w", err)
+		}
+
+		data.Rows[i].DescriptionBlocks = blocks
+	}
+
 	var buf bytes.Buffer
 	if err := findingListTemplate.Execute(&buf, data); err != nil {
 		return "", fmt.Errorf("cannot execute finding list template: %w", err)
 	}
 
 	return omitEmptyText(buf.String())
+}
+
+func proseMirrorBlocksFromFindingDescription(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || trimmed == "-" {
+		return marshalProseMirrorBlocks(plainTextFindingDescriptionNodes("-"))
+	}
+
+	if doc, err := prosemirror.Parse(trimmed); err == nil && len(doc.Content) > 0 {
+		return marshalProseMirrorBlocks(doc.Content)
+	}
+
+	if doc, err := richtext.ParseMarkdown(trimmed); err == nil && len(doc.Content) > 0 {
+		return marshalProseMirrorBlocks(doc.Content)
+	}
+
+	return marshalProseMirrorBlocks(plainTextFindingDescriptionNodes(trimmed))
+}
+
+func marshalProseMirrorBlocks(nodes []prosemirror.Node) (string, error) {
+	parts := make([]string, 0, len(nodes))
+	for _, node := range nodes {
+		raw, err := json.Marshal(node)
+		if err != nil {
+			return "", fmt.Errorf("cannot marshal finding description block: %w", err)
+		}
+
+		parts = append(parts, string(raw))
+	}
+
+	return strings.Join(parts, ","), nil
+}
+
+func plainTextFindingDescriptionNodes(text string) []prosemirror.Node {
+	return []prosemirror.Node{
+		{
+			Type: prosemirror.NodeParagraph,
+			Content: []prosemirror.Node{
+				{Type: prosemirror.NodeText, Text: text},
+			},
+		},
+	}
 }
 
 var treatmentPlanTemplate = template.Must(
@@ -1683,7 +1738,9 @@ func (s *GeneratedDocumentService) buildTreatmentPlanDocumentData(
 		}
 
 		findingDescription := "Not specified"
-		if f.Description != nil && *f.Description != "" {
+		if md, err := riskAnalysisDescriptionMarkdown(f.Description); err == nil && md != "" {
+			findingDescription = md
+		} else if err != nil && f.Description != nil && *f.Description != "" {
 			findingDescription = *f.Description
 		}
 

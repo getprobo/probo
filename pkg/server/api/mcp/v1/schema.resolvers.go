@@ -950,23 +950,26 @@ func (r *Resolver) AddFindingTool(ctx context.Context, req *mcp.CallToolRequest,
 
 	svc := r.proboSvc
 
+	description, err := optionalMarkdownToProseMirrorJSON(input.Description)
+	if err != nil {
+		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
+	}
+
 	finding, err := svc.Findings.Create(
 		ctx, scope,
 		&probo.CreateFindingRequest{
-			OrganizationID:     input.OrganizationID,
-			Kind:               input.Kind,
-			Title:              input.Title,
-			Description:        input.Description,
-			Source:             input.Source,
-			IdentifiedOn:       input.IdentifiedOn,
-			RootCause:          input.RootCause,
-			CorrectiveAction:   input.CorrectiveAction,
-			OwnerID:            input.OwnerID,
-			DueDate:            input.DueDate,
-			Status:             input.Status,
-			Priority:           input.Priority,
-			RiskID:             input.RiskID,
-			EffectivenessCheck: input.EffectivenessCheck,
+			OrganizationID: input.OrganizationID,
+			Kind:           input.Kind,
+			Title:          input.Title,
+			Description:    description,
+			Source:         input.Source,
+			IdentifiedOn:   input.IdentifiedOn,
+			RootCause:      input.RootCause,
+			OwnerID:        input.OwnerID,
+			DueDate:        input.DueDate,
+			Status:         input.Status,
+			Priority:       input.Priority,
+			RiskID:         input.RiskID,
 		},
 	)
 	if err != nil {
@@ -986,22 +989,25 @@ func (r *Resolver) UpdateFindingTool(ctx context.Context, req *mcp.CallToolReque
 
 	svc := r.proboSvc
 
+	description, err := omittableMarkdownToProseMirrorJSON(UnwrapOmittable(input.Description))
+	if err != nil {
+		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
+	}
+
 	finding, err := svc.Findings.Update(
 		ctx, scope,
 		&probo.UpdateFindingRequest{
-			ID:                 input.ID,
-			Title:              UnwrapOmittable(input.Title),
-			Description:        UnwrapOmittable(input.Description),
-			Source:             UnwrapOmittable(input.Source),
-			IdentifiedOn:       UnwrapOmittable(input.IdentifiedOn),
-			RootCause:          UnwrapOmittable(input.RootCause),
-			CorrectiveAction:   UnwrapOmittable(input.CorrectiveAction),
-			OwnerID:            input.OwnerID,
-			DueDate:            UnwrapOmittable(input.DueDate),
-			Status:             input.Status,
-			Priority:           input.Priority,
-			RiskID:             UnwrapOmittable(input.RiskID),
-			EffectivenessCheck: UnwrapOmittable(input.EffectivenessCheck),
+			ID:           input.ID,
+			Title:        UnwrapOmittable(input.Title),
+			Description:  description,
+			Source:       UnwrapOmittable(input.Source),
+			IdentifiedOn: UnwrapOmittable(input.IdentifiedOn),
+			RootCause:    UnwrapOmittable(input.RootCause),
+			OwnerID:      input.OwnerID,
+			DueDate:      UnwrapOmittable(input.DueDate),
+			Status:       input.Status,
+			Priority:     input.Priority,
+			RiskID:       UnwrapOmittable(input.RiskID),
 		},
 	)
 	if err != nil {

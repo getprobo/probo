@@ -4820,9 +4820,6 @@ components:
         root_cause:
           type: string
           description: Root cause
-        corrective_action:
-          type: string
-          description: Corrective action
         owner_id:
           anyOf:
             - $ref: "#/components/schemas/GID"
@@ -4853,9 +4850,6 @@ components:
             - type: "null"
               description: No risk
           description: Risk ID
-        effectiveness_check:
-          type: string
-          description: Effectiveness check
 
     AddFindingOutput:
       type: object
@@ -4894,10 +4888,6 @@ components:
           type: ["string", "null"]
           description: Root cause
           go.probo.inc/mcpgen/omittable: true
-        corrective_action:
-          type: ["string", "null"]
-          description: Corrective action
-          go.probo.inc/mcpgen/omittable: true
         owner_id:
           anyOf:
             - type: string
@@ -4921,10 +4911,6 @@ components:
               $ref: "#/components/schemas/GID"
             - type: "null"
           description: Risk ID
-          go.probo.inc/mcpgen/omittable: true
-        effectiveness_check:
-          type: ["string", "null"]
-          description: Effectiveness check
           go.probo.inc/mcpgen/omittable: true
 
     UpdateFindingOutput:

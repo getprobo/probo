@@ -38,6 +38,9 @@ import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
 import { SelectList } from "@probo/ui/src/v2/Select/SelectList";
 import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
 import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
+import { Tooltip } from "@probo/ui/src/v2/Tooltip/Tooltip";
+import { TooltipPopup } from "@probo/ui/src/v2/Tooltip/TooltipPopup";
+import { TooltipTrigger } from "@probo/ui/src/v2/Tooltip/TooltipTrigger";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { type FormEvent, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -220,48 +223,69 @@ export function FindingTreatmentPlanItem({
         </div>
         <div className="flex items-center gap-1">
           {plan.document && (
-            <IconButton
-              size={1}
-              variant="ghost"
-              color="neutral"
-              aria-label={t("details.plans.viewDocument")}
-              onClick={() => {
-                void navigate(findingDocumentPath(organizationId, plan.document!.id));
-              }}
-            >
-              <FileTextIcon />
-            </IconButton>
+            <Tooltip>
+              <TooltipTrigger
+                render={(
+                  <IconButton
+                    size={1}
+                    variant="ghost"
+                    color="neutral"
+                    aria-label={t("details.plans.viewDocument")}
+                    onClick={() => {
+                      void navigate(findingDocumentPath(organizationId, plan.document!.id));
+                    }}
+                  >
+                    <FileTextIcon />
+                  </IconButton>
+                )}
+              />
+              <TooltipPopup>{t("details.plans.viewDocument")}</TooltipPopup>
+            </Tooltip>
           )}
           {plan.canPublish && (
-            <PublishTreatmentPlanDialog
-              organizationId={organizationId}
-              treatmentPlanId={plan.id}
-              defaultApprovers={plan.document?.defaultApprovers ?? []}
-              onPublished={(documentId) => {
-                void navigate(findingDocumentPath(organizationId, documentId));
-              }}
-            >
-              <IconButton
-                size={1}
-                variant="ghost"
-                color="neutral"
-                aria-label={t("details.plans.publish")}
+            <Tooltip>
+              <PublishTreatmentPlanDialog
+                organizationId={organizationId}
+                treatmentPlanId={plan.id}
+                defaultApprovers={plan.document?.defaultApprovers ?? []}
+                onPublished={(documentId) => {
+                  void navigate(findingDocumentPath(organizationId, documentId));
+                }}
               >
-                <UploadSimpleIcon />
-              </IconButton>
-            </PublishTreatmentPlanDialog>
+                <TooltipTrigger
+                  render={(
+                    <IconButton
+                      size={1}
+                      variant="ghost"
+                      color="neutral"
+                      aria-label={t("details.plans.publish")}
+                    >
+                      <UploadSimpleIcon />
+                    </IconButton>
+                  )}
+                />
+              </PublishTreatmentPlanDialog>
+              <TooltipPopup>{t("details.plans.publish")}</TooltipPopup>
+            </Tooltip>
           )}
           {plan.canDelete && (
-            <IconButton
-              size={1}
-              variant="ghost"
-              color="neutral"
-              aria-label={t("details.plans.delete")}
-              disabled={isDeleting}
-              onClick={() => setDeleteOpen(true)}
-            >
-              <TrashIcon />
-            </IconButton>
+            <Tooltip>
+              <TooltipTrigger
+                render={(
+                  <IconButton
+                    size={1}
+                    variant="ghost"
+                    color="neutral"
+                    aria-label={t("details.plans.delete")}
+                    disabled={isDeleting}
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <TrashIcon />
+                  </IconButton>
+                )}
+              />
+              <TooltipPopup>{t("details.plans.delete")}</TooltipPopup>
+            </Tooltip>
           )}
         </div>
       </div>

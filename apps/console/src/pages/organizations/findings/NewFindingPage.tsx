@@ -22,9 +22,9 @@ import { CaretLeftIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
 import { TaskDetails } from "@probo/tasks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Field } from "@probo/ui/src/v2/form/Field";
 import { Textarea } from "@probo/ui/src/v2/form/Textarea";
-import { TextField } from "@probo/ui/src/v2/form/TextField";
 import { Link } from "@probo/ui/src/v2/Link/Link";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,6 +36,9 @@ import type { NewFindingPageQuery } from "#/__generated__/core/NewFindingPageQue
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 import { useMutation } from "#/lib/relay/useMutation";
+import { RichEditor } from "#/pages/organizations/_components/RichEditor";
+import { isRichEditorContentEmpty } from "#/pages/organizations/_lib/richEditorContent";
+import { useMentionMembers } from "#/pages/organizations/_lib/useMentionMembers";
 
 import { FindingPropertiesDate } from "./_components/FindingPropertiesDate";
 import { FindingPropertiesKind } from "./_components/FindingPropertiesKind";
@@ -94,8 +97,11 @@ export function NewFindingPage({ queryRef }: NewFindingPageProps) {
   const [risk, setRisk] = useState<{ id: string; name: string } | null>(null);
   const [identifiedOn, setIdentifiedOn] = useState<string | null>(null);
   const [dueDate, setDueDate] = useState<string | null>(null);
+  const [description, setDescription] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [riskError, setRiskError] = useState<string | null>(null);
-  const { back, narrative, narrativeWide } = findingsPage();
+  const mentionSource = useMentionMembers();
+  const { back, side, section } = findingsPage();
   const { input: titleInput } = findingTitleField();
   const [createFinding, isCreating] = useMutation<NewFindingPageCreateMutation>(
     createFindingMutation,
@@ -144,11 +150,9 @@ export function NewFindingPage({ queryRef }: NewFindingPageProps) {
             organizationId,
             kind,
             title: typeof title === "string" ? title.trim() : "",
-            description: text("description"),
+            description: isRichEditorContentEmpty(description) ? null : description,
             source: text("source"),
             rootCause: text("rootCause"),
-            correctiveAction: text("correctiveAction"),
-            effectivenessCheck: text("effectivenessCheck"),
             status,
             priority,
             ownerId: owner?.id ?? null,
@@ -211,95 +215,103 @@ export function NewFindingPage({ queryRef }: NewFindingPageProps) {
             variant="solid"
             color="neutral"
             highContrast
+            disabled={uploading}
             loading={isCreating}
           >
             {t("create.actions.create")}
           </Button>
         )}
-        engagement={(
-          <div className={narrative()}>
-            <Field className={narrativeWide()} label={t("details.fields.source")}>
-              <TextField name="source" disabled={isCreating} />
-            </Field>
-            <Field label={t("details.fields.rootCause")}>
-              <Textarea name="rootCause" rows={4} disabled={isCreating} />
-            </Field>
-            <Field label={t("details.fields.correctiveAction")}>
-              <Textarea name="correctiveAction" rows={4} disabled={isCreating} />
-            </Field>
-            <Field label={t("details.fields.effectivenessCheck")}>
-              <Textarea name="effectivenessCheck" rows={4} disabled={isCreating} />
-            </Field>
-            <Field label={t("details.fields.description")}>
-              <Textarea name="description" rows={4} disabled={isCreating} />
-            </Field>
-          </div>
+        description={(
+          <RichEditor
+            className="min-h-40 bg-transparent! py-0! pr-0! shadow-none!"
+            controls={false}
+            attachments
+            content={description}
+            disabled={isCreating}
+            placeholder={t("details.placeholders.description")}
+            aria-label={t("details.fields.description")}
+            mentionSource={mentionSource}
+            onChangeContent={setDescription}
+            onUploadingChange={setUploading}
+          />
         )}
         properties={(
-          <FindingPropertiesLayout>
-            <FindingPropertiesKind
-              kind={kind}
-              canUpdate
-              disabled={isCreating}
-              onChange={setKind}
-            />
-            <FindingPropertiesStatus
-              status={status}
-              canUpdate
-              disabled={isCreating}
-              onChange={(next) => {
-                setStatus(next);
-                if (next !== "RISK_ACCEPTED") {
-                  setRiskError(null);
-                }
-              }}
-            />
-            {status === "RISK_ACCEPTED" && (
-              <FindingPropertiesRisk
-                risk={risk}
+          <div className={side()}>
+            <FindingPropertiesLayout>
+              <FindingPropertiesKind
+                kind={kind}
+                canUpdate
                 disabled={isCreating}
-                error={riskError}
-                onSelect={(next) => {
-                  setRisk(next);
-                  setRiskError(null);
+                onChange={setKind}
+              />
+              <FindingPropertiesStatus
+                status={status}
+                canUpdate
+                disabled={isCreating}
+                onChange={(next) => {
+                  setStatus(next);
+                  if (next !== "RISK_ACCEPTED") {
+                    setRiskError(null);
+                  }
                 }}
               />
-            )}
-            <FindingPropertiesPriority
-              priority={priority}
-              canUpdate
-              disabled={isCreating}
-              onChange={setPriority}
-            />
-            <FindingPropertiesOwner
-              owner={owner}
-              canUpdate
-              clearable
-              disabled={isCreating}
-              onChange={(ownerId) => {
-                if (ownerId == null) {
-                  setOwner(null);
-                }
-              }}
-              onSelect={setOwner}
-            />
-            <FindingPropertiesDate
-              identified
-              value={identifiedOn}
-              placeholder={t("details.placeholders.dateIdentified")}
-              canUpdate
-              disabled={isCreating}
-              onChange={setIdentifiedOn}
-            />
-            <FindingPropertiesDate
-              value={dueDate}
-              placeholder={t("details.placeholders.dueDate")}
-              overdue={findingDueIsOverdue(dueDate, status)}
-              canUpdate
-              disabled={isCreating}
-              onChange={setDueDate}
-            />
-          </FindingPropertiesLayout>
+              {status === "RISK_ACCEPTED" && (
+                <FindingPropertiesRisk
+                  risk={risk}
+                  disabled={isCreating}
+                  error={riskError}
+                  onSelect={(next) => {
+                    setRisk(next);
+                    setRiskError(null);
+                  }}
+                />
+              )}
+              <FindingPropertiesPriority
+                priority={priority}
+                canUpdate
+                disabled={isCreating}
+                onChange={setPriority}
+              />
+              <FindingPropertiesOwner
+                owner={owner}
+                canUpdate
+                clearable
+                disabled={isCreating}
+                onChange={(ownerId) => {
+                  if (ownerId == null) {
+                    setOwner(null);
+                  }
+                }}
+                onSelect={setOwner}
+              />
+              <FindingPropertiesDate
+                identified
+                value={identifiedOn}
+                placeholder={t("details.placeholders.dateIdentified")}
+                canUpdate
+                disabled={isCreating}
+                onChange={setIdentifiedOn}
+              />
+              <FindingPropertiesDate
+                value={dueDate}
+                placeholder={t("details.placeholders.dueDate")}
+                overdue={findingDueIsOverdue(dueDate, status)}
+                canUpdate
+                disabled={isCreating}
+                onChange={setDueDate}
+              />
+            </FindingPropertiesLayout>
+            <Card variant="soft" size={2}>
+              <div className={section()}>
+                <Field label={t("details.fields.source")}>
+                  <Textarea name="source" rows={2} disabled={isCreating} />
+                </Field>
+                <Field label={t("details.fields.rootCause")}>
+                  <Textarea name="rootCause" rows={3} disabled={isCreating} />
+                </Field>
+              </div>
+            </Card>
+          </div>
         )}
       />
     </form>

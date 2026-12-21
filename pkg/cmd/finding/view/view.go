@@ -163,7 +163,14 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			_, _ = fmt.Fprintf(out, "%s%s (%s)\n", label.Render("Owner:"), n.Owner.FullName, n.Owner.ID)
 
 			if n.Description != nil && *n.Description != "" {
-				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Description:"), *n.Description)
+				description, err := cmdutil.FormatRichText(*n.Description)
+				if err != nil {
+					return fmt.Errorf("cannot format description: %w", err)
+				}
+
+				if description != "" {
+					_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Description:"), description)
+				}
 			}
 
 			if n.Source != nil && *n.Source != "" {
