@@ -28,17 +28,20 @@ import {
   IconPencil,
   IconPlusLarge,
   IconTrashCan,
+  InfiniteScrollTrigger,
   PageHeader,
 } from "@probo/ui";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type PreloadedQuery,
-  useFragment,
+  usePaginationFragment,
   usePreloadedQuery,
 } from "react-relay";
 import { Navigate, Outlet, useNavigate, useParams } from "react-router";
 import { ConnectionHandler, graphql } from "relay-runtime";
 
+import type { FrameworkDetailPageControlsQuery } from "#/__generated__/core/FrameworkDetailPageControlsQuery.graphql";
 import type { FrameworkDetailPageExportFrameworkMutation } from "#/__generated__/core/FrameworkDetailPageExportFrameworkMutation.graphql";
 import type { FrameworkDetailPageFragment$key } from "#/__generated__/core/FrameworkDetailPageFragment.graphql";
 import type { FrameworkGraphNodeQuery } from "#/__generated__/core/FrameworkGraphNodeQuery.graphql";
@@ -53,8 +56,15 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { FrameworkControlDialog } from "./dialogs/FrameworkControlDialog";
 import { FrameworkFormDialog } from "./dialogs/FrameworkFormDialog";
 
+const controlsPageSize = 100;
+
 const frameworkDetailFragment = graphql`
-    fragment FrameworkDetailPageFragment on Framework {
+    fragment FrameworkDetailPageFragment on Framework
+    @refetchable(queryName: "FrameworkDetailPageControlsQuery")
+    @argumentDefinitions(
+        first: { type: "Int", defaultValue: 100 }
+        after: { type: "CursorKey", defaultValue: null }
+    ) {
         id
         name
         # eslint-disable-next-line relay/unused-fields
@@ -71,9 +81,12 @@ const frameworkDetailFragment = graphql`
         canDelete: permission(action: "core:framework:delete")
         canCreateControl: permission(action: "core:control:create")
         controls(
-            first: 250
+            first: $first
+            after: $after
             orderBy: { field: SECTION_TITLE, direction: ASC }
-        ) @required(action: THROW) {
+        )
+            @connection(key: "FrameworkDetailPage_controls", filters: [])
+            @required(action: THROW) {
             __id
             edges {
                 node {
@@ -108,16 +121,31 @@ export default function FrameworkDetailPage(props: Props) {
     frameworkNodeQuery,
     queryRef,
   );
-  const framework = useFragment<FrameworkDetailPageFragment$key>(
-    frameworkDetailFragment,
-    data.node,
-  );
+  const {
+    data: framework,
+    hasNext,
+    isLoadingNext,
+    loadNext,
+  } = usePaginationFragment<
+    FrameworkDetailPageControlsQuery,
+    FrameworkDetailPageFragment$key
+  >(frameworkDetailFragment, data.node);
   const navigate = useNavigate();
   const controls = framework.controls.edges.map(edge => edge.node);
   const selectedControl = controlId
     ? controls.find(control => control.id === controlId)
     : controls[0] || null;
   const connectionId = framework.controls.__id;
+
+  // A control opened by URL can sit past the pages loaded so far. Keep paging
+  // until it shows up so the sidebar can highlight it.
+  const isSelectedControlMissing = !!controlId && !selectedControl;
+  useEffect(() => {
+    if (isSelectedControlMissing && hasNext && !isLoadingNext) {
+      loadNext(controlsPageSize);
+    }
+  }, [isSelectedControlMissing, hasNext, isLoadingNext, loadNext]);
+
   const deleteFramework = useDeleteFrameworkMutation(
     framework,
     ConnectionHandler.getConnectionID(organizationId, connectionListKey),
@@ -218,6 +246,12 @@ export default function FrameworkDetailPage(props: Props) {
               active={selectedControl?.id === control.id}
             />
           ))}
+          {hasNext && (
+            <InfiniteScrollTrigger
+              loading={isLoadingNext}
+              onView={() => loadNext(controlsPageSize)}
+            />
+          )}
           {framework.canCreateControl && (
             <FrameworkControlDialog
               frameworkId={framework.id}
