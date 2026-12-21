@@ -4,6 +4,29 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.379.0] - 2026-12-21
+
+### Added
+
+- Read and set document effective dates over MCP, and read them on
+  published versions
+
+### Changed
+
+- **Breaking**: Finding descriptions use rich-text JSON instead of
+  plain text. Edit them inline in the console, where the reference ID
+  now appears next to the title
+
+### Fixed
+
+- Prevent connector health checks from probing the same connector
+  twice in a row when workers overlap
+
+### Removed
+
+- **Breaking**: Finding create and update no longer accept corrective
+  action or effectiveness check fields. Use treatment plans instead
+
 ## [0.378.0] - 2026-12-18
 
 ### Added
