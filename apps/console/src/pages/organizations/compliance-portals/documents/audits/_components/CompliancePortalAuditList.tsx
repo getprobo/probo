@@ -50,7 +50,7 @@ const organizationFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
     order: {
-      type: "AuditOrder"
+      type: "[AuditOrder!]"
       defaultValue: { field: CREATED_AT, direction: DESC }
     }
     compliancePortalId: { type: "ID!" }
@@ -95,10 +95,7 @@ export function CompliancePortalAuditList(props: {
   const refetch: ComponentProps<typeof SortableTable>["refetch"] = ({ order }) => {
     pagination.refetch({
       compliancePortalId: compliancePortal.id,
-      order: {
-        direction: order.direction,
-        field: order.field as AuditOrderField,
-      },
+      order: order.map(o => ({ direction: o.direction, field: o.field as AuditOrderField })),
     });
   };
 

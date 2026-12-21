@@ -56,7 +56,7 @@ func NewListInternalControlRisksOutput(riskPage *page.Page[*coredata.Risk, cored
 	var nextCursor *page.CursorKey
 
 	if len(riskPage.Data) > 0 {
-		cursorKey := riskPage.Data[len(riskPage.Data)-1].CursorKey(riskPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(riskPage.Cursor, riskPage.Data[len(riskPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -75,7 +75,7 @@ func NewListRisksOutput(riskPage *page.Page[*coredata.Risk, coredata.RiskOrderFi
 	var nextCursor *page.CursorKey
 
 	if len(riskPage.Data) > 0 {
-		cursorKey := riskPage.Data[len(riskPage.Data)-1].CursorKey(riskPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(riskPage.Cursor, riskPage.Data[len(riskPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

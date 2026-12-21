@@ -26,14 +26,14 @@ import (
 )
 
 type (
-	ThirdPartyServiceOrderBy OrderBy[coredata.ThirdPartyServiceOrderField]
+	ThirdPartyServiceOrderBy = OrderBy[coredata.ThirdPartyServiceOrderField]
 )
 
 func NewThirdPartyServiceConnection(p *page.Page[*coredata.ThirdPartyService, coredata.ThirdPartyServiceOrderField]) *ThirdPartyServiceConnection {
 	var edges = make([]*ThirdPartyServiceEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewThirdPartyServiceEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewThirdPartyServiceEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &ThirdPartyServiceConnection{
@@ -42,9 +42,9 @@ func NewThirdPartyServiceConnection(p *page.Page[*coredata.ThirdPartyService, co
 	}
 }
 
-func NewThirdPartyServiceEdge(s *coredata.ThirdPartyService, orderBy coredata.ThirdPartyServiceOrderField) *ThirdPartyServiceEdge {
+func NewThirdPartyServiceEdge(s *coredata.ThirdPartyService, cursor page.CursorKey) *ThirdPartyServiceEdge {
 	return &ThirdPartyServiceEdge{
-		Cursor: s.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewThirdPartyService(s),
 	}
 }

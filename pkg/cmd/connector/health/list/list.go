@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query ConnectorHealthEventList($id: ID!, $first: Int, $after: CursorKey, $orderBy: ConnectorHealthEventOrder) {
+query ConnectorHealthEventList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [ConnectorHealthEventOrder!]) {
   node(id: $id) {
     __typename
     ... on Connector {

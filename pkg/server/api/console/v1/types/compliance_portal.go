@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	CompliancePortalOrderBy OrderBy[coredata.CompliancePortalOrderField]
+	CompliancePortalOrderBy = OrderBy[coredata.CompliancePortalOrderField]
 
 	CompliancePortalConnection struct {
 		TotalCount int
@@ -87,7 +87,7 @@ func NewCompliancePortalConnection(
 	edges := make([]*CompliancePortalEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCompliancePortalEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewCompliancePortalEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CompliancePortalConnection{
@@ -99,10 +99,10 @@ func NewCompliancePortalConnection(
 
 func NewCompliancePortalEdge(
 	tc *coredata.CompliancePortal,
-	orderBy coredata.CompliancePortalOrderField,
+	cursor page.CursorKey,
 ) *CompliancePortalEdge {
 	return &CompliancePortalEdge{
-		Cursor: tc.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCompliancePortal(tc),
 	}
 }

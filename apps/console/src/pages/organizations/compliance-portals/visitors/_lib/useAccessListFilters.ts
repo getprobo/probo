@@ -40,7 +40,7 @@ export interface AccessListFilters {
 
 export function accessListGraphqlVariables(order: AccessListFilters["order"], query: string) {
   return {
-    order,
+    order: [order],
     filter: { query },
   };
 }

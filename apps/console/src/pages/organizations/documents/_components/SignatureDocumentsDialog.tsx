@@ -76,7 +76,7 @@ const signatureDocumentsDialogPeopleFragment = graphql`
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
     order: {
-      type: "ProfileOrder"
+      type: "[ProfileOrder!]"
       defaultValue: { direction: ASC, field: FULL_NAME }
     }
     filter: { type: "ProfileFilter", defaultValue: null }

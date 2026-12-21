@@ -36,7 +36,7 @@ func NewMailingListUpdate(mlu *coredata.MailingListUpdate) *MailingListUpdate {
 
 func NewMailingListUpdateEdge(mlu *coredata.MailingListUpdate) *MailingListUpdateEdge {
 	return &MailingListUpdateEdge{
-		Cursor: mlu.CursorKey(coredata.MailingListUpdateOrderFieldUpdatedAt),
+		Cursor: page.KeyForField(mlu, coredata.MailingListUpdateOrderFieldUpdatedAt),
 		Node:   NewMailingListUpdate(mlu),
 	}
 }

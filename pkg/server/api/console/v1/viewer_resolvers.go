@@ -23,11 +23,12 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/task"
 )
 
 // SignableDocuments is the resolver for the signableDocuments field.
-func (r *viewerResolver) SignableDocuments(ctx context.Context, obj *types.Viewer, organizationID gid.GID, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentOrderBy, filter *types.EmployeeDocumentFilter) (*types.EmployeeDocumentConnection, error) {
+func (r *viewerResolver) SignableDocuments(ctx context.Context, obj *types.Viewer, organizationID gid.GID, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentOrderField], filter *types.EmployeeDocumentFilter) (*types.EmployeeDocumentConnection, error) {
 	return r.listEmployeeDocuments(
 		ctx,
 		organizationID,
@@ -76,7 +77,7 @@ func (r *viewerResolver) SignableDocument(ctx context.Context, obj *types.Viewer
 }
 
 // ApprovableDocuments is the resolver for the approvableDocuments field.
-func (r *viewerResolver) ApprovableDocuments(ctx context.Context, obj *types.Viewer, organizationID gid.GID, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentOrderBy, filter *types.EmployeeDocumentFilter) (*types.EmployeeDocumentConnection, error) {
+func (r *viewerResolver) ApprovableDocuments(ctx context.Context, obj *types.Viewer, organizationID gid.GID, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentOrderField], filter *types.EmployeeDocumentFilter) (*types.EmployeeDocumentConnection, error) {
 	return r.listEmployeeDocuments(
 		ctx,
 		organizationID,
@@ -125,24 +126,19 @@ func (r *viewerResolver) ApprovableDocument(ctx context.Context, obj *types.View
 }
 
 // EnrolledDevices is the resolver for the enrolledDevices field.
-func (r *viewerResolver) EnrolledDevices(ctx context.Context, obj *types.Viewer, organizationID gid.GID, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DeviceOrderBy) (*types.EmployeeDeviceConnection, error) {
+func (r *viewerResolver) EnrolledDevices(ctx context.Context, obj *types.Viewer, organizationID gid.GID, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DeviceOrderField]) (*types.EmployeeDeviceConnection, error) {
 	scope, err := r.authorize(ctx, organizationID, itam.ActionEmployeeDeviceList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DeviceOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DeviceOrderField]{
 		Field:     coredata.DeviceOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DeviceOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	identity := authn.IdentityFromContext(ctx)
 
@@ -173,24 +169,19 @@ func (r *viewerResolver) EnrolledDevices(ctx context.Context, obj *types.Viewer,
 }
 
 // AssignedTasks is the resolver for the assignedTasks field.
-func (r *viewerResolver) AssignedTasks(ctx context.Context, obj *types.Viewer, organizationID gid.GID, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskOrderBy, filter *types.TaskFilter) (*types.TaskConnection, error) {
+func (r *viewerResolver) AssignedTasks(ctx context.Context, obj *types.Viewer, organizationID gid.GID, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TaskOrderField], filter *types.TaskFilter) (*types.TaskConnection, error) {
 	scope, err := r.authorize(ctx, organizationID, task.ActionEmployeeTaskList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TaskOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TaskOrderField]{
 		Field:     coredata.TaskOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	identity := authn.IdentityFromContext(ctx)
 
@@ -311,7 +302,7 @@ func (r *viewerResolver) Notifications(ctx context.Context, obj *types.Viewer, o
 		first = new(20)
 	}
 
-	cursor := types.NewCursor(
+	cursor, err := types.NewCursor(
 		first,
 		after,
 		nil,
@@ -321,6 +312,9 @@ func (r *viewerResolver) Notifications(ctx context.Context, obj *types.Viewer, o
 			Direction: page.OrderDirectionDesc,
 		},
 	)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	notificationFilter := coredata.NewNotificationFilter(nil, nil)
 	if filter != nil {

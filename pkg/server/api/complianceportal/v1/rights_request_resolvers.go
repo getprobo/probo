@@ -12,6 +12,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/complianceportal/visitor"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/complianceportal"
 	"go.probo.inc/probo/pkg/server/api/complianceportal/v1/types"
@@ -54,7 +55,7 @@ func (r *mutationResolver) CreateRightsRequest(ctx context.Context, input types.
 	return &types.CreateRightsRequestPayload{
 		RightsRequestEdge: types.NewRightsRequestEdge(
 			rightsRequest,
-			coredata.RightsRequestOrderFieldCreatedAt,
+			page.KeyForField(rightsRequest, coredata.RightsRequestOrderFieldCreatedAt),
 		),
 	}, nil
 }

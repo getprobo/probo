@@ -56,7 +56,7 @@ export const trackerPatternListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "TrackerPatternFilter", defaultValue: null }
-    order: { type: "TrackerPatternOrder", defaultValue: { field: NAME, direction: ASC } }
+    order: { type: "[TrackerPatternOrder!]", defaultValue: { field: NAME, direction: ASC } }
   ) {
     ...TrackersListFilters_cookieBanner
     ...MoveToCategorySelect_cookieBanner
@@ -122,7 +122,7 @@ export function TrackerPatternList({ cookieBannerKey }: TrackerPatternListProps)
 
     startRefetchTransition(() => {
       refetch(
-        { ...graphqlPagination, filter: graphqlFilter, order: graphqlOrder },
+        { ...graphqlPagination, filter: graphqlFilter, order: [graphqlOrder] },
         { fetchPolicy: filterOrderChanged ? "network-only" : "store-or-network" },
       );
     });
@@ -136,7 +136,7 @@ export function TrackerPatternList({ cookieBannerKey }: TrackerPatternListProps)
   function refetchCurrentPage() {
     startRefetchTransition(() => {
       refetch(
-        { ...graphqlPagination, filter: graphqlFilter, order: graphqlOrder },
+        { ...graphqlPagination, filter: graphqlFilter, order: [graphqlOrder] },
         { fetchPolicy: "network-only" },
       );
     });

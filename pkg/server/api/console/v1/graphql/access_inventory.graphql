@@ -42,17 +42,26 @@ enum AccessInventoryResourceOrderField
         )
 }
 
-input AccessInventoryGrantOrder {
+input AccessInventoryGrantOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryGrantOrderBy"
+    ) {
     direction: OrderDirection!
     field: AccessInventoryGrantOrderField!
 }
 
-input AccessInventoryPrincipalOrder {
+input AccessInventoryPrincipalOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryPrincipalOrderBy"
+    ) {
     direction: OrderDirection!
     field: AccessInventoryPrincipalOrderField!
 }
 
-input AccessInventoryResourceOrder {
+input AccessInventoryResourceOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryResourceOrderBy"
+    ) {
     direction: OrderDirection!
     field: AccessInventoryResourceOrderField!
 }
@@ -149,7 +158,7 @@ type AccessInventoryGrant implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AccessInventoryChangeEventOrder
+        orderBy: [AccessInventoryChangeEventOrder!]
         filter: AccessInventoryChangeEventFilter
     ): AccessInventoryChangeEventConnection @goField(forceResolver: true)
 
@@ -219,7 +228,10 @@ enum AccessInventoryProviderSyncConfigOrderField
         )
 }
 
-input AccessInventoryProviderSyncConfigOrder {
+input AccessInventoryProviderSyncConfigOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryProviderSyncConfigOrderBy"
+    ) {
     direction: OrderDirection!
     field: AccessInventoryProviderSyncConfigOrderField!
 }
@@ -344,7 +356,10 @@ enum AccessInventoryChangeEventOrderField
         )
 }
 
-input AccessInventoryChangeEventOrder {
+input AccessInventoryChangeEventOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryChangeEventOrderBy"
+    ) {
     direction: OrderDirection!
     field: AccessInventoryChangeEventOrderField!
 }

@@ -138,7 +138,12 @@ func NewCursorFromFlags[F page.OrderField](
 		}
 	}
 
-	return page.NewCursor(size, from, position, orderBy), nil
+	cursor := page.NewCursor(size, from, position, orderBy)
+	if err := cursor.CheckKey(); err != nil {
+		return nil, fmt.Errorf("invalid cursor: %w", err)
+	}
+
+	return cursor, nil
 }
 
 // FetchPage loads a single keyset page using cursor and wraps the rows into a
@@ -166,8 +171,8 @@ func NewPageInfo[T page.Paginable[F], F page.OrderField](p *page.Page[T, F]) Pag
 	}
 
 	if len(p.Data) > 0 {
-		start := p.First().CursorKey(p.Cursor.OrderBy.Field).String()
-		end := p.Last().CursorKey(p.Cursor.OrderBy.Field).String()
+		start := page.KeyFor(p.Cursor, p.First()).String()
+		end := page.KeyFor(p.Cursor, p.Last()).String()
 		pi.StartCursor = &start
 		pi.EndCursor = &end
 	}

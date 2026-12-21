@@ -26,14 +26,14 @@ import (
 )
 
 type (
-	ThirdPartyComplianceReportOrderBy OrderBy[coredata.ThirdPartyComplianceReportOrderField]
+	ThirdPartyComplianceReportOrderBy = OrderBy[coredata.ThirdPartyComplianceReportOrderField]
 )
 
 func NewThirdPartyComplianceReportConnection(p *page.Page[*coredata.ThirdPartyComplianceReport, coredata.ThirdPartyComplianceReportOrderField]) *ThirdPartyComplianceReportConnection {
 	var edges = make([]*ThirdPartyComplianceReportEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewThirdPartyComplianceReportEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewThirdPartyComplianceReportEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &ThirdPartyComplianceReportConnection{
@@ -42,9 +42,9 @@ func NewThirdPartyComplianceReportConnection(p *page.Page[*coredata.ThirdPartyCo
 	}
 }
 
-func NewThirdPartyComplianceReportEdge(c *coredata.ThirdPartyComplianceReport, orderBy coredata.ThirdPartyComplianceReportOrderField) *ThirdPartyComplianceReportEdge {
+func NewThirdPartyComplianceReportEdge(c *coredata.ThirdPartyComplianceReport, cursor page.CursorKey) *ThirdPartyComplianceReportEdge {
 	return &ThirdPartyComplianceReportEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewThirdPartyComplianceReport(c),
 	}
 }

@@ -12,7 +12,7 @@ type Organization implements Node {
     after: CursorKey
     last: Int
     before: CursorKey
-    orderBy: ProfileOrder
+    orderBy: [ProfileOrder!]
     filter: ProfileFilter
   ): ProfileConnection @goField(forceResolver: true)
 
@@ -31,7 +31,7 @@ type Organization implements Node {
     after: CursorKey
     last: Int
     before: CursorKey
-    orderBy: AuditLogEntryOrder
+    orderBy: [AuditLogEntryOrder!]
     filter: AuditLogEntryFilter
   ): AuditLogEntryConnection! @goField(forceResolver: true)
 
@@ -42,7 +42,7 @@ type Organization implements Node {
     after: CursorKey
     last: Int
     before: CursorKey
-    orderBy: EmployeePortalOrder
+    orderBy: [EmployeePortalOrder!]
   ): EmployeePortalConnection @goField(forceResolver: true)
 
   permission(action: String!, attributes: Map): Boolean!

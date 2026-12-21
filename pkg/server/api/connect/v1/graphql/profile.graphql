@@ -20,7 +20,7 @@ type Profile implements Node {
     after: CursorKey
     last: Int
     before: CursorKey
-    orderBy: InvitationOrder
+    orderBy: [InvitationOrder!]
   ): InvitationConnection @goField(forceResolver: true)
 
   permission(action: String!): Boolean!

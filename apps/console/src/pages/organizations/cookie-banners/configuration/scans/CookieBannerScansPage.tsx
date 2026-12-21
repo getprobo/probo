@@ -40,7 +40,7 @@ export const cookieBannerScansPageQuery = graphql`
     $last: Int
     $before: CursorKey
     $filter: CookieBannerScanFilter
-    $order: CookieBannerScanOrder
+    $order: [CookieBannerScanOrder!]
   ) {
     node(id: $cookieBannerId) @required(action: THROW) {
       __typename

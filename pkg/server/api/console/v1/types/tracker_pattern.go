@@ -29,7 +29,7 @@ import (
 )
 
 type (
-	TrackerPatternOrderBy OrderBy[coredata.TrackerPatternOrderField]
+	TrackerPatternOrderBy = OrderBy[coredata.TrackerPatternOrderField]
 
 	// TrackerPattern is the Go model bound to the GraphQL TrackerPattern
 	// type via @goModel. The first block contains the fields gqlgen
@@ -111,7 +111,7 @@ func NewTrackerPatternConnection(
 	edges := make([]*TrackerPatternEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewTrackerPatternEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewTrackerPatternEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &TrackerPatternConnection{
@@ -135,9 +135,9 @@ func NewTrackerPatternConnectionWithFilter(
 	return conn
 }
 
-func NewTrackerPatternEdge(tp *coredata.TrackerPattern, orderBy coredata.TrackerPatternOrderField) *TrackerPatternEdge {
+func NewTrackerPatternEdge(tp *coredata.TrackerPattern, cursor page.CursorKey) *TrackerPatternEdge {
 	return &TrackerPatternEdge{
-		Cursor: tp.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewTrackerPatternNode(tp),
 	}
 }

@@ -28,7 +28,7 @@ import (
 )
 
 type (
-	ConnectorAccountOrderBy OrderBy[coredata.ConnectorAccountOrderField]
+	ConnectorAccountOrderBy = OrderBy[coredata.ConnectorAccountOrderField]
 
 	ConnectorAccountConnection struct {
 		TotalCount int
@@ -58,7 +58,7 @@ func NewConnectorAccountConnection(
 ) *ConnectorAccountConnection {
 	edges := make([]*ConnectorAccountEdge, len(p.Data))
 	for i, account := range p.Data {
-		edges[i] = NewConnectorAccountEdge(account, p.Cursor.OrderBy.Field)
+		edges[i] = NewConnectorAccountEdge(account, page.KeyFor(p.Cursor, account))
 	}
 
 	return &ConnectorAccountConnection{
@@ -72,10 +72,10 @@ func NewConnectorAccountConnection(
 
 func NewConnectorAccountEdge(
 	a *coredata.ConnectorAccount,
-	orderBy coredata.ConnectorAccountOrderField,
+	cursor page.CursorKey,
 ) *ConnectorAccountEdge {
 	return &ConnectorAccountEdge{
-		Cursor: a.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewConnectorAccount(a),
 	}
 }

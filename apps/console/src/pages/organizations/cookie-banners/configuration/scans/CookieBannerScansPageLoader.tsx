@@ -74,7 +74,7 @@ export default function CookieBannerScansPageLoader() {
         cookieBannerId,
         ...pagination,
         filter: filterRef.current,
-        order: orderRef.current,
+        order: [orderRef.current],
       },
       { fetchPolicy: "store-and-network" },
     );

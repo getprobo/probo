@@ -34,10 +34,11 @@ const (
 )
 
 type (
-	AccessInventoryGrantOrderBy       OrderBy[coredata.AccessInventoryGrantOrderField]
-	AccessInventoryPrincipalOrderBy   OrderBy[coredata.AccessInventoryPrincipalOrderField]
-	AccessInventoryResourceOrderBy    OrderBy[coredata.AccessInventoryResourceOrderField]
-	AccessInventoryChangeEventOrderBy OrderBy[coredata.AccessInventoryChangeEventOrderField]
+	AccessInventoryGrantOrderBy              = OrderBy[coredata.AccessInventoryGrantOrderField]
+	AccessInventoryPrincipalOrderBy          = OrderBy[coredata.AccessInventoryPrincipalOrderField]
+	AccessInventoryResourceOrderBy           = OrderBy[coredata.AccessInventoryResourceOrderField]
+	AccessInventoryProviderSyncConfigOrderBy = OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]
+	AccessInventoryChangeEventOrderBy        = OrderBy[coredata.AccessInventoryChangeEventOrderField]
 
 	AccessInventoryGrantConnection struct {
 		TotalCount int
@@ -90,7 +91,7 @@ func NewAccessInventoryGrantConnection(
 	edges := make([]*AccessInventoryGrantEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAccessInventoryGrantEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAccessInventoryGrantEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AccessInventoryGrantConnection{
@@ -105,10 +106,10 @@ func NewAccessInventoryGrantConnection(
 
 func NewAccessInventoryGrantEdge(
 	g *coredata.AccessInventoryGrant,
-	orderBy coredata.AccessInventoryGrantOrderField,
+	cursor page.CursorKey,
 ) *AccessInventoryGrantEdge {
 	return &AccessInventoryGrantEdge{
-		Cursor: g.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAccessInventoryGrant(g),
 	}
 }
@@ -151,7 +152,7 @@ func NewAccessInventoryPrincipalConnection(
 	edges := make([]*AccessInventoryPrincipalEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAccessInventoryPrincipalEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAccessInventoryPrincipalEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AccessInventoryPrincipalConnection{
@@ -166,10 +167,10 @@ func NewAccessInventoryPrincipalConnection(
 
 func NewAccessInventoryPrincipalEdge(
 	p *coredata.AccessInventoryPrincipal,
-	orderBy coredata.AccessInventoryPrincipalOrderField,
+	cursor page.CursorKey,
 ) *AccessInventoryPrincipalEdge {
 	return &AccessInventoryPrincipalEdge{
-		Cursor: p.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAccessInventoryPrincipal(p),
 	}
 }
@@ -211,7 +212,7 @@ func NewAccessInventoryResourceConnection(
 	edges := make([]*AccessInventoryResourceEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAccessInventoryResourceEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAccessInventoryResourceEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AccessInventoryResourceConnection{
@@ -226,10 +227,10 @@ func NewAccessInventoryResourceConnection(
 
 func NewAccessInventoryResourceEdge(
 	r *coredata.AccessInventoryResource,
-	orderBy coredata.AccessInventoryResourceOrderField,
+	cursor page.CursorKey,
 ) *AccessInventoryResourceEdge {
 	return &AccessInventoryResourceEdge{
-		Cursor: r.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAccessInventoryResource(r),
 	}
 }
@@ -264,8 +265,6 @@ func NewAccessInventoryProviderSyncConfig(
 }
 
 type (
-	AccessInventoryProviderSyncConfigOrderBy OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]
-
 	AccessInventoryProviderSyncConfigConnection struct {
 		TotalCount int
 		Edges      []*AccessInventoryProviderSyncConfigEdge
@@ -285,7 +284,7 @@ func NewAccessInventoryProviderSyncConfigConnection(
 
 	for i := range edges {
 		edges[i] = &AccessInventoryProviderSyncConfigEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, p.Data[i]),
 			Node:   NewAccessInventoryProviderSyncConfig(p.Data[i]),
 		}
 	}
@@ -327,7 +326,7 @@ func NewAccessInventoryChangeEventConnection(
 	edges := make([]*AccessInventoryChangeEventEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAccessInventoryChangeEventEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAccessInventoryChangeEventEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AccessInventoryChangeEventConnection{
@@ -343,10 +342,10 @@ func NewAccessInventoryChangeEventConnection(
 
 func NewAccessInventoryChangeEventEdge(
 	e *coredata.AccessInventoryChangeEvent,
-	orderBy coredata.AccessInventoryChangeEventOrderField,
+	cursor page.CursorKey,
 ) *AccessInventoryChangeEventEdge {
 	return &AccessInventoryChangeEventEdge{
-		Cursor: e.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAccessInventoryChangeEvent(e),
 	}
 }

@@ -50,7 +50,7 @@ export const internalControlListFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
-    order: { type: "InternalControlOrder", defaultValue: { direction: ASC, field: NAME } }
+    order: { type: "[InternalControlOrder!]", defaultValue: { direction: ASC, field: NAME } }
     query: { type: "String", defaultValue: null }
     implementationStatuses: { type: "[InternalControlImplementationStatus!]", defaultValue: null }
     category: { type: "String", defaultValue: null }

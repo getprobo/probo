@@ -87,7 +87,7 @@ func NewListInternalControlTasksOutput(
 	var nextCursor *page.CursorKey
 
 	if len(taskPage.Data) > 0 {
-		cursorKey := taskPage.Data[len(taskPage.Data)-1].CursorKey(taskPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(taskPage.Cursor, taskPage.Data[len(taskPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -110,7 +110,7 @@ func NewListFindingTasksOutput(
 	var nextCursor *page.CursorKey
 
 	if len(taskPage.Data) > 0 {
-		cursorKey := taskPage.Data[len(taskPage.Data)-1].CursorKey(taskPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(taskPage.Cursor, taskPage.Data[len(taskPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -133,7 +133,7 @@ func NewListTasksOutput(
 	var nextCursor *page.CursorKey
 
 	if len(taskPage.Data) > 0 {
-		cursorKey := taskPage.Data[len(taskPage.Data)-1].CursorKey(taskPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(taskPage.Cursor, taskPage.Data[len(taskPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

@@ -14,6 +14,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/iam/oauth2"
+	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/types"
@@ -55,7 +56,7 @@ func (r *mutationResolver) CreateOAuth2AccessToken(ctx context.Context, input ty
 	return &types.CreateOAuth2AccessTokenPayload{
 		Oauth2AccessTokenEdge: types.NewOAuth2AccessTokenEdge(
 			accessToken,
-			coredata.OAuth2AccessTokenOrderFieldCreatedAt,
+			page.KeyForField(accessToken, coredata.OAuth2AccessTokenOrderFieldCreatedAt),
 		),
 		Token: tokenValue,
 	}, nil

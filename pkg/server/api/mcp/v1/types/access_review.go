@@ -87,7 +87,7 @@ func NewListAccessReviewSourcesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -162,7 +162,7 @@ func NewListAccessReviewCampaignsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -184,7 +184,7 @@ func NewListAccessEntriesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 

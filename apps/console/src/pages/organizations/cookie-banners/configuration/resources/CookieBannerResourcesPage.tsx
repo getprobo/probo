@@ -38,7 +38,7 @@ export const cookieBannerResourcesPageQuery = graphql`
     $last: Int
     $before: CursorKey
     $filter: TrackerResourceFilter
-    $order: TrackerResourceOrder
+    $order: [TrackerResourceOrder!]
   ) {
     node(id: $cookieBannerId) @required(action: THROW) {
       __typename

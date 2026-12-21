@@ -19,6 +19,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/validator"
 )
@@ -54,7 +55,7 @@ func (r *mutationResolver) CreateTag(ctx context.Context, input types.CreateTagI
 	}
 
 	return &types.CreateTagPayload{
-		TagEdge: types.NewTagEdge(tag, coredata.TagOrderFieldCreatedAt),
+		TagEdge: types.NewTagEdge(tag, page.KeyForField(tag, coredata.TagOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -155,7 +156,7 @@ func (r *mutationResolver) AttachTag(ctx context.Context, input types.AttachTagI
 
 	return &types.AttachTagPayload{
 		Tag:               types.NewTag(result.Tag),
-		TagAssignmentEdge: types.NewTagAssignmentEdge(result.Assignment, coredata.TagAssignmentOrderFieldCreatedAt),
+		TagAssignmentEdge: types.NewTagAssignmentEdge(result.Assignment, page.KeyForField(result.Assignment, coredata.TagAssignmentOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -341,25 +342,19 @@ func (r *tagResolver) Organization(ctx context.Context, obj *types.Tag) (*types.
 }
 
 // Assignments is the resolver for the assignments field.
-func (r *tagResolver) Assignments(ctx context.Context, obj *types.Tag, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagAssignmentOrderBy) (*types.TagAssignmentConnection, error) {
+func (r *tagResolver) Assignments(ctx context.Context, obj *types.Tag, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagAssignmentOrderField]) (*types.TagAssignmentConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, tag.ActionAssignmentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TagAssignmentOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TagAssignmentOrderField]{
 		Field:     coredata.TagAssignmentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TagAssignmentOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	pageResult, err := r.tag.ListAssignmentsForTagID(ctx, scope, obj.ID, cursor)
 	if err != nil {

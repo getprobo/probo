@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	AiSystemOrderBy OrderBy[coredata.AiSystemOrderField]
+	AiSystemOrderBy = OrderBy[coredata.AiSystemOrderField]
 
 	AiSystemConnection struct {
 		TotalCount int
@@ -48,7 +48,7 @@ func NewAiSystemConnection(
 ) *AiSystemConnection {
 	edges := make([]*AiSystemEdge, len(p.Data))
 	for i, aiSystem := range p.Data {
-		edges[i] = NewAiSystemEdge(aiSystem, p.Cursor.OrderBy.Field)
+		edges[i] = NewAiSystemEdge(aiSystem, page.KeyFor(p.Cursor, aiSystem))
 	}
 
 	return &AiSystemConnection{
@@ -63,11 +63,11 @@ func NewAiSystemConnection(
 
 func NewAiSystemEdge(
 	s *coredata.AiSystem,
-	orderField coredata.AiSystemOrderField,
+	cursor page.CursorKey,
 ) *AiSystemEdge {
 	return &AiSystemEdge{
 		Node:   NewAiSystem(s),
-		Cursor: s.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

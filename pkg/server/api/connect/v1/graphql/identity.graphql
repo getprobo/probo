@@ -12,7 +12,7 @@ type Identity implements Node {
     after: CursorKey
     last: Int
     before: CursorKey
-    orderBy: ProfileOrder
+    orderBy: [ProfileOrder!]
     filter: ProfileFilter
   ): ProfileConnection @goField(forceResolver: true)
 
@@ -21,7 +21,7 @@ type Identity implements Node {
     after: CursorKey
     last: Int
     before: CursorKey
-    orderBy: SessionOrder
+    orderBy: [SessionOrder!]
   ): SessionConnection @goField(forceResolver: true)
 
   oauth2AccessTokens(

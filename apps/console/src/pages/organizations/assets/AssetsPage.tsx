@@ -52,7 +52,7 @@ const paginatedAssetsFragment = graphql`
   @refetchable(queryName: "AssetsListQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 10 }
-    orderBy: { type: "AssetOrder", defaultValue: null }
+    orderBy: { type: "[AssetOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

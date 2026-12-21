@@ -12,6 +12,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
@@ -57,7 +58,7 @@ func (r *mutationResolver) CreateSAMLConfiguration(ctx context.Context, input ty
 	return &types.CreateSAMLConfigurationPayload{
 		SamlConfigurationEdge: types.NewSAMLConfigurationEdge(
 			samlConfiguration,
-			coredata.SAMLConfigurationOrderFieldCreatedAt,
+			page.KeyForField(samlConfiguration, coredata.SAMLConfigurationOrderFieldCreatedAt),
 		),
 	}, nil
 }

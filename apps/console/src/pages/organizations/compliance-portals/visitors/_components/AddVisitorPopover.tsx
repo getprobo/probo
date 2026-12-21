@@ -99,7 +99,7 @@ export function AddVisitorPopover({
     compliancePortalId,
     "CompliancePortalAccessList_accesses",
     {
-      orderBy: order,
+      orderBy: [order],
       filter: { query },
     },
   );

@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	TaskCommentOrderBy OrderBy[coredata.TaskCommentOrderField]
+	TaskCommentOrderBy = OrderBy[coredata.TaskCommentOrderField]
 
 	TaskCommentConnection struct {
 		TotalCount int
@@ -47,7 +47,7 @@ func NewTaskCommentConnection(
 	var edges = make([]*TaskCommentEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewTaskCommentEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewTaskCommentEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &TaskCommentConnection{
@@ -61,10 +61,10 @@ func NewTaskCommentConnection(
 
 func NewTaskCommentEdge(
 	c *coredata.TaskComment,
-	orderBy coredata.TaskCommentOrderField,
+	cursor page.CursorKey,
 ) *TaskCommentEdge {
 	return &TaskCommentEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewTaskComment(c),
 	}
 }

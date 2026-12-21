@@ -28,23 +28,23 @@ import (
 type CompliancePortalAccessOrderBy = OrderBy[coredata.CompliancePortalAccessOrderField]
 
 func NewCompliancePortalAccessConnection(
-	page *page.Page[*coredata.CompliancePortalAccess, coredata.CompliancePortalAccessOrderField],
+	p *page.Page[*coredata.CompliancePortalAccess, coredata.CompliancePortalAccessOrderField],
 ) *CompliancePortalAccessConnection {
-	var edges = make([]*CompliancePortalAccessEdge, len(page.Data))
+	var edges = make([]*CompliancePortalAccessEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCompliancePortalAccessEdge(page.Data[i], page.Cursor.OrderBy.Field)
+		edges[i] = NewCompliancePortalAccessEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CompliancePortalAccessConnection{
 		Edges:    edges,
-		PageInfo: NewPageInfo(page),
+		PageInfo: NewPageInfo(p),
 	}
 }
 
-func NewCompliancePortalAccessEdge(tca *coredata.CompliancePortalAccess, orderBy coredata.CompliancePortalAccessOrderField) *CompliancePortalAccessEdge {
+func NewCompliancePortalAccessEdge(tca *coredata.CompliancePortalAccess, cursor page.CursorKey) *CompliancePortalAccessEdge {
 	return &CompliancePortalAccessEdge{
-		Cursor: tca.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCompliancePortalAccess(tca),
 	}
 }

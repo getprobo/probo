@@ -95,7 +95,7 @@ func NewDocumentRevisionConnection(
 	edges := make([]*DocumentRevisionEdge, len(p.Data))
 	for i, session := range p.Data {
 		edges[i] = &DocumentRevisionEdge{
-			Cursor: session.CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, session),
 			Node:   NewDocumentRevision(session),
 		}
 	}

@@ -56,7 +56,7 @@ export const trackerPatternDetectedTrackersSectionFragment = graphql`
   @refetchable(queryName: "TrackerPatternDetectedTrackersSectionRefetchQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
-    order: { type: "DetectedTrackerOrder", defaultValue: { field: CREATED_AT, direction: DESC } }
+    order: { type: "[DetectedTrackerOrder!]", defaultValue: { field: CREATED_AT, direction: DESC } }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
@@ -119,7 +119,7 @@ export function TrackerPatternDetectedTrackersSection({
     startSortTransition(() => {
       setOrder(next);
       refetch({
-        order: next,
+        order: [next],
         first: DETECTED_TRACKERS_PAGE_SIZE,
         after: null,
         last: null,
