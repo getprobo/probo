@@ -25,9 +25,8 @@ ALTER TABLE third_parties ADD COLUMN level integer NOT NULL DEFAULT 1;
 UPDATE third_parties SET level = 2 WHERE first_level = false;
 ALTER TABLE third_parties ALTER COLUMN level DROP DEFAULT;
 
--- Keep first_level around instead of dropping it so the change is reversible and
--- old code paths keep working during a rolling deploy. New inserts no longer set
--- it, so give it a default to satisfy the NOT NULL constraint.
+-- New inserts no longer set first_level, so give it a default to satisfy the
+-- NOT NULL constraint.
 ALTER TABLE third_parties ALTER COLUMN first_level SET DEFAULT true;
 
 ALTER TABLE third_parties ADD COLUMN parent_third_party_id text REFERENCES third_parties(id) ON DELETE CASCADE;

@@ -22,7 +22,6 @@
 -- The DEFAULT is kept rather than dropped in this migration: probod deploys
 -- blue/green, so pods running the previous release keep inserting sources
 -- without this column until the rollout finishes, and those writes need it.
--- Dropping it belongs in a later migration.
 ALTER TABLE access_review_sources
     ADD COLUMN name_sync_attempts INTEGER NOT NULL DEFAULT 0,
     ADD COLUMN name_sync_next_attempt_at TIMESTAMP WITH TIME ZONE;

@@ -19,5 +19,5 @@
 -- SOFTWARE.
 
 -- Temporary: allows new code omitting scim_avatar_sync_enabled to insert while
--- older replicas still read it. Drop the column in a follow-up migration.
+-- older replicas still read it.
 ALTER TABLE organizations ALTER COLUMN scim_avatar_sync_enabled SET DEFAULT true;
