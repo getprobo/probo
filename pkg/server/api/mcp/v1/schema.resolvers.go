@@ -13598,38 +13598,6 @@ func (r *Resolver) ApplyTagChangesTool(ctx context.Context, req *mcp.CallToolReq
 	}, nil
 }
 
-func (r *Resolver) authorizeAppliedTagChanges(
-	ctx context.Context,
-	input *types.ApplyTagChangesInput,
-) (*coredata.Scope, error) {
-	var (
-		scope *coredata.Scope
-		err   error
-	)
-
-	if len(input.DetachTagIds) > 0 {
-		scope, err = r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentDetach)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if len(input.AttachTagIds) > 0 || len(input.CreateNames) > 0 {
-		scope, err = r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentAttach)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if len(input.CreateNames) > 0 {
-		if _, err = r.Authorize(ctx, input.OrganizationID, tag.ActionCreate); err != nil {
-			return nil, err
-		}
-	}
-
-	return scope, nil
-}
-
 func newMCPTags(rows []*coredata.Tag) []*types.Tag {
 	tags := make([]*types.Tag, len(rows))
 
