@@ -4,6 +4,22 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.290.0] - 2026-12-21
+
+### Added
+
+- Read and set document effective dates with the Document resource
+
+### Changed
+
+- **Breaking**: Finding descriptions use rich-text JSON instead of
+  plain text
+
+### Removed
+
+- **Breaking**: Finding create and update no longer accept corrective
+  action or effectiveness check fields. Use treatment plans instead
+
 ## [0.289.0] - 2026-12-18
 
 ### Added
