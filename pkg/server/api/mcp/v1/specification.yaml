@@ -9361,7 +9361,7 @@ components:
           description: Task name
         content:
           type: string
-          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
         time_estimate:
           $ref: "#/components/schemas/TimeSpan"
           description: Time estimate
@@ -9428,7 +9428,7 @@ components:
           description: Task name
         content:
           type: ["string", "null"]
-          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
           go.probo.inc/mcpgen/omittable: true
         state:
           anyOf:
@@ -9667,7 +9667,7 @@ components:
           description: Task ID
         content:
           type: string
-          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
 
     AddTaskCommentOutput:
       type: object
@@ -9687,7 +9687,7 @@ components:
           description: Task comment ID
         content:
           type: ["string", "null"]
-          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
           go.probo.inc/mcpgen/omittable: true
 
     UpdateTaskCommentOutput:
