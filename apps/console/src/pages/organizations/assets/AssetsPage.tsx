@@ -46,7 +46,7 @@ import { AssetsTable } from "../../../components/assets/AssetsTable";
 import { ReadOnlyAssetsTable } from "../../../components/assets/ReadOnlyAssetsTable";
 
 import {
-  LEGACY_ASSETS_PAGE_SIZE,
+  ASSETS_REGISTER_PAGE_SIZE,
   sameAssetListPagination,
   useAssetListCursors,
 } from "./_lib/assetListCursors";
@@ -130,7 +130,7 @@ export function AssetsPage(props: Props) {
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
   const location = useLocation();
-  const { graphqlPagination, setAfter, setBefore } = useAssetListCursors(LEGACY_ASSETS_PAGE_SIZE);
+  const { graphqlPagination, setAfter, setBefore } = useAssetListCursors(ASSETS_REGISTER_PAGE_SIZE);
   const [isPending, startTransition] = useTransition();
   const appliedPagination = useRef(graphqlPagination);
 

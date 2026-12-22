@@ -24,8 +24,8 @@ import { useSearchParams } from "react-router";
 
 import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination";
 
-// The register without inventory still pages 10 rows at a time.
-export const LEGACY_ASSETS_PAGE_SIZE = 10;
+// The register without inventory pages 10 rows at a time.
+export const ASSETS_REGISTER_PAGE_SIZE = 10;
 
 export function readAssetListCursors(params: URLSearchParams): {
   after: string | null;
