@@ -38,21 +38,11 @@ func (r *mutationResolver) CreateOrganization(ctx context.Context, input types.C
 	// self-service magic-link or OIDC sign-in must not be able to bootstrap
 	// itself into the console by creating an organization. Existing members
 	// may still create another organization, but only as owners.
+	if err := r.requireMembershipOnPrivateInstance(ctx, identity.ID, "create an organization"); err != nil {
+		return nil, err
+	}
+
 	if !r.iam.IsSignUpEnabled() {
-		hasMembership, err := r.iam.IdentityHasMembership(ctx, identity.ID, nil)
-		if err != nil {
-			r.logger.ErrorCtx(ctx, "cannot check identity membership", log.Error(err))
-
-			return nil, gqlx.Internal(ctx)
-		}
-
-		if !hasMembership {
-			return nil, gqlx.MembershipRequiredf(
-				ctx,
-				"an organization membership is required to create an organization",
-			)
-		}
-
 		hasOwnerMembership, err := r.iam.IdentityHasMembership(
 			ctx,
 			identity.ID,
