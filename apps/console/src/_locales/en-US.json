@@ -2175,7 +2175,7 @@
     "errors": { "linkInternalControl": "Failed to link internal control", "unlinkInternalControl": "Failed to unlink internal control", "linkDocument": "Failed to link document", "unlinkDocument": "Failed to unlink document", "linkAudit": "Failed to link audit", "unlinkAudit": "Failed to unlink audit", "linkObligation": "Failed to link obligation", "unlinkObligation": "Failed to unlink obligation" }
   },
   "frameworkDetailPage": {
-    "errors": { "export": "Failed to export framework" },
+    "errors": { "export": "Failed to export framework", "loadControls": "Failed to load more controls" },
     "messages": { "exportStarted": "Framework export started successfully. You will receive an email when the export is ready." },
     "actions": { "edit": "Edit", "export": "Export Framework", "delete": "Delete", "addControl": "Add new control" },
     "requirementCategories": "Requirement categories"
