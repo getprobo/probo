@@ -4,6 +4,11 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `probo.taskDue.interval` sets `PROBOD_TASK_DUE_INTERVAL`, the seconds
+  between scans for tasks due within 24 hours. The default is 300
+
 ## [0.37.0] - 2026-12-09
 
 ### Added

@@ -73,8 +73,9 @@ type (
 	}
 
 	TaskSummary struct {
-		Title string
-		URL   string
+		Title   string
+		URL     string
+		DueDate string
 	}
 
 	NotificationDigestOrganization struct {
@@ -82,8 +83,19 @@ type (
 		Signatures []DocumentSummary
 		Approvals  []DocumentSummary
 		Tasks      []TaskSummary
+		DueTasks   []TaskSummary
 	}
 )
+
+// FormatDueDate formats a task deadline for an email. Deadlines are calendar
+// days stored at midnight UTC. A nil deadline is empty.
+func FormatDueDate(deadline *time.Time) string {
+	if deadline == nil {
+		return ""
+	}
+
+	return deadline.UTC().Format("Jan 2, 2006")
+}
 
 func DefaultPresenterConfig(baseURL string) PresenterConfig {
 	return PresenterConfig{
@@ -119,6 +131,7 @@ const (
 	subjectDocumentSigning                        = "Action Required – Please review and sign %s compliance documents"
 	subjectTaskAssigned                           = "Action Required – Tasks assigned to you at %s"
 	subjectTaskMentioned                          = "You were mentioned in tasks at %s"
+	subjectTaskDue                                = "Action Required – Tasks due at %s"
 	subjectNotificationDigest                     = "Your weekly Probo notifications at %s"
 	subjectDocumentExport                         = "Your document export is ready"
 	subjectFrameworkExport                        = "Your framework export is ready"
@@ -167,6 +180,8 @@ var (
 	taskAssignedTextTemplate                           = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-assigned.txt.tmpl"))
 	taskMentionedHTMLTemplate                          = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/task-mentioned.html.tmpl"))
 	taskMentionedTextTemplate                          = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-mentioned.txt.tmpl"))
+	taskDueHTMLTemplate                                = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/task-due.html.tmpl"))
+	taskDueTextTemplate                                = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-due.txt.tmpl"))
 	notificationDigestHTMLTemplate                     = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/notification-digest.html.tmpl"))
 	notificationDigestTextTemplate                     = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/notification-digest.txt.tmpl"))
 )
@@ -387,6 +402,40 @@ func (p *Presenter) RenderTaskMentioned(
 	textBody, htmlBody, err = renderEmail(taskMentionedTextTemplate, taskMentionedHTMLTemplate, data)
 
 	return fmt.Sprintf(subjectTaskMentioned, organizationName), textBody, htmlBody, err
+}
+
+func (p *Presenter) RenderTaskDue(
+	ctx context.Context,
+	tasksURL string,
+	organizationName string,
+	dueSoonTasks []TaskSummary,
+	overdueTasks []TaskSummary,
+	notificationSettingsURL string,
+) (subject string, textBody string, htmlBody *string, err error) {
+	vars, err := p.getCommonVariables()
+	if err != nil {
+		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
+	}
+
+	data := struct {
+		*CommonVariables
+		TasksUrl                string
+		OrganizationName        string
+		DueSoonTasks            []TaskSummary
+		OverdueTasks            []TaskSummary
+		NotificationSettingsUrl string
+	}{
+		CommonVariables:         vars,
+		TasksUrl:                tasksURL,
+		OrganizationName:        organizationName,
+		DueSoonTasks:            dueSoonTasks,
+		OverdueTasks:            overdueTasks,
+		NotificationSettingsUrl: notificationSettingsURL,
+	}
+
+	textBody, htmlBody, err = renderEmail(taskDueTextTemplate, taskDueHTMLTemplate, data)
+
+	return fmt.Sprintf(subjectTaskDue, organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderNotificationDigest(

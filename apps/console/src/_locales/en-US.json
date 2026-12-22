@@ -7,6 +7,7 @@
     "documentApprovalRequested": "{{title}} is waiting for your approval",
     "taskAssigned": "You were assigned {{title}}",
     "taskMentioned": "You were mentioned in {{title}}",
+    "taskDue": "{{title}} is due soon",
     "settings": "Notification settings",
     "markAllRead": "Mark all as read"
   },

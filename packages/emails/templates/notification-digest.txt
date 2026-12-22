@@ -10,6 +10,8 @@ Here is what is still waiting on you this week at {{.OrganizationName}}:
 {{range .}}- {{.Title}} ({{.Type}}): {{.URL}}
 {{end}}{{end}}{{with .Tasks}}Tasks
 {{range .}}- {{.Title}}: {{.URL}}
+{{end}}{{end}}{{with .DueTasks}}Tasks due this week
+{{range .}}- {{.Title}}{{with .DueDate}} (due {{.}}){{end}}: {{.URL}}
 {{end}}{{end}}
 {{end}}
 Notification settings: {{.NotificationSettingsUrl}}

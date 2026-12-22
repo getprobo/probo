@@ -31,6 +31,7 @@ import DocumentApproval from "../src/DocumentApproval";
 import DocumentSigning from "../src/DocumentSigning";
 import TaskAssigned from "../src/TaskAssigned";
 import TaskMentioned from "../src/TaskMentioned";
+import TaskDue from "../src/TaskDue";
 import NotificationDigest from "../src/NotificationDigest";
 import FrameworkExport from "../src/FrameworkExport";
 import Invitation from "../src/Invitation";
@@ -79,6 +80,10 @@ const templates: TemplateConfig[] = [
   {
     name: "task-mentioned",
     render: () => TaskMentioned(),
+  },
+  {
+    name: "task-due",
+    render: () => TaskDue(),
   },
   {
     name: "notification-digest",

@@ -32,6 +32,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	"go.gearno.de/kit/worker"
+	"go.probo.inc/probo/packages/emails"
 	"go.probo.inc/probo/pkg/baseurl"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
@@ -73,8 +74,9 @@ type (
 	}
 
 	slackNotificationItem struct {
-		title string
-		url   string
+		title   string
+		url     string
+		dueDate string
 	}
 
 	slackOutboundMessage struct {
@@ -546,6 +548,28 @@ func (h *notificationSlackHandler) prepareReminder(
 	case coredata.NotificationTypeTaskMentioned:
 		title = "You were mentioned in tasks"
 		items, err = h.loadTaskItems(ctx, conn, scope, first.OrganizationID, subjectIDs)
+	case coredata.NotificationTypeTaskDue:
+		dueSoon, overdue, err := h.loadTaskDueItems(ctx, conn, scope, first.OrganizationID, subjectIDs, time.Now())
+		if err != nil {
+			return nil, err
+		}
+
+		if len(dueSoon) == 0 && len(overdue) == 0 {
+			return nil, nil
+		}
+
+		settingsURL, err := h.settingsURL(first.OrganizationID)
+		if err != nil {
+			return nil, err
+		}
+
+		text, blocks := formatSlackTaskDueMessage(organization.Name, dueSoon, overdue, settingsURL)
+
+		return &slackOutboundMessage{
+			slackUserID: slackUserID,
+			text:        text,
+			blocks:      blocks,
+		}, nil
 	default:
 		return nil, fmt.Errorf("unknown notification slack type %q", first.Type)
 	}
@@ -589,7 +613,8 @@ func (h *notificationSlackHandler) prepareWeekly(
 		return nil, fmt.Errorf("cannot load weekly slack notification recipient: %w", err)
 	}
 
-	if !profileCanReceiveNotification(profile, time.Now()) {
+	now := time.Now()
+	if !profileCanReceiveNotification(profile, now) {
 		return nil, nil
 	}
 
@@ -638,6 +663,7 @@ func (h *notificationSlackHandler) prepareWeekly(
 		signatures []slackNotificationItem
 		approvals  []slackNotificationItem
 		tasks      []slackNotificationItem
+		dueTasks   []slackNotificationItem
 	)
 
 	if _, ok := weeklyTypes[coredata.NotificationTypeDocumentSignatureRequested]; ok {
@@ -698,7 +724,14 @@ func (h *notificationSlackHandler) prepareWeekly(
 		}
 	}
 
-	if len(signatures) == 0 && len(approvals) == 0 && len(tasks) == 0 {
+	if _, ok := weeklyTypes[coredata.NotificationTypeTaskDue]; ok {
+		dueTasks, err = h.loadWeeklyDueTaskItems(ctx, conn, scope, profile, now)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if len(signatures) == 0 && len(approvals) == 0 && len(tasks) == 0 && len(dueTasks) == 0 {
 		return nil, nil
 	}
 
@@ -707,7 +740,7 @@ func (h *notificationSlackHandler) prepareWeekly(
 		return nil, err
 	}
 
-	text, blocks := formatSlackWeeklyDigest(organization.Name, signatures, approvals, tasks, settingsURL)
+	text, blocks := formatSlackWeeklyDigest(organization.Name, signatures, approvals, tasks, dueTasks, settingsURL)
 
 	return &slackOutboundMessage{
 		slackUserID: slackUserID,
@@ -783,6 +816,75 @@ func (h *notificationSlackHandler) loadTaskItems(
 		return nil, fmt.Errorf("cannot load tasks for slack notification: %w", err)
 	}
 
+	return h.buildSlackTaskItems(organizationID, tasks, false)
+}
+
+func (h *notificationSlackHandler) loadTaskDueItems(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	taskIDs []gid.GID,
+	now time.Time,
+) (dueSoon []slackNotificationItem, overdue []slackNotificationItem, err error) {
+	if len(taskIDs) == 0 {
+		return nil, nil, nil
+	}
+
+	var tasks coredata.Tasks
+	if err := tasks.LoadByIDs(ctx, conn, scope, taskIDs); err != nil && !errors.Is(err, coredata.ErrResourceNotFound) {
+		return nil, nil, fmt.Errorf("cannot load due tasks for slack notification: %w", err)
+	}
+
+	items, err := h.buildSlackTaskItems(organizationID, tasks, true)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	today := weekStartUTC(now)
+
+	for i, task := range tasks {
+		if task.Deadline != nil && task.Deadline.Before(today) {
+			overdue = append(overdue, items[i])
+		} else {
+			dueSoon = append(dueSoon, items[i])
+		}
+	}
+
+	return dueSoon, overdue, nil
+}
+
+func (h *notificationSlackHandler) loadWeeklyDueTaskItems(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	profile *coredata.MembershipProfile,
+	now time.Time,
+) ([]slackNotificationItem, error) {
+	from, to := weeklyDueWindow(now, h.weeklyHour)
+
+	var tasks coredata.Tasks
+	if err := tasks.LoadOpenByAssigneeDueBetween(
+		ctx,
+		conn,
+		scope,
+		profile.OrganizationID,
+		profile.ID,
+		from,
+		to,
+		notificationDigestItemLimit,
+	); err != nil {
+		return nil, fmt.Errorf("cannot load tasks due this week for slack: %w", err)
+	}
+
+	return h.buildSlackTaskItems(profile.OrganizationID, tasks, true)
+}
+
+func (h *notificationSlackHandler) buildSlackTaskItems(
+	organizationID gid.GID,
+	tasks coredata.Tasks,
+	includeDueDate bool,
+) ([]slackNotificationItem, error) {
 	items := make([]slackNotificationItem, 0, len(tasks))
 	for _, task := range tasks {
 		path, err := employeeportal.OrganizationPath(organizationID.String(), "tasks", task.ID.String())
@@ -800,9 +902,15 @@ func (h *notificationSlackHandler) loadTaskItems(
 			return nil, fmt.Errorf("cannot build task url: %w", err)
 		}
 
+		var dueDate string
+		if includeDueDate {
+			dueDate = emails.FormatDueDate(task.Deadline)
+		}
+
 		items = append(items, slackNotificationItem{
-			title: task.Name,
-			url:   itemURL,
+			title:   task.Name,
+			url:     itemURL,
+			dueDate: dueDate,
 		})
 	}
 
@@ -920,7 +1028,7 @@ func formatSlackNotificationMessage(
 	fmt.Fprintf(&b, "*%s* — %s\n", escapeSlackMrkdwn(organizationName), escapeSlackMrkdwn(title))
 
 	for _, item := range items {
-		fmt.Fprintf(&b, "• <%s|%s>\n", item.url, escapeSlackMrkdwn(item.title))
+		b.WriteString(formatSlackItemPlain(item))
 	}
 
 	fmt.Fprintf(&b, "\n⚙️ <%s|Manage notification settings>", settingsURL)
@@ -947,28 +1055,69 @@ func formatSlackNotificationMessage(
 	return b.String(), blocks
 }
 
+func formatSlackTaskDueMessage(
+	organizationName string,
+	dueSoon []slackNotificationItem,
+	overdue []slackNotificationItem,
+	settingsURL string,
+) (string, []any) {
+	if len(overdue) == 0 {
+		return formatSlackNotificationMessage(organizationName, "Tasks due soon", dueSoon, settingsURL)
+	}
+
+	if len(dueSoon) == 0 {
+		return formatSlackNotificationMessage(organizationName, "Overdue tasks", overdue, settingsURL)
+	}
+
+	return formatSlackSectionedMessage(
+		organizationName,
+		"Tasks due",
+		[]slackNotificationSection{
+			{title: "Due soon", items: dueSoon},
+			{title: "Overdue", items: overdue},
+		},
+		settingsURL,
+	)
+}
+
+type slackNotificationSection struct {
+	title string
+	items []slackNotificationItem
+}
+
 func formatSlackWeeklyDigest(
 	organizationName string,
 	signatures []slackNotificationItem,
 	approvals []slackNotificationItem,
 	tasks []slackNotificationItem,
+	dueTasks []slackNotificationItem,
 	settingsURL string,
 ) (string, []any) {
-	sections := []struct {
-		title string
-		items []slackNotificationItem
-	}{
-		{title: "Documents to sign", items: signatures},
-		{title: "Documents to approve", items: approvals},
-		{title: "Tasks", items: tasks},
-	}
+	return formatSlackSectionedMessage(
+		organizationName,
+		"Weekly summary",
+		[]slackNotificationSection{
+			{title: "Documents to sign", items: signatures},
+			{title: "Documents to approve", items: approvals},
+			{title: "Tasks", items: tasks},
+			{title: "Tasks due this week", items: dueTasks},
+		},
+		settingsURL,
+	)
+}
 
+func formatSlackSectionedMessage(
+	organizationName string,
+	header string,
+	sections []slackNotificationSection,
+	settingsURL string,
+) (string, []any) {
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "*%s* — Weekly summary\n", escapeSlackMrkdwn(organizationName))
+	fmt.Fprintf(&b, "*%s* — %s\n", escapeSlackMrkdwn(organizationName), escapeSlackMrkdwn(header))
 
 	blocks := []any{
-		slackHeaderBlock("Weekly summary"),
+		slackHeaderBlock(header),
 		slackContextBlock("*" + escapeSlackMrkdwn(organizationName) + "*"),
 	}
 
@@ -985,7 +1134,7 @@ func formatSlackWeeklyDigest(
 		fmt.Fprintf(&b, "\n*%s*\n", section.title)
 
 		for _, item := range section.items {
-			fmt.Fprintf(&b, "• <%s|%s>\n", item.url, escapeSlackMrkdwn(item.title))
+			b.WriteString(formatSlackItemPlain(item))
 		}
 
 		if len(blocks)+2 <= maxBodyBlocks {
@@ -1069,9 +1218,21 @@ func slackTruncationBlock(hiddenCount int) map[string]any {
 	return slackContextBlock(fmt.Sprintf("%d more %s only listed in Probo.", hiddenCount, noun))
 }
 
+func formatSlackItemPlain(item slackNotificationItem) string {
+	if item.dueDate != "" {
+		return fmt.Sprintf("• <%s|%s> (due %s)\n", item.url, escapeSlackMrkdwn(item.title), item.dueDate)
+	}
+
+	return fmt.Sprintf("• <%s|%s>\n", item.url, escapeSlackMrkdwn(item.title))
+}
+
 func formatSlackItemLine(item slackNotificationItem, maxLen int) string {
 	prefix := "• <" + item.url + "|"
+
 	suffix := ">\n"
+	if item.dueDate != "" {
+		suffix = "> (due " + item.dueDate + ")\n"
+	}
 
 	escapedTitle := escapeSlackMrkdwn(item.title)
 	if len(prefix)+len(escapedTitle)+len(suffix) <= maxLen {

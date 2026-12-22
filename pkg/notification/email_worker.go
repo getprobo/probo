@@ -334,7 +334,7 @@ func (h *notificationEmailHandler) claimWeekly(ctx context.Context, now time.Tim
 		err = h.pg.WithTx(
 			ctx,
 			func(ctx context.Context, tx pg.Tx) error {
-				return h.processWeekly(ctx, tx, recipient.OrganizationID, recipient.RecipientProfileID)
+				return h.processWeekly(ctx, tx, recipient.OrganizationID, recipient.RecipientProfileID, now)
 			},
 		)
 		if err != nil {
@@ -411,6 +411,8 @@ func (h *notificationEmailHandler) processReminder(
 		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, TaskEmailAssigned, subjectIDs)
 	case coredata.NotificationTypeTaskMentioned:
 		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, TaskEmailMentioned, subjectIDs)
+	case coredata.NotificationTypeTaskDue:
+		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, TaskEmailDue, subjectIDs)
 	default:
 		return fmt.Errorf("unknown notification email type %q", first.Type)
 	}
@@ -463,8 +465,9 @@ func (h *notificationEmailHandler) sendTaskReminder(
 		}
 
 		items = append(items, TaskEmailItem{
-			Title: task.Name,
-			URL:   taskURL,
+			Title:    task.Name,
+			URL:      taskURL,
+			Deadline: task.Deadline,
 		})
 	}
 
@@ -480,6 +483,7 @@ func (h *notificationEmailHandler) processWeekly(
 	tx pg.Tx,
 	organizationID gid.GID,
 	recipientProfileID gid.GID,
+	now time.Time,
 ) error {
 	if h.mailer == nil {
 		return fmt.Errorf("cannot send weekly notification email: mailer is not configured")
@@ -492,7 +496,7 @@ func (h *notificationEmailHandler) processWeekly(
 		return fmt.Errorf("cannot load weekly notification recipient: %w", err)
 	}
 
-	if !profileCanReceiveNotification(profile, time.Now()) {
+	if !profileCanReceiveNotification(profile, now) {
 		return nil
 	}
 
@@ -513,7 +517,7 @@ func (h *notificationEmailHandler) processWeekly(
 		return nil
 	}
 
-	organization, err := h.weeklyOrganization(ctx, tx, profile, weeklyTypes)
+	organization, err := h.weeklyOrganization(ctx, tx, profile, weeklyTypes, now)
 	if err != nil {
 		return fmt.Errorf("cannot build weekly notification digest: %w", err)
 	}
@@ -570,6 +574,7 @@ func (h *notificationEmailHandler) weeklyOrganization(
 	tx pg.Tx,
 	profile *coredata.MembershipProfile,
 	weeklyTypes map[coredata.NotificationType]struct{},
+	now time.Time,
 ) (*emails.NotificationDigestOrganization, error) {
 	scope := coredata.NewScopeFromObjectID(profile.OrganizationID)
 	organization := emails.NotificationDigestOrganization{Name: profile.OrganizationName}
@@ -610,7 +615,19 @@ func (h *notificationEmailHandler) weeklyOrganization(
 		organization.Tasks = items
 	}
 
-	if len(organization.Signatures) == 0 && len(organization.Approvals) == 0 && len(organization.Tasks) == 0 {
+	if _, ok := weeklyTypes[coredata.NotificationTypeTaskDue]; ok {
+		items, err := h.weeklyDueTasks(ctx, tx, scope, profile, now)
+		if err != nil {
+			return nil, fmt.Errorf("cannot load weekly due tasks: %w", err)
+		}
+
+		organization.DueTasks = items
+	}
+
+	if len(organization.Signatures) == 0 &&
+		len(organization.Approvals) == 0 &&
+		len(organization.Tasks) == 0 &&
+		len(organization.DueTasks) == 0 {
 		return nil, nil
 	}
 
@@ -778,6 +795,43 @@ func (h *notificationEmailHandler) weeklyTasks(
 		return nil, fmt.Errorf("cannot load weekly tasks: %w", err)
 	}
 
+	return h.linkTaskSummaries(ctx, tx, profile, tasks)
+}
+
+// weeklyDueTasks does not read the inbox: a due notification only exists from
+// 24 hours before the deadline, and the digest announces the whole week.
+func (h *notificationEmailHandler) weeklyDueTasks(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	profile *coredata.MembershipProfile,
+	now time.Time,
+) ([]emails.TaskSummary, error) {
+	from, to := weeklyDueWindow(now, h.weeklyHour)
+
+	var tasks coredata.Tasks
+	if err := tasks.LoadOpenByAssigneeDueBetween(
+		ctx,
+		tx,
+		scope,
+		profile.OrganizationID,
+		profile.ID,
+		from,
+		to,
+		notificationDigestItemLimit,
+	); err != nil {
+		return nil, fmt.Errorf("cannot load tasks due this week: %w", err)
+	}
+
+	return h.linkTaskSummaries(ctx, tx, profile, tasks)
+}
+
+func (h *notificationEmailHandler) linkTaskSummaries(
+	ctx context.Context,
+	tx pg.Tx,
+	profile *coredata.MembershipProfile,
+	tasks coredata.Tasks,
+) ([]emails.TaskSummary, error) {
 	if len(tasks) == 0 {
 		return nil, nil
 	}
@@ -806,8 +860,9 @@ func (h *notificationEmailHandler) weeklyTasks(
 
 	for i, task := range tasks {
 		items = append(items, emails.TaskSummary{
-			Title: task.Name,
-			URL:   links[i],
+			Title:   task.Name,
+			URL:     links[i],
+			DueDate: emails.FormatDueDate(task.Deadline),
 		})
 	}
 
@@ -881,6 +936,15 @@ func weekStartUTC(now time.Time) time.Time {
 	utc := now.UTC()
 
 	return time.Date(utc.Year(), utc.Month(), utc.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+// weeklyDueWindow runs from the start of the digest's day to the next digest.
+// It starts at midnight because a deadline is a day stored at midnight UTC, so
+// a task due on the day of the digest has a deadline before the digest hour.
+func weeklyDueWindow(now time.Time, hour int) (time.Time, time.Time) {
+	from := weekStartUTC(now)
+
+	return from, from.AddDate(0, 0, 7).Add(time.Duration(hour) * time.Hour)
 }
 
 type notificationKind string

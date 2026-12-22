@@ -29,6 +29,10 @@
     "TASK_MENTIONED": {
       "label": "Vermeldingen in een taak",
       "description": "Wanneer u in een taak wordt vermeld."
+    },
+    "TASK_DUE": {
+      "label": "Taakdeadlines",
+      "description": "24 uur voor de deadline van een taak die aan u is toegewezen. De wekelijkse optie toont de taken met een deadline tot de e-mail van de volgende maandag."
     }
   },
   "emailOptions": {

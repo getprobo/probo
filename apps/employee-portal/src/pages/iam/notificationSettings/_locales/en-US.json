@@ -29,6 +29,10 @@
     "TASK_MENTIONED": {
       "label": "Task mentions",
       "description": "When you are mentioned in a task."
+    },
+    "TASK_DUE": {
+      "label": "Tasks due",
+      "description": "24 hours before a task assigned to you is due. Weekly lists the tasks due until the next Monday email."
     }
   },
   "emailOptions": {

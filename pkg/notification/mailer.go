@@ -44,8 +44,9 @@ type (
 	}
 
 	TaskEmailItem struct {
-		Title string
-		URL   string
+		Title    string
+		URL      string
+		Deadline *time.Time
 	}
 
 	TaskEmailReason string
@@ -54,6 +55,7 @@ type (
 const (
 	TaskEmailAssigned  TaskEmailReason = "assigned"
 	TaskEmailMentioned TaskEmailReason = "mentioned"
+	TaskEmailDue       TaskEmailReason = "due"
 )
 
 func NewMailer(rawBaseURL string, tokenSecret string, invitationValidity time.Duration) (*Mailer, error) {
@@ -160,8 +162,9 @@ func (m *Mailer) SendTasks(
 
 	for i, task := range tasks {
 		linkedTasks = append(linkedTasks, emails.TaskSummary{
-			Title: task.Title,
-			URL:   links[i+2],
+			Title:   task.Title,
+			URL:     links[i+2],
+			DueDate: emails.FormatDueDate(task.Deadline),
 		})
 	}
 
@@ -188,6 +191,27 @@ func (m *Mailer) SendTasks(
 			linkedMainURL,
 			organizationName,
 			linkedTasks,
+			settingsURL,
+		)
+	case TaskEmailDue:
+		today := weekStartUTC(time.Now())
+
+		var dueSoonTasks, overdueTasks []emails.TaskSummary
+
+		for i, task := range tasks {
+			if task.Deadline != nil && task.Deadline.Before(today) {
+				overdueTasks = append(overdueTasks, linkedTasks[i])
+			} else {
+				dueSoonTasks = append(dueSoonTasks, linkedTasks[i])
+			}
+		}
+
+		subject, textBody, htmlBody, err = presenter.RenderTaskDue(
+			ctx,
+			linkedMainURL,
+			organizationName,
+			dueSoonTasks,
+			overdueTasks,
 			settingsURL,
 		)
 	default:

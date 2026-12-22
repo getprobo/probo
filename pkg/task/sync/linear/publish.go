@@ -1042,6 +1042,10 @@ func (s *Service) restoreLinkedTask(
 				return fmt.Errorf("cannot resolve restored task notifications: %w", err)
 			}
 
+			if err := notification.ResolveChangedTaskDueNotifications(ctx, tx, scope, &oldTask, current, now); err != nil {
+				return fmt.Errorf("cannot resolve changed task due notifications: %w", err)
+			}
+
 			return nil
 		},
 	)
@@ -1125,8 +1129,7 @@ func applyLinearIssueFields(
 		priority = mapped
 	}
 
-	oldState := current.State
-	oldPriority := current.Priority
+	previous := *current
 	current.Name = name
 	current.Content = content
 	current.State = state
@@ -1138,7 +1141,7 @@ func applyLinearIssueFields(
 		return fmt.Errorf("cannot apply Linear assignee: %w", err)
 	}
 
-	if current.State != oldState || current.Priority != oldPriority {
+	if current.State != previous.State || current.Priority != previous.Priority {
 		if err := current.NextRankForStatePriority(ctx, tx, scope); err != nil {
 			return fmt.Errorf("cannot get next rank: %w", err)
 		}
@@ -1146,6 +1149,10 @@ func applyLinearIssueFields(
 
 	if err := current.Update(ctx, tx, scope); err != nil {
 		return fmt.Errorf("cannot update task from Linear issue: %w", err)
+	}
+
+	if err := notification.ResolveChangedTaskDueNotifications(ctx, tx, scope, &previous, current, now); err != nil {
+		return fmt.Errorf("cannot resolve changed task due notifications: %w", err)
 	}
 
 	return nil

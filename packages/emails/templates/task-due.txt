@@ -1,0 +1,28 @@
+Probo
+
+Hi {{.RecipientFullName}},
+
+{{if and .DueSoonTasks .OverdueTasks}}These open tasks assigned to you at {{.OrganizationName}} need your attention:
+
+Due soon
+{{range .DueSoonTasks}}- {{.Title}}{{with .DueDate}} (due {{.}}){{end}}: {{.URL}}
+{{end}}
+Overdue
+{{range .OverdueTasks}}- {{.Title}}{{with .DueDate}} (due {{.}}){{end}}: {{.URL}}
+{{end}}{{else if .DueSoonTasks}}These open tasks assigned to you at {{.OrganizationName}} will soon reach their due date:
+
+{{range .DueSoonTasks}}- {{.Title}}{{with .DueDate}} (due {{.}}){{end}}: {{.URL}}
+{{end}}{{else if .OverdueTasks}}These open tasks assigned to you at {{.OrganizationName}} have reached their due date:
+
+{{range .OverdueTasks}}- {{.Title}}{{with .DueDate}} (due {{.}}){{end}}: {{.URL}}
+{{end}}{{end}}
+Open your tasks to review them:
+
+{{.TasksUrl}}
+
+Notification settings: {{.NotificationSettingsUrl}}
+
+Best regards,
+
+{{.SenderCompanyHeadquarterAddress}}
+Powered By Probo

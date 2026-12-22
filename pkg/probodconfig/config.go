@@ -68,6 +68,7 @@ type (
 		AWS                AWSConfig                `json:"aws"`
 		Notifications      NotificationsConfig      `json:"notifications"`
 		TaskRecurrence     TaskRecurrenceConfig     `json:"task-recurrence"`
+		TaskDue            TaskDueConfig            `json:"task-due"`
 		AuditLogRetention  AuditLogRetentionConfig  `json:"audit-log-retention"`
 		Connectors         []ConnectorConfig        `json:"connectors,omitempty"`
 		// ConnectorEndpoints repoints a provider at different hosts (a vendor
