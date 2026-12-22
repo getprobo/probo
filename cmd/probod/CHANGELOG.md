@@ -4,6 +4,11 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- Discover the connected GitHub organization as an asset, storing
+  organization settings readable without new GitHub App permissions
+
 ## [0.379.0] - 2026-12-21
 
 ### Added

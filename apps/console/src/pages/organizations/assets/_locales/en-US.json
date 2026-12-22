@@ -127,6 +127,7 @@
         }
       },
       "github": {
+        "organization": "Organization",
         "repository": "Repository"
       }
     },
