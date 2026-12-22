@@ -48,7 +48,7 @@ func DefaultNotificationEmailDelivery(_ NotificationType) NotificationDelivery {
 }
 
 func DefaultNotificationSlackDelivery(_ NotificationType) NotificationDelivery {
-	return NotificationDeliveryWeekly
+	return NotificationDeliveryNone
 }
 
 func (v NotificationDelivery) IsValid() bool {
