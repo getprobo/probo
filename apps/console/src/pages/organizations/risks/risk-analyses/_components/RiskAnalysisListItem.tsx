@@ -19,16 +19,20 @@
 // SOFTWARE.
 
 import { dateFormat } from "@probo/i18n";
-import {
-  Td,
-  Tr,
-} from "@probo/ui";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import type { RiskAnalysisListItem_riskAnalysis$key } from "#/__generated__/core/RiskAnalysisListItem_riskAnalysis.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { richEditorContentPlainText } from "#/pages/organizations/_lib/richEditorContent";
+
+import { riskDialog, risksPage } from "../../variants";
+import { riskAnalysisPeriod } from "../variants";
 
 import { formatMatrixSize } from "./matrixSize";
 import { RiskAnalysisActions } from "./RiskAnalysisActions";
@@ -56,59 +60,54 @@ interface RiskAnalysisListItemProps {
   connectionId: string;
 }
 
-export function RiskAnalysisListItem({
-  riskAnalysisKey,
-  connectionId,
-}: RiskAnalysisListItemProps) {
+export function RiskAnalysisListItem({ riskAnalysisKey, connectionId }: RiskAnalysisListItemProps) {
   const { i18n } = useTranslation();
   const organizationId = useOrganizationId();
   const riskAnalysis = useFragment(riskAnalysisListItemFragment, riskAnalysisKey);
-  const descriptionText = richEditorContentPlainText(riskAnalysis.description ?? "");
+  const { period, matrixSize, createdAt } = riskAnalysis;
+  const formatDay = (date: string | null | undefined) => date ? dateFormat(i18n.language, date) : "—";
+  const { nameCell, name } = risksPage();
+  const { clamp } = riskDialog();
 
   return (
-    <Tr
-      to={`/organizations/${organizationId}/risk-management/risk-analyses/${riskAnalysis.id}/mitigations`}
-    >
-      <Td className="w-72 min-w-48 max-w-72 font-medium wrap-break-word">
-        {riskAnalysis.name}
-      </Td>
-      <Td className="min-w-64 w-full text-txt-secondary">
-        <span className="line-clamp-2" title={descriptionText || undefined}>
-          {descriptionText || "—"}
-        </span>
-      </Td>
-      <Td className="whitespace-nowrap text-txt-secondary">
-        {riskAnalysis.period
+    <TableRow align="center" interactive>
+      <TableRowHeaderCell className={nameCell()}>
+        <TableLink
+          to={`/organizations/${organizationId}/risk-management/risk-analyses/${riskAnalysis.id}/mitigations`}
+          className={name()}
+        >
+          {riskAnalysis.name}
+        </TableLink>
+      </TableRowHeaderCell>
+      <TableCell>
+        {(() => {
+          const plain = richEditorContentPlainText(riskAnalysis.description ?? "");
+          return (
+            <Text size={2} className={clamp()} title={plain || undefined}>
+              {plain || "—"}
+            </Text>
+          );
+        })()}
+      </TableCell>
+      <TableCell>
+        {period && (period.start || period.end)
           ? (
-              <span className="flex flex-col">
-                <span>
-                  {riskAnalysis.period.start
-                    ? dateFormat(i18n.language, riskAnalysis.period.start)
-                    : "—"}
-                </span>
-                <span>
-                  {riskAnalysis.period.end
-                    ? dateFormat(i18n.language, riskAnalysis.period.end)
-                    : "—"}
-                </span>
-              </span>
+              <div className={riskAnalysisPeriod()}>
+                <Text size={2}>{`${formatDay(period.start)} –`}</Text>
+                <Text size={2}>{formatDay(period.end)}</Text>
+              </div>
             )
-          : "—"}
-      </Td>
-      <Td className="w-px whitespace-nowrap text-txt-secondary">
-        {formatMatrixSize(riskAnalysis.matrixSize.rows, riskAnalysis.matrixSize.cols)}
-      </Td>
-      <Td className="w-px whitespace-nowrap text-txt-secondary">
-        {dateFormat(i18n.language, riskAnalysis.createdAt)}
-      </Td>
-      <Td noLink width={50} className="w-px text-end">
-        <div onClick={event => event.stopPropagation()}>
-          <RiskAnalysisActions
-            riskAnalysisKey={riskAnalysis}
-            connectionId={connectionId}
-          />
-        </div>
-      </Td>
-    </Tr>
+          : <Text size={2}>—</Text>}
+      </TableCell>
+      <TableCell>
+        <Text size={2}>{formatMatrixSize(matrixSize.rows, matrixSize.cols)}</Text>
+      </TableCell>
+      <TableCell>
+        <Text size={2}>{formatDay(createdAt)}</Text>
+      </TableCell>
+      <TableCell interactive justify="end">
+        <RiskAnalysisActions riskAnalysisKey={riskAnalysis} connectionId={connectionId} />
+      </TableCell>
+    </TableRow>
   );
 }

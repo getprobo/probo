@@ -22,6 +22,7 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import type { ComponentProps, ReactNode } from "react";
 
+import { useSelectField } from "./context";
 import { selectTrigger } from "./variants";
 
 export type SelectTriggerProps
@@ -41,6 +42,7 @@ export type SelectTriggerProps
 // (or placeholder) and a trailing chevron.
 export function SelectTrigger(props: SelectTriggerProps) {
   const { className, size, variant, placeholder, children, ...rest } = props;
+  const fieldState = useSelectField();
   const { trigger, value, icon } = selectTrigger({ size, variant });
   // Base UI drops the placeholder once children is a function, so a render
   // function that returns nothing falls back to it here.
@@ -49,7 +51,7 @@ export function SelectTrigger(props: SelectTriggerProps) {
     : children;
 
   return (
-    <BaseSelect.Trigger className={trigger({ className })} {...rest}>
+    <BaseSelect.Trigger className={trigger({ className })} {...fieldState} {...rest}>
       <BaseSelect.Value className={value()} placeholder={placeholder}>
         {render}
       </BaseSelect.Value>

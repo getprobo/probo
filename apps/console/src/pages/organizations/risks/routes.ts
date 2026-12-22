@@ -23,14 +23,17 @@ import type { AppRoute } from "@probo/routes";
 import { Fragment } from "react";
 import { redirect } from "react-router";
 
-import { LinkCardSkeleton } from "#/components/skeletons/LinkCardSkeleton";
-import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
-import { RisksPageSkeleton } from "#/components/skeletons/RisksPageSkeleton";
+import { RiskAnalysisDiagramsPageSkeleton } from "./risk-analyses/diagrams/RiskAnalysisDiagramsPageSkeleton";
+import { RiskAnalysesPageSkeleton } from "./risk-analyses/RiskAnalysesPageSkeleton";
+import { RiskAnalysisDetailLayoutSkeleton } from "./risk-analyses/RiskAnalysisDetailLayoutSkeleton";
+import { RiskDetailLayoutSkeleton } from "./RiskDetailLayoutSkeleton";
+import { RisksPageSkeleton } from "./RisksPageSkeleton";
+import { RiskTabSkeleton } from "./RiskTabSkeleton";
 
 export const riskRoutes = [
   {
     path: "risk-analyses",
-    Fallback: PageSkeleton,
+    Fallback: RiskAnalysesPageSkeleton,
     Component: lazy(
       () =>
         import("./risk-analyses/RiskAnalysesPageLoader"),
@@ -51,7 +54,7 @@ export const riskRoutes = [
   },
   {
     path: "risks/:riskId",
-    Fallback: PageSkeleton,
+    Fallback: RiskDetailLayoutSkeleton,
     Component: lazy(() => import("./RiskDetailLayoutLoader")),
     children: [
       {
@@ -64,46 +67,46 @@ export const riskRoutes = [
       },
       {
         path: "mitigations",
-        Fallback: LinkCardSkeleton,
+        Fallback: RiskTabSkeleton,
         Component: lazy(
           () => import("./treatment-plans/RiskTreatmentPlansPageLoader"),
         ),
       },
       {
         path: "internal-controls",
-        Fallback: LinkCardSkeleton,
+        Fallback: RiskTabSkeleton,
         Component: lazy(() => import("./internal-controls/RiskInternalControlsPageLoader")),
       },
       {
         path: "documents",
-        Fallback: LinkCardSkeleton,
+        Fallback: RiskTabSkeleton,
         Component: lazy(() => import("./documents/RiskDocumentsPageLoader")),
       },
       {
         path: "controls",
-        Fallback: LinkCardSkeleton,
+        Fallback: RiskTabSkeleton,
         Component: lazy(() => import("./controls/RiskControlsPageLoader")),
       },
       {
         path: "obligations",
-        Fallback: LinkCardSkeleton,
+        Fallback: RiskTabSkeleton,
         Component: lazy(() => import("./obligations/RiskObligationsPageLoader")),
       },
       {
         path: "scenarios",
-        Fallback: LinkCardSkeleton,
+        Fallback: RiskTabSkeleton,
         Component: lazy(() => import("./scenarios/RiskScenariosPageLoader")),
       },
       {
         path: "overview",
-        Fallback: LinkCardSkeleton,
+        Fallback: RiskTabSkeleton,
         Component: lazy(() => import("./overview/RiskOverviewPageLoader")),
       },
     ],
   },
   {
     path: "risk-analyses/:riskAnalysisId",
-    Fallback: PageSkeleton,
+    Fallback: RiskAnalysisDetailLayoutSkeleton,
     Component: lazy(
       () =>
         import("./risk-analyses/RiskAnalysisDetailLayoutLoader"),
@@ -119,7 +122,7 @@ export const riskRoutes = [
       },
       {
         path: "mitigations",
-        Fallback: LinkCardSkeleton,
+        Fallback: RiskTabSkeleton,
         Component: lazy(
           () =>
             import("./risk-analyses/treatment-plans/RiskAnalysisTreatmentPlansPageLoader"),
@@ -127,7 +130,7 @@ export const riskRoutes = [
       },
       {
         path: "diagrams",
-        Fallback: LinkCardSkeleton,
+        Fallback: RiskAnalysisDiagramsPageSkeleton,
         Component: lazy(
           () =>
             import("./risk-analyses/diagrams/RiskAnalysisDiagramsPageLoader"),

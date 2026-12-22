@@ -23,9 +23,9 @@ import { useQueryLoader } from "react-relay";
 import { useParams } from "react-router";
 
 import type { RiskDetailLayoutQuery } from "#/__generated__/core/RiskDetailLayoutQuery.graphql";
-import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
 
-import RiskDetailLayout, { riskDetailLayoutQuery } from "./RiskDetailLayout";
+import { RiskDetailLayout, riskDetailLayoutQuery } from "./RiskDetailLayout";
+import { RiskDetailLayoutSkeleton } from "./RiskDetailLayoutSkeleton";
 
 export default function RiskDetailLayoutLoader() {
   const { riskId } = useParams<{ riskId: string }>();
@@ -39,11 +39,11 @@ export default function RiskDetailLayoutLoader() {
   }, [loadQuery, riskId]);
 
   if (!queryRef) {
-    return <PageSkeleton />;
+    return <RiskDetailLayoutSkeleton />;
   }
 
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<RiskDetailLayoutSkeleton />}>
       <RiskDetailLayout queryRef={queryRef} />
     </Suspense>
   );

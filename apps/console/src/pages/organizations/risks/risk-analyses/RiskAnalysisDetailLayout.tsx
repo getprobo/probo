@@ -18,17 +18,17 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { CaretLeftIcon, FileTextIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
 import { dateFormat } from "@probo/i18n";
-import {
-  Button,
-  Card,
-  IconPageTextLine,
-  IconUpload,
-  PageHeader,
-  TabLink,
-  Tabs,
-} from "@probo/ui";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
+import { Card } from "@probo/ui/src/v2/Card/Card";
+import { Link } from "@probo/ui/src/v2/Link/Link";
+import { TabsNav } from "@probo/ui/src/v2/Tabs/TabsNav";
+import { TabsNavLink } from "@probo/ui/src/v2/Tabs/TabsNavLink";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
 import {
   ConnectionHandler,
@@ -36,11 +36,13 @@ import {
   type PreloadedQuery,
   usePreloadedQuery,
 } from "react-relay";
-import { Link, Outlet, useNavigate } from "react-router";
+import { Outlet, useNavigate } from "react-router";
 
 import type { RiskAnalysisDetailLayoutQuery } from "#/__generated__/core/RiskAnalysisDetailLayoutQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
+
+import { risksPage } from "../variants";
 
 import { formatMatrixSize } from "./_components/matrixSize";
 import { PublishRiskAnalysisDialog } from "./_components/PublishRiskAnalysisDialog";
@@ -84,116 +86,114 @@ interface RiskAnalysisDetailLayoutProps {
   queryRef: PreloadedQuery<RiskAnalysisDetailLayoutQuery>;
 }
 
-export default function RiskAnalysisDetailLayout({ queryRef }: RiskAnalysisDetailLayoutProps) {
+export function RiskAnalysisDetailLayout({ queryRef }: RiskAnalysisDetailLayoutProps) {
   const { i18n, t } = useTranslation();
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
-  const data = usePreloadedQuery<RiskAnalysisDetailLayoutQuery>(
-    riskAnalysisDetailLayoutQuery,
-    queryRef,
-  );
-  const ra = data.node;
+  const data = usePreloadedQuery<RiskAnalysisDetailLayoutQuery>(riskAnalysisDetailLayoutQuery, queryRef);
+  const riskAnalysis = data.node;
 
   usePageTitle(
-    ra?.__typename === "RiskAnalysis"
-      ? ra.name
+    riskAnalysis?.__typename === "RiskAnalysis"
+      ? riskAnalysis.name
       : t("riskAnalysisDetailPage.title"),
   );
 
-  if (ra?.__typename !== "RiskAnalysis") {
+  if (riskAnalysis?.__typename !== "RiskAnalysis") {
     throw new NotFoundError("Risk analysis not found");
   }
 
-  const raId = ra.id;
-  const listConnectionId = ConnectionHandler.getConnectionID(
-    organizationId,
-    RiskAnalysesConnectionKey,
-  );
+  const { period, matrixSize, document } = riskAnalysis;
   const listUrl = `/organizations/${organizationId}/risk-management/risk-analyses`;
-  const baseTabUrl = `/organizations/${organizationId}/risk-management/risk-analyses/${raId}`;
-  const periodLabel = ra.period
-    ? `${ra.period.start ? dateFormat(i18n.language, ra.period.start) : "—"} – ${ra.period.end ? dateFormat(i18n.language, ra.period.end) : "—"}`
-    : "—";
-  const { body, meta, label, value } = riskAnalysisDetailSummary();
+  const documentUrl = (documentId: string) =>
+    `/organizations/${organizationId}/governance/documents/${documentId}`;
+  const formatDay = (date: string | null | undefined) => date ? dateFormat(i18n.language, date) : "—";
+  const properties = [
+    {
+      label: t("riskAnalysisDetailPage.fields.period"),
+      value: period && (period.start || period.end) ? `${formatDay(period.start)} – ${formatDay(period.end)}` : "—",
+    },
+    {
+      label: t("riskAnalysisDetailPage.fields.matrixSize"),
+      value: formatMatrixSize(matrixSize.rows, matrixSize.cols),
+    },
+    { label: t("riskAnalysisDetailPage.fields.createdAt"), value: formatDay(riskAnalysis.createdAt) },
+  ];
+  const { root, back, header, intro, title, actions } = risksPage();
+  const { body, meta, item } = riskAnalysisDetailSummary();
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={ra.name}>
-        {ra.document?.id && (
-          <Button variant="secondary" asChild>
-            <Link
-              to={`/organizations/${organizationId}/governance/documents/${ra.document.id}`}
-            >
-              <IconPageTextLine size={16} />
-              {t("riskAnalysisDetailPage.actions.document")}
-            </Link>
-          </Button>
-        )}
-        {ra.canPublish && (
-          <PublishRiskAnalysisDialog
-            riskAnalysisId={ra.id}
-            defaultApprovers={ra.document?.defaultApprovers ?? []}
-            onPublished={(documentId) => {
-              void navigate(
-                `/organizations/${organizationId}/governance/documents/${documentId}`,
-              );
-            }}
-          >
-            <Button icon={IconUpload}>
-              {t("riskAnalysisDetailPage.actions.publish")}
-            </Button>
-          </PublishRiskAnalysisDialog>
-        )}
-        <RiskAnalysisActions
-          riskAnalysisKey={ra}
-          connectionId={listConnectionId}
-          variant="secondary"
-          onDeleted={() => {
-            void navigate(listUrl);
-          }}
-        />
-      </PageHeader>
+    <div className={root()}>
+      <Link
+        to={listUrl}
+        size={2}
+        color="neutral"
+        underline={false}
+        iconStart={<CaretLeftIcon />}
+        className={back()}
+      >
+        {t("riskAnalysesPage.title")}
+      </Link>
 
-      <Card padded>
+      <div className={header()}>
+        <div className={intro()}>
+          <Heading level={1} size={6} weight="medium" highContrast className={title()}>
+            {riskAnalysis.name}
+          </Heading>
+        </div>
+        <div className={actions()}>
+          {document?.id && (
+            <ButtonLink
+              to={documentUrl(document.id)}
+              variant="soft"
+              color="neutral"
+              iconStart={<FileTextIcon />}
+            >
+              {t("riskAnalysisDetailPage.actions.document")}
+            </ButtonLink>
+          )}
+          {riskAnalysis.canPublish && (
+            <PublishRiskAnalysisDialog
+              riskAnalysisId={riskAnalysis.id}
+              defaultApprovers={document?.defaultApprovers ?? []}
+              onPublished={documentId => void navigate(documentUrl(documentId))}
+            >
+              <Button variant="soft" color="neutral" iconStart={<UploadSimpleIcon />}>
+                {t("riskAnalysisDetailPage.actions.publish")}
+              </Button>
+            </PublishRiskAnalysisDialog>
+          )}
+          <RiskAnalysisActions
+            riskAnalysisKey={riskAnalysis}
+            connectionId={ConnectionHandler.getConnectionID(organizationId, RiskAnalysesConnectionKey)}
+            variant="soft"
+            onDeleted={() => void navigate(listUrl)}
+          />
+        </div>
+      </div>
+
+      <Card size={3} variant="soft">
         <div className={body()}>
-          <RiskAnalysisDescriptionSection riskAnalysisKey={ra} />
-          <div className={meta()}>
-            <div>
-              <div className={label()}>
-                {t("riskAnalysisDetailPage.fields.period")}
+          <RiskAnalysisDescriptionSection riskAnalysisKey={riskAnalysis} />
+          <dl className={meta()}>
+            {properties.map(({ label, value }) => (
+              <div key={label} className={item()}>
+                <dt><Text size={1} weight="medium">{label}</Text></dt>
+                <dd><Text size={2} highContrast>{value}</Text></dd>
               </div>
-              <div className={value()}>
-                {periodLabel}
-              </div>
-            </div>
-            <div>
-              <div className={label()}>
-                {t("riskAnalysisDetailPage.fields.matrixSize")}
-              </div>
-              <div className={value()}>
-                {formatMatrixSize(ra.matrixSize.rows, ra.matrixSize.cols)}
-              </div>
-            </div>
-            <div>
-              <div className={label()}>
-                {t("riskAnalysisDetailPage.fields.createdAt")}
-              </div>
-              <div className={value()}>
-                {dateFormat(i18n.language, ra.createdAt)}
-              </div>
-            </div>
-          </div>
+            ))}
+          </dl>
         </div>
       </Card>
 
-      <Tabs>
-        <TabLink to={`${baseTabUrl}/mitigations`}>
+      <TabsNav aria-label={t("riskAnalysisDetailPage.tabs.label")}>
+        <TabsNavLink to={`${listUrl}/${riskAnalysis.id}/mitigations`}>
           {t("riskAnalysisDetailPage.tabs.mitigations")}
-        </TabLink>
-        <TabLink to={`${baseTabUrl}/diagrams`}>
+        </TabsNavLink>
+        <TabsNavLink to={`${listUrl}/${riskAnalysis.id}/diagrams`}>
           {t("riskAnalysisDetailPage.tabs.diagrams")}
-        </TabLink>
-      </Tabs>
+        </TabsNavLink>
+      </TabsNav>
 
       <Outlet />
     </div>

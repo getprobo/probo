@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -18,30 +18,28 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { CaretLeftIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
-import {
-  ActionDropdown,
-  Button,
-  DropdownItem,
-  IconPencil,
-  IconTrashCan,
-  PageHeader,
-  TabBadge,
-  TabLink,
-  Tabs,
-  useConfirm,
-} from "@probo/ui";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Link } from "@probo/ui/src/v2/Link/Link";
+import { TabsNav } from "@probo/ui/src/v2/Tabs/TabsNav";
+import { TabsNavLink } from "@probo/ui/src/v2/Tabs/TabsNavLink";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { graphql, type PreloadedQuery, useMutation, usePreloadedQuery } from "react-relay";
+import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
 import { Outlet, useNavigate, useParams } from "react-router";
 import { ConnectionHandler } from "relay-runtime";
 
-import type { RiskDetailLayoutDeleteMutation } from "#/__generated__/core/RiskDetailLayoutDeleteMutation.graphql";
 import type { RiskDetailLayoutQuery } from "#/__generated__/core/RiskDetailLayoutQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-import { RisksConnectionKey } from "#/pages/organizations/risks/RisksPage";
 
 import { FormRiskDialog } from "./_components/FormRiskDialog";
+import { RiskDeleteDialog } from "./_components/RiskDeleteDialog";
+import { RisksConnectionKey } from "./RisksPage";
+import { risksPage } from "./variants";
 
 export const riskDetailLayoutQuery = graphql`
   query RiskDetailLayoutQuery($riskId: ID!) {
@@ -69,22 +67,11 @@ export const riskDetailLayoutQuery = graphql`
         mitigationsInfo: mitigations(first: 0) @required(action: THROW) {
           totalCount @required(action: THROW)
         }
-        riskAnalysisHistoryCount @required(action: THROW)
         canUpdate: permission(action: "risk-management:risk:update")
         canDelete: permission(action: "risk-management:risk:delete")
         ...FormRiskDialog_risk
+        ...RiskDeleteDialog_risk
       }
-    }
-  }
-`;
-
-const deleteRiskMutation = graphql`
-  mutation RiskDetailLayoutDeleteMutation(
-    $input: DeleteRiskInput!
-    $connections: [ID!]!
-  ) {
-    deleteRisk(input: $input) {
-      deletedRiskId @deleteEdge(connections: $connections)
     }
   }
 `;
@@ -93,141 +80,105 @@ interface RiskDetailLayoutProps {
   queryRef: PreloadedQuery<RiskDetailLayoutQuery>;
 }
 
-export default function RiskDetailLayout(props: RiskDetailLayoutProps) {
-  const { riskId } = useParams<{
-    riskId: string;
-  }>();
+export function RiskDetailLayout({ queryRef }: RiskDetailLayoutProps) {
+  const { t } = useTranslation();
+  const { riskId } = useParams<{ riskId: string }>();
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   if (!riskId) {
     throw new Error("Cannot load risk detail page without riskId parameter");
   }
 
-  const { t } = useTranslation();
-  const data = usePreloadedQuery<RiskDetailLayoutQuery>(riskDetailLayoutQuery, props.queryRef);
+  const data = usePreloadedQuery<RiskDetailLayoutQuery>(riskDetailLayoutQuery, queryRef);
   if (data.node?.__typename !== "Risk") {
     throw new Error("Risk not found");
   }
   const risk = data.node;
 
-  const [deleteRisk] = useMutation<RiskDetailLayoutDeleteMutation>(deleteRiskMutation);
-
   usePageTitle(`${risk.referenceId} ${risk.name}`);
-  const confirm = useConfirm();
 
-  const onDelete = () => {
-    const connectionId = ConnectionHandler.getConnectionID(
-      organizationId,
-      RisksConnectionKey,
-    );
-    confirm(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          void deleteRisk({
-            variables: {
-              input: { riskId },
-              connections: [connectionId],
-            },
-            onCompleted() {
-              void navigate(`/organizations/${organizationId}/risk-management/risks`);
-              resolve();
-            },
-            onError(error) {
-              reject(error);
-            },
-          });
-        }),
-      {
-        message: t(
-          risk.riskAnalysisHistoryCount > 0
-            ? "riskDetailLayout.deleteConfirmationWithHistory"
-            : "riskDetailLayout.deleteConfirmation",
-          {
-            name: risk.name,
-            referenceId: risk.referenceId,
-            count: risk.riskAnalysisHistoryCount,
-          },
-        ),
-      },
-    );
-  };
-
-  const documentsCount = risk.documentsInfo?.totalCount ?? 0;
-  const internalControlsCount = risk.internalControlsInfo?.totalCount ?? 0;
-  const controlsCount = risk.controlsInfo?.totalCount ?? 0;
-  const obligationsCount = risk.obligationsInfo?.totalCount ?? 0;
-  const scenariosCount = risk.scenariosInfo?.totalCount ?? 0;
-  const mitigationsCount = risk.mitigationsInfo?.totalCount ?? 0;
-
-  const baseTabUrl = `/organizations/${organizationId}/risk-management/risks/${riskId}`;
+  const listUrl = `/organizations/${organizationId}/risk-management/risks`;
+  const tabs = [
+    { path: "mitigations", label: t("riskDetailLayout.tabs.mitigations"), count: risk.mitigationsInfo.totalCount },
+    { path: "overview", label: t("riskDetailLayout.tabs.overview") },
+    { path: "internal-controls", label: t("riskDetailLayout.tabs.internalControls"), count: risk.internalControlsInfo.totalCount },
+    { path: "documents", label: t("riskDetailLayout.tabs.documents"), count: risk.documentsInfo.totalCount },
+    { path: "controls", label: t("riskDetailLayout.tabs.controls"), count: risk.controlsInfo.totalCount },
+    { path: "obligations", label: t("riskDetailLayout.tabs.obligations"), count: risk.obligationsInfo.totalCount },
+    { path: "scenarios", label: t("riskDetailLayout.tabs.scenarios"), count: risk.scenariosInfo.totalCount ?? 0 },
+  ];
+  const { root, back, header, intro, title, reference, description, actions, count } = risksPage();
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-end items-center mb-4">
-        <div className="flex gap-2">
+    <div className={root()}>
+      <Link
+        to={listUrl}
+        size={2}
+        color="neutral"
+        underline={false}
+        iconStart={<CaretLeftIcon />}
+        className={back()}
+      >
+        {t("nav.risks")}
+      </Link>
+
+      <div className={header()}>
+        <div className={intro()}>
+          <Heading level={1} size={6} weight="medium" highContrast className={title()}>
+            <Text size={4} className={reference()}>{risk.referenceId}</Text>
+            {risk.name}
+          </Heading>
+          {risk.description && (
+            <Text size={2} className={description()}>{risk.description}</Text>
+          )}
+        </div>
+        <div className={actions()}>
           {risk.canUpdate && (
-            <FormRiskDialog
-              trigger={(
-                <Button icon={IconPencil} variant="secondary">
-                  {t("riskDetailLayout.actions.edit")}
-                </Button>
-              )}
-              risk={risk}
-            />
+            <Button
+              variant="soft"
+              color="neutral"
+              iconStart={<PencilSimpleIcon />}
+              onClick={() => setEditOpen(true)}
+            >
+              {t("riskDetailLayout.actions.edit")}
+            </Button>
           )}
           {risk.canDelete && (
-            <ActionDropdown variant="secondary">
-              <DropdownItem
-                variant="danger"
-                icon={IconTrashCan}
-                onClick={onDelete}
-              >
-                {t("riskDetailLayout.actions.delete")}
-              </DropdownItem>
-            </ActionDropdown>
+            <Button variant="soft" color="red" iconStart={<TrashIcon />} onClick={() => setDeleteOpen(true)}>
+              {t("riskDetailLayout.actions.delete")}
+            </Button>
           )}
         </div>
       </div>
 
-      <PageHeader
-        title={(
-          <span className="flex items-baseline gap-3">
-            <span className="font-mono text-txt-secondary">{risk.referenceId}</span>
-            <span>{risk.name}</span>
-          </span>
-        )}
-        description={risk.description}
-      />
-      <Tabs>
-        <TabLink to={`${baseTabUrl}/mitigations`}>
-          {t("riskDetailLayout.tabs.mitigations")}
-          <TabBadge>{mitigationsCount}</TabBadge>
-        </TabLink>
-        <TabLink to={`${baseTabUrl}/internal-controls`}>
-          {t("riskDetailLayout.tabs.internalControls")}
-          <TabBadge>{internalControlsCount}</TabBadge>
-        </TabLink>
-        <TabLink to={`${baseTabUrl}/documents`}>
-          {t("riskDetailLayout.tabs.documents")}
-          <TabBadge>{documentsCount}</TabBadge>
-        </TabLink>
-        <TabLink to={`${baseTabUrl}/controls`}>
-          {t("riskDetailLayout.tabs.controls")}
-          <TabBadge>{controlsCount}</TabBadge>
-        </TabLink>
-        <TabLink to={`${baseTabUrl}/obligations`}>
-          {t("riskDetailLayout.tabs.obligations")}
-          <TabBadge>{obligationsCount}</TabBadge>
-        </TabLink>
-        <TabLink to={`${baseTabUrl}/scenarios`}>
-          {t("riskDetailLayout.tabs.scenarios")}
-          <TabBadge>{scenariosCount}</TabBadge>
-        </TabLink>
-        <TabLink to={`${baseTabUrl}/overview`}>{t("riskDetailLayout.tabs.overview")}</TabLink>
-      </Tabs>
+      <TabsNav aria-label={t("riskDetailLayout.tabs.label")}>
+        {tabs.map(tab => (
+          <TabsNavLink key={tab.path} to={`${listUrl}/${riskId}/${tab.path}`}>
+            {tab.label}
+            {tab.count != null && (
+              <Badge variant="soft" color="neutral" className={count()}>{tab.count}</Badge>
+            )}
+          </TabsNavLink>
+        ))}
+      </TabsNav>
 
       <Outlet />
+
+      {risk.canUpdate && (
+        <FormRiskDialog open={editOpen} onOpenChange={setEditOpen} risk={risk} />
+      )}
+      {risk.canDelete && (
+        <RiskDeleteDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          riskKey={risk}
+          connectionId={ConnectionHandler.getConnectionID(organizationId, RisksConnectionKey)}
+          onDeleted={() => void navigate(listUrl)}
+        />
+      )}
     </div>
   );
 }

@@ -18,30 +18,32 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  ActionDropdown,
-  DropdownItem,
-  IconCircleCheck,
-  IconPencil,
-  IconTrashCan,
-  Td,
-  Tr,
-  useConfirm,
-  useDialogRef,
-} from "@probo/ui";
+import { DotsThreeIcon, PencilSimpleIcon, ShieldCheckIcon, TrashIcon } from "@phosphor-icons/react";
+import { Avatar } from "@probo/ui/src/v2/Avatar/Avatar";
+import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
+import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
+import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
+import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
+import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment, useRelayEnvironment } from "react-relay";
 import { useParams } from "react-router";
 
 import type { RiskTreatmentPlanListItem_treatmentPlan$key } from "#/__generated__/core/RiskTreatmentPlanListItem_treatmentPlan.graphql";
-import type { RiskTreatmentPlanListItemDeleteMutation } from "#/__generated__/core/RiskTreatmentPlanListItemDeleteMutation.graphql";
+import { RiskScoreBadge } from "#/components/risks/RiskScoreBadge";
 import { updateStoreCounter } from "#/hooks/useMutationWithIncrement";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-import { useMutation } from "#/lib/relay/useMutation";
 
+import { TreatmentPlanDeleteDialog } from "../../risk-analyses/treatment-plans/_components/TreatmentPlanDeleteDialog";
 import { TreatmentPlanInternalControlsDialog } from "../../risk-analyses/treatment-plans/_components/TreatmentPlanInternalControlsDialog";
-import { TreatmentPlanScoreTags } from "../../risk-analyses/treatment-plans/_components/TreatmentPlanScoreTags";
 import { UpdateTreatmentPlanDialog } from "../../risk-analyses/treatment-plans/_components/UpdateTreatmentPlanDialog";
+import { treatmentPlanListItem } from "../../risk-analyses/treatment-plans/variants";
 
 export const riskMitigationListItemFragment = graphql`
   fragment RiskTreatmentPlanListItem_treatmentPlan on Mitigation {
@@ -53,6 +55,10 @@ export const riskMitigationListItemFragment = graphql`
     residualImpact
     owner @required(action: THROW) {
       fullName
+      emailAddress
+      avatar {
+        downloadUrl
+      }
     }
     riskAnalysis @required(action: THROW) {
       id
@@ -69,17 +75,7 @@ export const riskMitigationListItemFragment = graphql`
     canUpdate: permission(action: "risk-management:mitigation:update")
     canDelete: permission(action: "risk-management:mitigation:delete")
     ...UpdateTreatmentPlanDialog_treatmentPlan
-  }
-`;
-
-const deleteMutation = graphql`
-  mutation RiskTreatmentPlanListItemDeleteMutation(
-    $input: DeleteMitigationInput!
-    $connections: [ID!]!
-  ) {
-    deleteMitigation(input: $input) {
-      deletedMitigationId @deleteEdge(connections: $connections)
-    }
+    ...TreatmentPlanDeleteDialog_treatmentPlan
   }
 `;
 
@@ -95,106 +91,124 @@ export function RiskTreatmentPlanListItem({
   const { t } = useTranslation();
   const organizationId = useOrganizationId();
   const { riskId } = useParams<{ riskId: string }>();
-  const confirm = useConfirm();
-  const formDialogRef = useDialogRef();
-  const internalControlsDialogRef = useDialogRef();
-  const treatmentPlan = useFragment(riskMitigationListItemFragment, treatmentPlanKey);
   const relayEnv = useRelayEnvironment();
-  const [deleteTreatmentPlan]
-    = useMutation<RiskTreatmentPlanListItemDeleteMutation>(deleteMutation);
+  const treatmentPlan = useFragment(riskMitigationListItemFragment, treatmentPlanKey);
+  const [internalControlsOpen, setInternalControlsOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const { riskAnalysis } = treatmentPlan;
+  const { matrixSize, scoreLevels } = riskAnalysis;
+  const hasInternalControls = treatmentPlan.treatment !== "ACCEPTED";
+  const canUpdate = treatmentPlan.canUpdate && matrixSize != null;
+  const { analysisCell, name, owner, ownerName, nowrap } = treatmentPlanListItem();
 
-  const onDelete = () => {
-    confirm(
-      async () => {
-        await deleteTreatmentPlan({
-          variables: {
-            input: { mitigationId: treatmentPlan.id },
-            connections: [connectionId],
-          },
-        });
-        if (riskId) {
-          updateStoreCounter(relayEnv, riskId, "mitigations(first:0)", -1);
-        }
-      },
-      {
-        message: t("riskMitigationListItem.deleteConfirmation", {
-          name: treatmentPlan.riskAnalysis.name,
-        }),
-      },
-    );
-  };
-
-  const analysisMatrix = treatmentPlan.riskAnalysis.matrixSize;
-  const matrixSize = analysisMatrix
-    ? { rows: analysisMatrix.rows, cols: analysisMatrix.cols }
-    : null;
+  function handleDeleted() {
+    if (riskId) {
+      updateStoreCounter(relayEnv, riskId, "mitigations(first:0)", -1);
+    }
+  }
 
   return (
-    <>
-      {matrixSize && (
-        <UpdateTreatmentPlanDialog
-          dialogRef={formDialogRef}
-          treatmentPlanKey={treatmentPlan}
-          matrixSize={matrixSize}
-        />
-      )}
-      <TreatmentPlanInternalControlsDialog
-        dialogRef={internalControlsDialogRef}
-        treatmentPlanId={treatmentPlan.id}
-      />
-      <Tr to={`/organizations/${organizationId}/risk-management/risk-analyses/${treatmentPlan.riskAnalysis.id}/mitigations`}>
-        <Td className="font-medium">{treatmentPlan.riskAnalysis.name}</Td>
-        <Td>
-          {t(`formRiskDialog.treatments.${treatmentPlan.treatment.toLowerCase()}`)}
-        </Td>
-        <Td>
-          {treatmentPlan.owner.fullName}
-        </Td>
-        <Td>
-          <TreatmentPlanScoreTags
-            inherentLikelihood={treatmentPlan.inherentLikelihood}
-            inherentImpact={treatmentPlan.inherentImpact}
-            residualLikelihood={treatmentPlan.residualLikelihood}
-            residualImpact={treatmentPlan.residualImpact}
-            matrixSize={matrixSize ?? { rows: 5, cols: 5 }}
-            scoreLevels={treatmentPlan.riskAnalysis.scoreLevels.map(level => ({
-              level: level.level,
-              minScore: level.minScore,
-            }))}
+    <TableRow align="center" interactive>
+      <TableRowHeaderCell className={analysisCell()}>
+        <TableLink
+          to={`/organizations/${organizationId}/risk-management/risk-analyses/${riskAnalysis.id}/mitigations`}
+          className={name()}
+        >
+          {riskAnalysis.name}
+        </TableLink>
+      </TableRowHeaderCell>
+      <TableCell>
+        <Text size={2}>{t(`formRiskDialog.treatments.${treatmentPlan.treatment.toLowerCase()}`)}</Text>
+      </TableCell>
+      <TableCell>
+        <span className={owner()}>
+          <Avatar
+            size={1}
+            radius="full"
+            name={treatmentPlan.owner.fullName}
+            email={treatmentPlan.owner.emailAddress}
+            src={treatmentPlan.owner.avatar?.downloadUrl}
           />
-        </Td>
-        <Td noLink width={50} className="text-end">
-          {(treatmentPlan.treatment !== "ACCEPTED" || treatmentPlan.canUpdate || treatmentPlan.canDelete) && (
-            <ActionDropdown>
-              {treatmentPlan.treatment !== "ACCEPTED" && (
-                <DropdownItem
-                  icon={IconCircleCheck}
-                  onClick={() => internalControlsDialogRef.current?.open()}
+          <Text size={2} className={ownerName()}>{treatmentPlan.owner.fullName}</Text>
+        </span>
+      </TableCell>
+      <TableCell className={nowrap()}>
+        <RiskScoreBadge
+          likelihood={treatmentPlan.inherentLikelihood}
+          impact={treatmentPlan.inherentImpact}
+          matrixSize={matrixSize ?? undefined}
+          scoreLevels={scoreLevels}
+        />
+      </TableCell>
+      <TableCell className={nowrap()}>
+        <RiskScoreBadge
+          likelihood={treatmentPlan.residualLikelihood}
+          impact={treatmentPlan.residualImpact}
+          matrixSize={matrixSize ?? undefined}
+          scoreLevels={scoreLevels}
+        />
+      </TableCell>
+      <TableCell interactive justify="end">
+        {(hasInternalControls || canUpdate || treatmentPlan.canDelete) && (
+          <Dropdown>
+            <DropdownTrigger
+              render={(
+                <IconButton
+                  variant="ghost"
+                  color="neutral"
+                  aria-label={t("riskMitigationListItem.actions.menu", { name: riskAnalysis.name })}
                 >
+                  <DotsThreeIcon weight="bold" />
+                </IconButton>
+              )}
+            />
+            <DropdownPopup align="end">
+              {hasInternalControls && (
+                <DropdownItem iconStart={<ShieldCheckIcon />} onClick={() => setInternalControlsOpen(true)}>
                   {t("riskMitigationListItem.actions.internalControls")}
                 </DropdownItem>
               )}
-              {treatmentPlan.canUpdate && matrixSize && (
-                <DropdownItem
-                  icon={IconPencil}
-                  onClick={() => formDialogRef.current?.open()}
-                >
+              {canUpdate && (
+                <DropdownItem iconStart={<PencilSimpleIcon />} onClick={() => setEditOpen(true)}>
                   {t("riskMitigationListItem.actions.edit")}
                 </DropdownItem>
               )}
               {treatmentPlan.canDelete && (
-                <DropdownItem
-                  variant="danger"
-                  icon={IconTrashCan}
-                  onClick={onDelete}
-                >
+                <DropdownItem color="error" iconStart={<TrashIcon />} onClick={() => setDeleteOpen(true)}>
                   {t("riskMitigationListItem.actions.delete")}
                 </DropdownItem>
               )}
-            </ActionDropdown>
-          )}
-        </Td>
-      </Tr>
-    </>
+            </DropdownPopup>
+          </Dropdown>
+        )}
+        {hasInternalControls && (
+          <TreatmentPlanInternalControlsDialog
+            open={internalControlsOpen}
+            onOpenChange={setInternalControlsOpen}
+            treatmentPlanId={treatmentPlan.id}
+            riskAnalysisName={riskAnalysis.name}
+          />
+        )}
+        {canUpdate && (
+          <UpdateTreatmentPlanDialog
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            treatmentPlanKey={treatmentPlan}
+            matrixSize={matrixSize}
+            scoreLevels={scoreLevels}
+          />
+        )}
+        {treatmentPlan.canDelete && (
+          <TreatmentPlanDeleteDialog
+            open={deleteOpen}
+            onOpenChange={setDeleteOpen}
+            treatmentPlanKey={treatmentPlan}
+            connectionId={connectionId}
+            onDeleted={handleDeleted}
+          />
+        )}
+      </TableCell>
+    </TableRow>
   );
 }

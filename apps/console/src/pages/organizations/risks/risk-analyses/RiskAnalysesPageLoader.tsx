@@ -22,10 +22,10 @@ import { Suspense, useEffect } from "react";
 import { useQueryLoader } from "react-relay";
 
 import type { RiskAnalysesPageQuery } from "#/__generated__/core/RiskAnalysesPageQuery.graphql";
-import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
-import RiskAnalysesPage, { riskAnalysesPageQuery } from "./RiskAnalysesPage";
+import { RiskAnalysesPage, riskAnalysesPageQuery } from "./RiskAnalysesPage";
+import { RiskAnalysesPageSkeleton } from "./RiskAnalysesPageSkeleton";
 
 export default function RiskAnalysesPageLoader() {
   const organizationId = useOrganizationId();
@@ -37,11 +37,11 @@ export default function RiskAnalysesPageLoader() {
   }, [loadQuery, organizationId]);
 
   if (!queryRef) {
-    return <PageSkeleton />;
+    return <RiskAnalysesPageSkeleton />;
   }
 
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<RiskAnalysesPageSkeleton />}>
       <RiskAnalysesPage queryRef={queryRef} />
     </Suspense>
   );

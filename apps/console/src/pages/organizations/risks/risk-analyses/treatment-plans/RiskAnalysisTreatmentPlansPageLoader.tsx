@@ -18,81 +18,53 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { useQueryLoader } from "react-relay";
 import { useParams, useSearchParams } from "react-router";
 
 import type { RiskAnalysisTreatmentPlansPageQuery } from "#/__generated__/core/RiskAnalysisTreatmentPlansPageQuery.graphql";
-import { LinkCardSkeleton } from "#/components/skeletons/LinkCardSkeleton";
 
+import { RiskTabSkeleton } from "../../RiskTabSkeleton";
 import { matrixAsOf, parseAsOfDate } from "../_lib/matrixAsOf";
-import {
-  parseMatrixCell,
-  treatmentPlanFilterFromCell,
-  type TreatmentPlanFilterInput,
-} from "../_lib/matrixCell";
+import { parseMatrixCell, treatmentPlanFilterFromCell } from "../_lib/matrixCell";
 
-import RiskAnalysisTreatmentPlansPage, {
+import {
   riskAnalysisMitigationsPageQuery,
+  RiskAnalysisTreatmentPlansPage,
 } from "./RiskAnalysisTreatmentPlansPage";
 
 export default function RiskAnalysisTreatmentPlansPageLoader() {
   const { riskAnalysisId } = useParams<{ riskAnalysisId: string }>();
   const [params] = useSearchParams();
-  const search = params.toString();
+  const paramsRef = useRef(params);
   const [queryRef, loadQuery]
     = useQueryLoader<RiskAnalysisTreatmentPlansPageQuery>(riskAnalysisMitigationsPageQuery);
-  const { asOf, filter, includeUnplanned } = useMemo(() => {
-    const parsed = new URLSearchParams(search);
-    const nextAsOf = matrixAsOf(parseAsOfDate(parsed));
-
-    return {
-      asOf: nextAsOf,
-      filter: treatmentPlanFilterFromCell(parseMatrixCell(parsed)),
-      includeUnplanned: nextAsOf == null,
-    };
-  }, [search]);
 
   useEffect(() => {
+    paramsRef.current = params;
+  });
+
+  // Loads once per analysis. The page refetches when the cell or date changes,
+  // so that the matrices stay on screen and keep focus.
+  useEffect(() => {
     if (riskAnalysisId) {
+      const asOf = matrixAsOf(parseAsOfDate(paramsRef.current));
       loadQuery({
         riskAnalysisId,
-        filter,
+        filter: treatmentPlanFilterFromCell(parseMatrixCell(paramsRef.current)),
         asOf,
-        includeUnplanned,
+        includeUnplanned: asOf == null,
       });
     }
-  }, [asOf, filter, includeUnplanned, loadQuery, riskAnalysisId]);
+  }, [loadQuery, riskAnalysisId]);
 
-  const currentQueryRef = queryRef != null
-    && queryRef.variables.riskAnalysisId === riskAnalysisId
-    && queryRef.variables.asOf === asOf
-    && queryRef.variables.includeUnplanned === includeUnplanned
-    && sameTreatmentPlanFilter(queryRef.variables.filter, filter)
-    ? queryRef
-    : null;
-
-  if (currentQueryRef == null) {
-    return <LinkCardSkeleton />;
+  if (queryRef == null || queryRef.variables.riskAnalysisId !== riskAnalysisId) {
+    return <RiskTabSkeleton />;
   }
 
   return (
-    <Suspense key={riskAnalysisId} fallback={<LinkCardSkeleton />}>
-      <RiskAnalysisTreatmentPlansPage queryRef={currentQueryRef} />
+    <Suspense key={riskAnalysisId} fallback={<RiskTabSkeleton />}>
+      <RiskAnalysisTreatmentPlansPage queryRef={queryRef} />
     </Suspense>
   );
-}
-
-function sameTreatmentPlanFilter(
-  loaded: RiskAnalysisTreatmentPlansPageQuery["variables"]["filter"],
-  wanted: TreatmentPlanFilterInput | null,
-): boolean {
-  if (wanted == null) {
-    return loaded == null;
-  }
-
-  return loaded != null
-    && loaded.scoreType === wanted.scoreType
-    && loaded.likelihood === wanted.likelihood
-    && loaded.impact === wanted.impact;
 }

@@ -23,9 +23,10 @@ import { useQueryLoader } from "react-relay";
 import { useParams } from "react-router";
 
 import type { RiskTreatmentPlansPageQuery } from "#/__generated__/core/RiskTreatmentPlansPageQuery.graphql";
-import { LinkCardSkeleton } from "#/components/skeletons/LinkCardSkeleton";
 
-import RiskTreatmentPlansPage, { riskMitigationsPageQuery } from "./RiskTreatmentPlansPage";
+import { RiskTabSkeleton } from "../RiskTabSkeleton";
+
+import { riskMitigationsPageQuery, RiskTreatmentPlansPage } from "./RiskTreatmentPlansPage";
 
 export default function RiskTreatmentPlansPageLoader() {
   const { riskId } = useParams<{ riskId: string }>();
@@ -39,11 +40,11 @@ export default function RiskTreatmentPlansPageLoader() {
   }, [loadQuery, riskId]);
 
   if (!queryRef) {
-    return <LinkCardSkeleton />;
+    return <RiskTabSkeleton />;
   }
 
   return (
-    <Suspense fallback={<LinkCardSkeleton />}>
+    <Suspense fallback={<RiskTabSkeleton />}>
       <RiskTreatmentPlansPage queryRef={queryRef} />
     </Suspense>
   );

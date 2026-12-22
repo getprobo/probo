@@ -23,9 +23,9 @@ import { useQueryLoader } from "react-relay";
 import { useParams } from "react-router";
 
 import type { ThirdPartyRiskAssessmentPageQuery } from "#/__generated__/core/ThirdPartyRiskAssessmentPageQuery.graphql";
-import { LinkCardSkeleton } from "#/components/skeletons/LinkCardSkeleton";
 
 import ThirdPartyRiskAssessmentPage, { thirdPartyRiskAssessmentPageQuery } from "./ThirdPartyRiskAssessmentPage";
+import { ThirdPartyRiskAssessmentPageSkeleton } from "./ThirdPartyRiskAssessmentPageSkeleton";
 
 export default function ThirdPartyRiskAssessmentPageLoader() {
   const { thirdPartyId } = useParams<{ thirdPartyId: string }>();
@@ -39,11 +39,11 @@ export default function ThirdPartyRiskAssessmentPageLoader() {
   }, [loadQuery, thirdPartyId]);
 
   if (!queryRef) {
-    return <LinkCardSkeleton />;
+    return <ThirdPartyRiskAssessmentPageSkeleton />;
   }
 
   return (
-    <Suspense fallback={<LinkCardSkeleton />}>
+    <Suspense fallback={<ThirdPartyRiskAssessmentPageSkeleton />}>
       <ThirdPartyRiskAssessmentPage queryRef={queryRef} />
     </Suspense>
   );

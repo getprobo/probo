@@ -23,7 +23,8 @@ import { useQueryLoader } from "react-relay";
 import { useParams } from "react-router";
 
 import type { RiskObligationsPageQuery } from "#/__generated__/core/RiskObligationsPageQuery.graphql";
-import { LinkCardSkeleton } from "#/components/skeletons/LinkCardSkeleton";
+
+import { RiskTabSkeleton } from "../RiskTabSkeleton";
 
 import RiskObligationsPage, {
   riskObligationsPageQuery,
@@ -41,11 +42,11 @@ export default function RiskObligationsPageLoader() {
   }, [loadQuery, riskId]);
 
   if (!queryRef) {
-    return <LinkCardSkeleton />;
+    return <RiskTabSkeleton />;
   }
 
   return (
-    <Suspense fallback={<LinkCardSkeleton />}>
+    <Suspense fallback={<RiskTabSkeleton />}>
       <RiskObligationsPage queryRef={queryRef} />
     </Suspense>
   );

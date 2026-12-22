@@ -19,10 +19,15 @@
 // SOFTWARE.
 
 import { useState } from "react";
+import { MemoryRouter } from "react-router";
+
+import { Badge } from "../Badge/Badge";
 
 import { Tabs } from "./Tabs";
 import { TabsIndicator } from "./TabsIndicator";
 import { TabsList } from "./TabsList";
+import { TabsNav } from "./TabsNav";
+import { TabsNavLink } from "./TabsNavLink";
 import { TabsPanel } from "./TabsPanel";
 import { TabsSkeleton } from "./TabsSkeleton";
 import { TabsTab } from "./TabsTab";
@@ -90,4 +95,19 @@ export function WithPanels() {
 
 export function Skeleton() {
   return <TabsSkeleton />;
+}
+
+export function RouteTabs() {
+  return (
+    <MemoryRouter initialEntries={["/mitigations"]}>
+      <TabsNav aria-label="Risk sections">
+        <TabsNavLink to="/mitigations">
+          Mitigations
+          <Badge size={1}>3</Badge>
+        </TabsNavLink>
+        <TabsNavLink to="/documents">Documents</TabsNavLink>
+        <TabsNavLink to="/overview">Overview</TabsNavLink>
+      </TabsNav>
+    </MemoryRouter>
+  );
 }

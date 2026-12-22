@@ -18,7 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, IconChevronDown, Spinner, Table, Tbody, Td, Th, Thead, Tr } from "@probo/ui";
+import { ShieldCheckIcon } from "@phosphor-icons/react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { useTranslation } from "react-i18next";
 import {
   graphql,
@@ -30,6 +36,9 @@ import {
 import type { RiskTreatmentPlansPageFragment$key } from "#/__generated__/core/RiskTreatmentPlansPageFragment.graphql";
 import type { RiskTreatmentPlansPageQuery } from "#/__generated__/core/RiskTreatmentPlansPageQuery.graphql";
 import type { RiskTreatmentPlansPageRefetchQuery } from "#/__generated__/core/RiskTreatmentPlansPageRefetchQuery.graphql";
+import { TableEmptyRow } from "#/components/table/TableEmptyRow";
+
+import { treatmentPlansSection } from "../risk-analyses/treatment-plans/variants";
 
 import { RiskTreatmentPlanListItem } from "./_components/RiskTreatmentPlanListItem";
 
@@ -73,7 +82,7 @@ interface RiskTreatmentPlansPageProps {
   queryRef: PreloadedQuery<RiskTreatmentPlansPageQuery>;
 }
 
-export default function RiskTreatmentPlansPage({ queryRef }: RiskTreatmentPlansPageProps) {
+export function RiskTreatmentPlansPage({ queryRef }: RiskTreatmentPlansPageProps) {
   const { t } = useTranslation();
   const data = usePreloadedQuery<RiskTreatmentPlansPageQuery>(
     riskMitigationsPageQuery,
@@ -91,44 +100,49 @@ export default function RiskTreatmentPlansPage({ queryRef }: RiskTreatmentPlansP
   const plans = risk.mitigations.edges.map(edge => edge.node);
   const connectionId = risk.mitigations.__id;
 
+  const { list, headerCell, loadMore } = treatmentPlansSection();
+
   return (
-    <div className="space-y-4">
-      <Table>
-        <Thead>
-          <Tr>
-            <Th>{t("riskMitigationsPage.columns.analysis")}</Th>
-            <Th>{t("riskMitigationsPage.columns.treatment")}</Th>
-            <Th>{t("riskMitigationsPage.columns.owner")}</Th>
-            <Th>{t("riskMitigationsPage.columns.scores")}</Th>
-            <Th className="w-12" />
-          </Tr>
-        </Thead>
-        <Tbody>
-          {plans.length === 0 && (
-            <Tr>
-              <Td colSpan={5} className="text-center text-txt-secondary">
-                {t("riskMitigationsPage.empty")}
-              </Td>
-            </Tr>
-          )}
-          {plans.map(plan => (
-            <RiskTreatmentPlanListItem
-              key={plan.id}
-              treatmentPlanKey={plan}
-              connectionId={connectionId}
-            />
-          ))}
-        </Tbody>
+    <div className={list()}>
+      <Table size={2} variant="surface">
+        <TableHeader>
+          <TableRow align="center">
+            <TableColumnHeaderCell>{t("riskMitigationsPage.columns.analysis")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("riskMitigationsPage.columns.treatment")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("riskMitigationsPage.columns.owner")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell className={headerCell()}>{t("ui.risk.inherent")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell className={headerCell()}>{t("ui.risk.residual")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell aria-label={t("common.actions.moreActions")} />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {plans.length === 0
+            ? (
+                <TableEmptyRow
+                  colSpan={6}
+                  icon={<ShieldCheckIcon weight="duotone" />}
+                  title={t("riskMitigationsPage.empty.title")}
+                  description={t("riskMitigationsPage.empty.description")}
+                />
+              )
+            : plans.map(plan => (
+                <RiskTreatmentPlanListItem
+                  key={plan.id}
+                  treatmentPlanKey={plan}
+                  connectionId={connectionId}
+                />
+              ))}
+        </TableBody>
       </Table>
       {hasNext && (
         <Button
-          variant="tertiary"
+          variant="ghost"
+          color="neutral"
+          className={loadMore()}
+          loading={isLoadingNext}
           onClick={() => loadNext(PAGE_SIZE)}
-          className="mx-auto"
-          disabled={isLoadingNext}
-          icon={isLoadingNext ? Spinner : IconChevronDown}
         >
-          {t("sortableTable.actions.showMore")}
+          {t("common.actions.loadMore")}
         </Button>
       )}
     </div>

@@ -18,34 +18,38 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { formatDatetime } from "@probo/helpers";
-import {
-  Breadcrumb,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  Field,
-  Input,
-  useDialogRef,
-} from "@probo/ui";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { formatDatetime, toPeriod } from "@probo/helpers";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Dialog } from "@probo/ui/src/v2/Dialog/Dialog";
+import { DialogBody } from "@probo/ui/src/v2/Dialog/DialogBody";
+import { DialogClose } from "@probo/ui/src/v2/Dialog/DialogClose";
+import { DialogFooter } from "@probo/ui/src/v2/Dialog/DialogFooter";
+import { DialogHeader } from "@probo/ui/src/v2/Dialog/DialogHeader";
+import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
+import { DialogTitle } from "@probo/ui/src/v2/Dialog/DialogTitle";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useEffect, useState } from "react";
+import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import type { ForkRiskAnalysisDialog_riskAnalysis$key } from "#/__generated__/core/ForkRiskAnalysisDialog_riskAnalysis.graphql";
 import type { ForkRiskAnalysisDialogMutation } from "#/__generated__/core/ForkRiskAnalysisDialogMutation.graphql";
+import { riskLevelKey } from "#/components/risks/riskLevels";
 import { useMutation } from "#/lib/relay/useMutation";
-import { RichEditor } from "#/pages/organizations/_components/RichEditor";
 import { isRichEditorContentEmpty } from "#/pages/organizations/_lib/richEditorContent";
 
-import { riskAnalysisDescriptionField } from "../variants";
+import { riskDialog } from "../../variants";
 
 import { formatMatrixSize } from "./matrixSize";
+import {
+  RiskAnalysisDescriptionFields,
+  type RiskAnalysisFormValues,
+  RiskAnalysisPeriodFields,
+} from "./RiskAnalysisFields";
 import { formatScoreLevelSummary } from "./scoreLevels";
 
-export const forkRiskAnalysisDialogFragment = graphql`
+const forkRiskAnalysisDialogFragment = graphql`
   fragment ForkRiskAnalysisDialog_riskAnalysis on RiskAnalysis {
     id
     name
@@ -77,52 +81,46 @@ const forkMutation = graphql`
   }
 `;
 
-type FormData = {
-  name: string;
-  description: string;
-  periodStart: string;
-  periodEnd: string;
-};
-
 interface ForkRiskAnalysisDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   riskAnalysisKey: ForkRiskAnalysisDialog_riskAnalysis$key;
   connectionId: string;
-  dialogRef?: ReturnType<typeof useDialogRef>;
 }
 
-export function ForkRiskAnalysisDialog({
-  riskAnalysisKey,
-  connectionId,
-  dialogRef: dialogRefFromParent,
-}: ForkRiskAnalysisDialogProps) {
+export function ForkRiskAnalysisDialog(props: ForkRiskAnalysisDialogProps) {
+  const { open, onOpenChange, riskAnalysisKey, connectionId } = props;
   const { t } = useTranslation();
-  const localDialogRef = useDialogRef();
-  const dialogRef = dialogRefFromParent ?? localDialogRef;
   const riskAnalysis = useFragment(forkRiskAnalysisDialogFragment, riskAnalysisKey);
-  const [forkRiskAnalysis, isForking] = useMutation<ForkRiskAnalysisDialogMutation>(forkMutation);
+  const { name, description, scoreLevels, matrixSize: { rows, cols } } = riskAnalysis;
   const [uploading, setUploading] = useState(false);
-  const { register, handleSubmit, control, formState } = useForm<FormData>({
-    values: {
-      name: riskAnalysis.name,
-      description: riskAnalysis.description ?? "",
-      periodStart: "",
-      periodEnd: "",
-    },
+  const [forkRiskAnalysis, isForking] = useMutation<ForkRiskAnalysisDialogMutation>(forkMutation, {
+    successMessage: t("forkRiskAnalysisDialog.messages.forked"),
+    errorToast: t("forkRiskAnalysisDialog.errors.fork"),
   });
+  const form = useForm<RiskAnalysisFormValues>({
+    defaultValues: { name, description: description ?? "", periodStart: "", periodEnd: "" },
+  });
+  const { handleSubmit, reset } = form;
+  const { layout, fields, section } = riskDialog();
+  const inherited = [
+    { label: t("riskAnalysisFields.matrixSize"), value: formatMatrixSize(rows, cols) },
+    {
+      label: t("scoreLevels.field"),
+      value: formatScoreLevelSummary(scoreLevels, rows * cols, level => t(riskLevelKey(level))),
+    },
+  ];
 
-  const onSubmit = async (data: FormData) => {
+  useEffect(() => {
+    if (open) {
+      reset({ name, description: description ?? "", periodStart: "", periodEnd: "" });
+    }
+  }, [description, name, open, reset]);
+
+  async function onSubmit(data: RiskAnalysisFormValues) {
     if (uploading) {
       return;
     }
-
-    const periodStart = formatDatetime(data.periodStart);
-    const periodEnd = formatDatetime(data.periodEnd);
-    const period = periodStart || periodEnd
-      ? {
-          start: periodStart ?? null,
-          end: periodEnd ?? null,
-        }
-      : null;
 
     try {
       await forkRiskAnalysis({
@@ -131,106 +129,54 @@ export function ForkRiskAnalysisDialog({
             riskAnalysisId: riskAnalysis.id,
             name: data.name,
             description: isRichEditorContentEmpty(data.description) ? null : data.description,
-            period,
+            period: toPeriod(formatDatetime(data.periodStart), formatDatetime(data.periodEnd)),
           },
           connections: [connectionId],
         },
       });
-      dialogRef.current?.close();
+      onOpenChange(false);
     } catch {
-      // Error toast is handled by useMutation.
+      // useMutation shows the error. The dialog stays open to retry.
     }
-  };
+  }
 
   return (
-    <Dialog
-      className="max-w-2xl"
-      ref={dialogRef}
-      title={(
-        <Breadcrumb
-          items={[
-            t("forkRiskAnalysisDialog.breadcrumb.riskAnalyses"),
-            t("forkRiskAnalysisDialog.title"),
-          ]}
-        />
-      )}
-    >
-      <form onSubmit={e => void handleSubmit(onSubmit)(e)}>
-        <DialogContent padded className="space-y-4">
-          <Field
-            label={t("forkRiskAnalysisDialog.fields.name")}
-            {...register("name", { required: t("forkRiskAnalysisDialog.validation.nameRequired") })}
-            type="text"
-            error={formState.errors.name?.message}
-            placeholder={t("forkRiskAnalysisDialog.placeholders.name")}
-          />
-          <Field label={t("forkRiskAnalysisDialog.fields.description")}>
-            <Controller
-              control={control}
-              name="description"
-              render={({ field }) => (
-                <RichEditor
-                  className={riskAnalysisDescriptionField().editor()}
-                  content={field.value}
-                  disabled={isForking}
-                  placeholder={t("forkRiskAnalysisDialog.placeholders.description")}
-                  aria-label={t("forkRiskAnalysisDialog.fields.description")}
-                  onChangeContent={field.onChange}
-                  onUploadingChange={setUploading}
-                />
-              )}
-            />
-          </Field>
-          <Field
-            disabled
-            label={t("forkRiskAnalysisDialog.fields.matrixSize")}
-            type="text"
-            value={formatMatrixSize(
-              riskAnalysis.matrixSize.rows,
-              riskAnalysis.matrixSize.cols,
-            )}
-          />
-          <Field
-            disabled
-            label={t("scoreLevels.field")}
-            type="text"
-            value={formatScoreLevelSummary(
-              riskAnalysis.scoreLevels.map(level => ({
-                level: level.level,
-                minScore: level.minScore,
-              })),
-              riskAnalysis.matrixSize.rows * riskAnalysis.matrixSize.cols,
-              level => t(`ui.risk.severity.${level.toLowerCase()}`),
-            )}
-          />
-          <Field
-            label={t("forkRiskAnalysisDialog.fields.periodStart")}
-            error={formState.errors.periodStart?.message}
-          >
-            <Input {...register("periodStart")} type="date" />
-          </Field>
-          <Field
-            label={t("forkRiskAnalysisDialog.fields.periodEnd")}
-            error={formState.errors.periodEnd?.message}
-          >
-            <Input
-              {...register("periodEnd", {
-                validate: (value, formValues) =>
-                  !value
-                  || !formValues.periodStart
-                  || value >= formValues.periodStart
-                  || t("forkRiskAnalysisDialog.validation.periodEndBeforeStart"),
-              })}
-              type="date"
-            />
-          </Field>
-        </DialogContent>
-        <DialogFooter>
-          <Button type="submit" disabled={isForking || uploading}>
-            {t("forkRiskAnalysisDialog.actions.fork")}
-          </Button>
-        </DialogFooter>
-      </form>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup>
+        <FormProvider {...form}>
+          <form noValidate className={layout()} onSubmit={event => void handleSubmit(onSubmit)(event)}>
+            <DialogHeader>
+              <DialogTitle>{t("forkRiskAnalysisDialog.title")}</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <div className={fields()}>
+                <RiskAnalysisDescriptionFields disabled={isForking} onUploadingChange={setUploading} />
+                <RiskAnalysisPeriodFields />
+                <dl className={section()}>
+                  {inherited.map(({ label, value }) => (
+                    <div key={label}>
+                      <dt><Text size={2} weight="medium" highContrast>{label}</Text></dt>
+                      <dd><Text size={2}>{value}</Text></dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose
+                render={(
+                  <Button type="button" variant="soft" color="neutral">
+                    {t("common.actions.cancel")}
+                  </Button>
+                )}
+              />
+              <Button type="submit" variant="solid" loading={isForking} disabled={uploading}>
+                {t("forkRiskAnalysisDialog.actions.fork")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </FormProvider>
+      </DialogPopup>
     </Dialog>
   );
 }

@@ -18,34 +18,44 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  Breadcrumb,
-  Button,
-  Combobox,
-  Dialog,
-  DialogFooter,
-  Field,
-  IconPlusLarge,
-  useDialogRef,
-} from "@probo/ui";
-import { type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import type { RiskScoreLevelMapping } from "@probo/helpers";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Dialog } from "@probo/ui/src/v2/Dialog/Dialog";
+import { DialogBody } from "@probo/ui/src/v2/Dialog/DialogBody";
+import { DialogClose } from "@probo/ui/src/v2/Dialog/DialogClose";
+import { DialogDescription } from "@probo/ui/src/v2/Dialog/DialogDescription";
+import { DialogFooter } from "@probo/ui/src/v2/Dialog/DialogFooter";
+import { DialogHeader } from "@probo/ui/src/v2/Dialog/DialogHeader";
+import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
+import { DialogTitle } from "@probo/ui/src/v2/Dialog/DialogTitle";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { graphql, useQueryLoader } from "react-relay";
+import { graphql, useFragment } from "react-relay";
 import { useParams } from "react-router";
 
-import type {
-  CreateTreatmentPlanDialogCreateMutation,
-  RiskTreatment,
-} from "#/__generated__/core/CreateTreatmentPlanDialogCreateMutation.graphql";
-import type { ScenarioLinkedRiskSelectQuery } from "#/__generated__/core/ScenarioLinkedRiskSelectQuery.graphql";
+import type { CreateTreatmentPlanDialog_risk$key } from "#/__generated__/core/CreateTreatmentPlanDialog_risk.graphql";
+import type { CreateTreatmentPlanDialogCreateMutation } from "#/__generated__/core/CreateTreatmentPlanDialogCreateMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import type { MatrixSize } from "../../_components/matrixSize";
+import {
+  type TreatmentPlanFormValues,
+  treatmentPlanInput,
+  type TreatmentPlanScoreName,
+} from "../_lib/treatmentPlanForm";
 import { type TreatmentPlanPrefillValues, usePrefillFromRisk } from "../_lib/usePrefillFromRisk";
+import { treatmentPlanDialog } from "../variants";
 
-import { ScenarioLinkedRiskSelect, scenarioLinkedRiskSelectQuery } from "./ScenarioLinkedRiskSelect";
 import { TreatmentPlanDialogFields } from "./TreatmentPlanDialogFields";
+
+const riskFragment = graphql`
+  fragment CreateTreatmentPlanDialog_risk on Risk {
+    id
+    referenceId
+    name
+  }
+`;
 
 const createMutation = graphql`
   mutation CreateTreatmentPlanDialogCreateMutation(
@@ -73,119 +83,100 @@ const createMutation = graphql`
   }
 `;
 
-type FormData = {
-  riskId: string;
-  treatment: RiskTreatment;
-  ownerId: string;
-  inherentLikelihood: string;
-  inherentImpact: string;
-  residualLikelihood: string;
-  residualImpact: string;
-};
-
 interface CreateTreatmentPlanDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  riskKey: CreateTreatmentPlanDialog_risk$key;
   connectionId: string;
   matrixSize: MatrixSize;
-  riskId?: string;
-  children?: ReactNode;
+  scoreLevels: ReadonlyArray<RiskScoreLevelMapping>;
   onCompleted?: () => void;
 }
 
-export function CreateTreatmentPlanDialog({
+export function CreateTreatmentPlanDialog(props: CreateTreatmentPlanDialogProps) {
+  const { open, onOpenChange, onCompleted, ...formProps } = props;
+  const popupRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup ref={popupRef} initialFocus={popupRef}>
+        <CreateTreatmentPlanForm
+          {...formProps}
+          popupRef={popupRef}
+          onCreated={() => {
+            onOpenChange(false);
+            onCompleted?.();
+          }}
+        />
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+// Mounts with the popup, so each opening starts clean and prefills again.
+function CreateTreatmentPlanForm({
+  riskKey,
   connectionId,
   matrixSize,
-  riskId: lockedRiskId,
-  children,
-  onCompleted,
-}: CreateTreatmentPlanDialogProps) {
+  scoreLevels,
+  popupRef,
+  onCreated,
+}: Pick<CreateTreatmentPlanDialogProps, "riskKey" | "connectionId" | "matrixSize" | "scoreLevels"> & {
+  popupRef: RefObject<HTMLDivElement | null>;
+  onCreated: () => void;
+}) {
   const { t } = useTranslation();
   const { riskAnalysisId } = useParams<{ riskAnalysisId: string }>();
-  const dialogRef = useDialogRef();
-  const [open, setOpen] = useState(false);
-  const [createTreatmentPlan, isCreating]
-    = useMutation<CreateTreatmentPlanDialogCreateMutation>(createMutation);
-  const [eligibleQueryRef, loadEligibleQuery]
-    = useQueryLoader<ScenarioLinkedRiskSelectQuery>(scenarioLinkedRiskSelectQuery);
-  const { control, handleSubmit, reset, resetField, setValue, setError, formState } = useForm<FormData>({
+  const { form } = treatmentPlanDialog();
+  const risk = useFragment(riskFragment, riskKey);
+  const [createTreatmentPlan, isCreating] = useMutation<CreateTreatmentPlanDialogCreateMutation>(createMutation, {
+    successMessage: t("createMitigationDialog.messages.created"),
+    errorToast: t("createMitigationDialog.errors.create"),
+  });
+  const { control, handleSubmit, setFocus, setValue, formState: { isSubmitted } } = useForm<TreatmentPlanFormValues>({
     defaultValues: {
-      riskId: lockedRiskId ?? "",
       treatment: "MITIGATED",
       ownerId: "",
-      inherentLikelihood: "1",
-      inherentImpact: "1",
-      residualLikelihood: "1",
-      residualImpact: "1",
+      inherentLikelihood: "",
+      inherentImpact: "",
+      residualLikelihood: "",
+      residualImpact: "",
     },
   });
-  const riskId = useWatch({ control, name: "riskId" });
-  const inherentLikelihood = useWatch({ control, name: "inherentLikelihood" });
-  const inherentImpact = useWatch({ control, name: "inherentImpact" });
-  const residualDirty = Boolean(
-    formState.dirtyFields.residualLikelihood || formState.dirtyFields.residualImpact,
-  );
-  const dirtyFieldsRef = useRef(formState.dirtyFields);
-  const [prefilledRiskId, setPrefilledRiskId] = useState("");
-  const prefillPending = Boolean(riskId) && prefilledRiskId !== riskId;
+  const [prefill, setPrefill] = useState<TreatmentPlanPrefillValues | null>(null);
+  const [residualEdited, setResidualEdited] = useState(false);
 
-  useEffect(() => {
-    dirtyFieldsRef.current = formState.dirtyFields;
-  });
+  const onPrefill = useCallback((values: TreatmentPlanPrefillValues) => {
+    setValue("treatment", values.treatment);
+    setValue("ownerId", values.ownerId);
+    setPrefill(values);
+  }, [setValue]);
 
-  useEffect(() => {
-    resetField("treatment");
-    resetField("ownerId");
-    resetField("inherentLikelihood");
-    resetField("inherentImpact");
-    resetField("residualLikelihood");
-    resetField("residualImpact");
-  }, [resetField, riskId]);
+  usePrefillFromRisk(risk.id, onPrefill);
 
+  // The fields are disabled until the prefill returns, so the popup holds focus
+  // until then. Focus stays put if the user has already moved it.
+  const isReady = prefill != null;
   useEffect(() => {
-    if (residualDirty) {
+    const active = document.activeElement;
+    if (isReady && (active === popupRef.current || !popupRef.current?.contains(active))) {
+      setFocus("treatment");
+    }
+  }, [isReady, popupRef, setFocus]);
+
+  function handleScoreChange(name: TreatmentPlanScoreName, value: string) {
+    if (name === "residualLikelihood" || name === "residualImpact") {
+      setResidualEdited(true);
       return;
     }
-
-    setValue("residualLikelihood", inherentLikelihood);
-    setValue("residualImpact", inherentImpact);
-  }, [inherentImpact, inherentLikelihood, residualDirty, setValue]);
-
-  const onPrefill = useCallback(
-    (values: TreatmentPlanPrefillValues) => {
-      if (values.riskId !== riskId) {
-        return;
-      }
-
-      const dirty = dirtyFieldsRef.current;
-      if (!dirty.treatment) {
-        setValue("treatment", values.treatment);
-      }
-      if (!dirty.ownerId) {
-        setValue("ownerId", values.ownerId);
-      }
-      setPrefilledRiskId(values.riskId);
-    },
-    [riskId, setValue],
-  );
-
-  usePrefillFromRisk(riskId, open, onPrefill);
-
-  const onSubmit = async (data: FormData) => {
-    if (!data.riskId) {
-      setError("riskId", {
-        type: "required",
-        message: t("createMitigationDialog.validation.riskRequired"),
+    if (!residualEdited) {
+      setValue(name === "inherentLikelihood" ? "residualLikelihood" : "residualImpact", value, {
+        shouldValidate: isSubmitted,
       });
-      return;
     }
+  }
 
-    if (!data.ownerId) {
-      setError("ownerId", {
-        type: "required",
-        message: t("createMitigationDialog.validation.ownerRequired"),
-      });
-      return;
-    }
-
+  async function onSubmit(values: TreatmentPlanFormValues) {
     if (!riskAnalysisId) {
       return;
     }
@@ -193,107 +184,47 @@ export function CreateTreatmentPlanDialog({
     try {
       await createTreatmentPlan({
         variables: {
-          input: {
-            riskId: data.riskId,
-            riskAnalysisId,
-            treatment: data.treatment,
-            ownerId: data.ownerId,
-            inherentLikelihood: Number(data.inherentLikelihood),
-            inherentImpact: Number(data.inherentImpact),
-            residualLikelihood: Number(data.residualLikelihood),
-            residualImpact: Number(data.residualImpact),
-          },
+          input: { riskId: risk.id, riskAnalysisId, ...treatmentPlanInput(values) },
           connections: [connectionId],
         },
       });
-      reset({
-        riskId: lockedRiskId ?? "",
-        treatment: "MITIGATED",
-        ownerId: "",
-        inherentLikelihood: "1",
-        inherentImpact: "1",
-        residualLikelihood: "1",
-        residualImpact: "1",
-      });
-      dialogRef.current?.close();
-      onCompleted?.();
+      onCreated();
     } catch {
-      // Error toast is handled by useMutation.
+      // useMutation shows the error. The dialog stays open to retry.
     }
-  };
+  }
 
   return (
-    <Dialog
-      ref={dialogRef}
-      trigger={children ?? (
-        <Button icon={IconPlusLarge} variant="secondary">
-          {t("createMitigationDialog.actions.add")}
-        </Button>
-      )}
-      title={(
-        <Breadcrumb
-          items={[
-            t("createMitigationDialog.breadcrumb.mitigations"),
-            t("createMitigationDialog.breadcrumb.new"),
-          ]}
-        />
-      )}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) {
-          return;
-        }
-        if (riskAnalysisId && !lockedRiskId) {
-          loadEligibleQuery({ riskAnalysisId });
-        }
-      }}
-    >
-      <form onSubmit={e => void handleSubmit(onSubmit)(e)}>
+    <form noValidate className={form()} onSubmit={event => void handleSubmit(onSubmit)(event)}>
+      <DialogHeader>
+        <DialogTitle>{t("createMitigationDialog.title")}</DialogTitle>
+        <DialogDescription>
+          {t("mitigationDialogFields.risk", { referenceId: risk.referenceId, name: risk.name })}
+        </DialogDescription>
+      </DialogHeader>
+      <DialogBody>
         <TreatmentPlanDialogFields
           control={control}
-          copy="createMitigationDialog"
-          disabled={prefillPending}
           matrixSize={matrixSize}
-        >
-          {lockedRiskId
-            ? null
-            : (
-                <Suspense
-                  fallback={(
-                    <Field
-                      disabled
-                      help={t("createMitigationDialog.hint")}
-                      label={t("createMitigationDialog.fields.risk")}
-                      name="riskId"
-                    >
-                      <Combobox
-                        disabled
-                        onSearch={() => {}}
-                        placeholder={t("createMitigationDialog.placeholders.risk")}
-                      >
-                        <div />
-                      </Combobox>
-                    </Field>
-                  )}
-                >
-                  {eligibleQueryRef
-                    ? (
-                        <ScenarioLinkedRiskSelect
-                          control={control}
-                          error={formState.errors.riskId?.message}
-                          queryRef={eligibleQueryRef}
-                        />
-                      )
-                    : null}
-                </Suspense>
-              )}
-        </TreatmentPlanDialogFields>
-        <DialogFooter>
-          <Button type="submit" disabled={isCreating || prefillPending}>
-            {t("createMitigationDialog.actions.create")}
-          </Button>
-        </DialogFooter>
-      </form>
-    </Dialog>
+          scoreLevels={scoreLevels}
+          ownerName={prefill?.ownerName ?? null}
+          residualHint={residualEdited ? undefined : t("createMitigationDialog.residualHint")}
+          disabled={!isReady}
+          onScoreChange={handleScoreChange}
+        />
+      </DialogBody>
+      <DialogFooter>
+        <DialogClose
+          render={(
+            <Button type="button" variant="soft" color="neutral">
+              {t("common.actions.cancel")}
+            </Button>
+          )}
+        />
+        <Button type="submit" variant="solid" loading={isCreating} disabled={!isReady}>
+          {t("createMitigationDialog.actions.create")}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

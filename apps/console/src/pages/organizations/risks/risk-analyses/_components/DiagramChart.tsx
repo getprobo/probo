@@ -19,18 +19,23 @@
 // SOFTWARE.
 
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
-import { Button, MermaidDiagram } from "@probo/ui";
+import { MermaidDiagram } from "@probo/ui";
+import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
-import { useEffect, useRef, useState } from "react";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchQuery, graphql, useFragment, useRelayEnvironment } from "react-relay";
 
 import type { DiagramChart_diagram$key } from "#/__generated__/core/DiagramChart_diagram.graphql";
 import type { DiagramChartMermaidQuery } from "#/__generated__/core/DiagramChartMermaidQuery.graphql";
 
+import { diagramChart } from "../diagrams/variants";
+
 const diagramChartFragment = graphql`
   fragment DiagramChart_diagram on RiskAnalysisDiagram {
     id
+    name
     mermaidChart @required(action: THROW)
     nodes(first: 100)
       @connection(key: "RiskAnalysisDiagram_nodes", filters: []) {
@@ -95,8 +100,10 @@ interface DiagramChartProps {
 
 export function DiagramChart({ diagramKey }: DiagramChartProps) {
   const { t } = useTranslation();
+  const toast = useToast();
   const environment = useRelayEnvironment();
   const diagram = useFragment(diagramChartFragment, diagramKey);
+  const { root, copy, canvas } = diagramChart();
   const mermaidChart = diagram.mermaidChart;
 
   const nodeSignature = diagram.nodes?.edges
@@ -113,6 +120,17 @@ export function DiagramChart({ diagramKey }: DiagramChartProps) {
     .join(";") ?? "";
   const signature = `${nodeSignature}::${boundarySignature}::${processSignature}::${threatSignature}`;
   const previousSignature = useRef(signature);
+
+  // The toast manager changes with every toast. As an effect dependency it
+  // would cancel the refetch when the mutation's own success toast appears.
+  const onRefreshError = useEffectEvent(() => {
+    toast.add({
+      title: t("diagramChart.refreshError.title"),
+      description: t("diagramChart.refreshError.description"),
+      type: "error",
+    });
+  });
+
   useEffect(() => {
     if (previousSignature.current === signature) {
       return;
@@ -123,27 +141,36 @@ export function DiagramChart({ diagramKey }: DiagramChartProps) {
       diagramChartMermaidQuery,
       { diagramId: diagram.id },
       { fetchPolicy: "network-only" },
-    ).subscribe({});
+    ).subscribe({ error: () => onRefreshError() });
     return () => subscription.unsubscribe();
   }, [signature, environment, diagram.id]);
 
   if (!mermaidChart) {
     return (
-      <div className="text-center text-txt-secondary text-sm py-6">
-        {t("diagramChart.empty")}
+      <div className="py-6 text-center">
+        <Text size={2}>{t("diagramChart.empty")}</Text>
       </div>
     );
   }
 
+  // The API bakes light-only colors into the source, and Mermaid turns them
+  // into inline styles that CSS cannot override. Without them, the classes on
+  // each shape take theme colors.
+  const themedChart = mermaidChart.replace(/^\s*(?:classDef|style)\s.*$/gm, "");
+
   return (
-    <div className="relative">
-      <div className="absolute right-0 top-0 z-10">
+    <div className={root()}>
+      <div className={copy()}>
         <CopyChartButton chart={mermaidChart} />
       </div>
-      <div className="overflow-x-auto">
-        <MermaidDiagram chart={mermaidChart} />
-        <Legend />
+      <div
+        role="img"
+        aria-label={t("diagramChart.label", { name: diagram.name })}
+        className={canvas()}
+      >
+        <MermaidDiagram chart={themedChart} />
       </div>
+      <ChartLegend />
     </div>
   );
 }
@@ -185,119 +212,46 @@ function CopyChartButton({ chart }: CopyChartButtonProps) {
   };
 
   return (
-    <Button
-      variant="secondary"
-      icon={copied ? CheckIcon : CopyIcon}
+    <IconButton
+      variant="soft"
+      color="neutral"
       onClick={onClick}
-      aria-label={t("diagramChart.copyMermaidSource")}
+      aria-label={copied ? t("diagramChart.copied") : t("diagramChart.copyMermaidSource")}
       title={t("diagramChart.copyMermaidSource")}
-    />
-  );
-}
-
-type LegendShape = "stadium" | "hexagon" | "rectangle" | "cylinder";
-
-type LegendItem = {
-  label: string;
-  shape: LegendShape;
-  fill: string;
-  stroke: string;
-  text: string;
-};
-
-function Legend() {
-  const { t } = useTranslation();
-  const items: LegendItem[] = [
-    { label: t("diagramChart.legend.entity"), shape: "stadium", fill: "#dbeafe", stroke: "#1d4ed8", text: "#1e3a8a" },
-    { label: t("diagramChart.legend.boundary"), shape: "rectangle", fill: "#ffffff", stroke: "#b45309", text: "#78350f" },
-    { label: t("diagramChart.legend.asset"), shape: "rectangle", fill: "#e5e7eb", stroke: "#374151", text: "#111827" },
-    { label: t("diagramChart.legend.data"), shape: "cylinder", fill: "#dcfce7", stroke: "#15803d", text: "#14532d" },
-    { label: t("diagramChart.legend.threat"), shape: "hexagon", fill: "#fee2e2", stroke: "#b91c1c", text: "#7f1d1d" },
-  ];
-  return (
-    <div className="flex flex-wrap items-center gap-3 mt-3">
-      {items.map(item => (
-        <LegendSwatch key={item.label} item={item} />
-      ))}
-    </div>
-  );
-}
-
-interface LegendSwatchProps {
-  item: LegendItem;
-}
-
-function LegendSwatch({ item }: LegendSwatchProps) {
-  const w = 88;
-  const h = 28;
-  return (
-    <svg
-      width={w}
-      height={h}
-      viewBox={`0 0 ${w} ${h}`}
-      aria-label={item.label}
     >
-      <LegendShapeEl shape={item.shape} w={w} h={h} fill={item.fill} stroke={item.stroke} />
-      <text
-        x={w / 2}
-        y={h / 2}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={11}
-        fontFamily="inherit"
-        fill={item.text}
-      >
-        {item.label}
-      </text>
-    </svg>
+      {copied ? <CheckIcon /> : <CopyIcon />}
+    </IconButton>
   );
 }
 
-interface LegendShapeElProps {
-  shape: LegendShape;
-  w: number;
-  h: number;
-  fill: string;
-  stroke: string;
-}
+function ChartLegend() {
+  const { t } = useTranslation();
+  const { legend, legendItem } = diagramChart();
+  const items = [
+    { kind: "entity", label: t("diagramChart.legend.entity"), shape: <rect x="1" y="1" width="26" height="14" rx="7" /> },
+    { kind: "boundary", label: t("diagramChart.legend.boundary"), shape: <rect x="1" y="1" width="26" height="14" /> },
+    { kind: "asset", label: t("diagramChart.legend.asset"), shape: <rect x="1" y="1" width="26" height="14" /> },
+    {
+      kind: "data",
+      label: t("diagramChart.legend.data"),
+      shape: (
+        <>
+          <path d="M1 4 A13 3 0 0 1 27 4 V12 A13 3 0 0 1 1 12 Z" />
+          <path d="M1 4 A13 3 0 0 0 27 4" />
+        </>
+      ),
+    },
+    { kind: "threat", label: t("diagramChart.legend.threat"), shape: <polygon points="1,8 6,1 22,1 27,8 22,15 6,15" /> },
+  ] as const;
 
-function LegendShapeEl({ shape, w, h, fill, stroke }: LegendShapeElProps) {
-  const sw = 1.5;
-  const common = { fill, stroke, strokeWidth: sw };
-
-  switch (shape) {
-    case "stadium":
-      return <rect x={sw / 2} y={sw / 2} width={w - sw} height={h - sw} rx={(h - sw) / 2} {...common} />;
-    case "rectangle":
-      return <rect x={sw / 2} y={sw / 2} width={w - sw} height={h - sw} {...common} />;
-    case "hexagon": {
-      const inset = 8;
-      const pts = [
-        `${inset},${h / 2}`,
-        `${inset + 4},${sw}`,
-        `${w - inset - 4},${sw}`,
-        `${w - inset},${h / 2}`,
-        `${w - inset - 4},${h - sw}`,
-        `${inset + 4},${h - sw}`,
-      ].join(" ");
-      return <polygon points={pts} {...common} />;
-    }
-    case "cylinder": {
-      const ry = 4;
-      return (
-        <g>
-          <path
-            d={`M ${sw / 2} ${ry + sw / 2} A ${(w - sw) / 2} ${ry} 0 0 1 ${w - sw / 2} ${ry + sw / 2} L ${w - sw / 2} ${h - ry - sw / 2} A ${(w - sw) / 2} ${ry} 0 0 1 ${sw / 2} ${h - ry - sw / 2} Z`}
-            {...common}
-          />
-          <path
-            d={`M ${sw / 2} ${ry + sw / 2} A ${(w - sw) / 2} ${ry} 0 0 0 ${w - sw / 2} ${ry + sw / 2}`}
-            fill="none"
-            stroke={stroke}
-            strokeWidth={sw}
-          />
-        </g>
-      );
-    }
-  }
+  return (
+    <ul className={legend()}>
+      {items.map(({ kind, label, shape }) => (
+        <li key={kind} className={legendItem()}>
+          <svg viewBox="0 0 28 16" className={diagramChart({ kind }).swatch()} aria-hidden>{shape}</svg>
+          <Text size={1}>{label}</Text>
+        </li>
+      ))}
+    </ul>
+  );
 }

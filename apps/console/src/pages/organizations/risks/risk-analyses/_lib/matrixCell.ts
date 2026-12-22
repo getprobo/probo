@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import type { MitigationFilter } from "#/__generated__/core/RiskAnalysisPlansSectionPlansQuery.graphql";
+
 export const matrixScoreTypes = ["inherent", "net", "residual"] as const;
 
 export type MatrixScoreType = (typeof matrixScoreTypes)[number];
@@ -88,4 +90,17 @@ export function treatmentPlanFilterFromCell(
     likelihood: cell.likelihood,
     impact: cell.impact,
   };
+}
+
+export function sameTreatmentPlanFilter(
+  a: MitigationFilter | null,
+  b: MitigationFilter | null,
+): boolean {
+  if (a == null || b == null) {
+    return a === b;
+  }
+
+  return a.scoreType === b.scoreType
+    && a.likelihood === b.likelihood
+    && a.impact === b.impact;
 }

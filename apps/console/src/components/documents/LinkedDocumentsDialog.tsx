@@ -18,32 +18,19 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DocumentTypeBadge,
-  IconMagnifyingGlass,
-  IconPlusLarge,
-  IconTrashCan,
-  InfiniteScrollTrigger,
-  Input,
-  Spinner,
-} from "@probo/ui";
-import { type ReactNode, Suspense, useMemo, useState } from "react";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { useTranslation } from "react-i18next";
-import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
-import { graphql } from "relay-runtime";
+import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay";
 
-import type {
-  LinkedDocumentsDialogFragment$data,
-  LinkedDocumentsDialogFragment$key,
-} from "#/__generated__/core/LinkedDocumentsDialogFragment.graphql";
+import type { LinkedDocumentsDialogFragment$key } from "#/__generated__/core/LinkedDocumentsDialogFragment.graphql";
 import type { LinkedDocumentsDialogQuery } from "#/__generated__/core/LinkedDocumentsDialogQuery.graphql";
 import type { LinkedDocumentsDialogQuery_fragment } from "#/__generated__/core/LinkedDocumentsDialogQuery_fragment.graphql";
+import { LinkDialog } from "#/components/linked-items/LinkDialog";
+import { LinkDialogList } from "#/components/linked-items/LinkDialogList";
+import { LinkDialogListItem } from "#/components/linked-items/LinkDialogListItem";
+import { matchesSearch } from "#/components/linked-items/matchesSearch";
+import { useLinkPages } from "#/components/linked-items/useLinkPages";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-import type { NodeOf } from "#/types";
 
 const documentsQuery = graphql`
   query LinkedDocumentsDialogQuery($organizationId: ID!) {
@@ -85,129 +72,78 @@ const documentsFragment = graphql`
   }
 `;
 
-type Props = {
-  children: ReactNode;
-  connectionId: string;
-  disabled?: boolean;
-  linkedDocuments?: { id: string }[];
-  onLink: (documentId: string) => void;
-  onUnlink: (documentId: string) => void;
-};
+interface LinkedDocumentsDialogResultsProps {
+  linkedDocuments: readonly { id: string }[];
+  // Items with a link or unlink request in flight.
+  pendingIds?: ReadonlySet<string>;
+  canUnlink?: boolean;
+  onLink: (id: string) => void;
+  onUnlink: (id: string) => void;
+}
 
-export function LinkedDocumentDialog({ children, ...props }: Props) {
+interface LinkedDocumentsDialogProps extends LinkedDocumentsDialogResultsProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function LinkedDocumentsDialog({ open, onOpenChange, ...results }: LinkedDocumentsDialogProps) {
   const { t } = useTranslation();
 
   return (
-    <Dialog trigger={children} title={t("linkedDocumentsDialog.title")}>
-      <DialogContent>
-        <Suspense fallback={<Spinner centered />}>
-          <LinkedDocumentsDialogContent {...props} />
-        </Suspense>
-      </DialogContent>
-      <DialogFooter exitLabel={t("linkedDocumentsDialog.actions.close")} />
-    </Dialog>
+    <LinkDialog
+      open={open}
+      title={t("linkedDocumentsDialog.title")}
+      searchPlaceholder={t("linkedDocumentsDialog.searchPlaceholder")}
+      linkedCount={results.linkedDocuments.length}
+      onOpenChange={onOpenChange}
+    >
+      {(search, fetchKey) => (
+        <LinkedDocumentsDialogResults search={search} fetchKey={fetchKey} {...results} />
+      )}
+    </LinkDialog>
   );
 }
 
-function LinkedDocumentsDialogContent(props: Omit<Props, "children">) {
+function LinkedDocumentsDialogResults(
+  props: LinkedDocumentsDialogResultsProps & { search: string; fetchKey: number },
+) {
+  const { search, fetchKey, linkedDocuments, pendingIds, canUnlink = true, onLink, onUnlink } = props;
+  const { t } = useTranslation();
   const organizationId = useOrganizationId();
   const query = useLazyLoadQuery<LinkedDocumentsDialogQuery>(
     documentsQuery,
-    {
-      organizationId,
-    },
-    { fetchPolicy: "network-only" },
+    { organizationId },
+    { fetchPolicy: "network-only", fetchKey },
   );
-  const { data, loadNext, hasNext, isLoadingNext }
-    = usePaginationFragment<LinkedDocumentsDialogQuery_fragment, LinkedDocumentsDialogFragment$key>(
-      documentsFragment,
-      query.organization as LinkedDocumentsDialogFragment$key,
-    );
-  const { t } = useTranslation();
-  const [search, setSearch] = useState("");
-  const documents = useMemo(
-    () => data.documents?.edges?.map(edge => edge.node) ?? [],
-    [data.documents],
+  const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
+    LinkedDocumentsDialogQuery_fragment,
+    LinkedDocumentsDialogFragment$key
+  >(documentsFragment, query.organization as LinkedDocumentsDialogFragment$key);
+  const filtered = search.trim() !== "";
+  const pages = useLinkPages({ filtered, hasNext, isLoadingNext, loadNext });
+  const linkedIds = new Set(linkedDocuments.map(document => document.id));
+  const documents = data.documents.edges.map(edge => edge.node);
+  const matches = documents.filter(document =>
+    matchesSearch(search, document.title),
   );
-  const linkedIds = useMemo(() => {
-    return new Set(props.linkedDocuments?.map(m => m.id) ?? []);
-  }, [props.linkedDocuments]);
-
-  const filteredDocuments = useMemo(() => {
-    return documents.filter(document =>
-      document.title.toLowerCase().includes(search.toLowerCase()),
-    );
-  }, [documents, search]);
 
   return (
-    <>
-      <div className="flex items-center gap-2 sticky top-0 relative py-4 bg-linear-to-b from-50% from-level-2 to-level-2/0 px-6">
-        <Input
-          icon={IconMagnifyingGlass}
-          placeholder={t("linkedDocumentsDialog.searchPlaceholder")}
-          onValueChange={setSearch}
-        />
-      </div>
-      <div className="divide-y divide-border-low">
-        {filteredDocuments.map(document => (
-          <DocumentRow
-            key={document.id}
-            document={document}
-            linkedDocuments={linkedIds}
-            onLink={props.onLink}
-            onUnlink={props.onUnlink}
-            disabled={props.disabled}
-          />
-        ))}
-        {hasNext && (
-          <InfiniteScrollTrigger
-            loading={isLoadingNext}
-            onView={() => loadNext(20)}
-          />
-        )}
-      </div>
-    </>
-  );
-}
-
-type Document = NodeOf<LinkedDocumentsDialogFragment$data["documents"]>;
-
-type RowProps = {
-  document: Document;
-  linkedDocuments: Set<string>;
-  disabled?: boolean;
-  onLink: (documentId: string) => void;
-  onUnlink: (documentId: string) => void;
-};
-
-function DocumentRow(props: RowProps) {
-  const { t } = useTranslation();
-
-  const isLinked = props.linkedDocuments.has(props.document.id);
-  const onClick = isLinked ? props.onUnlink : props.onLink;
-  const IconComponent = isLinked ? IconTrashCan : IconPlusLarge;
-
-  return (
-    <button
-      className="py-4 flex items-center gap-4 hover:bg-subtle cursor-pointer px-6 w-full h-[100px]"
-      onClick={() => onClick(props.document.id)}
+    <LinkDialogList
+      filtered={filtered}
+      pages={pages}
     >
-      {props.document.title}
-      <DocumentTypeBadge type={props.document.documentType} />
-      <Button
-        disabled={props.disabled}
-        className="ml-auto"
-        variant={isLinked ? "secondary" : "primary"}
-        asChild
-      >
-        <span>
-          <IconComponent size={16} />
-          {" "}
-          {isLinked
-            ? t("linkedDocumentsDialog.actions.unlink")
-            : t("linkedDocumentsDialog.actions.link")}
-        </span>
-      </Button>
-    </button>
+      {matches.map(document => (
+        <LinkDialogListItem
+          key={document.id}
+          name={document.title}
+          meta={<Badge>{t(`ui.documentType.${document.documentType.toLowerCase()}`)}</Badge>}
+          linked={linkedIds.has(document.id)}
+          pending={pendingIds?.has(document.id) ?? false}
+          canUnlink={canUnlink}
+          onLink={() => onLink(document.id)}
+          onUnlink={() => onUnlink(document.id)}
+        />
+      ))}
+    </LinkDialogList>
   );
 }

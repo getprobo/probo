@@ -687,6 +687,27 @@
       "exporting": "Exporteren..."
     }
   },
+  "linkedItems": {
+    "search": "Zoeken",
+    "category": "Categorie",
+    "allCategories": "Alle categorieën",
+    "linked": "Gekoppeld",
+    "linkedCount_one": "{{count}} gekoppeld",
+    "linkedCount_other": "{{count}} gekoppeld",
+    "loading": "Laden",
+    "loadError": "Deze lijst kan niet worden geladen.",
+    "nothingToLink": "Nog niets om te koppelen",
+    "noResults": { "title": "Geen resultaten", "description": "Probeer een andere zoekopdracht of categorie." },
+    "columns": { "actions": "Acties" },
+    "actions": {
+      "link": "Koppelen",
+      "linkNamed": "{{name}} koppelen",
+      "unlink": "Ontkoppelen",
+      "unlinkNamed": "{{name}} ontkoppelen",
+      "showMore": "{{count}} meer tonen"
+    },
+    "messages": { "unlinked": "{{name}} ontkoppeld" }
+  },
   "linkedDocumentsCard": {
     "title": "Documenten",
     "columns": {
@@ -695,20 +716,12 @@
       "state": "Status"
     },
     "empty": "Geen documenten gekoppeld",
-    "actions": {
-      "link": "Document koppelen",
-      "unlink": "Ontkoppelen",
-      "showMore": "{{count}} meer tonen"
-    }
+    "emptyDescription": "Koppel de documenten die dit item onderbouwen.",
+    "actions": { "link": "Document koppelen" }
   },
   "linkedDocumentsDialog": {
     "title": "Documenten koppelen",
-    "searchPlaceholder": "Documenten zoeken...",
-    "actions": {
-      "close": "Sluiten",
-      "link": "Koppelen",
-      "unlink": "Ontkoppelen"
-    }
+    "searchPlaceholder": "Documenten zoeken..."
   },
   "controlMaturityLevelOptions": {
     "levels": {
@@ -771,10 +784,6 @@
     "placeholder": "Selecteer een eigenaar",
     "none": "Geen"
   },
-  "riskSelectField": {
-    "placeholder": "Selecteer een risico",
-    "none": "Geen"
-  },
   "processingActivityEnumOptions": {
     "specialOrCriminalData": {
       "yes": "Ja",
@@ -828,21 +837,12 @@
       "state": "Status"
     },
     "empty": "Geen interne controles gekoppeld",
-    "actions": {
-      "link": "Interne controle koppelen",
-      "unlink": "Ontkoppelen",
-      "showMore": "{{count}} meer tonen"
-    }
+    "emptyDescription": "Koppel de interne controles die bij dit item horen.",
+    "actions": { "link": "Interne controle koppelen" }
   },
   "linkedInternalControlsDialog": {
     "title": "Interne controles koppelen",
-    "searchPlaceholder": "Interne controles zoeken...",
-    "allCategories": "Alle categorieën",
-    "actions": {
-      "close": "Sluiten",
-      "link": "Koppelen",
-      "unlink": "Ontkoppelen"
-    }
+    "searchPlaceholder": "Interne controles zoeken..."
   },
   "linkedObligationsCard": {
     "title": "Verplichtingen",
@@ -853,59 +853,36 @@
       "owner": "Eigenaar"
     },
     "empty": "Geen verplichtingen gekoppeld",
+    "emptyDescription": "Koppel de verplichtingen die bij dit item horen.",
     "noArea": "Geen gebied opgegeven",
     "noSource": "Geen bron opgegeven",
     "unassigned": "Niet toegewezen",
-    "actions": {
-      "link": "Verplichting koppelen",
-      "unlink": "Ontkoppelen",
-      "showMore": "{{count}} meer tonen"
-    }
+    "actions": { "link": "Verplichting koppelen" }
   },
   "linkedObligationsDialog": {
     "title": "Verplichtingen koppelen",
     "searchPlaceholder": "Verplichtingen zoeken...",
     "noArea": "Geen gebied opgegeven",
     "noSource": "Geen bron opgegeven",
-    "unassigned": "Niet toegewezen",
-    "actions": {
-      "close": "Sluiten",
-      "link": "Koppelen",
-      "unlink": "Ontkoppelen"
-    }
+    "unassigned": "Niet toegewezen"
   },
   "linkedRisksCard": {
+    "title": "Risico's",
     "columns": {
       "referenceId": "Referentie-ID",
-      "name": "Naam",
-      "initialRisk": "Initieel risico",
-      "residualRisk": "Restrisico"
+      "name": "Naam"
     },
     "empty": "Geen risico's gekoppeld",
-    "actions": {
-      "link": "Risico koppelen",
-      "unlink": "Ontkoppelen"
-    }
+    "emptyDescription": "Koppel de risico's die deze interne controle vermindert.",
+    "actions": { "link": "Risico koppelen" }
   },
   "linkedRisksDialog": {
     "title": "Risico's koppelen",
-    "searchPlaceholder": "Risico's zoeken...",
-    "allCategories": "Alle categorieën",
-    "actions": {
-      "close": "Sluiten",
-      "link": "Koppelen",
-      "unlink": "Ontkoppelen"
-    }
+    "searchPlaceholder": "Risico's zoeken..."
   },
   "controlSkeleton": {
     "actions": {
       "edit": "Control bewerken"
-    }
-  },
-  "risksPageSkeleton": {
-    "title": "Risico's",
-    "actions": {
-      "create": "Nieuw risico"
     }
   },
   "graphQLCell": {
@@ -1240,12 +1217,6 @@
       "significant": "Aanzienlijk",
       "catastrophic": "Catastrofaal"
     },
-    "riskTreatment": {
-      "mitigate": "Beperken",
-      "accept": "Accepteren",
-      "transfer": "Overdragen",
-      "avoid": "Vermijden"
-    },
     "riskLikelihood": {
       "improbable": "Onwaarschijnlijk",
       "remote": "Gering",
@@ -1288,12 +1259,6 @@
           "4": "Bijna zeker"
         }
       }
-    },
-    "riskSeverity": {
-      "critical": "Kritiek",
-      "high": "Hoog",
-      "medium": "Gemiddeld",
-      "low": "Laag"
     },
     "trackerType": {
       "cookie": "Cookie",
@@ -1458,12 +1423,10 @@
       "critical": "Gereguleerde/persoonsgegevens/financiële gegevens"
     },
     "risk": {
-      "initial": "Initieel risico",
+      "inherent": "Inherent risico",
       "net": "Netto risico",
       "residual": "Restrisico",
-      "score": "Score",
-      "numberOfRisks": "Aantal risico's",
-      "linkedRisks": "Gekoppelde risico's",
+      "position": "W{{likelihood}} × I{{impact}}",
       "severity": {
         "none": "Geen",
         "low": "Laag",
@@ -4274,9 +4237,6 @@
     }
   },
   "riskDetailLayout": {
-    "deleteConfirmation": "Hiermee wordt het risico {{referenceId}} \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
-    "deleteConfirmationWithHistory_one": "Hiermee wordt het risico {{referenceId}} \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt. Dit risico staat nog in de geschiedenis van {{count}} analyse. Verwijderen wist die geschiedenis.",
-    "deleteConfirmationWithHistory_other": "Hiermee wordt het risico {{referenceId}} \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt. Dit risico staat nog in de geschiedenis van {{count}} analyses. Verwijderen wist die geschiedenis.",
     "actions": {
       "edit": "Bewerken",
       "delete": "Verwijderen"
@@ -4288,7 +4248,8 @@
       "controls": "Controls",
       "obligations": "Verplichtingen",
       "scenarios": "Scenario's",
-      "mitigations": "Mitigaties"
+      "mitigations": "Mitigaties",
+      "label": "Onderdelen van het risico"
     }
   },
   "risksPage": {
@@ -4301,21 +4262,22 @@
     "columns": {
       "referenceId": "Referentie-ID",
       "name": "Risiconaam",
-      "category": "Categorie",
-      "treatment": "Behandeling",
-      "initialRisk": "Initieel risico",
-      "residualRisk": "Restrisico",
-      "owner": "Eigenaar"
+      "category": "Categorie"
+    },
+    "empty": {
+      "title": "Nog geen risico's",
+      "description": "Voeg de risico's van uw organisatie toe en beoordeel ze in een risicobeoordeling."
     }
   },
   "riskOverviewPage": {
-    "emptyScores": "Scores worden ingesteld op een mitigatie in een risicoanalyse.",
+    "emptyScores": "Nog niet gescoord. Voeg dit risico toe aan een risicobeoordeling om het te scoren.",
     "fields": {
       "owner": "Eigenaar",
       "treatment": "Behandeling",
-      "initialRiskScore": "Initiële score",
-      "residualRiskScore": "Restscore",
-      "note": "Opmerking"
+      "note": "Opmerking",
+      "inherentRisk": "Inherent risico",
+      "residualRisk": "Restrisico",
+      "source": "Laatste risicobeoordeling"
     },
     "treatments": {
       "mitigated": "Beperken",
@@ -4326,14 +4288,7 @@
     }
   },
   "formRiskDialog": {
-    "breadcrumb": {
-      "risks": "Risico's",
-      "edit": "Risico bewerken",
-      "new": "Nieuw risico"
-    },
     "messages": {
-      "success": "Succes",
-      "error": "Fout",
       "updated": "Risico succesvol bijgewerkt.",
       "created": "Risico succesvol aangemaakt."
     },
@@ -4351,9 +4306,9 @@
       "note": "Opmerking",
       "impact": "Impact",
       "likelihood": "Waarschijnlijkheid",
-      "category": "Risicocategorie"
+      "category": "Risicocategorie",
+      "template": "Sjabloon"
     },
-    "properties": "Eigenschappen",
     "placeholders": {
       "name": "Serviceonderbreking",
       "description": "Typ hier uw beschrijving",
@@ -4362,7 +4317,8 @@
       "impact": "Selecteer impactniveau",
       "likelihood": "Selecteer waarschijnlijkheidsniveau",
       "category": "Selecteer een categorie",
-      "template": "Selecteer sjabloon"
+      "template": "Selecteer een sjabloon",
+      "templateNeedsCategory": "Selecteer eerst een categorie"
     },
     "treatments": {
       "avoided": "Vermijden",
@@ -4388,17 +4344,20 @@
     "actions": {
       "create": "Risico aanmaken",
       "update": "Risico bijwerken"
+    },
+    "title": {
+      "new": "Nieuw risico",
+      "edit": "Risico bewerken"
+    },
+    "validation": {
+      "categoryRequired": "Categorie is verplicht",
+      "nameRequired": "Naam is verplicht"
     }
   },
   "linkScenarioDialog": {
     "title": "Scenario's koppelen",
-    "searchPlaceholder": "Scenario's zoeken...",
-    "noDescription": "Geen beschrijving",
-    "actions": {
-      "close": "Sluiten",
-      "link": "Koppelen",
-      "unlink": "Ontkoppelen"
-    }
+    "searchPlaceholder": "Scenario's zoeken",
+    "noDescription": "Geen beschrijving"
   },
   "publishRiskListDialog": {
     "title": "Risico's publiceren",
@@ -4415,57 +4374,33 @@
     "messages": { "published": "Risicobeoordeling succesvol gepubliceerd." },
     "errors": { "publish": "Publiceren van risicobeoordeling mislukt" }
   },
-  "riskRow": {
-    "messages": {
-      "error": "Fout"
-    },
-    "errors": {
-      "delete": "Verwijderen van risico mislukt"
-    },
-    "deleteConfirmation": "Hiermee wordt het risico {{referenceId}} \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
-    "deleteConfirmationWithHistory_one": "Hiermee wordt het risico {{referenceId}} \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt. Dit risico staat nog in de geschiedenis van {{count}} analyse. Verwijderen wist die geschiedenis.",
-    "deleteConfirmationWithHistory_other": "Hiermee wordt het risico {{referenceId}} \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt. Dit risico staat nog in de geschiedenis van {{count}} analyses. Verwijderen wist die geschiedenis.",
-    "treatments": {
-      "mitigated": "Beperken",
-      "accepted": "Accepteren",
-      "transferred": "Overdragen",
-      "avoided": "Vermijden",
-      "unknown": "Onbekend"
-    },
-    "unassigned": "Niet toegewezen",
-    "actions": {
-      "edit": "Bewerken",
-      "delete": "Verwijderen"
-    }
-  },
   "riskControlsPage": {
+    "title": "Controls",
     "columns": {
       "reference": "Referentie",
-      "name": "Naam"
+      "name": "Naam",
+      "framework": "Framework"
     },
-    "empty": "Geen controls gekoppeld"
+    "empty": "Geen controls gekoppeld",
+    "emptyDescription": "Framework-controls verschijnen hier wanneer ze een interne controle of document delen met dit risico."
   },
   "riskAnalysisDetailPage": {
     "title": "Risicobeoordeling",
-    "messages": {
-      "error": "Fout"
-    },
     "errors": {
       "delete": "Verwijderen van risicobeoordeling mislukt",
       "update": "Bijwerken van risicobeoordeling mislukt",
-      "content": "Deze beschrijving kon niet worden weergegeven"
+      "content": "Deze beschrijving kon niet worden weergegeven",
+      "section": "Dit onderdeel kon niet worden geladen."
     },
-    "deleteConfirmation": "Hiermee worden deze risicobeoordeling en alle bijbehorende diagrammen, nodes, processen en dreigingen permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
+    "deleteConfirmation": "Hiermee worden deze risicobeoordeling en alle bijbehorende diagrammen, nodes, processen, dreigingen, scenario's en mitigaties permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
     "actions": {
       "edit": "Bewerken",
       "delete": "Verwijderen",
       "fork": "Forken",
-      "showMore": "Meer tonen",
       "publish": "Publiceren",
-      "document": "Document"
+      "document": "Document",
+      "menu": "Acties voor {{name}}"
     },
-    "details": "Details",
-    "noDescription": "Geen beschrijving",
     "fields": {
       "period": "Periode",
       "matrixSize": "Matrixgrootte",
@@ -4474,10 +4409,14 @@
     },
     "diagrams": "Diagrammen",
     "mitigations": "Risico's en mitigaties",
-    "emptyDiagrams": "Nog geen diagrammen. Maak een diagram aan om nodes, processen en dreigingen te definiëren.",
     "tabs": {
       "diagrams": "Diagrammen",
-      "mitigations": "Risico's en mitigaties"
+      "mitigations": "Risico's en mitigaties",
+      "label": "Onderdelen van de risicobeoordeling"
+    },
+    "deleteTitle": "{{name}} verwijderen?",
+    "messages": {
+      "deleted": "Risicobeoordeling verwijderd."
     }
   },
   "riskAnalysesPage": {
@@ -4490,307 +4429,305 @@
       "matrixSize": "Matrix",
       "created": "Aangemaakt"
     },
-    "empty": "Nog geen risicobeoordelingen.",
     "actions": {
-      "fork": "Forken"
+      "create": "Nieuwe risicobeoordeling"
+    },
+    "empty": {
+      "title": "Nog geen risicobeoordelingen",
+      "description": "Maak een beoordeling aan om dreigingen in kaart te brengen en uw risico's te scoren."
     }
   },
-  "riskAnalysisBoundaryActions": {
-    "breadcrumb": {
-      "boundaries": "Grenzen"
-    },
-    "deleteConfirmation": "Deze grens verwijderen? Nodes en geneste grenzen hierin worden verplaatst naar het hoogste niveau.",
-    "fields": {
-      "name": "Naam",
-      "parentBoundary": "Bovenliggende grens"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht"
-    },
-    "noneTopLevel": "Geen (hoogste niveau)",
-    "actions": {
-      "edit": "Bewerken",
-      "delete": "Verwijderen",
-      "save": "Opslaan"
+  "riskAnalysisDiagramsPage": {
+    "empty": {
+      "title": "Nog geen diagrammen",
+      "description": "Voeg een diagram toe om de nodes, processen en dreigingen van deze analyse in kaart te brengen."
     }
   },
-  "createRiskAnalysisBoundaryDialog": {
-    "breadcrumb": {
-      "boundaries": "Grenzen",
-      "addBoundary": "Grens toevoegen"
+  "diagramNodeTypes": {
+    "entity": "Entiteit",
+    "asset": "Asset",
+    "data": "Gegevens"
+  },
+  "diagramPartMenu": {
+    "label": "Acties voor {{name}}",
+    "edit": "Bewerken",
+    "delete": "Verwijderen"
+  },
+  "diagramPartForm": {
+    "name": "Naam",
+    "required": "Dit veld is verplicht",
+    "save": "Opslaan"
+  },
+  "diagramFormDialog": {
+    "title": {
+      "new": "Diagram toevoegen",
+      "edit": "Diagram bewerken"
     },
-    "fields": {
-      "name": "Naam",
-      "parentBoundary": "Bovenliggende grens"
+    "placeholders": {
+      "name": "bijv. API-laag"
     },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht"
+    "messages": {
+      "created": "Diagram toegevoegd",
+      "updated": "Diagram bijgewerkt"
     },
-    "noneTopLevel": "Geen (hoogste niveau)",
-    "actions": {
-      "add": "Toevoegen"
+    "errors": {
+      "create": "Kan het diagram niet toevoegen",
+      "update": "Kan het diagram niet bijwerken"
     }
   },
-  "createRiskAnalysisNodeDialog": {
-    "breadcrumb": {
-      "nodes": "Nodes",
-      "addNode": "Node toevoegen"
+  "diagramNodeFormDialog": {
+    "title": {
+      "new": "Node toevoegen",
+      "edit": "Node bewerken"
     },
     "fields": {
       "type": "Type",
-      "name": "Naam",
       "boundary": "Grens"
     },
-    "types": {
-      "entity": "Entiteit",
-      "asset": "Asset",
-      "data": "Gegevens"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht"
-    },
     "none": "Geen",
-    "actions": {
-      "add": "Toevoegen"
+    "messages": {
+      "created": "Node toegevoegd",
+      "updated": "Node bijgewerkt"
+    },
+    "errors": {
+      "create": "Kan de node niet toevoegen",
+      "update": "Kan de node niet bijwerken"
     }
   },
-  "createRiskAnalysisProcessDialog": {
-    "breadcrumb": {
-      "processes": "Processen",
-      "addProcess": "Proces toevoegen"
+  "diagramNodeListItem": {
+    "delete": {
+      "title": "Node verwijderen",
+      "description": "“{{name}}” wordt verwijderd, samen met de gekoppelde processen en hun dreigingen. Dit kan niet ongedaan worden gemaakt."
+    },
+    "messages": {
+      "deleted": "Node verwijderd"
+    },
+    "errors": {
+      "delete": "Kan de node niet verwijderen"
+    }
+  },
+  "diagramProcessFormDialog": {
+    "title": {
+      "new": "Proces toevoegen",
+      "edit": "Proces bewerken"
     },
     "fields": {
       "source": "Bron",
-      "target": "Doel",
-      "name": "Naam"
-    },
-    "validation": {
-      "required": "Dit veld is verplicht"
+      "target": "Doel"
     },
     "placeholders": {
-      "sourceNode": "Selecteer bron-node",
-      "targetNode": "Selecteer doel-node",
-      "name": "bijv. Gebruiker → API"
+      "name": "bijv. Gebruiker → API",
+      "source": "Selecteer bron-node",
+      "target": "Selecteer doel-node"
+    },
+    "messages": {
+      "created": "Proces toegevoegd",
+      "updated": "Proces bijgewerkt"
+    },
+    "errors": {
+      "create": "Kan het proces niet toevoegen",
+      "update": "Kan het proces niet bijwerken"
+    }
+  },
+  "diagramProcessListItem": {
+    "delete": {
+      "title": "Proces verwijderen",
+      "description": "“{{name}}” wordt verwijderd, samen met de bijbehorende dreigingen. Dit kan niet ongedaan worden gemaakt."
+    },
+    "messages": {
+      "deleted": "Proces verwijderd"
+    },
+    "errors": {
+      "delete": "Kan het proces niet verwijderen"
+    }
+  },
+  "diagramBoundaryFormDialog": {
+    "title": {
+      "new": "Grens toevoegen",
+      "edit": "Grens bewerken"
+    },
+    "fields": {
+      "parent": "Bovenliggende grens"
+    },
+    "none": "Geen (hoogste niveau)",
+    "messages": {
+      "created": "Grens toegevoegd",
+      "updated": "Grens bijgewerkt"
+    },
+    "errors": {
+      "create": "Kan de grens niet toevoegen",
+      "update": "Kan de grens niet bijwerken"
+    }
+  },
+  "diagramBoundaryListItem": {
+    "delete": {
+      "title": "Grens verwijderen",
+      "description": "“{{name}}” wordt verwijderd. De nodes en grenzen hierin gaan naar het hoogste niveau. Dit kan niet ongedaan worden gemaakt."
+    },
+    "messages": {
+      "deleted": "Grens verwijderd"
+    },
+    "errors": {
+      "delete": "Kan de grens niet verwijderen"
+    }
+  },
+  "diagramThreatFormDialog": {
+    "title": {
+      "new": "Dreiging toevoegen",
+      "edit": "Dreiging bewerken"
+    },
+    "fields": {
+      "process": "Proces",
+      "category": "Categorie"
+    },
+    "placeholders": {
+      "name": "bijv. SQL-injectie",
+      "process": "Selecteer proces",
+      "category": "bijv. Vertrouwelijkheid"
+    },
+    "messages": {
+      "created": "Dreiging toegevoegd",
+      "updated": "Dreiging bijgewerkt"
+    },
+    "errors": {
+      "create": "Kan de dreiging niet toevoegen",
+      "update": "Kan de dreiging niet bijwerken"
+    }
+  },
+  "diagramThreatListItem": {
+    "delete": {
+      "title": "Dreiging verwijderen",
+      "description": "“{{name}}” wordt verwijderd, ook uit de scenario's die deze dreiging gebruiken. Dit kan niet ongedaan worden gemaakt."
+    },
+    "messages": {
+      "deleted": "Dreiging verwijderd"
+    },
+    "errors": {
+      "delete": "Kan de dreiging niet verwijderen"
+    }
+  },
+  "diagramScenarioFormDialog": {
+    "title": {
+      "new": "Scenario toevoegen",
+      "edit": "Scenario bewerken"
+    },
+    "fields": {
+      "description": "Beschrijving",
+      "threats": "Dreigingen",
+      "risks": "Risico's"
+    },
+    "placeholders": {
+      "name": "bijv. Datalek via gecompromitteerde API",
+      "threat": "Zoek dreigingen om te koppelen",
+      "risk": "Zoek risico's om te koppelen"
     },
     "actions": {
-      "add": "Toevoegen"
+      "removeLink": "{{name}} verwijderen"
+    },
+    "threats": {
+      "empty": "Geen dreigingen om te koppelen"
+    },
+    "risks": {
+      "empty": "Geen risico's om te koppelen",
+      "error": "Kan de risico's niet laden"
+    },
+    "messages": {
+      "created": "Scenario toegevoegd",
+      "updated": "Scenario bijgewerkt"
+    },
+    "errors": {
+      "create": "Kan het scenario niet toevoegen",
+      "update": "Kan het scenario niet bijwerken",
+      "createLinks": "Scenario toegevoegd, maar sommige koppelingen zijn niet opgeslagen",
+      "updateLinks": "Sommige koppelingen zijn niet opgeslagen",
+      "createLinksDetail": "Niet opgeslagen: {{names}}. Bewerk het scenario om het opnieuw te proberen.",
+      "updateLinksDetail": "Niet opgeslagen: {{names}}. Sla opnieuw op om het nog eens te proberen."
+    }
+  },
+  "diagramScenarioListItem": {
+    "delete": {
+      "title": "Scenario verwijderen",
+      "description": "“{{name}}” en de koppelingen met risico's en dreigingen worden verwijderd. De risico's en dreigingen blijven bestaan. Dit kan niet ongedaan worden gemaakt."
+    },
+    "messages": {
+      "deleted": "Scenario verwijderd"
+    },
+    "errors": {
+      "delete": "Kan het scenario niet verwijderen"
+    },
+    "links": {
+      "showMore_one": "+{{count}} meer",
+      "showMore_other": "+{{count}} meer",
+      "showLess": "Minder tonen",
+      "notShown_one": "Nog {{count}} niet getoond",
+      "notShown_other": "Nog {{count}} niet getoond"
     }
   },
   "scoreLevels": {
-    "field": "Niveaus",
-    "minimum": "Minimum",
+    "field": "Ernstniveaus",
     "minScore": "Minimumscore voor {{level}}",
     "validation": {
       "atLeastTwo": "Neem minstens twee niveaus op",
       "startAtOne": "Het eerste opgenomen niveau moet bij 1 beginnen",
       "increasing": "Elk niveau moet boven het vorige beginnen",
       "withinMatrix": "Elke minimumscore moet tussen 1 en het matrixmaximum liggen"
-    }
+    },
+    "hint": "Vink de te gebruiken niveaus aan en stel de laagste score van elk niveau in. Scores lopen tot {{max}}."
   },
   "createRiskAnalysisDialog": {
     "title": "Nieuwe risicobeoordeling",
-    "breadcrumb": {
-      "riskAnalyses": "Risicobeoordelingen"
-    },
-    "fields": {
-      "name": "Naam",
-      "description": "Beschrijving",
-      "matrixSize": "Matrixgrootte",
-      "periodStart": "Periode start",
-      "periodEnd": "Periode eind"
-    },
-    "matrixSizes": {
-      "3x3": "3×3",
-      "4x4": "4×4",
-      "5x5": "5×5"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht",
-      "periodEndBeforeStart": "Periode eind moet op of na periode start liggen",
-      "matrixSizeRequired": "Matrixgrootte is verplicht"
-    },
-    "placeholders": {
-      "name": "bijv. Platform Dreigingsmodel 2026",
-      "description": "Beschrijf de reikwijdte en het doel van deze beoordeling..."
-    },
     "actions": {
       "create": "Aanmaken"
+    },
+    "messages": {
+      "created": "Risicobeoordeling aangemaakt."
+    },
+    "errors": {
+      "create": "Aanmaken van risicobeoordeling mislukt"
     }
   },
   "forkRiskAnalysisDialog": {
     "title": "Risicobeoordeling forken",
-    "breadcrumb": {
-      "riskAnalyses": "Risicobeoordelingen"
-    },
-    "fields": {
-      "name": "Naam",
-      "description": "Beschrijving",
-      "matrixSize": "Matrixgrootte",
-      "periodStart": "Periode start",
-      "periodEnd": "Periode eind"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht",
-      "periodEndBeforeStart": "Periode eind moet op of na periode start liggen"
-    },
-    "placeholders": {
-      "name": "bijv. Platform Dreigingsmodel 2026",
-      "description": "Beschrijf de reikwijdte en het doel van deze beoordeling..."
-    },
     "actions": {
       "fork": "Forken"
+    },
+    "messages": {
+      "forked": "Risicobeoordeling geforkt."
+    },
+    "errors": {
+      "fork": "Forken van risicobeoordeling mislukt"
     }
   },
   "updateRiskAnalysisDialog": {
     "title": "Risicobeoordeling bewerken",
-    "breadcrumb": {
-      "riskAnalyses": "Risicobeoordelingen"
-    },
-    "fields": {
-      "name": "Naam",
-      "description": "Beschrijving",
-      "matrixSize": "Matrixgrootte",
-      "periodStart": "Periode start",
-      "periodEnd": "Periode eind"
-    },
-    "matrixSizes": {
-      "3x3": "3×3",
-      "4x4": "4×4",
-      "5x5": "5×5"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht",
-      "periodEndBeforeStart": "Periode eind moet op of na periode start liggen"
-    },
-    "placeholders": {
-      "name": "bijv. Platform Dreigingsmodel 2026",
-      "description": "Beschrijf de reikwijdte en het doel van deze beoordeling..."
-    },
     "actions": {
       "save": "Opslaan"
-    }
-  },
-  "createScenarioInDiagramDialog": {
-    "breadcrumb": {
-      "scenarios": "Scenario's",
-      "addScenario": "Scenario toevoegen"
     },
-    "fields": {
-      "name": "Naam",
-      "description": "Beschrijving",
-      "threats": "Dreigingen",
-      "risks": "Risico's"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht"
-    },
-    "placeholders": {
-      "name": "bijv. Datalek via gecompromitteerde API",
-      "threatToLink": "Selecteer een te koppelen dreiging...",
-      "riskToLink": "Selecteer een te koppelen risico..."
-    },
-    "noMoreRisks": "Geen risico's meer beschikbaar.",
-    "loadingRisks": "Risico's laden...",
-    "actions": {
-      "add": "Toevoegen"
-    }
-  },
-  "createRiskAnalysisDiagramDialog": {
-    "breadcrumb": {
-      "diagrams": "Diagrammen",
-      "newDiagram": "Nieuw diagram"
-    },
-    "fields": {
-      "name": "Naam"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht"
-    },
-    "placeholders": {
-      "name": "bijv. API-laag"
-    },
-    "actions": {
-      "addDiagram": "Diagram toevoegen",
-      "create": "Aanmaken"
-    }
-  },
-  "createRiskAnalysisThreatDialog": {
-    "breadcrumb": {
-      "threats": "Dreigingen",
-      "addThreat": "Dreiging toevoegen"
-    },
-    "fields": {
-      "process": "Proces",
-      "name": "Naam",
-      "category": "Categorie"
-    },
-    "validation": {
-      "required": "Dit veld is verplicht"
-    },
-    "placeholders": {
-      "process": "Selecteer proces",
-      "name": "bijv. SQL-injectie",
-      "category": "bijv. Vertrouwelijkheid"
-    },
-    "actions": {
-      "add": "Toevoegen"
+    "messages": {
+      "updated": "Risicobeoordeling bijgewerkt."
     }
   },
   "createMitigationDialog": {
-    "breadcrumb": {
-      "mitigations": "Risico's en mitigaties",
-      "new": "Nieuwe mitigatie"
+    "title": "Nieuwe mitigatie",
+    "residualHint": "Volgt het inherente risico totdat u het wijzigt.",
+    "messages": {
+      "created": "Mitigatie aangemaakt."
     },
-    "fields": {
-      "risk": "Risico",
-      "treatment": "Behandeling",
-      "owner": "Eigenaar",
-      "inherentRisk": "Inherent risico",
-      "residualRisk": "Restrisico",
-      "inherentLikelihood": "Inherente waarschijnlijkheid",
-      "inherentImpact": "Inherente impact",
-      "residualLikelihood": "Residuele waarschijnlijkheid",
-      "residualImpact": "Residuele impact"
+    "errors": {
+      "create": "Aanmaken van mitigatie mislukt"
     },
-    "placeholders": {
-      "treatment": "Selecteer een behandeling",
-      "risk": "Selecteer een risico"
-    },
-    "validation": {
-      "riskRequired": "Selecteer een risico",
-      "ownerRequired": "Selecteer een eigenaar"
-    },
-    "properties": "Eigenschappen",
-    "hint": "Alleen risico’s die aan een scenario van deze analyse zijn gekoppeld.",
-    "emptyEligible": "Koppel eerst een risico aan een scenario op een diagram.",
     "actions": {
-      "add": "Mitigatie toevoegen",
       "create": "Mitigatie aanmaken"
     }
   },
   "updateMitigationDialog": {
-    "breadcrumb": {
-      "mitigations": "Risico's en mitigaties",
-      "edit": "Mitigatie bewerken"
+    "title": "Mitigatie bewerken",
+    "messages": {
+      "updated": "Mitigatie bijgewerkt."
     },
-    "fields": {
-      "risk": "Risico",
-      "treatment": "Behandeling",
-      "owner": "Eigenaar",
-      "inherentRisk": "Inherent risico",
-      "residualRisk": "Restrisico",
-      "inherentLikelihood": "Inherente waarschijnlijkheid",
-      "inherentImpact": "Inherente impact",
-      "residualLikelihood": "Residuele waarschijnlijkheid",
-      "residualImpact": "Residuele impact"
+    "errors": {
+      "update": "Bijwerken van mitigatie mislukt"
     },
-    "placeholders": {
-      "treatment": "Selecteer een behandeling"
-    },
-    "validation": {
-      "ownerRequired": "Selecteer een eigenaar"
-    },
-    "properties": "Eigenschappen",
     "actions": {
       "update": "Mitigatie bijwerken"
     }
@@ -4801,67 +4738,77 @@
       "category": "Categorie",
       "treatment": "Behandeling",
       "owner": "Eigenaar",
-      "scores": "Inherent / Residueel",
       "progress": "Voortgang"
     },
-    "empty": "Er zijn nog geen risico’s gekoppeld aan een scenario van deze analyse.",
-    "emptyFilter": "Geen gekoppelde risico’s komen overeen met deze cel.",
     "unplannedWarning_one": "{{count}} gekoppeld risico heeft nog geen mitigatie.",
     "unplannedWarning_other": "{{count}} gekoppelde risico’s hebben nog geen mitigatie.",
-    "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
+    "filter": "{{state}} · {{position}}",
     "asOf": "Per",
-    "search": "Zoek risico's",
-    "states": {
-      "inherent": "Inherent",
-      "net": "Netto",
-      "residual": "Residueel"
-    },
-    "axes": {
-      "likelihood": "Waarschijnlijkheid",
-      "impact": "Impact"
-    },
     "legend": {
       "impact": "Impact: {{levels}}",
       "likelihood": "Waarschijnlijkheid: {{levels}}",
       "level": "{{value}} {{label}}"
     },
-    "cell": "{{count}} met waarschijnlijkheid {{likelihood}} en impact {{impact}}"
+    "netRiskHint": "Het netto risico is gelijk aan het inherente risico totdat alle gekoppelde interne controles zijn geïmplementeerd. Daarna is het gelijk aan het restrisico.",
+    "today": "Vandaag",
+    "history": "Weergave per {{date}}. Datums in het verleden zijn alleen-lezen.",
+    "empty": {
+      "title": "Nog geen gekoppelde risico’s",
+      "description": "Maak een diagram, voeg er een scenario aan toe en koppel het scenario aan een risico. Het risico verschijnt dan hier om te scoren."
+    },
+    "emptyFilter": {
+      "title": "Geen overeenkomende risico’s",
+      "description": "Geen gekoppelde risico’s komen overeen met deze cel."
+    },
+    "emptyAsOf": {
+      "title": "Geen mitigaties op deze datum",
+      "description": "Deze analyse had nog geen mitigaties."
+    },
+    "actions": {
+      "clearFilter": "Filter wissen",
+      "openDiagrams": "Naar diagrammen",
+      "backToToday": "Terug naar vandaag"
+    }
   },
   "linkedRiskListItem": {
     "empty": "Nog geen mitigatie",
     "actions": {
-      "create": "Mitigatie toevoegen"
+      "create": "Mitigatie toevoegen",
+      "createFor": "Mitigatie toevoegen voor {{referenceId}}"
     }
   },
   "mitigationListItem": {
-    "deleteConfirmation": "Dit verwijdert de mitigatie voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
-    "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
-    "progress": "{{done}}/{{total}}",
     "progressEmpty": "Geen interne controles",
     "actions": {
-      "tasks": "Taken",
       "edit": "Bewerken",
       "delete": "Verwijderen",
-      "expand": "Interne controles tonen",
-      "collapse": "Interne controles verbergen"
+      "expand": "Interne controles tonen voor {{referenceId}}",
+      "collapse": "Interne controles verbergen voor {{referenceId}}",
+      "menu": "Acties voor {{referenceId}}"
+    },
+    "progress": {
+      "done": "{{count}} gereed",
+      "inProgress": "{{count}} bezig",
+      "notImplemented": "{{count}} te doen"
     }
   },
   "riskMitigationsPage": {
     "columns": {
-      "analysis": "Risicoanalyse",
+      "analysis": "Risicobeoordeling",
       "treatment": "Behandeling",
-      "owner": "Eigenaar",
-      "scores": "Inherent / Residueel"
+      "owner": "Eigenaar"
     },
-    "empty": "Dit risico heeft nog geen mitigaties."
+    "empty": {
+      "title": "Nog geen mitigaties",
+      "description": "Mitigaties worden toegevoegd in een risicobeoordeling, zodra een scenario aan dit risico is gekoppeld."
+    }
   },
   "riskMitigationListItem": {
-    "deleteConfirmation": "Dit verwijdert de mitigatie voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
-    "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "actions": {
       "internalControls": "Interne controles",
       "edit": "Bewerken",
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "menu": "Acties voor {{name}}"
     }
   },
   "mitigationInternalControlList": {
@@ -4872,106 +4819,16 @@
     "actions": {
       "create": "Nieuwe interne controle",
       "link": "Interne controle koppelen",
-      "unlink": "Ontkoppelen",
-      "showMore": "Meer tonen"
+      "unlink": "{{name}} ontkoppelen"
+    },
+    "errors": {
+      "link": "Koppelen van interne controle mislukt",
+      "unlink": "Ontkoppelen van interne controle mislukt"
     }
   },
   "mitigationInternalControlsDialog": {
-    "title": "Interne controles van de mitigatie",
-    "loading": "Interne controles laden…",
-    "netScore": "Netto {{score}} ({{likelihood}} × {{impact}})"
-  },
-  "riskAnalysisNodeActions": {
-    "breadcrumb": {
-      "nodes": "Nodes"
-    },
-    "deleteConfirmation": "Deze node verwijderen?",
-    "fields": {
-      "type": "Type",
-      "name": "Naam",
-      "boundary": "Grens"
-    },
-    "types": {
-      "entity": "Entiteit",
-      "asset": "Asset",
-      "data": "Gegevens"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht"
-    },
-    "none": "Geen",
-    "actions": {
-      "edit": "Bewerken",
-      "delete": "Verwijderen",
-      "save": "Opslaan"
-    }
-  },
-  "riskAnalysisProcessActions": {
-    "breadcrumb": {
-      "processes": "Processen"
-    },
-    "deleteConfirmation": "Dit proces verwijderen?",
-    "fields": {
-      "source": "Bron",
-      "target": "Doel",
-      "name": "Naam"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht"
-    },
-    "placeholders": {
-      "sourceNode": "Selecteer bron-node",
-      "targetNode": "Selecteer doel-node"
-    },
-    "actions": {
-      "edit": "Bewerken",
-      "delete": "Verwijderen",
-      "save": "Opslaan"
-    }
-  },
-  "riskAnalysisScenarioActions": {
-    "breadcrumb": {
-      "scenarios": "Scenario's"
-    },
-    "deleteConfirmation": "Dit scenario verwijderen?",
-    "fields": {
-      "name": "Naam",
-      "description": "Beschrijving",
-      "threats": "Dreigingen",
-      "risks": "Risico's"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht"
-    },
-    "placeholders": {
-      "threatToLink": "Selecteer een te koppelen dreiging...",
-      "riskToLink": "Selecteer een te koppelen risico..."
-    },
-    "noMoreRisks": "Geen risico's meer beschikbaar.",
-    "loadingRisks": "Risico's laden...",
-    "actions": {
-      "edit": "Bewerken",
-      "delete": "Verwijderen",
-      "save": "Opslaan"
-    }
-  },
-  "riskAnalysisDiagramActions": {
-    "breadcrumb": {
-      "diagrams": "Diagrammen",
-      "editDiagram": "Diagram bewerken"
-    },
-    "deleteConfirmation": "Dit diagram en alle bijbehorende nodes, processen en dreigingen verwijderen?",
-    "fields": {
-      "name": "Naam"
-    },
-    "validation": {
-      "nameRequired": "Dit veld is verplicht"
-    },
-    "actions": {
-      "edit": "Bewerken",
-      "delete": "Verwijderen",
-      "save": "Opslaan"
-    }
+    "title": "Interne controles",
+    "loading": "Interne controles laden…"
   },
   "diagramCard": {
     "summary": "{{nodes}} nodes · {{processes}} processen · {{threats}} dreigingen · {{scenarios}} scenario's",
@@ -4988,7 +4845,7 @@
       "scenarios_other": "Scenario's ({{count}})"
     },
     "hints": {
-      "nodes": "Entiteiten, grenzen, assets en gegevens die deel uitmaken van deze scope.",
+      "nodes": "Entiteiten, grenzen, assets en gegevens die deel uitmaken van dit diagram.",
       "processes": "Gegevensstromen en interacties tussen nodes.",
       "boundaries": "Groeperingen die nodes bevatten en genest kunnen worden in andere grenzen.",
       "threats": "Potentiële dreigingen gericht op een proces. Koppel dreigingen aan risico's via scenario's.",
@@ -5013,11 +4870,28 @@
       "processes": "Geen processen",
       "boundaries": "Geen grenzen",
       "threats": "Geen dreigingen",
-      "scenarios": "Geen scenario's"
+      "scenarios": "Geen scenario's",
+      "nodesDescription": "Voeg de betrokken entiteiten, assets en gegevens toe.",
+      "processesDescription": "Voeg een proces toe om te laten zien hoe gegevens tussen twee nodes bewegen.",
+      "processesPrerequisite": "Voeg eerst minstens twee nodes toe. Een proces verbindt ze.",
+      "boundariesDescription": "Voeg een grens toe om nodes in dezelfde vertrouwenszone te groeperen.",
+      "threatsDescription": "Voeg een dreiging toe die op een van de processen is gericht.",
+      "threatsPrerequisite": "Voeg eerst een proces toe. Elke dreiging is gericht op een proces.",
+      "scenariosDescription": "Voeg een scenario toe om dreigingen te koppelen aan de risico's die ze veroorzaken."
     },
     "schema": {
       "title": "Diagramstructuur",
       "hint": "Nodes, processen, grenzen en dreigingen om het diagram bij te werken."
+    },
+    "messages": {
+      "deleted": "Diagram verwijderd"
+    },
+    "errors": {
+      "delete": "Kan het diagram niet verwijderen"
+    },
+    "delete": {
+      "title": "Diagram verwijderen",
+      "description": "“{{name}}” wordt verwijderd, samen met de nodes, processen, grenzen, dreigingen en scenario's. Dit kan niet ongedaan worden gemaakt."
     }
   },
   "diagramChart": {
@@ -5031,27 +4905,12 @@
       "asset": "Asset",
       "data": "Gegevens",
       "threat": "Dreiging"
-    }
-  },
-  "riskAnalysisThreatActions": {
-    "breadcrumb": {
-      "threats": "Dreigingen"
     },
-    "deleteConfirmation": "Deze dreiging verwijderen?",
-    "fields": {
-      "name": "Naam",
-      "category": "Categorie"
-    },
-    "validation": {
-      "required": "Dit veld is verplicht"
-    },
-    "placeholders": {
-      "category": "bijv. Vertrouwelijkheid"
-    },
-    "actions": {
-      "edit": "Bewerken",
-      "delete": "Verwijderen",
-      "save": "Opslaan"
+    "label": "Diagram van {{name}}. De nodes, processen, grenzen en dreigingen staan onder Diagramstructuur.",
+    "copied": "Gekopieerd",
+    "refreshError": {
+      "title": "Kan het diagram niet vernieuwen",
+      "description": "Je wijzigingen zijn opgeslagen. Laad de pagina opnieuw om ze in het diagram te zien."
     }
   },
   "riskScenariosPage": {
@@ -5059,10 +4918,17 @@
       "scenario": "Scenario",
       "description": "Beschrijving"
     },
-    "empty": "Nog geen scenario's gekoppeld aan dit risico.",
     "actions": {
-      "unlink": "Ontkoppelen",
-      "linkScenario": "Scenario koppelen"
+      "linkScenario": "Scenario's koppelen"
+    },
+    "title": "Scenario's",
+    "empty": {
+      "title": "Geen gekoppelde scenario's",
+      "description": "Koppel de dreigingsscenario's die dit risico kunnen veroorzaken."
+    },
+    "errors": {
+      "link": "Koppelen van scenario mislukt",
+      "unlink": "Ontkoppelen van scenario mislukt"
     }
   },
   "webhooksSettingsPage": {
@@ -5414,21 +5280,23 @@
     }
   },
   "createThirdPartyRiskAssessmentDialog": {
-    "breadcrumb": {
-      "riskAssessments": "Risicobeoordelingen",
-      "newRiskAssessment": "Nieuwe risicobeoordeling"
-    },
+    "title": "Nieuwe risicobeoordeling",
     "fields": {
       "dataSensitivity": "Gevoeligheid van gegevens",
       "businessImpact": "Bedrijfsimpact",
+      "expiresOn": "Verloopt op",
       "notes": "Opmerkingen"
     },
-    "notesHelp": "Voeg context of details toe over deze risicobeoordeling die nuttig kunnen zijn voor toekomstig gebruik.",
-    "messages": {
-      "success": "Succes",
-      "error": "Fout",
-      "created": "Risicobeoordeling succesvol aangemaakt."
+    "placeholders": { "level": "Selecteer een niveau" },
+    "validation": {
+      "dataSensitivityRequired": "Gevoeligheid van gegevens is verplicht",
+      "businessImpactRequired": "Bedrijfsimpact is verplicht",
+      "expiresOnRequired": "Vervaldatum is verplicht",
+      "expiresOnPast": "Kies een datum in de toekomst"
     },
+    "notesHelp": "Voeg context of details toe over deze risicobeoordeling die nuttig kunnen zijn voor toekomstig gebruik.",
+    "levelOption": "{{level}}: {{description}}",
+    "messages": { "created": "Risicobeoordeling succesvol aangemaakt." },
     "errors": {
       "create": "Aanmaken van risicobeoordeling mislukt"
     },
@@ -5754,7 +5622,9 @@
   },
   "thirdPartyRiskAssessmentPage": {
     "pageTitle": "{{name}} - Risicobeoordelingen",
+    "title": "Risicobeoordelingen",
     "empty": "Geen risicobeoordelingen gevonden",
+    "emptyDescription": "Beoordeel deze derde partij om de gegevensgevoeligheid en bedrijfsimpact vast te leggen.",
     "columns": {
       "createdAt": "Aangemaakt op",
       "expires": "Verloopt",
@@ -5885,9 +5755,10 @@
       "description": "We konden uw aanmelding niet voltooien. Probeer het opnieuw."
     }
   },
-  "thirdPartyRiskAssessmentRow": {
+  "thirdPartyRiskAssessmentListItem": {
     "expired": "Verlopen",
-    "notes": "Opmerkingen"
+    "notes": "Opmerkingen",
+    "noNotes": "Geen opmerkingen"
   },
   "reactivateSCIMBridge": {
     "actions": { "reactivate": "Opnieuw activeren" },
@@ -6146,5 +6017,65 @@
     "ZA": "Zuid-Afrika",
     "ZM": "Zambia",
     "ZW": "Zimbabwe"
+  },
+  "riskDeleteDialog": {
+    "title": "Risico verwijderen",
+    "messages": {
+      "deleted": "Risico verwijderd."
+    },
+    "errors": {
+      "delete": "Verwijderen van risico mislukt"
+    },
+    "actions": {
+      "delete": "Risico verwijderen"
+    },
+    "confirmation": "Hiermee wordt het risico {{referenceId}} \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt. Ontkoppel eerst de scenario's, documenten, interne controles en bevindingen: een risico dat daaraan nog gekoppeld is, kan niet worden verwijderd.",
+    "confirmationWithHistory_one": "Hiermee wordt het risico {{referenceId}} \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt. Dit risico staat nog in de geschiedenis van {{count}} analyse. Verwijderen wist die geschiedenis. Ontkoppel eerst de scenario's, documenten, interne controles en bevindingen: een risico dat daaraan nog gekoppeld is, kan niet worden verwijderd.",
+    "confirmationWithHistory_other": "Hiermee wordt het risico {{referenceId}} \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt. Dit risico staat nog in de geschiedenis van {{count}} analyses. Verwijderen wist die geschiedenis. Ontkoppel eerst de scenario's, documenten, interne controles en bevindingen: een risico dat daaraan nog gekoppeld is, kan niet worden verwijderd."
+  },
+  "riskListItem": {
+    "actions": {
+      "menu": "Acties voor {{referenceId}}",
+      "edit": "Bewerken",
+      "delete": "Verwijderen"
+    }
+  },
+  "riskAnalysisFields": {
+    "name": "Naam",
+    "description": "Beschrijving",
+    "matrixSize": "Matrixgrootte",
+    "periodStart": "Periode start",
+    "periodEnd": "Periode eind",
+    "placeholders": {
+      "name": "bijv. Platform Dreigingsmodel 2026",
+      "description": "Beschrijf de reikwijdte en het doel van deze beoordeling"
+    },
+    "validation": {
+      "nameRequired": "Naam is verplicht",
+      "periodEndBeforeStart": "Periode eind moet op of na periode start liggen"
+    }
+  },
+  "mitigationDialogFields": {
+    "risk": "{{referenceId}} · {{name}}",
+    "treatment": "Behandeling",
+    "owner": "Eigenaar",
+    "ownerRequired": "Selecteer een eigenaar",
+    "likelihoodRequired": "Selecteer een waarschijnlijkheid",
+    "impactRequired": "Selecteer een impact",
+    "scoreOption": "{{value}} - {{label}}",
+    "residualAboveInherent": "Het restrisico is hoger dan het inherente risico. Controleer de scores, of sla op als dit de bedoeling is."
+  },
+  "mitigationDeleteDialog": {
+    "title": "Mitigatie verwijderen",
+    "confirmation": "Dit verwijdert de mitigatie voor “{{risk}}” in “{{analysis}}” permanent. Deze actie kan niet ongedaan worden gemaakt.",
+    "messages": {
+      "deleted": "Mitigatie verwijderd."
+    },
+    "errors": {
+      "delete": "Verwijderen van mitigatie mislukt"
+    },
+    "actions": {
+      "delete": "Mitigatie verwijderen"
+    }
   }
 }

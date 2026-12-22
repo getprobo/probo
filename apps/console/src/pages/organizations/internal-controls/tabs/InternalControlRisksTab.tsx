@@ -18,15 +18,21 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { graphql, useFragment } from "react-relay";
+import { graphql, usePaginationFragment } from "react-relay";
 import { useOutletContext, useParams } from "react-router";
 
 import type { InternalControlRisksTabFragment$key } from "#/__generated__/core/InternalControlRisksTabFragment.graphql";
+import type { InternalControlRisksTabRefetchQuery } from "#/__generated__/core/InternalControlRisksTabRefetchQuery.graphql";
 import { LinkedRisksCard } from "#/components/risks/LinkedRisksCard";
 import { useMutationWithIncrement } from "#/hooks/useMutationWithIncrement";
 
 export const risksFragment = graphql`
-  fragment InternalControlRisksTabFragment on InternalControl {
+  fragment InternalControlRisksTabFragment on InternalControl
+  @refetchable(queryName: "InternalControlRisksTabRefetchQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 50 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
     id
     canCreateRiskInternalControlMapping: permission(
       action: "risk-management:risk:create-internal-control-mapping"
@@ -34,8 +40,10 @@ export const risksFragment = graphql`
     canDeleteRiskInternalControlMapping: permission(
       action: "risk-management:risk:delete-internal-control-mapping"
     )
-    risks(first: 100) @connection(key: "Measure__risks") @required(action: THROW) {
+    risks(first: $first, after: $after)
+      @connection(key: "Measure__risks") @required(action: THROW) {
       __id
+      totalCount
       edges {
         node {
           id
@@ -81,43 +89,45 @@ export default function InternalControlRisksTab() {
   const { internalControl } = useOutletContext<{
     internalControl: InternalControlRisksTabFragment$key;
   }>();
-  const data = useFragment(risksFragment, internalControl);
+  const { data, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+    InternalControlRisksTabRefetchQuery,
+    InternalControlRisksTabFragment$key
+  >(risksFragment, internalControl);
   const connectionId = data.risks.__id;
   const risks = data.risks?.edges?.map(edge => edge.node) ?? [];
 
   const canLinkRisk = data.canCreateRiskInternalControlMapping;
   const canUnlinkRisk = data.canDeleteRiskInternalControlMapping;
-  const readOnly = !canLinkRisk && !canUnlinkRisk;
 
   const incrementOptions = {
     id: data.id,
     node: "risks(first:0)",
   };
-  const [detachRisk, isDetaching] = useMutationWithIncrement(
+  const [detachRisk] = useMutationWithIncrement(
     detachRiskMutation,
     {
       ...incrementOptions,
       value: -1,
     },
   );
-  const [attachRisk, isAttaching] = useMutationWithIncrement(
+  const [attachRisk] = useMutationWithIncrement(
     attachRiskMutation,
     {
       ...incrementOptions,
       value: 1,
     },
   );
-  const isLoading = isDetaching || isAttaching;
 
   return (
     <LinkedRisksCard
-      disabled={isLoading}
       risks={risks}
+      pagination={{ totalCount: data.risks.totalCount, hasNext, isLoadingNext, loadNext }}
       onAttach={attachRisk}
       onDetach={detachRisk}
       params={{ internalControlId: data.id }}
       connectionId={connectionId}
-      readOnly={readOnly}
+      canLink={canLinkRisk}
+      canUnlink={canUnlinkRisk}
     />
   );
 }

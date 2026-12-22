@@ -688,6 +688,28 @@
       "exporting": "Export en cours..."
     }
   },
+  "linkedItems": {
+    "search": "Rechercher",
+    "category": "Catégorie",
+    "allCategories": "Toutes les catégories",
+    "linked": "Associé",
+    "linkedCount_one": "{{count}} associé",
+    "linkedCount_many": "{{count}} associés",
+    "linkedCount_other": "{{count}} associés",
+    "loading": "Chargement",
+    "loadError": "Impossible de charger cette liste.",
+    "nothingToLink": "Rien à associer pour le moment",
+    "noResults": { "title": "Aucun résultat", "description": "Essayez une autre recherche ou catégorie." },
+    "columns": { "actions": "Actions" },
+    "actions": {
+      "link": "Associer",
+      "linkNamed": "Associer {{name}}",
+      "unlink": "Dissocier",
+      "unlinkNamed": "Dissocier {{name}}",
+      "showMore": "Afficher {{count}} de plus"
+    },
+    "messages": { "unlinked": "{{name}} dissocié" }
+  },
   "linkedDocumentsCard": {
     "title": "Documents",
     "columns": {
@@ -696,20 +718,12 @@
       "state": "État"
     },
     "empty": "Aucun document associé",
-    "actions": {
-      "link": "Associer un document",
-      "unlink": "Dissocier",
-      "showMore": "Afficher {{count}} de plus"
-    }
+    "emptyDescription": "Associez les documents qui appuient cet élément.",
+    "actions": { "link": "Associer un document" }
   },
   "linkedDocumentsDialog": {
     "title": "Associer des documents",
-    "searchPlaceholder": "Rechercher des documents...",
-    "actions": {
-      "close": "Fermer",
-      "link": "Associer",
-      "unlink": "Dissocier"
-    }
+    "searchPlaceholder": "Rechercher des documents..."
   },
   "controlMaturityLevelOptions": {
     "levels": {
@@ -772,10 +786,6 @@
     "placeholder": "Sélectionner un propriétaire",
     "none": "Aucun"
   },
-  "riskSelectField": {
-    "placeholder": "Sélectionner un risque",
-    "none": "Aucun"
-  },
   "processingActivityEnumOptions": {
     "specialOrCriminalData": {
       "yes": "Oui",
@@ -829,21 +839,12 @@
       "state": "Statut"
     },
     "empty": "Aucun contrôle interne associé",
-    "actions": {
-      "link": "Associer un contrôle interne",
-      "unlink": "Dissocier",
-      "showMore": "Afficher {{count}} de plus"
-    }
+    "emptyDescription": "Associez les contrôles internes liés à cet élément.",
+    "actions": { "link": "Associer un contrôle interne" }
   },
   "linkedInternalControlsDialog": {
     "title": "Associer des contrôles internes",
-    "searchPlaceholder": "Rechercher des contrôles internes...",
-    "allCategories": "Toutes les catégories",
-    "actions": {
-      "close": "Fermer",
-      "link": "Associer",
-      "unlink": "Dissocier"
-    }
+    "searchPlaceholder": "Rechercher des contrôles internes..."
   },
   "linkedObligationsCard": {
     "title": "Obligations",
@@ -854,59 +855,36 @@
       "owner": "Propriétaire"
     },
     "empty": "Aucune obligation associée",
+    "emptyDescription": "Associez les obligations liées à cet élément.",
     "noArea": "Aucun domaine spécifié",
     "noSource": "Aucune source spécifiée",
     "unassigned": "Non attribué",
-    "actions": {
-      "link": "Associer une obligation",
-      "unlink": "Dissocier",
-      "showMore": "Afficher {{count}} de plus"
-    }
+    "actions": { "link": "Associer une obligation" }
   },
   "linkedObligationsDialog": {
     "title": "Associer des obligations",
     "searchPlaceholder": "Rechercher des obligations...",
     "noArea": "Aucun domaine spécifié",
     "noSource": "Aucune source spécifiée",
-    "unassigned": "Non attribué",
-    "actions": {
-      "close": "Fermer",
-      "link": "Associer",
-      "unlink": "Dissocier"
-    }
+    "unassigned": "Non attribué"
   },
   "linkedRisksCard": {
+    "title": "Risques",
     "columns": {
       "referenceId": "ID de référence",
-      "name": "Nom",
-      "initialRisk": "Risque initial",
-      "residualRisk": "Risque résiduel"
+      "name": "Nom"
     },
     "empty": "Aucun risque associé",
-    "actions": {
-      "link": "Associer un risque",
-      "unlink": "Dissocier"
-    }
+    "emptyDescription": "Associez les risques que ce contrôle interne réduit.",
+    "actions": { "link": "Associer un risque" }
   },
   "linkedRisksDialog": {
     "title": "Associer des risques",
-    "searchPlaceholder": "Rechercher des risques...",
-    "allCategories": "Toutes les catégories",
-    "actions": {
-      "close": "Fermer",
-      "link": "Associer",
-      "unlink": "Dissocier"
-    }
+    "searchPlaceholder": "Rechercher des risques..."
   },
   "controlSkeleton": {
     "actions": {
       "edit": "Modifier le contrôle"
-    }
-  },
-  "risksPageSkeleton": {
-    "title": "Risques",
-    "actions": {
-      "create": "Nouveau risque"
     }
   },
   "graphQLCell": {
@@ -1241,12 +1219,6 @@
       "significant": "Important",
       "catastrophic": "Catastrophique"
     },
-    "riskTreatment": {
-      "mitigate": "Atténuer",
-      "accept": "Accepter",
-      "transfer": "Transférer",
-      "avoid": "Éviter"
-    },
     "riskLikelihood": {
       "improbable": "Improbable",
       "remote": "Rare",
@@ -1289,12 +1261,6 @@
           "4": "Quasi certaine"
         }
       }
-    },
-    "riskSeverity": {
-      "critical": "Critique",
-      "high": "Élevée",
-      "medium": "Moyenne",
-      "low": "Faible"
     },
     "trackerType": {
       "cookie": "Cookie",
@@ -1459,12 +1425,10 @@
       "critical": "Données réglementées/personnelles/financières"
     },
     "risk": {
-      "initial": "Risque initial",
+      "inherent": "Risque inhérent",
       "net": "Risque net",
       "residual": "Risque résiduel",
-      "score": "Score",
-      "numberOfRisks": "Nombre de risques",
-      "linkedRisks": "Risques liés",
+      "position": "P{{likelihood}} × I{{impact}}",
       "severity": {
         "none": "Aucune",
         "low": "Faible",
@@ -4289,9 +4253,6 @@
     }
   },
   "riskDetailLayout": {
-    "deleteConfirmation": "Cette action supprimera définitivement le risque {{referenceId}} « {{name}} ». Cette action est irréversible.",
-    "deleteConfirmationWithHistory_one": "Cette action supprimera définitivement le risque {{referenceId}} « {{name}} ». Cette action est irréversible. Ce risque figure encore dans l’historique de {{count}} analyse. Le supprimer effacera cet historique.",
-    "deleteConfirmationWithHistory_other": "Cette action supprimera définitivement le risque {{referenceId}} « {{name}} ». Cette action est irréversible. Ce risque figure encore dans l’historique de {{count}} analyses. Le supprimer effacera cet historique.",
     "actions": {
       "edit": "Modifier",
       "delete": "Supprimer"
@@ -4303,7 +4264,8 @@
       "controls": "Contrôles",
       "obligations": "Obligations",
       "scenarios": "Scénarios",
-      "mitigations": "Mitigations"
+      "mitigations": "Mitigations",
+      "label": "Sections du risque"
     }
   },
   "risksPage": {
@@ -4316,21 +4278,22 @@
     "columns": {
       "referenceId": "ID de référence",
       "name": "Nom du risque",
-      "category": "Catégorie",
-      "treatment": "Traitement",
-      "initialRisk": "Risque initial",
-      "residualRisk": "Risque résiduel",
-      "owner": "Propriétaire"
+      "category": "Catégorie"
+    },
+    "empty": {
+      "title": "Aucun risque pour le moment",
+      "description": "Ajoutez les risques de votre organisation, puis évaluez-les dans une analyse des risques."
     }
   },
   "riskOverviewPage": {
-    "emptyScores": "Les scores sont définis sur une mitigation dans une analyse de risques.",
+    "emptyScores": "Pas encore évalué. Ajoutez ce risque à une analyse des risques pour l’évaluer.",
     "fields": {
       "owner": "Propriétaire",
       "treatment": "Traitement",
-      "initialRiskScore": "Score initial",
-      "residualRiskScore": "Score résiduel",
-      "note": "Note"
+      "note": "Note",
+      "inherentRisk": "Risque inhérent",
+      "residualRisk": "Risque résiduel",
+      "source": "Dernière analyse des risques"
     },
     "treatments": {
       "mitigated": "Atténuer",
@@ -4341,14 +4304,7 @@
     }
   },
   "formRiskDialog": {
-    "breadcrumb": {
-      "risks": "Risques",
-      "edit": "Modifier le risque",
-      "new": "Nouveau risque"
-    },
     "messages": {
-      "success": "Succès",
-      "error": "Erreur",
       "updated": "Risque mis à jour avec succès.",
       "created": "Risque créé avec succès."
     },
@@ -4366,9 +4322,9 @@
       "note": "Note",
       "impact": "Impact",
       "likelihood": "Probabilité",
-      "category": "Catégorie de risque"
+      "category": "Catégorie de risque",
+      "template": "Modèle"
     },
-    "properties": "Propriétés",
     "placeholders": {
       "name": "Panne de service",
       "description": "Saisissez votre description ici",
@@ -4377,7 +4333,8 @@
       "impact": "Sélectionner un niveau d’impact",
       "likelihood": "Sélectionner un niveau de probabilité",
       "category": "Sélectionner une catégorie",
-      "template": "Sélectionner un modèle"
+      "template": "Sélectionner un modèle",
+      "templateNeedsCategory": "Sélectionnez d’abord une catégorie"
     },
     "treatments": {
       "avoided": "Éviter",
@@ -4403,17 +4360,20 @@
     "actions": {
       "create": "Créer un risque",
       "update": "Mettre à jour le risque"
+    },
+    "title": {
+      "new": "Nouveau risque",
+      "edit": "Modifier le risque"
+    },
+    "validation": {
+      "categoryRequired": "La catégorie est requise",
+      "nameRequired": "Le nom est requis"
     }
   },
   "linkScenarioDialog": {
     "title": "Associer des scénarios",
-    "searchPlaceholder": "Rechercher des scénarios...",
-    "noDescription": "Aucune description",
-    "actions": {
-      "close": "Fermer",
-      "link": "Associer",
-      "unlink": "Dissocier"
-    }
+    "searchPlaceholder": "Rechercher des scénarios",
+    "noDescription": "Aucune description"
   },
   "publishRiskListDialog": {
     "title": "Publier les risques",
@@ -4430,57 +4390,33 @@
     "messages": { "published": "Analyse des risques publiée avec succès." },
     "errors": { "publish": "Échec de la publication de l’analyse des risques" }
   },
-  "riskRow": {
-    "messages": {
-      "error": "Erreur"
-    },
-    "errors": {
-      "delete": "Échec de la suppression du risque"
-    },
-    "deleteConfirmation": "Cette action supprimera définitivement le risque {{referenceId}} « {{name}} ». Elle est irréversible.",
-    "deleteConfirmationWithHistory_one": "Cette action supprimera définitivement le risque {{referenceId}} « {{name}} ». Elle est irréversible. Ce risque figure encore dans l’historique de {{count}} analyse. Le supprimer effacera cet historique.",
-    "deleteConfirmationWithHistory_other": "Cette action supprimera définitivement le risque {{referenceId}} « {{name}} ». Elle est irréversible. Ce risque figure encore dans l’historique de {{count}} analyses. Le supprimer effacera cet historique.",
-    "treatments": {
-      "mitigated": "Atténuer",
-      "accepted": "Accepter",
-      "transferred": "Transférer",
-      "avoided": "Éviter",
-      "unknown": "Inconnu"
-    },
-    "unassigned": "Non attribué",
-    "actions": {
-      "edit": "Modifier",
-      "delete": "Supprimer"
-    }
-  },
   "riskControlsPage": {
+    "title": "Contrôles",
     "columns": {
       "reference": "Référence",
-      "name": "Nom"
+      "name": "Nom",
+      "framework": "Référentiel"
     },
-    "empty": "Aucun contrôle associé"
+    "empty": "Aucun contrôle associé",
+    "emptyDescription": "Les contrôles de référentiel apparaissent ici lorsqu'ils partagent un contrôle interne ou un document avec ce risque."
   },
   "riskAnalysisDetailPage": {
     "title": "Analyse des risques",
-    "messages": {
-      "error": "Erreur"
-    },
     "errors": {
       "delete": "Échec de la suppression de l’analyse des risques",
       "update": "Échec de la mise à jour de l’analyse des risques",
-      "content": "Impossible d’afficher cette description"
+      "content": "Impossible d’afficher cette description",
+      "section": "Cette section n’a pas pu être chargée."
     },
-    "deleteConfirmation": "Cette action supprimera définitivement cette analyse des risques ainsi que tous ses diagrammes, nœuds, processus et menaces. Cette action est irréversible.",
+    "deleteConfirmation": "Cette action supprimera définitivement cette analyse des risques ainsi que tous ses diagrammes, nœuds, processus, menaces, scénarios et mitigations. Cette action est irréversible.",
     "actions": {
       "edit": "Modifier",
       "delete": "Supprimer",
       "fork": "Fork",
-      "showMore": "Afficher plus",
       "publish": "Publier",
-      "document": "Document"
+      "document": "Document",
+      "menu": "Actions pour {{name}}"
     },
-    "details": "Détails",
-    "noDescription": "Aucune description",
     "fields": {
       "period": "Période",
       "matrixSize": "Taille de matrice",
@@ -4489,10 +4425,14 @@
     },
     "diagrams": "Diagrammes",
     "mitigations": "Risques et mitigations",
-    "emptyDiagrams": "Aucun diagramme pour l’instant. Créez un diagramme pour commencer à définir des nœuds, des processus et des menaces.",
     "tabs": {
       "diagrams": "Diagrammes",
-      "mitigations": "Risques et mitigations"
+      "mitigations": "Risques et mitigations",
+      "label": "Sections de l’analyse des risques"
+    },
+    "deleteTitle": "Supprimer {{name}} ?",
+    "messages": {
+      "deleted": "Analyse des risques supprimée."
     }
   },
   "riskAnalysesPage": {
@@ -4505,307 +4445,305 @@
       "matrixSize": "Matrice",
       "created": "Créé le"
     },
-    "empty": "Aucune analyse des risques pour le moment.",
     "actions": {
-      "fork": "Fork"
+      "create": "Nouvelle analyse des risques"
+    },
+    "empty": {
+      "title": "Aucune analyse des risques pour le moment",
+      "description": "Créez une analyse pour cartographier les menaces et évaluer vos risques."
     }
   },
-  "riskAnalysisBoundaryActions": {
-    "breadcrumb": {
-      "boundaries": "Périmètres"
-    },
-    "deleteConfirmation": "Supprimer ce périmètre ? Les nœuds et les périmètres imbriqués qu’il contient seront déplacés au niveau supérieur.",
-    "fields": {
-      "name": "Nom",
-      "parentBoundary": "Périmètre parent"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis"
-    },
-    "noneTopLevel": "Aucun (niveau supérieur)",
-    "actions": {
-      "edit": "Modifier",
-      "delete": "Supprimer",
-      "save": "Enregistrer"
+  "riskAnalysisDiagramsPage": {
+    "empty": {
+      "title": "Aucun diagramme pour l’instant",
+      "description": "Ajoutez un diagramme pour représenter les nœuds, les processus et les menaces de cette analyse."
     }
   },
-  "createRiskAnalysisBoundaryDialog": {
-    "breadcrumb": {
-      "boundaries": "Périmètres",
-      "addBoundary": "Ajouter un périmètre"
+  "diagramNodeTypes": {
+    "entity": "Entité",
+    "asset": "Actif",
+    "data": "Donnée"
+  },
+  "diagramPartMenu": {
+    "label": "Actions pour {{name}}",
+    "edit": "Modifier",
+    "delete": "Supprimer"
+  },
+  "diagramPartForm": {
+    "name": "Nom",
+    "required": "Ce champ est requis",
+    "save": "Enregistrer"
+  },
+  "diagramFormDialog": {
+    "title": {
+      "new": "Ajouter un diagramme",
+      "edit": "Modifier le diagramme"
     },
-    "fields": {
-      "name": "Nom",
-      "parentBoundary": "Périmètre parent"
+    "placeholders": {
+      "name": "par ex. Couche API"
     },
-    "validation": {
-      "nameRequired": "Ce champ est requis"
+    "messages": {
+      "created": "Diagramme ajouté",
+      "updated": "Diagramme mis à jour"
     },
-    "noneTopLevel": "Aucun (niveau supérieur)",
-    "actions": {
-      "add": "Ajouter"
+    "errors": {
+      "create": "Impossible d’ajouter le diagramme",
+      "update": "Impossible de mettre à jour le diagramme"
     }
   },
-  "createRiskAnalysisNodeDialog": {
-    "breadcrumb": {
-      "nodes": "Nœuds",
-      "addNode": "Ajouter un nœud"
+  "diagramNodeFormDialog": {
+    "title": {
+      "new": "Ajouter un nœud",
+      "edit": "Modifier le nœud"
     },
     "fields": {
       "type": "Type",
-      "name": "Nom",
       "boundary": "Périmètre"
     },
-    "types": {
-      "entity": "Entité",
-      "asset": "Actif",
-      "data": "Donnée"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis"
-    },
     "none": "Aucun",
-    "actions": {
-      "add": "Ajouter"
+    "messages": {
+      "created": "Nœud ajouté",
+      "updated": "Nœud mis à jour"
+    },
+    "errors": {
+      "create": "Impossible d’ajouter le nœud",
+      "update": "Impossible de mettre à jour le nœud"
     }
   },
-  "createRiskAnalysisProcessDialog": {
-    "breadcrumb": {
-      "processes": "Processus",
-      "addProcess": "Ajouter un processus"
+  "diagramNodeListItem": {
+    "delete": {
+      "title": "Supprimer le nœud",
+      "description": "« {{name}} » sera supprimé, ainsi que les processus qui y sont reliés et leurs menaces. Cette action est irréversible."
+    },
+    "messages": {
+      "deleted": "Nœud supprimé"
+    },
+    "errors": {
+      "delete": "Impossible de supprimer le nœud"
+    }
+  },
+  "diagramProcessFormDialog": {
+    "title": {
+      "new": "Ajouter un processus",
+      "edit": "Modifier le processus"
     },
     "fields": {
       "source": "Source",
-      "target": "Cible",
-      "name": "Nom"
-    },
-    "validation": {
-      "required": "Ce champ est requis"
+      "target": "Cible"
     },
     "placeholders": {
-      "sourceNode": "Sélectionner le nœud source",
-      "targetNode": "Sélectionner le nœud cible",
-      "name": "par ex. Utilisateur → API"
+      "name": "par ex. Utilisateur → API",
+      "source": "Sélectionner le nœud source",
+      "target": "Sélectionner le nœud cible"
+    },
+    "messages": {
+      "created": "Processus ajouté",
+      "updated": "Processus mis à jour"
+    },
+    "errors": {
+      "create": "Impossible d’ajouter le processus",
+      "update": "Impossible de mettre à jour le processus"
+    }
+  },
+  "diagramProcessListItem": {
+    "delete": {
+      "title": "Supprimer le processus",
+      "description": "« {{name}} » sera supprimé, ainsi que ses menaces. Cette action est irréversible."
+    },
+    "messages": {
+      "deleted": "Processus supprimé"
+    },
+    "errors": {
+      "delete": "Impossible de supprimer le processus"
+    }
+  },
+  "diagramBoundaryFormDialog": {
+    "title": {
+      "new": "Ajouter un périmètre",
+      "edit": "Modifier le périmètre"
+    },
+    "fields": {
+      "parent": "Périmètre parent"
+    },
+    "none": "Aucun (niveau supérieur)",
+    "messages": {
+      "created": "Périmètre ajouté",
+      "updated": "Périmètre mis à jour"
+    },
+    "errors": {
+      "create": "Impossible d’ajouter le périmètre",
+      "update": "Impossible de mettre à jour le périmètre"
+    }
+  },
+  "diagramBoundaryListItem": {
+    "delete": {
+      "title": "Supprimer le périmètre",
+      "description": "« {{name}} » sera supprimé. Les nœuds et les périmètres qu’il contient passent au niveau supérieur. Cette action est irréversible."
+    },
+    "messages": {
+      "deleted": "Périmètre supprimé"
+    },
+    "errors": {
+      "delete": "Impossible de supprimer le périmètre"
+    }
+  },
+  "diagramThreatFormDialog": {
+    "title": {
+      "new": "Ajouter une menace",
+      "edit": "Modifier la menace"
+    },
+    "fields": {
+      "process": "Processus",
+      "category": "Catégorie"
+    },
+    "placeholders": {
+      "name": "par ex. Injection SQL",
+      "process": "Sélectionner un processus",
+      "category": "par ex. Confidentialité"
+    },
+    "messages": {
+      "created": "Menace ajoutée",
+      "updated": "Menace mise à jour"
+    },
+    "errors": {
+      "create": "Impossible d’ajouter la menace",
+      "update": "Impossible de mettre à jour la menace"
+    }
+  },
+  "diagramThreatListItem": {
+    "delete": {
+      "title": "Supprimer la menace",
+      "description": "« {{name}} » sera supprimée et retirée des scénarios qui l’utilisent. Cette action est irréversible."
+    },
+    "messages": {
+      "deleted": "Menace supprimée"
+    },
+    "errors": {
+      "delete": "Impossible de supprimer la menace"
+    }
+  },
+  "diagramScenarioFormDialog": {
+    "title": {
+      "new": "Ajouter un scénario",
+      "edit": "Modifier le scénario"
+    },
+    "fields": {
+      "description": "Description",
+      "threats": "Menaces",
+      "risks": "Risques"
+    },
+    "placeholders": {
+      "name": "par ex. Violation de données via une API compromise",
+      "threat": "Rechercher des menaces à associer",
+      "risk": "Rechercher des risques à associer"
     },
     "actions": {
-      "add": "Ajouter"
+      "removeLink": "Retirer {{name}}"
+    },
+    "threats": {
+      "empty": "Aucune menace à associer"
+    },
+    "risks": {
+      "empty": "Aucun risque à associer",
+      "error": "Impossible de charger les risques"
+    },
+    "messages": {
+      "created": "Scénario ajouté",
+      "updated": "Scénario mis à jour"
+    },
+    "errors": {
+      "create": "Impossible d’ajouter le scénario",
+      "update": "Impossible de mettre à jour le scénario",
+      "createLinks": "Scénario ajouté, mais certains liens n’ont pas été enregistrés",
+      "updateLinks": "Certains liens n’ont pas été enregistrés",
+      "createLinksDetail": "Non enregistrés : {{names}}. Modifiez le scénario pour réessayer.",
+      "updateLinksDetail": "Non enregistrés : {{names}}. Enregistrez à nouveau pour réessayer."
+    }
+  },
+  "diagramScenarioListItem": {
+    "delete": {
+      "title": "Supprimer le scénario",
+      "description": "« {{name}} » et ses liens vers des risques et des menaces seront supprimés. Les risques et les menaces sont conservés. Cette action est irréversible."
+    },
+    "messages": {
+      "deleted": "Scénario supprimé"
+    },
+    "errors": {
+      "delete": "Impossible de supprimer le scénario"
+    },
+    "links": {
+      "showMore_one": "+{{count}} autre",
+      "showMore_other": "+{{count}} autres",
+      "showLess": "Afficher moins",
+      "notShown_one": "{{count}} autre non affiché",
+      "notShown_other": "{{count}} autres non affichés"
     }
   },
   "scoreLevels": {
-    "field": "Niveaux",
-    "minimum": "Minimum",
+    "field": "Niveaux de gravité",
     "minScore": "Score minimum pour {{level}}",
     "validation": {
       "atLeastTwo": "Incluez au moins deux niveaux",
       "startAtOne": "Le premier niveau inclus doit commencer à 1",
       "increasing": "Chaque niveau doit commencer au-dessus du précédent",
       "withinMatrix": "Chaque score minimum doit être compris entre 1 et le maximum de la matrice"
-    }
+    },
+    "hint": "Cochez les niveaux à utiliser et fixez le score le plus bas de chacun. Les scores vont jusqu’à {{max}}."
   },
   "createRiskAnalysisDialog": {
     "title": "Nouvelle analyse des risques",
-    "breadcrumb": {
-      "riskAnalyses": "Analyses des risques"
-    },
-    "fields": {
-      "name": "Nom",
-      "description": "Description",
-      "matrixSize": "Taille de matrice",
-      "periodStart": "Début de période",
-      "periodEnd": "Fin de période"
-    },
-    "matrixSizes": {
-      "3x3": "3×3",
-      "4x4": "4×4",
-      "5x5": "5×5"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis",
-      "periodEndBeforeStart": "La fin de période doit être égale ou postérieure au début",
-      "matrixSizeRequired": "La taille de matrice est requise"
-    },
-    "placeholders": {
-      "name": "ex. Modèle de menace de la plateforme 2026",
-      "description": "Décrivez la portée et l’objectif de cette analyse..."
-    },
     "actions": {
       "create": "Créer"
+    },
+    "messages": {
+      "created": "Analyse des risques créée."
+    },
+    "errors": {
+      "create": "Échec de la création de l’analyse des risques"
     }
   },
   "forkRiskAnalysisDialog": {
     "title": "Fork de l’analyse des risques",
-    "breadcrumb": {
-      "riskAnalyses": "Analyses des risques"
-    },
-    "fields": {
-      "name": "Nom",
-      "description": "Description",
-      "matrixSize": "Taille de matrice",
-      "periodStart": "Début de période",
-      "periodEnd": "Fin de période"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis",
-      "periodEndBeforeStart": "La fin de période doit être égale ou postérieure au début"
-    },
-    "placeholders": {
-      "name": "ex. Modèle de menace de la plateforme 2026",
-      "description": "Décrivez la portée et l’objectif de cette analyse..."
-    },
     "actions": {
       "fork": "Fork"
+    },
+    "messages": {
+      "forked": "Fork de l’analyse des risques créé."
+    },
+    "errors": {
+      "fork": "Échec du fork de l’analyse des risques"
     }
   },
   "updateRiskAnalysisDialog": {
     "title": "Modifier l’analyse des risques",
-    "breadcrumb": {
-      "riskAnalyses": "Analyses des risques"
-    },
-    "fields": {
-      "name": "Nom",
-      "description": "Description",
-      "matrixSize": "Taille de matrice",
-      "periodStart": "Début de période",
-      "periodEnd": "Fin de période"
-    },
-    "matrixSizes": {
-      "3x3": "3×3",
-      "4x4": "4×4",
-      "5x5": "5×5"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis",
-      "periodEndBeforeStart": "La fin de période doit être égale ou postérieure au début"
-    },
-    "placeholders": {
-      "name": "ex. Modèle de menace de la plateforme 2026",
-      "description": "Décrivez la portée et l’objectif de cette analyse..."
-    },
     "actions": {
       "save": "Enregistrer"
-    }
-  },
-  "createScenarioInDiagramDialog": {
-    "breadcrumb": {
-      "scenarios": "Scénarios",
-      "addScenario": "Ajouter un scénario"
     },
-    "fields": {
-      "name": "Nom",
-      "description": "Description",
-      "threats": "Menaces",
-      "risks": "Risques"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis"
-    },
-    "placeholders": {
-      "name": "ex. Violation de données via une API compromise",
-      "threatToLink": "Sélectionner une menace à associer...",
-      "riskToLink": "Sélectionner un risque à associer..."
-    },
-    "noMoreRisks": "Plus aucun risque disponible.",
-    "loadingRisks": "Chargement des risques...",
-    "actions": {
-      "add": "Ajouter"
-    }
-  },
-  "createRiskAnalysisDiagramDialog": {
-    "breadcrumb": {
-      "diagrams": "Diagrammes",
-      "newDiagram": "Nouveau diagramme"
-    },
-    "fields": {
-      "name": "Nom"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis"
-    },
-    "placeholders": {
-      "name": "par ex. Couche API"
-    },
-    "actions": {
-      "addDiagram": "Ajouter un diagramme",
-      "create": "Créer"
-    }
-  },
-  "createRiskAnalysisThreatDialog": {
-    "breadcrumb": {
-      "threats": "Menaces",
-      "addThreat": "Ajouter une menace"
-    },
-    "fields": {
-      "process": "Processus",
-      "name": "Nom",
-      "category": "Catégorie"
-    },
-    "validation": {
-      "required": "Ce champ est requis"
-    },
-    "placeholders": {
-      "process": "Sélectionner un processus",
-      "name": "ex. injection SQL",
-      "category": "ex. Confidentialité"
-    },
-    "actions": {
-      "add": "Ajouter"
+    "messages": {
+      "updated": "Analyse des risques mise à jour."
     }
   },
   "createMitigationDialog": {
-    "breadcrumb": {
-      "mitigations": "Risques et mitigations",
-      "new": "Nouvelle mitigation"
+    "title": "Nouvelle mitigation",
+    "residualHint": "Suit le risque inhérent tant que vous ne le modifiez pas.",
+    "messages": {
+      "created": "Mitigation créée."
     },
-    "fields": {
-      "risk": "Risque",
-      "treatment": "Traitement",
-      "owner": "Responsable",
-      "inherentRisk": "Risque inhérent",
-      "residualRisk": "Risque résiduel",
-      "inherentLikelihood": "Probabilité inhérente",
-      "inherentImpact": "Impact inhérent",
-      "residualLikelihood": "Probabilité résiduelle",
-      "residualImpact": "Impact résiduel"
+    "errors": {
+      "create": "Échec de la création de la mitigation"
     },
-    "placeholders": {
-      "treatment": "Sélectionner un traitement",
-      "risk": "Sélectionner un risque"
-    },
-    "validation": {
-      "riskRequired": "Sélectionnez un risque",
-      "ownerRequired": "Sélectionnez un responsable"
-    },
-    "properties": "Propriétés",
-    "hint": "Uniquement les risques liés à un scénario de cette analyse.",
-    "emptyEligible": "Liez d’abord un risque à un scénario sur un diagramme.",
     "actions": {
-      "add": "Ajouter une mitigation",
       "create": "Créer la mitigation"
     }
   },
   "updateMitigationDialog": {
-    "breadcrumb": {
-      "mitigations": "Risques et mitigations",
-      "edit": "Modifier la mitigation"
+    "title": "Modifier la mitigation",
+    "messages": {
+      "updated": "Mitigation mise à jour."
     },
-    "fields": {
-      "risk": "Risque",
-      "treatment": "Traitement",
-      "owner": "Responsable",
-      "inherentRisk": "Risque inhérent",
-      "residualRisk": "Risque résiduel",
-      "inherentLikelihood": "Probabilité inhérente",
-      "inherentImpact": "Impact inhérent",
-      "residualLikelihood": "Probabilité résiduelle",
-      "residualImpact": "Impact résiduel"
+    "errors": {
+      "update": "Échec de la mise à jour de la mitigation"
     },
-    "placeholders": {
-      "treatment": "Sélectionner un traitement"
-    },
-    "validation": {
-      "ownerRequired": "Sélectionnez un responsable"
-    },
-    "properties": "Propriétés",
     "actions": {
       "update": "Mettre à jour la mitigation"
     }
@@ -4816,67 +4754,77 @@
       "category": "Catégorie",
       "treatment": "Traitement",
       "owner": "Responsable",
-      "scores": "Inhérent / Résiduel",
       "progress": "Avancement"
     },
-    "empty": "Aucun risque n’est lié à un scénario de cette analyse.",
-    "emptyFilter": "Aucun risque lié ne correspond à cette cellule.",
     "unplannedWarning_one": "{{count}} risque lié n’a pas encore de mitigation.",
     "unplannedWarning_other": "{{count}} risques liés n’ont pas encore de mitigation.",
-    "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
+    "filter": "{{state}} · {{position}}",
     "asOf": "En date du",
-    "search": "Rechercher des risques",
-    "states": {
-      "inherent": "Inhérent",
-      "net": "Net",
-      "residual": "Résiduel"
-    },
-    "axes": {
-      "likelihood": "Probabilité",
-      "impact": "Impact"
-    },
     "legend": {
       "impact": "Impact : {{levels}}",
       "likelihood": "Probabilité : {{levels}}",
       "level": "{{value}} {{label}}"
     },
-    "cell": "{{count}} avec une probabilité {{likelihood}} et un impact {{impact}}"
+    "netRiskHint": "Le risque net est égal au risque inhérent tant que tous les contrôles internes liés ne sont pas mis en œuvre. Il est ensuite égal au risque résiduel.",
+    "today": "Aujourd’hui",
+    "history": "Vue au {{date}}. Les dates passées sont en lecture seule.",
+    "empty": {
+      "title": "Aucun risque lié pour le moment",
+      "description": "Créez un diagramme, ajoutez-y un scénario, puis liez le scénario à un risque. Le risque apparaît ensuite ici pour être évalué."
+    },
+    "emptyFilter": {
+      "title": "Aucun risque correspondant",
+      "description": "Aucun risque lié ne correspond à cette cellule."
+    },
+    "emptyAsOf": {
+      "title": "Aucune mitigation à cette date",
+      "description": "Cette analyse n’avait pas encore de mitigation."
+    },
+    "actions": {
+      "clearFilter": "Effacer le filtre",
+      "openDiagrams": "Aller aux diagrammes",
+      "backToToday": "Revenir à aujourd’hui"
+    }
   },
   "linkedRiskListItem": {
     "empty": "Aucune mitigation",
     "actions": {
-      "create": "Ajouter une mitigation"
+      "create": "Ajouter une mitigation",
+      "createFor": "Ajouter une mitigation pour {{referenceId}}"
     }
   },
   "mitigationListItem": {
-    "deleteConfirmation": "Cela supprimera définitivement la mitigation de « {{name}} ». Cette action est irréversible.",
-    "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
-    "progress": "{{done}}/{{total}}",
     "progressEmpty": "Aucun contrôle interne",
     "actions": {
-      "tasks": "Tâches",
       "edit": "Modifier",
       "delete": "Supprimer",
-      "expand": "Afficher les contrôles internes",
-      "collapse": "Masquer les contrôles internes"
+      "expand": "Afficher les contrôles internes de {{referenceId}}",
+      "collapse": "Masquer les contrôles internes de {{referenceId}}",
+      "menu": "Actions pour {{referenceId}}"
+    },
+    "progress": {
+      "done": "{{count}} fait",
+      "inProgress": "{{count}} en cours",
+      "notImplemented": "{{count}} à faire"
     }
   },
   "riskMitigationsPage": {
     "columns": {
-      "analysis": "Analyse de risque",
+      "analysis": "Analyse des risques",
       "treatment": "Traitement",
-      "owner": "Responsable",
-      "scores": "Inhérent / Résiduel"
+      "owner": "Responsable"
     },
-    "empty": "Ce risque n'a pas encore de mitigation."
+    "empty": {
+      "title": "Aucune mitigation pour le moment",
+      "description": "Les mitigations s’ajoutent dans une analyse des risques, dès qu’un scénario est lié à ce risque."
+    }
   },
   "riskMitigationListItem": {
-    "deleteConfirmation": "Cela supprimera définitivement la mitigation de « {{name}} ». Cette action est irréversible.",
-    "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "actions": {
       "internalControls": "Contrôles internes",
       "edit": "Modifier",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "menu": "Actions pour {{name}}"
     }
   },
   "mitigationInternalControlList": {
@@ -4887,106 +4835,16 @@
     "actions": {
       "create": "Nouveau contrôle interne",
       "link": "Lier un contrôle interne",
-      "unlink": "Délier",
-      "showMore": "Afficher plus"
+      "unlink": "Délier {{name}}"
+    },
+    "errors": {
+      "link": "Échec de la liaison du contrôle interne",
+      "unlink": "Échec de la dissociation du contrôle interne"
     }
   },
   "mitigationInternalControlsDialog": {
-    "title": "Contrôles internes de la mitigation",
-    "loading": "Chargement des contrôles internes…",
-    "netScore": "Net {{score}} ({{likelihood}} × {{impact}})"
-  },
-  "riskAnalysisNodeActions": {
-    "breadcrumb": {
-      "nodes": "Nœuds"
-    },
-    "deleteConfirmation": "Supprimer ce nœud ?",
-    "fields": {
-      "type": "Type",
-      "name": "Nom",
-      "boundary": "Périmètre"
-    },
-    "types": {
-      "entity": "Entité",
-      "asset": "Actif",
-      "data": "Donnée"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis"
-    },
-    "none": "Aucun",
-    "actions": {
-      "edit": "Modifier",
-      "delete": "Supprimer",
-      "save": "Enregistrer"
-    }
-  },
-  "riskAnalysisProcessActions": {
-    "breadcrumb": {
-      "processes": "Processus"
-    },
-    "deleteConfirmation": "Supprimer ce processus ?",
-    "fields": {
-      "source": "Source",
-      "target": "Cible",
-      "name": "Nom"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis"
-    },
-    "placeholders": {
-      "sourceNode": "Sélectionner le nœud source",
-      "targetNode": "Sélectionner le nœud cible"
-    },
-    "actions": {
-      "edit": "Modifier",
-      "delete": "Supprimer",
-      "save": "Enregistrer"
-    }
-  },
-  "riskAnalysisScenarioActions": {
-    "breadcrumb": {
-      "scenarios": "Scénarios"
-    },
-    "deleteConfirmation": "Supprimer ce scénario ?",
-    "fields": {
-      "name": "Nom",
-      "description": "Description",
-      "threats": "Menaces",
-      "risks": "Risques"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis"
-    },
-    "placeholders": {
-      "threatToLink": "Sélectionner une menace à associer...",
-      "riskToLink": "Sélectionner un risque à associer..."
-    },
-    "noMoreRisks": "Aucun autre risque disponible.",
-    "loadingRisks": "Chargement des risques...",
-    "actions": {
-      "edit": "Modifier",
-      "delete": "Supprimer",
-      "save": "Enregistrer"
-    }
-  },
-  "riskAnalysisDiagramActions": {
-    "breadcrumb": {
-      "diagrams": "Diagrammes",
-      "editDiagram": "Modifier le diagramme"
-    },
-    "deleteConfirmation": "Supprimer ce diagramme ainsi que tous ses nœuds, processus et menaces ?",
-    "fields": {
-      "name": "Nom"
-    },
-    "validation": {
-      "nameRequired": "Ce champ est requis"
-    },
-    "actions": {
-      "edit": "Modifier",
-      "delete": "Supprimer",
-      "save": "Enregistrer"
-    }
+    "title": "Contrôles internes",
+    "loading": "Chargement des contrôles internes…"
   },
   "diagramCard": {
     "summary": "{{nodes}} nœuds · {{processes}} processus · {{threats}} menaces · {{scenarios}} scénarios",
@@ -5028,11 +4886,28 @@
       "processes": "Aucun processus",
       "boundaries": "Aucun périmètre",
       "threats": "Aucune menace",
-      "scenarios": "Aucun scénario"
+      "scenarios": "Aucun scénario",
+      "nodesDescription": "Ajoutez les entités, les actifs et les données concernés.",
+      "processesDescription": "Ajoutez un processus pour montrer comment les données circulent entre deux nœuds.",
+      "processesPrerequisite": "Ajoutez d’abord au moins deux nœuds. Un processus les relie.",
+      "boundariesDescription": "Ajoutez un périmètre pour regrouper les nœuds d’une même zone de confiance.",
+      "threatsDescription": "Ajoutez une menace qui vise l’un des processus.",
+      "threatsPrerequisite": "Ajoutez d’abord un processus. Chaque menace vise un processus.",
+      "scenariosDescription": "Ajoutez un scénario pour associer des menaces aux risques qu’elles créent."
     },
     "schema": {
       "title": "Structure du diagramme",
       "hint": "Nœuds, processus, périmètres et menaces utilisés pour mettre à jour le diagramme."
+    },
+    "messages": {
+      "deleted": "Diagramme supprimé"
+    },
+    "errors": {
+      "delete": "Impossible de supprimer le diagramme"
+    },
+    "delete": {
+      "title": "Supprimer le diagramme",
+      "description": "« {{name}} » sera supprimé, ainsi que ses nœuds, processus, périmètres, menaces et scénarios. Cette action est irréversible."
     }
   },
   "diagramChart": {
@@ -5046,27 +4921,12 @@
       "asset": "Actif",
       "data": "Donnée",
       "threat": "Menace"
-    }
-  },
-  "riskAnalysisThreatActions": {
-    "breadcrumb": {
-      "threats": "Menaces"
     },
-    "deleteConfirmation": "Supprimer cette menace ?",
-    "fields": {
-      "name": "Nom",
-      "category": "Catégorie"
-    },
-    "validation": {
-      "required": "Ce champ est requis"
-    },
-    "placeholders": {
-      "category": "par ex. Confidentialité"
-    },
-    "actions": {
-      "edit": "Modifier",
-      "delete": "Supprimer",
-      "save": "Enregistrer"
+    "label": "Diagramme de {{name}}. Ses nœuds, processus, périmètres et menaces figurent dans la section Structure du diagramme.",
+    "copied": "Copié",
+    "refreshError": {
+      "title": "Impossible d’actualiser le diagramme",
+      "description": "Vos modifications sont enregistrées. Rechargez la page pour les voir dans le diagramme."
     }
   },
   "riskScenariosPage": {
@@ -5074,10 +4934,17 @@
       "scenario": "Scénario",
       "description": "Description"
     },
-    "empty": "Aucun scénario associé à ce risque pour le moment.",
     "actions": {
-      "unlink": "Dissocier",
-      "linkScenario": "Associer un scénario"
+      "linkScenario": "Associer des scénarios"
+    },
+    "title": "Scénarios",
+    "empty": {
+      "title": "Aucun scénario associé",
+      "description": "Associez les scénarios de menace qui pourraient provoquer ce risque."
+    },
+    "errors": {
+      "link": "Échec de l’association du scénario",
+      "unlink": "Échec de la dissociation du scénario"
     }
   },
   "webhooksSettingsPage": {
@@ -5429,21 +5296,23 @@
     }
   },
   "createThirdPartyRiskAssessmentDialog": {
-    "breadcrumb": {
-      "riskAssessments": "Évaluations des risques",
-      "newRiskAssessment": "Nouvelle évaluation des risques"
-    },
+    "title": "Nouvelle évaluation des risques",
     "fields": {
       "dataSensitivity": "Sensibilité des données",
       "businessImpact": "Impact sur l’activité",
+      "expiresOn": "Expire le",
       "notes": "Notes"
     },
-    "notesHelp": "Ajoutez tout contexte ou détail concernant cette évaluation des risques qui pourrait être utile pour une référence future.",
-    "messages": {
-      "success": "Succès",
-      "error": "Erreur",
-      "created": "Évaluation des risques créée avec succès."
+    "placeholders": { "level": "Sélectionner un niveau" },
+    "validation": {
+      "dataSensitivityRequired": "La sensibilité des données est requise",
+      "businessImpactRequired": "L’impact sur l’activité est requis",
+      "expiresOnRequired": "La date d’expiration est requise",
+      "expiresOnPast": "Choisissez une date future"
     },
+    "notesHelp": "Ajoutez tout contexte ou détail concernant cette évaluation des risques qui pourrait être utile pour une référence future.",
+    "levelOption": "{{level}} : {{description}}",
+    "messages": { "created": "Évaluation des risques créée avec succès." },
     "errors": {
       "create": "Échec de la création de l’évaluation des risques"
     },
@@ -5766,7 +5635,9 @@
   },
   "thirdPartyRiskAssessmentPage": {
     "pageTitle": "{{name}} - Évaluations des risques",
+    "title": "Évaluations des risques",
     "empty": "Aucune évaluation des risques trouvée",
+    "emptyDescription": "Évaluez ce tiers pour consigner la sensibilité de ses données et son impact métier.",
     "columns": {
       "createdAt": "Créé le",
       "expires": "Expire",
@@ -5897,9 +5768,10 @@
       "description": "Nous n’avons pas pu terminer votre connexion. Veuillez réessayer."
     }
   },
-  "thirdPartyRiskAssessmentRow": {
+  "thirdPartyRiskAssessmentListItem": {
     "expired": "Expiré",
-    "notes": "Notes"
+    "notes": "Notes",
+    "noNotes": "Aucune note"
   },
   "reactivateSCIMBridge": {
     "actions": { "reactivate": "Réactiver" },
@@ -6158,5 +6030,65 @@
     "ZA": "Afrique du Sud",
     "ZM": "Zambie",
     "ZW": "Zimbabwe"
+  },
+  "riskDeleteDialog": {
+    "title": "Supprimer le risque",
+    "messages": {
+      "deleted": "Risque supprimé."
+    },
+    "errors": {
+      "delete": "Échec de la suppression du risque"
+    },
+    "actions": {
+      "delete": "Supprimer le risque"
+    },
+    "confirmation": "Cette action supprimera définitivement le risque {{referenceId}} « {{name}} ». Elle est irréversible. Dissociez d’abord ses scénarios, documents, contrôles internes et constats : un risque qui leur est encore associé ne peut pas être supprimé.",
+    "confirmationWithHistory_one": "Cette action supprimera définitivement le risque {{referenceId}} « {{name}} ». Elle est irréversible. Ce risque figure encore dans l’historique de {{count}} analyse. Le supprimer effacera cet historique. Dissociez d’abord ses scénarios, documents, contrôles internes et constats : un risque qui leur est encore associé ne peut pas être supprimé.",
+    "confirmationWithHistory_other": "Cette action supprimera définitivement le risque {{referenceId}} « {{name}} ». Elle est irréversible. Ce risque figure encore dans l’historique de {{count}} analyses. Le supprimer effacera cet historique. Dissociez d’abord ses scénarios, documents, contrôles internes et constats : un risque qui leur est encore associé ne peut pas être supprimé."
+  },
+  "riskListItem": {
+    "actions": {
+      "menu": "Actions pour {{referenceId}}",
+      "edit": "Modifier",
+      "delete": "Supprimer"
+    }
+  },
+  "riskAnalysisFields": {
+    "name": "Nom",
+    "description": "Description",
+    "matrixSize": "Taille de matrice",
+    "periodStart": "Début de période",
+    "periodEnd": "Fin de période",
+    "placeholders": {
+      "name": "ex. Modèle de menace de la plateforme 2026",
+      "description": "Décrivez la portée et l’objectif de cette analyse"
+    },
+    "validation": {
+      "nameRequired": "Le nom est requis",
+      "periodEndBeforeStart": "La fin de période doit être égale ou postérieure au début"
+    }
+  },
+  "mitigationDialogFields": {
+    "risk": "{{referenceId}} · {{name}}",
+    "treatment": "Traitement",
+    "owner": "Responsable",
+    "ownerRequired": "Sélectionnez un responsable",
+    "likelihoodRequired": "Sélectionnez une probabilité",
+    "impactRequired": "Sélectionnez un impact",
+    "scoreOption": "{{value}} - {{label}}",
+    "residualAboveInherent": "Le risque résiduel est supérieur au risque inhérent. Vérifiez les scores, ou enregistrez si c’est voulu."
+  },
+  "mitigationDeleteDialog": {
+    "title": "Supprimer la mitigation",
+    "confirmation": "Cela supprimera définitivement la mitigation de « {{risk}} » dans « {{analysis}} ». Cette action est irréversible.",
+    "messages": {
+      "deleted": "Mitigation supprimée."
+    },
+    "errors": {
+      "delete": "Échec de la suppression de la mitigation"
+    },
+    "actions": {
+      "delete": "Supprimer la mitigation"
+    }
   }
 }

@@ -18,8 +18,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Badge, Tbody, Td, Th, Thead, Tr } from "@probo/ui";
-import type { ComponentProps } from "react";
+import { ShieldCheckIcon } from "@phosphor-icons/react";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
 import {
   graphql,
@@ -31,8 +41,13 @@ import {
 import type { RiskControlsPage_risk$key } from "#/__generated__/core/RiskControlsPage_risk.graphql";
 import type { RiskControlsPageQuery } from "#/__generated__/core/RiskControlsPageQuery.graphql";
 import type { RiskControlsPageRefetchQuery } from "#/__generated__/core/RiskControlsPageRefetchQuery.graphql";
-import { SortableTable, SortableTh } from "#/components/SortableTable";
+import { LinkedItemsSection } from "#/components/linked-items/LinkedItemsSection";
+import { linkedItem } from "#/components/linked-items/variants";
+import { TableEmptyRow } from "#/components/table/TableEmptyRow";
+import { useTableSort } from "#/components/table/useTableSort";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+
+import { risksPage } from "../variants";
 
 export const riskControlsPageQuery = graphql`
   query RiskControlsPageQuery($riskId: ID!) {
@@ -65,6 +80,7 @@ const controlsFragment = graphql`
       orderBy: $order
       filter: $filter
     ) @connection(key: "RiskControlsPage_controls") @required(action: THROW) {
+      totalCount
       edges {
         node {
           id
@@ -80,6 +96,8 @@ const controlsFragment = graphql`
   }
 `;
 
+const PAGE_SIZE = 20;
+
 interface RiskControlsPageProps {
   queryRef: PreloadedQuery<RiskControlsPageQuery>;
 }
@@ -91,49 +109,74 @@ export default function RiskControlsPage(props: RiskControlsPageProps) {
   if (data.node?.__typename !== "Risk") {
     throw new Error("Risk not found");
   }
-  const pagination = usePaginationFragment<
+  const { data: risk, hasNext, isLoadingNext, loadNext, refetch } = usePaginationFragment<
     RiskControlsPageRefetchQuery,
     RiskControlsPage_risk$key
   >(controlsFragment, data.node);
-  const controls = pagination.data.controls.edges.map(edge => edge.node);
+  const { sortProps, isPending } = useTableSort<"SECTION_TITLE">(null, (order) => {
+    refetch({ order }, { fetchPolicy: "network-only" });
+  });
+  const controls = risk.controls.edges.map(edge => edge.node);
+  const { list, loadMore } = risksPage({ pending: isPending });
+  const { nameCell, name } = linkedItem();
 
   return (
-    <SortableTable
-      {...pagination}
-      refetch={
-        pagination.refetch as ComponentProps<typeof SortableTable>["refetch"]
-      }
+    <LinkedItemsSection
+      title={t("riskControlsPage.title")}
+      count={risk.controls.totalCount ?? undefined}
     >
-      <Thead>
-        <Tr>
-          <SortableTh field="SECTION_TITLE">{t("riskControlsPage.columns.reference")}</SortableTh>
-          <Th>{t("riskControlsPage.columns.name")}</Th>
-        </Tr>
-      </Thead>
-      <Tbody>
-        {controls.length === 0 && (
-          <Tr>
-            <Td colSpan={2} className="text-center text-txt-secondary">
-              {t("riskControlsPage.empty")}
-            </Td>
-          </Tr>
-        )}
-        {controls.map(control => (
-          <Tr
-            key={control.id}
-            to={`/organizations/${organizationId}/governance/frameworks/${control.framework.id}/controls/${control.id}`}
+      <div className={list()} aria-busy={isPending}>
+        <Table size={2} variant="surface">
+          <TableHeader>
+            <TableRow align="center">
+              <TableColumnHeaderCell {...sortProps("SECTION_TITLE")}>
+                {t("riskControlsPage.columns.reference")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell>{t("riskControlsPage.columns.name")}</TableColumnHeaderCell>
+              <TableColumnHeaderCell>{t("riskControlsPage.columns.framework")}</TableColumnHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {controls.length === 0 && (
+              <TableEmptyRow
+                colSpan={3}
+                icon={<ShieldCheckIcon weight="duotone" />}
+                title={t("riskControlsPage.empty")}
+                description={t("riskControlsPage.emptyDescription")}
+              />
+            )}
+            {controls.map(control => (
+              <TableRow key={control.id} align="center" interactive>
+                <TableCell>
+                  <Badge>{control.sectionTitle}</Badge>
+                </TableCell>
+                <TableRowHeaderCell className={nameCell()}>
+                  <TableLink
+                    to={`/organizations/${organizationId}/governance/frameworks/${control.framework.id}/controls/${control.id}`}
+                    className={name()}
+                  >
+                    {control.name}
+                  </TableLink>
+                </TableRowHeaderCell>
+                <TableCell>
+                  <Text size={2}>{control.framework.name}</Text>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {hasNext && (
+          <Button
+            variant="ghost"
+            color="neutral"
+            className={loadMore()}
+            loading={isLoadingNext}
+            onClick={() => loadNext(PAGE_SIZE)}
           >
-            <Td>
-              <span className="inline-flex gap-2 items-center">
-                {control.framework.name}
-                {" "}
-                <Badge size="md">{control.sectionTitle}</Badge>
-              </span>
-            </Td>
-            <Td>{control.name}</Td>
-          </Tr>
-        ))}
-      </Tbody>
-    </SortableTable>
+            {t("common.actions.loadMore")}
+          </Button>
+        )}
+      </div>
+    </LinkedItemsSection>
   );
 }

@@ -18,9 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { graphql, type PreloadedQuery, usePaginationFragment, usePreloadedQuery } from "react-relay";
 
+import type { RiskObligationsPage_risk$key } from "#/__generated__/core/RiskObligationsPage_risk.graphql";
 import type { RiskObligationsPageQuery } from "#/__generated__/core/RiskObligationsPageQuery.graphql";
+import type { RiskObligationsPageRefetchQuery } from "#/__generated__/core/RiskObligationsPageRefetchQuery.graphql";
 import { LinkedObligationsCard } from "#/components/obligations/LinkedObligationsCard";
 import { useMutationWithIncrement } from "#/hooks/useMutationWithIncrement";
 
@@ -29,21 +31,34 @@ export const riskObligationsPageQuery = graphql`
     node(id: $riskId) {
       __typename
       ... on Risk {
-        id
-        canCreateObligationMapping: permission(
-          action: "risk-management:risk:create-obligation-mapping"
-        )
-        canDeleteObligationMapping: permission(
-          action: "risk-management:risk:delete-obligation-mapping"
-        )
-        obligations(first: 100) @connection(key: "RiskObligationsPage_obligations") @required(action: THROW) {
-          __id
-          edges {
-            node {
-              id
-              ...LinkedObligationsCardFragment
-            }
-          }
+        ...RiskObligationsPage_risk
+      }
+    }
+  }
+`;
+
+const riskFragment = graphql`
+  fragment RiskObligationsPage_risk on Risk
+  @refetchable(queryName: "RiskObligationsPageRefetchQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 50 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
+    id
+    canCreateObligationMapping: permission(
+      action: "risk-management:risk:create-obligation-mapping"
+    )
+    canDeleteObligationMapping: permission(
+      action: "risk-management:risk:delete-obligation-mapping"
+    )
+    obligations(first: $first, after: $after)
+      @connection(key: "RiskObligationsPage_obligations") @required(action: THROW) {
+      __id
+      totalCount
+      edges {
+        node {
+          id
+          ...LinkedObligationsCardFragment
         }
       }
     }
@@ -86,43 +101,42 @@ export default function RiskObligationsPage(props: RiskObligationsPageProps) {
   if (data.node?.__typename !== "Risk") {
     throw new Error("Risk not found");
   }
-  const risk = data.node;
+  const { data: risk, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+    RiskObligationsPageRefetchQuery,
+    RiskObligationsPage_risk$key
+  >(riskFragment, data.node);
   const connectionId = risk.obligations.__id;
   const obligations = risk.obligations.edges.map(edge => edge.node);
-
-  const readOnly
-    = !risk.canCreateObligationMapping && !risk.canDeleteObligationMapping;
 
   const incrementOptions = {
     id: risk.id,
     node: "obligations(first:0)",
   };
-  const [detachObligation, isDetaching] = useMutationWithIncrement(
+  const [detachObligation] = useMutationWithIncrement(
     detachObligationMutation,
     {
       ...incrementOptions,
       value: -1,
     },
   );
-  const [attachObligation, isAttaching] = useMutationWithIncrement(
+  const [attachObligation] = useMutationWithIncrement(
     attachObligationMutation,
     {
       ...incrementOptions,
       value: 1,
     },
   );
-  const isLoading = isDetaching || isAttaching;
 
   return (
     <LinkedObligationsCard
-      disabled={isLoading}
       obligations={obligations}
+      pagination={{ totalCount: risk.obligations.totalCount, hasNext, isLoadingNext, loadNext }}
       onAttach={attachObligation}
       onDetach={detachObligation}
       params={{ riskId: risk.id }}
       connectionId={connectionId}
-      variant="table"
-      readOnly={readOnly}
+      canLink={risk.canCreateObligationMapping}
+      canUnlink={risk.canDeleteObligationMapping}
     />
   );
 }

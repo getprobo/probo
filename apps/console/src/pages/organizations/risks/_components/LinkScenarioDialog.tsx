@@ -18,36 +18,22 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  IconMagnifyingGlass,
-  IconPlusLarge,
-  IconTrashCan,
-  InfiniteScrollTrigger,
-  Input,
-  Spinner,
-} from "@probo/ui";
-import { cloneElement, isValidElement, type MouseEvent, type ReactElement, type ReactNode, Suspense, useMemo, useState } from "react";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
-import {
-  type PreloadedQuery,
-  usePaginationFragment,
-  usePreloadedQuery,
-  useQueryLoader,
-} from "react-relay";
+import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
-import type {
-  LinkScenarioDialogFragment$data,
-  LinkScenarioDialogFragment$key,
-} from "#/__generated__/core/LinkScenarioDialogFragment.graphql";
+import type { LinkScenarioDialogFragment$key } from "#/__generated__/core/LinkScenarioDialogFragment.graphql";
 import type { LinkScenarioDialogQuery } from "#/__generated__/core/LinkScenarioDialogQuery.graphql";
 import type { LinkScenarioDialogQuery_fragment } from "#/__generated__/core/LinkScenarioDialogQuery_fragment.graphql";
+import { LinkDialog } from "#/components/linked-items/LinkDialog";
+import { LinkDialogList } from "#/components/linked-items/LinkDialogList";
+import { LinkDialogListItem } from "#/components/linked-items/LinkDialogListItem";
+import { matchesSearch } from "#/components/linked-items/matchesSearch";
+import { useLinkPages } from "#/components/linked-items/useLinkPages";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-import type { NodeOf } from "#/types";
+
+import { riskDialog } from "../variants";
 
 const scenariosQuery = graphql`
   query LinkScenarioDialogQuery($organizationId: ID!) {
@@ -82,147 +68,79 @@ const scenariosFragment = graphql`
   }
 `;
 
-interface LinkScenarioDialogProps {
-  children: ReactNode;
-  connectionId: string;
-  disabled?: boolean;
-  linkedScenarios?: { id: string }[];
-  onLink: (scenarioId: string) => void;
-  onUnlink: (scenarioId: string) => void;
+interface LinkScenarioDialogResultsProps {
+  linkedIds: ReadonlyArray<string>;
+  // Scenarios with a link or unlink request in flight.
+  pendingIds: ReadonlySet<string>;
+  canUnlink: boolean;
+  onLink: (id: string) => void;
+  onUnlink: (id: string) => void;
 }
 
-export function LinkScenarioDialog({ children, ...props }: LinkScenarioDialogProps) {
+interface LinkScenarioDialogProps extends LinkScenarioDialogResultsProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function LinkScenarioDialog({ open, onOpenChange, ...results }: LinkScenarioDialogProps) {
+  const { t } = useTranslation();
+
+  return (
+    <LinkDialog
+      open={open}
+      title={t("linkScenarioDialog.title")}
+      searchPlaceholder={t("linkScenarioDialog.searchPlaceholder")}
+      linkedCount={results.linkedIds.length}
+      onOpenChange={onOpenChange}
+    >
+      {(search, fetchKey) => (
+        <LinkScenarioDialogResults search={search} fetchKey={fetchKey} {...results} />
+      )}
+    </LinkDialog>
+  );
+}
+
+function LinkScenarioDialogResults(
+  props: LinkScenarioDialogResultsProps & { search: string; fetchKey: number },
+) {
+  const { search, fetchKey, linkedIds, pendingIds, canUnlink, onLink, onUnlink } = props;
   const { t } = useTranslation();
   const organizationId = useOrganizationId();
-  const [queryRef, loadQuery]
-    = useQueryLoader<LinkScenarioDialogQuery>(scenariosQuery);
-
-  const trigger = isValidElement(children)
-    ? cloneElement(children as ReactElement<{ onClick?: (e: MouseEvent) => void }>, {
-        onClick: (e: MouseEvent) => {
-          (children as ReactElement<{ onClick?: (e: MouseEvent) => void }>).props.onClick?.(e);
-          loadQuery({ organizationId }, { fetchPolicy: "network-only" });
-        },
-      })
-    : children;
+  const query = useLazyLoadQuery<LinkScenarioDialogQuery>(
+    scenariosQuery,
+    { organizationId },
+    { fetchPolicy: "network-only", fetchKey },
+  );
+  const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
+    LinkScenarioDialogQuery_fragment,
+    LinkScenarioDialogFragment$key
+  >(scenariosFragment, query.organization as LinkScenarioDialogFragment$key);
+  const { clamp } = riskDialog();
+  const filtered = search.trim() !== "";
+  const pages = useLinkPages({ filtered, hasNext, isLoadingNext, loadNext });
+  const linkedIdSet = new Set(linkedIds);
+  const matches = (data.riskAnalysisScenarios?.edges ?? [])
+    .map(edge => edge.node)
+    .filter(scenario => matchesSearch(search, scenario.name, scenario.description));
 
   return (
-    <Dialog trigger={trigger} title={t("linkScenarioDialog.title")}>
-      <DialogContent>
-        {queryRef
-          ? (
-              <Suspense fallback={<Spinner centered />}>
-                <LinkScenarioDialogContent queryRef={queryRef} {...props} />
-              </Suspense>
-            )
-          : (
-              <Spinner centered />
-            )}
-      </DialogContent>
-      <DialogFooter exitLabel={t("linkScenarioDialog.actions.close")} />
-    </Dialog>
-  );
-}
-
-type ContentProps = Omit<LinkScenarioDialogProps, "children"> & {
-  queryRef: PreloadedQuery<LinkScenarioDialogQuery>;
-};
-
-function LinkScenarioDialogContent(props: ContentProps) {
-  const query = usePreloadedQuery<LinkScenarioDialogQuery>(scenariosQuery, props.queryRef);
-  const { data, loadNext, hasNext, isLoadingNext }
-    = usePaginationFragment<LinkScenarioDialogQuery_fragment, LinkScenarioDialogFragment$key>(
-      scenariosFragment,
-      query.organization as LinkScenarioDialogFragment$key,
-    );
-  const { t } = useTranslation();
-  const [search, setSearch] = useState("");
-  const scenarios = useMemo(
-    () => data.riskAnalysisScenarios?.edges?.map(edge => edge.node) ?? [],
-    [data.riskAnalysisScenarios],
-  );
-  const linkedIds = useMemo(() => {
-    return new Set(props.linkedScenarios?.map(s => s.id) ?? []);
-  }, [props.linkedScenarios]);
-
-  const filteredScenarios = useMemo(() => {
-    return scenarios.filter(
-      scenario =>
-        scenario.name?.toLowerCase().includes(search.toLowerCase())
-        || scenario.description?.toLowerCase().includes(search.toLowerCase()),
-    );
-  }, [scenarios, search]);
-
-  return (
-    <>
-      <div className="flex items-center gap-2 sticky top-0 relative py-4 bg-linear-to-b from-50% from-level-2 to-level-2/0 px-6">
-        <Input
-          icon={IconMagnifyingGlass}
-          placeholder={t("linkScenarioDialog.searchPlaceholder")}
-          onValueChange={setSearch}
+    <LinkDialogList filtered={filtered} pages={pages}>
+      {matches.map(scenario => (
+        <LinkDialogListItem
+          key={scenario.id}
+          name={scenario.name}
+          meta={(
+            <Text size={1} className={clamp()}>
+              {scenario.description || t("linkScenarioDialog.noDescription")}
+            </Text>
+          )}
+          linked={linkedIdSet.has(scenario.id)}
+          pending={pendingIds.has(scenario.id)}
+          canUnlink={canUnlink}
+          onLink={() => onLink(scenario.id)}
+          onUnlink={() => onUnlink(scenario.id)}
         />
-      </div>
-      <div className="divide-y divide-border-low">
-        {filteredScenarios.map(scenario => (
-          <ScenarioRow
-            key={scenario.id}
-            scenario={scenario}
-            linkedScenarios={linkedIds}
-            onLink={props.onLink}
-            onUnlink={props.onUnlink}
-            disabled={props.disabled}
-          />
-        ))}
-        {hasNext && (
-          <InfiniteScrollTrigger
-            loading={isLoadingNext}
-            onView={() => loadNext(20)}
-          />
-        )}
-      </div>
-    </>
-  );
-}
-
-type Scenario = NodeOf<LinkScenarioDialogFragment$data["riskAnalysisScenarios"]>;
-
-function ScenarioRow(props: {
-  scenario: Scenario;
-  linkedScenarios: Set<string>;
-  onLink: (scenarioId: string) => void;
-  onUnlink: (scenarioId: string) => void;
-  disabled?: boolean;
-}) {
-  const { t } = useTranslation();
-  const isLinked = props.linkedScenarios.has(props.scenario.id);
-
-  const onToggle = () => {
-    if (isLinked) {
-      props.onUnlink(props.scenario.id);
-    } else {
-      props.onLink(props.scenario.id);
-    }
-  };
-
-  return (
-    <div className="flex items-center justify-between p-4 hover:bg-level-1">
-      <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium text-txt-primary truncate">
-          {props.scenario.name}
-        </div>
-        <div className="text-xs text-txt-secondary truncate">
-          {props.scenario.description || t("linkScenarioDialog.noDescription")}
-        </div>
-      </div>
-      <Button
-        variant={isLinked ? "secondary" : "primary"}
-        icon={isLinked ? IconTrashCan : IconPlusLarge}
-        onClick={onToggle}
-        disabled={props.disabled}
-        className="ml-6"
-      >
-        {isLinked ? t("linkScenarioDialog.actions.unlink") : t("linkScenarioDialog.actions.link")}
-      </Button>
-    </div>
+      ))}
+    </LinkDialogList>
   );
 }
