@@ -46,7 +46,7 @@ import { AssetsTable } from "../../../components/assets/AssetsTable";
 import { ReadOnlyAssetsTable } from "../../../components/assets/ReadOnlyAssetsTable";
 
 import {
-  ASSETS_REGISTER_PAGE_SIZE,
+  ASSET_PAGE_SIZE,
   sameAssetListPagination,
   useAssetListCursors,
 } from "./_lib/assetListCursors";
@@ -57,7 +57,7 @@ const paginatedAssetsFragment = graphql`
   fragment AssetsPageFragment on Organization
   @refetchable(queryName: "AssetsListQuery")
   @argumentDefinitions(
-    first: { type: "Int", defaultValue: 10 }
+    first: { type: "Int", defaultValue: 50 }
     orderBy: { type: "AssetOrder", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
@@ -130,7 +130,7 @@ export function AssetsPage(props: Props) {
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
   const location = useLocation();
-  const { graphqlPagination, setAfter, setBefore } = useAssetListCursors(ASSETS_REGISTER_PAGE_SIZE);
+  const { graphqlPagination, setAfter, setBefore } = useAssetListCursors(ASSET_PAGE_SIZE);
   const [isPending, startTransition] = useTransition();
   const appliedPagination = useRef(graphqlPagination);
 

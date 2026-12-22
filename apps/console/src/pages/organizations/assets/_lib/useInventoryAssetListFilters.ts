@@ -31,11 +31,14 @@ import { useSearchParams } from "react-router";
 import type { ConnectorProvider } from "#/__generated__/core/InventoryAssetsPageQuery.graphql";
 
 import {
+  ASSET_PAGE_SIZE,
   clearAssetListPagination,
   replaceAssetListParams,
   setAssetListParam,
   useAssetListCursors,
 } from "./assetListCursors";
+
+export { ASSET_PAGE_SIZE };
 
 const noProviders: ConnectorProvider[] = [];
 const noKinds: string[] = [];
@@ -61,8 +64,6 @@ export type InventoryAssetListFilter = {
   kinds: string[] | null;
   ownerId: string | null;
 };
-
-export const ASSET_PAGE_SIZE = 50;
 
 export const inventoryAssetListSort = "lastSeen";
 

@@ -33,12 +33,11 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
 import {
+  ASSET_PAGE_SIZE,
   assetListPagination,
-  ASSETS_REGISTER_PAGE_SIZE,
   useAssetListCursors,
 } from "./_lib/assetListCursors";
 import {
-  ASSET_PAGE_SIZE,
   InventoryAssetProvidersProvider,
   useInventoryAssetListFilters,
 } from "./_lib/useInventoryAssetListFilters";
@@ -79,7 +78,7 @@ function initialAssetListFetchPolicy(state: unknown): "store-and-network" | "net
 
 export default function AssetsPageLoader() {
   const organizationId = useOrganizationId();
-  const { resetPagination } = useAssetListCursors(ASSETS_REGISTER_PAGE_SIZE);
+  const { resetPagination } = useAssetListCursors(ASSET_PAGE_SIZE);
   const resetPaginationRef = useRef(resetPagination);
   const [trackedOrganizationId, setTrackedOrganizationId] = useState(organizationId);
   const [dropCursors, setDropCursors] = useState(false);
@@ -167,7 +166,7 @@ function LegacyAssetsLoader(props: {
   const { organizationId, dropCursors, onCursorsDropped } = props;
   const location = useLocation();
   const fetchPolicy = initialAssetListFetchPolicy(location.state);
-  const { graphqlPagination } = useAssetListCursors(ASSETS_REGISTER_PAGE_SIZE);
+  const { graphqlPagination } = useAssetListCursors(ASSET_PAGE_SIZE);
   const paginationRef = useRef(graphqlPagination);
   const dropCursorsRef = useRef(dropCursors);
   const onCursorsDroppedRef = useRef(onCursorsDropped);
@@ -188,7 +187,7 @@ function LegacyAssetsLoader(props: {
   useEffect(() => {
     const dropped = dropCursorsRef.current;
     const pagination = dropped
-      ? assetListPagination(null, null, ASSETS_REGISTER_PAGE_SIZE)
+      ? assetListPagination(null, null, ASSET_PAGE_SIZE)
       : paginationRef.current;
 
     loadQuery({

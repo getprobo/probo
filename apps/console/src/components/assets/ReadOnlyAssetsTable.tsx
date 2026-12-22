@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 
 import type { AssetsPageFragment$data } from "#/__generated__/core/AssetsPageFragment.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+import { ASSET_PAGE_SIZE } from "#/pages/organizations/assets/_lib/assetListCursors";
 import type { NodeOf } from "#/types";
 
 import { SortableTable } from "../SortableTable";
@@ -39,7 +40,7 @@ export function ReadOnlyAssetsTable(props: Props) {
   const { t } = useTranslation();
 
   return (
-    <SortableTable refetch={() => {}} hasNext={false} pageSize={10}>
+    <SortableTable refetch={() => {}} hasNext={false} pageSize={ASSET_PAGE_SIZE}>
       <Thead>
         <Tr>
           <Th>{t("readOnlyAssetsTable.columns.name")}</Th>

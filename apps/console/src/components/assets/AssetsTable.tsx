@@ -45,6 +45,7 @@ import {
 } from "#/hooks/graph/AssetGraph";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { z } from "#/lib/zod";
+import { ASSET_PAGE_SIZE } from "#/pages/organizations/assets/_lib/assetListCursors";
 
 import { EditableTable } from "../table/EditableTable";
 import { PeopleCell } from "../table/PeopleCell";
@@ -100,7 +101,7 @@ export function AssetsTable(props: Props) {
 
   return (
     <EditableTable
-      pageSize={10}
+      pageSize={ASSET_PAGE_SIZE}
       pagination={{
         refetch: () => {},
         hasNext: false,
