@@ -64,6 +64,7 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 		flagDocumentType   string
 		flagClassification string
 		flagStartingVer    string
+		flagEffectiveDate  string
 	)
 
 	cmd := &cobra.Command{
@@ -205,6 +206,15 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				input["startingMinor"] = minor
 			}
 
+			if flagEffectiveDate != "" {
+				effectiveDate, err := cmdutil.ParseDateFlag("effective-date", flagEffectiveDate)
+				if err != nil {
+					return err
+				}
+
+				input["effectiveDate"] = effectiveDate
+			}
+
 			data, err := client.Do(
 				createMutation,
 				map[string]any{"input": input},
@@ -236,6 +246,7 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagDocumentType, "document-type", "", "Document type: OTHER, GOVERNANCE, POLICY, PROCEDURE, PLAN, REGISTER, RECORD, REPORT, TEMPLATE")
 	cmd.Flags().StringVar(&flagClassification, "classification", "", "Classification: PUBLIC, INTERNAL, CONFIDENTIAL, SECRET")
 	cmd.Flags().StringVar(&flagStartingVer, "starting-version", "", "Version number the first publish takes, as <major>.<minor> (for example 3.2), for a document that already has a version history")
+	cmd.Flags().StringVar(&flagEffectiveDate, "effective-date", "", "Effective date (YYYY-MM-DD or RFC3339)")
 
 	return cmd
 }

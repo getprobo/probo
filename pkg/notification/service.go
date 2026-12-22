@@ -213,7 +213,41 @@ func loadRecipient(
 
 type EmailPreference struct {
 	Type  coredata.NotificationType
-	Email coredata.NotificationEmailDelivery
+	Email coredata.NotificationDelivery
+	Slack coredata.NotificationDelivery
+}
+
+func (s *Service) HasSlackConnected(
+	ctx context.Context,
+	organizationID gid.GID,
+	identityID gid.GID,
+) (bool, error) {
+	var connected bool
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			scope := coredata.NewScopeFromObjectID(organizationID)
+
+			if _, err := loadRecipient(ctx, conn, scope, organizationID, identityID); err != nil {
+				return fmt.Errorf("cannot load notification recipient: %w", err)
+			}
+
+			_, ok, err := loadSlackUserID(ctx, conn, scope, organizationID, identityID)
+			if err != nil {
+				return err
+			}
+
+			connected = ok
+
+			return nil
+		},
+	)
+	if err != nil {
+		return false, err
+	}
+
+	return connected, nil
 }
 
 func (s *Service) ListPreferences(
@@ -244,21 +278,25 @@ func (s *Service) ListPreferences(
 		return nil, err
 	}
 
-	byType := make(map[coredata.NotificationType]coredata.NotificationEmailDelivery, len(stored))
+	byType := make(map[coredata.NotificationType]*coredata.NotificationPreference, len(stored))
 	for _, preference := range stored {
-		byType[preference.Type] = preference.EmailDelivery
+		byType[preference.Type] = preference
 	}
 
 	preferences := make([]EmailPreference, 0, len(coredata.NotificationTypes()))
 	for _, notificationType := range coredata.NotificationTypes() {
-		email, ok := byType[notificationType]
-		if !ok {
-			email = coredata.DefaultNotificationEmailDelivery(notificationType)
+		email := coredata.DefaultNotificationEmailDelivery(notificationType)
+
+		slack := coredata.DefaultNotificationSlackDelivery(notificationType)
+		if existing, ok := byType[notificationType]; ok {
+			email = existing.EmailDelivery
+			slack = existing.SlackDelivery
 		}
 
 		preferences = append(preferences, EmailPreference{
 			Type:  notificationType,
 			Email: email,
+			Slack: slack,
 		})
 	}
 
@@ -270,17 +308,31 @@ func (s *Service) UpdatePreference(
 	organizationID gid.GID,
 	identityID gid.GID,
 	notificationType coredata.NotificationType,
-	email coredata.NotificationEmailDelivery,
+	email *coredata.NotificationDelivery,
+	slack *coredata.NotificationDelivery,
 ) (EmailPreference, error) {
-	if !notificationType.IsValid() || !email.IsValid() {
-		return EmailPreference{}, fmt.Errorf("cannot update notification preference: invalid value")
+	if !notificationType.IsValid() {
+		return EmailPreference{}, fmt.Errorf("cannot update notification preference: invalid type")
+	}
+
+	if email == nil && slack == nil {
+		return EmailPreference{}, fmt.Errorf("cannot update notification preference: no delivery channel provided")
+	}
+
+	if email != nil && !email.IsValid() {
+		return EmailPreference{}, fmt.Errorf("cannot update notification preference: invalid email value")
+	}
+
+	if slack != nil && !slack.IsValid() {
+		return EmailPreference{}, fmt.Errorf("cannot update notification preference: invalid slack value")
 	}
 
 	now := time.Now()
 	preference := &coredata.NotificationPreference{
 		OrganizationID: organizationID,
 		Type:           notificationType,
-		EmailDelivery:  email,
+		EmailDelivery:  coredata.DefaultNotificationEmailDelivery(notificationType),
+		SlackDelivery:  coredata.DefaultNotificationSlackDelivery(notificationType),
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
@@ -295,8 +347,16 @@ func (s *Service) UpdatePreference(
 				return fmt.Errorf("cannot load notification recipient: %w", err)
 			}
 
+			if email != nil {
+				preference.EmailDelivery = *email
+			}
+
+			if slack != nil {
+				preference.SlackDelivery = *slack
+			}
+
 			preference.RecipientProfileID = profile.ID
-			if err := preference.Upsert(ctx, tx, scope); err != nil {
+			if err := preference.Upsert(ctx, tx, scope, email != nil, slack != nil); err != nil {
 				return fmt.Errorf("cannot update notification preference: %w", err)
 			}
 
@@ -310,5 +370,6 @@ func (s *Service) UpdatePreference(
 	return EmailPreference{
 		Type:  preference.Type,
 		Email: preference.EmailDelivery,
+		Slack: preference.SlackDelivery,
 	}, nil
 }

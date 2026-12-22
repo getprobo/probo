@@ -5,6 +5,15 @@ this file.
 
 ## Unreleased
 
+## [0.12.0] - 2026-12-21
+
+### Added
+
+- `architecture-diagrams` skill, which drafts network, data flow and SDLC
+  diagrams in Mermaid for SOC 2, ISO 27001 and GDPR engagements.
+- The Probo MCP server serves every skill in this package over MCP as
+  `skill://<name>/SKILL.md`, using the Skills over MCP extension.
+
 ## [0.11.0] - 2026-12-15
 
 ### Added

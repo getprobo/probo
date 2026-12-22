@@ -63,20 +63,18 @@ type createResponse struct {
 
 func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagOrg              string
-		flagKind             string
-		flagTitle            string
-		flagDescription      string
-		flagSource           string
-		flagIdentifiedOn     string
-		flagRootCause        string
-		flagCorrectiveAction string
-		flagOwnerID          string
-		flagDueDate          string
-		flagStatus           string
-		flagPriority         string
-		flagRiskID           string
-		flagEffectivenessChk string
+		flagOrg          string
+		flagKind         string
+		flagTitle        string
+		flagDescription  string
+		flagSource       string
+		flagIdentifiedOn string
+		flagRootCause    string
+		flagOwnerID      string
+		flagDueDate      string
+		flagStatus       string
+		flagPriority     string
+		flagRiskID       string
 	)
 
 	cmd := &cobra.Command{
@@ -134,7 +132,12 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 			}
 
 			if flagDescription != "" {
-				input["description"] = flagDescription
+				description, err := cmdutil.CLIContent(flagDescription)
+				if err != nil {
+					return err
+				}
+
+				input["description"] = description
 			}
 
 			if flagSource != "" {
@@ -149,20 +152,12 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				input["rootCause"] = flagRootCause
 			}
 
-			if flagCorrectiveAction != "" {
-				input["correctiveAction"] = flagCorrectiveAction
-			}
-
 			if flagDueDate != "" {
 				input["dueDate"] = flagDueDate
 			}
 
 			if flagRiskID != "" {
 				input["riskId"] = flagRiskID
-			}
-
-			if flagEffectivenessChk != "" {
-				input["effectivenessCheck"] = flagEffectivenessChk
 			}
 
 			data, err := client.Do(
@@ -197,13 +192,11 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagSource, "source", "", "Finding source")
 	cmd.Flags().StringVar(&flagIdentifiedOn, "identified-on", "", "Date identified (RFC3339)")
 	cmd.Flags().StringVar(&flagRootCause, "root-cause", "", "Root cause")
-	cmd.Flags().StringVar(&flagCorrectiveAction, "corrective-action", "", "Corrective action")
 	cmd.Flags().StringVar(&flagOwnerID, "owner-id", "", "Owner profile ID")
 	cmd.Flags().StringVar(&flagDueDate, "due-date", "", "Due date (RFC3339)")
 	cmd.Flags().StringVar(&flagStatus, "status", "", "Status: OPEN, IN_PROGRESS, CLOSED, RISK_ACCEPTED, MITIGATED, FALSE_POSITIVE (required)")
 	cmd.Flags().StringVar(&flagPriority, "priority", "", "Priority: LOW, MEDIUM, HIGH (required)")
 	cmd.Flags().StringVar(&flagRiskID, "risk-id", "", "Associated risk ID")
-	cmd.Flags().StringVar(&flagEffectivenessChk, "effectiveness-check", "", "Effectiveness check")
 
 	_ = cmd.MarkFlagRequired("kind")
 	_ = cmd.MarkFlagRequired("title")

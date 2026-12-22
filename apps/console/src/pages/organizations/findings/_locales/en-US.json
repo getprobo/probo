@@ -91,6 +91,7 @@
       "effectivenessCheck": "Effectiveness check"
     },
     "placeholders": {
+      "description": "Add a description…",
       "owner": "Set owner",
       "dateIdentified": "Set date identified",
       "dueDate": "Set due date",
@@ -167,6 +168,7 @@
       "loadMore": "Load more"
     },
     "errors": {
+      "description": "Could not load description",
       "update": "Failed to update finding",
       "riskRequired": "Select the accepted risk"
     }

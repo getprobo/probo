@@ -950,23 +950,26 @@ func (r *Resolver) AddFindingTool(ctx context.Context, req *mcp.CallToolRequest,
 
 	svc := r.proboSvc
 
+	description, err := optionalMarkdownToProseMirrorJSON(input.Description)
+	if err != nil {
+		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
+	}
+
 	finding, err := svc.Findings.Create(
 		ctx, scope,
 		&probo.CreateFindingRequest{
-			OrganizationID:     input.OrganizationID,
-			Kind:               input.Kind,
-			Title:              input.Title,
-			Description:        input.Description,
-			Source:             input.Source,
-			IdentifiedOn:       input.IdentifiedOn,
-			RootCause:          input.RootCause,
-			CorrectiveAction:   input.CorrectiveAction,
-			OwnerID:            input.OwnerID,
-			DueDate:            input.DueDate,
-			Status:             input.Status,
-			Priority:           input.Priority,
-			RiskID:             input.RiskID,
-			EffectivenessCheck: input.EffectivenessCheck,
+			OrganizationID: input.OrganizationID,
+			Kind:           input.Kind,
+			Title:          input.Title,
+			Description:    description,
+			Source:         input.Source,
+			IdentifiedOn:   input.IdentifiedOn,
+			RootCause:      input.RootCause,
+			OwnerID:        input.OwnerID,
+			DueDate:        input.DueDate,
+			Status:         input.Status,
+			Priority:       input.Priority,
+			RiskID:         input.RiskID,
 		},
 	)
 	if err != nil {
@@ -986,22 +989,25 @@ func (r *Resolver) UpdateFindingTool(ctx context.Context, req *mcp.CallToolReque
 
 	svc := r.proboSvc
 
+	description, err := omittableMarkdownToProseMirrorJSON(UnwrapOmittable(input.Description))
+	if err != nil {
+		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
+	}
+
 	finding, err := svc.Findings.Update(
 		ctx, scope,
 		&probo.UpdateFindingRequest{
-			ID:                 input.ID,
-			Title:              UnwrapOmittable(input.Title),
-			Description:        UnwrapOmittable(input.Description),
-			Source:             UnwrapOmittable(input.Source),
-			IdentifiedOn:       UnwrapOmittable(input.IdentifiedOn),
-			RootCause:          UnwrapOmittable(input.RootCause),
-			CorrectiveAction:   UnwrapOmittable(input.CorrectiveAction),
-			OwnerID:            input.OwnerID,
-			DueDate:            UnwrapOmittable(input.DueDate),
-			Status:             input.Status,
-			Priority:           input.Priority,
-			RiskID:             UnwrapOmittable(input.RiskID),
-			EffectivenessCheck: UnwrapOmittable(input.EffectivenessCheck),
+			ID:           input.ID,
+			Title:        UnwrapOmittable(input.Title),
+			Description:  description,
+			Source:       UnwrapOmittable(input.Source),
+			IdentifiedOn: UnwrapOmittable(input.IdentifiedOn),
+			RootCause:    UnwrapOmittable(input.RootCause),
+			OwnerID:      input.OwnerID,
+			DueDate:      UnwrapOmittable(input.DueDate),
+			Status:       input.Status,
+			Priority:     input.Priority,
+			RiskID:       UnwrapOmittable(input.RiskID),
 		},
 	)
 	if err != nil {
@@ -2547,6 +2553,7 @@ func (r *Resolver) AddDocumentTool(ctx context.Context, req *mcp.CallToolRequest
 			Content:            input.Content,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
+			EffectiveDate:      input.EffectiveDate,
 			DefaultApproverIDs: input.DefaultApproverIds,
 			StartingMajor:      input.StartingMajor,
 			StartingMinor:      input.StartingMinor,
@@ -2577,7 +2584,7 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 	}
 
 	if len(input.Edits) > 0 {
-		if input.Title != nil || input.Classification != nil || input.DocumentType != nil || input.DefaultApproverIds != nil {
+		if input.Title != nil || input.Classification != nil || input.DocumentType != nil || input.EffectiveDate.IsSet() || input.DefaultApproverIds != nil {
 			return nil, types.UpdateDocumentOutput{}, fmt.Errorf(
 				"cannot update document: fragment edits cannot be combined with metadata updates",
 			)
@@ -2658,6 +2665,7 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 			Title:              input.Title,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
+			EffectiveDate:      UnwrapOmittable(input.EffectiveDate),
 			DefaultApproverIDs: defaultApproverIDs,
 		},
 	)
@@ -13594,38 +13602,6 @@ func (r *Resolver) ApplyTagChangesTool(ctx context.Context, req *mcp.CallToolReq
 		DetachedTags: newMCPTags(result.Detached),
 		CreatedTags:  newMCPTags(result.Created),
 	}, nil
-}
-
-func (r *Resolver) authorizeAppliedTagChanges(
-	ctx context.Context,
-	input *types.ApplyTagChangesInput,
-) (*coredata.Scope, error) {
-	var (
-		scope *coredata.Scope
-		err   error
-	)
-
-	if len(input.DetachTagIds) > 0 {
-		scope, err = r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentDetach)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if len(input.AttachTagIds) > 0 || len(input.CreateNames) > 0 {
-		scope, err = r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentAttach)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if len(input.CreateNames) > 0 {
-		if _, err = r.Authorize(ctx, input.OrganizationID, tag.ActionCreate); err != nil {
-			return nil, err
-		}
-	}
-
-	return scope, nil
 }
 
 func newMCPTags(rows []*coredata.Tag) []*types.Tag {

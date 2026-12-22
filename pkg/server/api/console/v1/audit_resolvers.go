@@ -791,20 +791,18 @@ func (r *mutationResolver) CreateFinding(ctx context.Context, input types.Create
 	}
 
 	req := probo.CreateFindingRequest{
-		OrganizationID:     input.OrganizationID,
-		Kind:               input.Kind,
-		Title:              input.Title,
-		Description:        input.Description,
-		Source:             input.Source,
-		IdentifiedOn:       input.IdentifiedOn,
-		RootCause:          input.RootCause,
-		CorrectiveAction:   input.CorrectiveAction,
-		OwnerID:            input.OwnerID,
-		DueDate:            input.DueDate,
-		Status:             &input.Status,
-		Priority:           &input.Priority,
-		RiskID:             input.RiskID,
-		EffectivenessCheck: input.EffectivenessCheck,
+		OrganizationID: input.OrganizationID,
+		Kind:           input.Kind,
+		Title:          input.Title,
+		Description:    input.Description,
+		Source:         input.Source,
+		IdentifiedOn:   input.IdentifiedOn,
+		RootCause:      input.RootCause,
+		OwnerID:        input.OwnerID,
+		DueDate:        input.DueDate,
+		Status:         &input.Status,
+		Priority:       &input.Priority,
+		RiskID:         input.RiskID,
 	}
 
 	finding, err := r.probo.Findings.Create(ctx, scope, &req)
@@ -831,19 +829,17 @@ func (r *mutationResolver) UpdateFinding(ctx context.Context, input types.Update
 	}
 
 	req := probo.UpdateFindingRequest{
-		ID:                 input.ID,
-		Title:              gqlx.UnwrapOmittable(input.Title),
-		Description:        gqlx.UnwrapOmittable(input.Description),
-		Source:             gqlx.UnwrapOmittable(input.Source),
-		IdentifiedOn:       gqlx.UnwrapOmittable(input.IdentifiedOn),
-		RootCause:          gqlx.UnwrapOmittable(input.RootCause),
-		CorrectiveAction:   gqlx.UnwrapOmittable(input.CorrectiveAction),
-		OwnerID:            input.OwnerID,
-		DueDate:            gqlx.UnwrapOmittable(input.DueDate),
-		Status:             input.Status,
-		Priority:           input.Priority,
-		RiskID:             gqlx.UnwrapOmittable(input.RiskID),
-		EffectivenessCheck: gqlx.UnwrapOmittable(input.EffectivenessCheck),
+		ID:           input.ID,
+		Title:        gqlx.UnwrapOmittable(input.Title),
+		Description:  gqlx.UnwrapOmittable(input.Description),
+		Source:       gqlx.UnwrapOmittable(input.Source),
+		IdentifiedOn: gqlx.UnwrapOmittable(input.IdentifiedOn),
+		RootCause:    gqlx.UnwrapOmittable(input.RootCause),
+		OwnerID:      input.OwnerID,
+		DueDate:      gqlx.UnwrapOmittable(input.DueDate),
+		Status:       input.Status,
+		Priority:     input.Priority,
+		RiskID:       gqlx.UnwrapOmittable(input.RiskID),
 	}
 
 	finding, err := r.probo.Findings.Update(ctx, scope, &req)

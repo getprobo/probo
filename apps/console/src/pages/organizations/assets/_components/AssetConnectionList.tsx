@@ -24,19 +24,14 @@ import { useFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
 import type { AssetConnectionList_connection$key } from "#/__generated__/core/AssetConnectionList_connection.graphql";
-import {
-  type CursorPaginationVariables,
-  useCursorPagination,
-} from "#/lib/relay/useCursorPagination";
+import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination";
 
-import type {
-  InventoryAssetListFilter,
-  InventoryAssetListOrder,
-} from "../_lib/useInventoryAssetListFilters";
 import {
-  ASSET_PAGE_SIZE,
-  useInventoryAssetListRefresh,
-} from "../_lib/useInventoryAssetListRefresh";
+  type InventoryAssetListFilter,
+  type InventoryAssetListOrder,
+  useInventoryAssetListFilters,
+} from "../_lib/useInventoryAssetListFilters";
+import { useInventoryAssetListRefresh } from "../_lib/useInventoryAssetListRefresh";
 
 import { AssetTable } from "./AssetTable";
 import { InventoryAssetListItem } from "./InventoryAssetListItem";
@@ -89,6 +84,7 @@ interface AssetConnectionListProps {
   loadedFilter: InventoryAssetListFilter;
   order: InventoryAssetListOrder;
   loadedOrder: InventoryAssetListOrder;
+  loadedPagination: CursorPaginationVariables;
   loadOnMount: boolean;
   hasFilter: boolean;
   onTotalCount: (count: number) => void;
@@ -107,6 +103,7 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     loadedFilter,
     order,
     loadedOrder,
+    loadedPagination,
     loadOnMount,
     hasFilter,
     onTotalCount,
@@ -114,6 +111,7 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     deactivated,
   } = props;
   const { t } = useTranslation("organizations/assets");
+  const { graphqlPagination, setAfter, setBefore } = useInventoryAssetListFilters();
   const connection = useFragment(assetConnectionListFragment, connectionKey);
   useEffect(() => {
     onTotalCount(connection.totalCount);
@@ -126,6 +124,8 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     loadedFilter,
     order,
     loadedOrder,
+    graphqlPagination,
+    loadedPagination,
     loadOnMount,
   );
   useEffect(() => {
@@ -150,20 +150,13 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
   const visibleIds = visibleAssets.map(asset => asset.id);
   const selectedIdSet = new Set(selection?.selectedIds ?? []);
   const selectedVisibleCount = visibleIds.filter(id => selectedIdSet.has(id)).length;
-  const { isPending, goPrevious, goNext } = useCursorPagination(
-    (variables: CursorPaginationVariables) => {
-      refetch({ ...variables, filter, order }, { fetchPolicy: "store-or-network" });
-    },
-    connection.pageInfo,
-    ASSET_PAGE_SIZE,
-  );
   const emptyLabel = hasFilter
     ? t("list.filters.empty")
     : t(deactivated ? "list.deactivatedEmpty" : "list.empty");
 
   return (
     <AssetTable
-      pending={isPending || isRefreshing}
+      pending={isRefreshing}
       pageInfo={connection.pageInfo}
       emptyLabel={emptyLabel}
       isEmpty={connection.edges.length === 0}
@@ -175,8 +168,16 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
             disabled: visibleIds.length === 0,
             onCheckedChange: checked => selection.onSelectVisible(visibleIds, checked),
           }}
-      onPrevious={goPrevious}
-      onNext={goNext}
+      onPrevious={() => {
+        if (connection.pageInfo.startCursor != null) {
+          setBefore(connection.pageInfo.startCursor);
+        }
+      }}
+      onNext={() => {
+        if (connection.pageInfo.endCursor != null) {
+          setAfter(connection.pageInfo.endCursor);
+        }
+      }}
     >
       {connection.edges.map(edge => (
         <InventoryAssetListItem

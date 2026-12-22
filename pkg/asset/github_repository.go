@@ -231,62 +231,16 @@ func loadBranchProtection(
 	repoName string,
 	defaultBranch string,
 ) ([]GitHubBranchProtectionConfiguration, error) {
-	listed, err := githubCollect(
-		ctx,
-		client,
-		"protected branches",
-		func(page int) (string, error) {
-			return githubPagedEndpoint(
-				apiBase,
-				page,
-				url.Values{"protected": {"true"}},
-				"repos",
-				owner,
-				repoName,
-				"branches",
-			)
-		},
-		decodeGitHubBranches,
-	)
+	if defaultBranch == "" {
+		return []GitHubBranchProtectionConfiguration{}, nil
+	}
+
+	protection, err := fetchBranchProtection(ctx, client, apiBase, owner, repoName, defaultBranch)
 	if err != nil {
 		return nil, err
 	}
 
-	names := make([]string, 0, len(listed)+1)
-	seen := make(map[string]struct{}, len(listed)+1)
-	add := func(name string) {
-		if name == "" {
-			return
-		}
-
-		if _, ok := seen[name]; ok {
-			return
-		}
-
-		seen[name] = struct{}{}
-		names = append(names, name)
-	}
-
-	add(defaultBranch)
-
-	for _, branch := range listed {
-		add(branch.Name)
-	}
-
-	slices.Sort(names)
-
-	configured := make([]GitHubBranchProtectionConfiguration, 0, len(names))
-
-	for _, name := range names {
-		protection, err := fetchBranchProtection(ctx, client, apiBase, owner, repoName, name)
-		if err != nil {
-			return nil, err
-		}
-
-		configured = append(configured, protection)
-	}
-
-	return configured, nil
+	return []GitHubBranchProtectionConfiguration{protection}, nil
 }
 
 func fetchBranchProtection(
@@ -923,10 +877,6 @@ type (
 		} `json:"owner"`
 	}
 
-	githubBranch struct {
-		Name string `json:"name"`
-	}
-
 	githubProtection struct {
 		RequiredStatusChecks *struct {
 			Strict   bool     `json:"strict"`
@@ -1044,15 +994,6 @@ func decodeGitHubRepositories(body []byte) ([]githubRepository, int, error) {
 	}
 
 	return page.Repositories, page.TotalCount, nil
-}
-
-func decodeGitHubBranches(body []byte) ([]githubBranch, int, error) {
-	var listed []githubBranch
-	if err := json.Unmarshal(body, &listed); err != nil {
-		return nil, 0, err
-	}
-
-	return listed, 0, nil
 }
 
 func decodeGitHubRulesetSummaries(body []byte) ([]githubRulesetSummary, int, error) {

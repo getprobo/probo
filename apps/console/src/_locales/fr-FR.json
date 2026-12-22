@@ -1431,7 +1431,7 @@
       "weeks": "Semaines"
     },
     "frameworkSelector": {
-      "new": "Nouveau référentiel",
+      "new": "Ajouter un référentiel",
       "custom": {
         "title": "Référentiel personnalisé",
         "description": "Partir de zéro"
@@ -3471,6 +3471,7 @@
   "frameworksPage": {
     "title": "Référentiels",
     "description": "Gérez vos référentiels de conformité",
+    "empty": "Aucun référentiel",
     "messages": {
       "imported": "Référentiel importé avec succès"
     },
@@ -3479,6 +3480,7 @@
     },
     "actions": {
       "import": "Importer",
+      "more": "Plus d’actions",
       "edit": "Modifier",
       "delete": "Supprimer"
     }

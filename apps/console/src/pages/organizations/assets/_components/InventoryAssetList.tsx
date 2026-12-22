@@ -24,6 +24,7 @@ import { graphql } from "relay-runtime";
 
 import type { InventoryAssetList_organization$key } from "#/__generated__/core/InventoryAssetList_organization.graphql";
 import type { InventoryAssetListRefetchQuery } from "#/__generated__/core/InventoryAssetListRefetchQuery.graphql";
+import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination";
 
 import type {
   InventoryAssetListFilter,
@@ -67,6 +68,7 @@ interface InventoryAssetListProps {
   loadedFilter: InventoryAssetListFilter;
   order: InventoryAssetListOrder;
   loadedOrder: InventoryAssetListOrder;
+  loadedPagination: CursorPaginationVariables;
   loadOnMount: boolean;
   hasFilter: boolean;
   onTotalCount: (count: number) => void;

@@ -59,14 +59,6 @@ func TestListGitHubRepositories_StoresConfigurationWithoutSecretValues(t *testin
 					"owner": {"login": "acme"}
 				}]
 			}`)
-		case "/repos/acme/app/branches":
-			if r.URL.Query().Get("protected") != "true" {
-				http.Error(w, "protected", http.StatusBadRequest)
-
-				return
-			}
-
-			writeGitHubJSON(w, `[{"name":"main","protected":true}]`)
 		case "/repos/acme/app/branches/main/protection":
 			writeGitHubJSON(w, `{
 				"required_status_checks": {
@@ -264,8 +256,6 @@ func TestListGitHubRepositories_UnprotectedBranch(t *testing.T) {
 					"owner": {"login": "acme"}
 				}]
 			}`)
-		case "/repos/acme/app/branches":
-			writeGitHubJSON(w, `[]`)
 		case "/repos/acme/app/branches/main/protection":
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = io.WriteString(w, `{"message":"branch protection not enabled"}`)
@@ -296,6 +286,55 @@ func TestListGitHubRepositories_UnprotectedBranch(t *testing.T) {
 	assert.Empty(t, configured.Rulesets)
 	assert.Empty(t, configured.Webhooks)
 	assert.Empty(t, configured.ActionSecretNames)
+}
+
+func TestListGitHubRepositories_DefaultBranchProtectionOnly(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/installation/repositories":
+			writeGitHubJSON(w, `{
+				"total_count": 1,
+				"repositories": [{
+					"id": 9,
+					"name": "app",
+					"full_name": "acme/app",
+					"default_branch": "main",
+					"owner": {"login": "acme"}
+				}]
+			}`)
+		case "/repos/acme/app/branches":
+			writeGitHubJSON(w, `[{"name":"develop","protected":true},{"name":"main","protected":true}]`)
+		case "/repos/acme/app/branches/main/protection":
+			writeGitHubJSON(w, `{"enforce_admins": {"enabled": true}}`)
+		case "/repos/acme/app/branches/develop/protection":
+			writeGitHubJSON(w, `{"enforce_admins": {"enabled": false}}`)
+		case "/repos/acme/app/rulesets", "/repos/acme/app/hooks":
+			writeGitHubJSON(w, `[]`)
+		case "/repos/acme/app/environments":
+			writeGitHubJSON(w, `{"total_count": 0, "environments": []}`)
+		case "/repos/acme/app/actions/secrets", "/repos/acme/app/dependabot/secrets":
+			writeGitHubJSON(w, `{"total_count": 0, "secrets": []}`)
+		case "/repos/acme/app/actions/variables":
+			writeGitHubJSON(w, `{"total_count": 0, "variables": []}`)
+		default:
+			t.Errorf("unexpected path %s", r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	observations, err := ListGitHubRepositories(t.Context(), server.Client(), server.URL)
+	require.NoError(t, err)
+	require.Len(t, observations, 1)
+
+	configured, ok := observations[0].Configuration.(GitHubRepositoryConfiguration)
+	require.True(t, ok)
+	require.Len(t, configured.BranchProtection, 1)
+	assert.Equal(t, "main", configured.BranchProtection[0].Branch)
+	assert.True(t, configured.BranchProtection[0].Enabled)
+	assert.True(t, configured.BranchProtection[0].EnforceAdmins)
 }
 
 func TestListGitHubRepositories_StatusErrorOmitsBody(t *testing.T) {

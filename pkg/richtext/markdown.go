@@ -26,6 +26,7 @@ import (
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/prosemirror/markdown"
 	"go.probo.inc/probo/pkg/richtext/attachment"
+	"go.probo.inc/probo/pkg/richtext/mention"
 )
 
 // ParseMarkdown converts markdown into a document and checks it against
@@ -36,7 +37,7 @@ func ParseMarkdown(src string) (prosemirror.Node, error) {
 		return prosemirror.Node{}, err
 	}
 
-	markdown.ApplyRules(&node, attachment.ImportRule())
+	markdown.ApplyRules(&node, attachment.ImportRule(), mention.ImportRule())
 
 	if len(node.Content) == 0 {
 		node.Content = []prosemirror.Node{{Type: prosemirror.NodeParagraph}}

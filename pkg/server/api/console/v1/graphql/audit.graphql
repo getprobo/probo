@@ -389,13 +389,11 @@ input CreateFindingInput {
     source: String
     identifiedOn: Datetime
     rootCause: String
-    correctiveAction: String
     ownerId: ID
     dueDate: Datetime
     status: FindingStatus!
     priority: FindingPriority!
     riskId: ID
-    effectivenessCheck: String
 }
 
 input UpdateFindingInput {
@@ -405,13 +403,11 @@ input UpdateFindingInput {
     source: String @goField(omittable: true)
     identifiedOn: Datetime @goField(omittable: true)
     rootCause: String @goField(omittable: true)
-    correctiveAction: String @goField(omittable: true)
     ownerId: ID
     dueDate: Datetime @goField(omittable: true)
     status: FindingStatus
     priority: FindingPriority
     riskId: ID @goField(omittable: true)
-    effectivenessCheck: String @goField(omittable: true)
 }
 
 input DeleteFindingInput {

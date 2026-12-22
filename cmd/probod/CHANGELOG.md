@@ -4,6 +4,52 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.380.0] - 2026-12-22
+
+### Added
+
+- Discover the connected GitHub organization as an asset, storing
+  organization settings readable without new GitHub App permissions
+- Deliver Slack notifications to users with Probot activated and a
+  linked Slack identity, with weekly reminders enabled by default
+- Support profile mentions in Markdown for tasks and comments created
+  through MCP, so mentioned users are notified
+
+### Changed
+
+- Keep the current asset list page in the URL so it survives a reload,
+  and show 50 rows per page in the asset register instead of 10
+- Record classic GitHub branch protection only for the default branch
+- Move the console framework list, framework detail, and control detail
+  pages to UI v2, with inline editing and autosave on detail pages
+- **Breaking**: Rename the delivery enum in the Connect v1 GraphQL
+  schema to `NotificationDelivery`
+
+## [0.379.0] - 2026-12-21
+
+### Added
+
+- Read and set document effective dates over MCP, and read them on
+  published versions
+
+### Changed
+
+- **Breaking**: Finding descriptions use rich-text JSON instead of
+  plain text. Edit them inline in the console, where the reference ID
+  now appears next to the title
+
+### Fixed
+
+- Prevent connector health checks from probing the same connector
+  twice in a row when workers overlap
+
+### Removed
+
+- **Breaking**: Finding create and update no longer accept corrective
+  action or effectiveness check fields. Use treatment plans instead
+
+## [0.378.0] - 2026-12-18
+
 ### Added
 
 - GCP asset discovery lists Compute Engine instances, VPC networks,
@@ -15,6 +61,19 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   module is what allows discovery of the additional Compute types
   (persistent disks, addresses, forwarding rules, and backend
   services)
+- Discover Azure resources as assets in connected subscriptions and
+  GitHub repositories as assets in connected installations
+- Set an optional effective date on documents. Publishing preserves it
+  on each version, and PDF exports show it when set
+- MCP clients can discover and load packaged Agent Skills from the
+  Probo server using the Skills over MCP extension
+
+### Changed
+
+- Live access pages use the updated console layout and presence filter,
+  with failing and syncing source counts visible when sync details are
+  collapsed
+- The asset kind filter shows provider logos next to each option
 
 ## [0.377.0] - 2026-12-18
 
