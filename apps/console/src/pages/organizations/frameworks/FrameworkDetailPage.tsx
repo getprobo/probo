@@ -31,7 +31,7 @@ import {
   InfiniteScrollTrigger,
   PageHeader,
 } from "@probo/ui";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type PreloadedQuery,
@@ -137,14 +137,43 @@ export default function FrameworkDetailPage(props: Props) {
     : controls[0] || null;
   const connectionId = framework.controls.__id;
 
+  // Relay reports a failed page through onComplete and leaves hasNext true.
+  // Remember the failure so neither the effect below nor the scroll trigger
+  // asks again until the user does.
+  const [hasLoadFailed, setHasLoadFailed] = useState(false);
+  const loadMoreControls = useCallback(() => {
+    loadNext(controlsPageSize, {
+      onComplete: (error) => {
+        if (error) {
+          setHasLoadFailed(true);
+        }
+      },
+    });
+  }, [loadNext]);
+  const retryLoadMoreControls = () => {
+    setHasLoadFailed(false);
+    loadMoreControls();
+  };
+
   // A control opened by URL can sit past the pages loaded so far. Keep paging
   // until it shows up so the sidebar can highlight it.
   const isSelectedControlMissing = !!controlId && !selectedControl;
   useEffect(() => {
-    if (isSelectedControlMissing && hasNext && !isLoadingNext) {
-      loadNext(controlsPageSize);
+    if (
+      isSelectedControlMissing
+      && hasNext
+      && !isLoadingNext
+      && !hasLoadFailed
+    ) {
+      loadMoreControls();
     }
-  }, [isSelectedControlMissing, hasNext, isLoadingNext, loadNext]);
+  }, [
+    isSelectedControlMissing,
+    hasNext,
+    isLoadingNext,
+    hasLoadFailed,
+    loadMoreControls,
+  ]);
 
   const deleteFramework = useDeleteFrameworkMutation(
     framework,
@@ -159,7 +188,11 @@ export default function FrameworkDetailPage(props: Props) {
       },
     );
 
-  usePageTitle(`${framework.name} | ${selectedControl?.sectionTitle}`);
+  usePageTitle(
+    selectedControl
+      ? `${framework.name} | ${selectedControl.sectionTitle}`
+      : framework.name,
+  );
   const onDelete = () => {
     deleteFramework({
       onSuccess: () => {
@@ -246,11 +279,19 @@ export default function FrameworkDetailPage(props: Props) {
               active={selectedControl?.id === control.id}
             />
           ))}
-          {hasNext && (
+          {hasNext && !hasLoadFailed && (
             <InfiniteScrollTrigger
               loading={isLoadingNext}
-              onView={() => loadNext(controlsPageSize)}
+              onView={loadMoreControls}
             />
+          )}
+          {hasNext && hasLoadFailed && (
+            <div className="flex flex-col items-start gap-2 p-4 text-sm text-txt-secondary">
+              {t("frameworkDetailPage.errors.loadControls")}
+              <Button variant="secondary" onClick={retryLoadMoreControls}>
+                {t("common.actions.tryAgain")}
+              </Button>
+            </div>
           )}
           {framework.canCreateControl && (
             <FrameworkControlDialog

@@ -3449,7 +3449,8 @@
   },
   "frameworkDetailPage": {
     "errors": {
-      "export": "Exporteren van framework mislukt"
+      "export": "Exporteren van framework mislukt",
+      "loadControls": "Meer controls laden mislukt"
     },
     "messages": {
       "exportStarted": "Frameworkexport succesvol gestart. U ontvangt een e-mail zodra de export gereed is."
