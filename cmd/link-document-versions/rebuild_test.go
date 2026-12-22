@@ -21,6 +21,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -488,4 +489,188 @@ func TestRebuildKeepsOpenSuggestions(t *testing.T) {
 	spans, err = collaboration.BodySpans(rebuilt)
 	require.NoError(t, err)
 	assert.False(t, collaboration.HasOpenSuggestions(spans))
+}
+
+func TestInheritAuthors(t *testing.T) {
+	t.Parallel()
+
+	tenantID := gid.NewTenantID()
+	v := func(major, minor int) *version {
+		return &version{
+			id:        gid.New(tenantID, coredata.DocumentVersionEntityType),
+			major:     major,
+			minor:     minor,
+			createdAt: base.Add(time.Duration(major*10+minor) * time.Hour),
+		}
+	}
+
+	var (
+		v20 = v(2, 0)
+		v30 = v(3, 0)
+		v31 = v(3, 1)
+		v32 = v(3, 2)
+		v40 = v(4, 0)
+		v41 = v(4, 1)
+	)
+
+	approver := author{identityID: gid.New(tenantID, coredata.IdentityEntityType), source: "approval"}
+	other := author{identityID: gid.New(tenantID, coredata.IdentityEntityType), source: "approval"}
+
+	authors := map[gid.GID]author{
+		v20.id: other,
+		v30.id: approver,
+		v31.id: {source: "none"},
+		v32.id: {source: "none"},
+		v40.id: {source: "none"},
+		v41.id: {source: "none"},
+	}
+
+	// Out of order on purpose: the fallback follows version numbers.
+	inheritAuthors([]*version{v41, v32, v40, v31, v30, v20}, authors)
+
+	assert.Equal(t, approver.identityID, authors[v31.id].identityID)
+	assert.Equal(t, "inherited 3.0", authors[v31.id].source)
+	assert.Equal(t, approver.identityID, authors[v32.id].identityID)
+	assert.Equal(t, "inherited 3.0", authors[v32.id].source)
+	assert.Equal(t, approver, authors[v30.id], "an author already found is kept")
+	assert.Equal(t, gid.Nil, authors[v40.id].identityID, "a major version never inherits from an older major")
+	assert.Equal(t, gid.Nil, authors[v41.id].identityID, "nothing to inherit when the major version has no author")
+}
+
+func TestRebuildCreditsUnattributedChangeToItsVersion(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	in := f.input(t)
+	in.oldActors = map[string]author{}
+
+	v3, v4 := f.versions[2], f.versions[3]
+	approver := author{identityID: gid.New(f.tenantID, coredata.IdentityEntityType), source: "approval"}
+	in.authors[v3.id] = author{source: "none"}
+	in.authors[v4.id] = approver
+
+	result := mustRebuild(t, in)
+
+	byActor := map[string]gid.GID{}
+	for _, actor := range result.actors {
+		byActor[string(actor.actorID[:])] = actor.author.identityID
+	}
+
+	changes, err := result.document.ChangeHistory()
+	require.NoError(t, err)
+	require.Len(t, changes, 5)
+
+	// The legacy versions, two edits nobody is credited with, then the edit
+	// version 4 sits on, credited to its approver.
+	assert.Equal(t, gid.Nil, byActor[string(changes[2].Actor)])
+	assert.Equal(t, gid.Nil, byActor[string(changes[3].Actor)])
+	assert.Equal(t, approver.identityID, byActor[string(changes[4].Actor)])
+
+	sources := map[int]string{}
+	for _, v := range result.versions {
+		sources[v.version.major] = v.source
+	}
+
+	assert.Equal(t, "", sources[3])
+	assert.Equal(t, "approval", sources[4])
+}
+
+func TestRebuildKeepsCreditedChangeAuthor(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	in := f.input(t)
+	in.authors[f.versions[3].id] = author{
+		identityID: gid.New(f.tenantID, coredata.IdentityEntityType),
+		source:     "approval",
+	}
+
+	result := mustRebuild(t, in)
+
+	byActor := map[string]gid.GID{}
+	for _, actor := range result.actors {
+		byActor[string(actor.actorID[:])] = actor.author.identityID
+	}
+
+	changes, err := result.document.ChangeHistory()
+	require.NoError(t, err)
+
+	editor := in.oldActors[string(f.editor)].identityID
+	assert.Equal(t, editor, byActor[string(changes[len(changes)-1].Actor)], "the editor of a change keeps it")
+	assert.Equal(t, "", result.versions[3].source)
+}
+
+func TestMatchByContent(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+
+	changes, err := f.old.ChangeHistory()
+	require.NoError(t, err)
+
+	// The state after the second edit, stored with the same document written
+	// another way: indented, so a plain comparison misses it.
+	var stored bytes.Buffer
+	require.NoError(t, json.Indent(&stored, []byte(render(t, f.old, []automerge.Hash{changes[1].Hash})), "", "  "))
+	require.NotEqual(t, render(t, f.old, []automerge.Hash{changes[1].Hash}), stored.String())
+
+	t.Run("written another way", func(t *testing.T) {
+		t.Parallel()
+
+		v := &version{content: stored.String(), createdAt: changes[1].Time.Add(time.Minute)}
+
+		match, err := matchByContent(f.old, v)
+		require.NoError(t, err)
+		require.NotNil(t, match)
+		assert.Equal(t, changes[1].Hash, *match)
+	})
+
+	t.Run("older than the history", func(t *testing.T) {
+		t.Parallel()
+
+		v := &version{content: stored.String(), createdAt: changes[0].Time.Add(-time.Hour)}
+
+		match, err := matchByContent(f.old, v)
+		require.NoError(t, err)
+		assert.Nil(t, match, "the rebuild gives an older version a change of its own")
+	})
+
+	t.Run("content not in the history", func(t *testing.T) {
+		t.Parallel()
+
+		v := &version{content: doc(paragraph("never written")), createdAt: changes[2].Time}
+
+		match, err := matchByContent(f.old, v)
+		require.NoError(t, err)
+		assert.Nil(t, match)
+	})
+
+	t.Run("content that does not load", func(t *testing.T) {
+		t.Parallel()
+
+		v := &version{content: "not json", createdAt: changes[2].Time}
+
+		_, err := matchByContent(f.old, v)
+		assert.Error(t, err)
+	})
+}
+
+func TestSpansEqualIgnoresNullAttrs(t *testing.T) {
+	t.Parallel()
+
+	cell := func(attrs map[string]any) automerge.Span {
+		return automerge.Span{
+			Type:  automerge.SpanTypeBlock,
+			Block: map[string]any{"type": "table-header", "attrs": attrs},
+		}
+	}
+
+	live := []automerge.Span{cell(map[string]any{"colspan": 1, "colwidth": nil, "rowspan": 1})}
+	rebuilt := []automerge.Span{cell(map[string]any{"colspan": 1, "rowspan": 1})}
+
+	assert.True(t, spansEqual(live, rebuilt), "a null attribute counts as missing")
+	assert.Contains(t, live[0].Block["attrs"], "colwidth", "the spans compared are not changed")
+
+	other := []automerge.Span{cell(map[string]any{"colspan": 2, "rowspan": 1})}
+	assert.False(t, spansEqual(live, other), "a real attribute still counts")
 }

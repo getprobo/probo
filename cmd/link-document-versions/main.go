@@ -46,6 +46,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"slices"
 
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
@@ -70,6 +71,7 @@ func run() error {
 		rebuild         bool
 		backupDir       string
 		restore         string
+		documentFilter  string
 	)
 
 	flag.StringVar(
@@ -98,6 +100,7 @@ func run() error {
 		"",
 		"put back the state held in a backup file written by -rebuild, then exit",
 	)
+	flag.StringVar(&documentFilter, "document", "", "only process this document id")
 	flag.Parse()
 
 	if pgDSN == "" {
@@ -135,6 +138,21 @@ func run() error {
 	documentIDs, err := listDocumentIDs(ctx, pgClient)
 	if err != nil {
 		return err
+	}
+
+	if documentFilter != "" {
+		documentID, err := gid.ParseGID(documentFilter)
+		if err != nil {
+			return fmt.Errorf("cannot parse -document: %w", err)
+		}
+
+		documentIDs = slices.DeleteFunc(
+			documentIDs,
+			func(id gid.GID) bool { return id != documentID },
+		)
+		if len(documentIDs) == 0 {
+			return fmt.Errorf("document %s has no unlinked version", documentID)
+		}
 	}
 
 	var (
@@ -179,6 +197,49 @@ func run() error {
 			}
 
 			fmt.Printf("%s %s %d.%d to %s\n", verb, link.VersionID, link.Major, link.Minor, hex.EncodeToString(link.Heads))
+		}
+
+		// The regular match compares content as stored, so a version saved
+		// with the same document written another way is missed. Try again
+		// once both are written the same way.
+		if pending > 0 {
+			links, err := linkByContent(ctx, pgClient, service, documentID, dryRun)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "document %s: cannot link by content: %v\n", documentID, err)
+
+				failures++
+				if !continueOnError {
+					return fmt.Errorf("stopped after %d failure(s)", failures)
+				}
+
+				unmatched += pending
+
+				continue
+			}
+
+			for _, link := range links {
+				if len(link.heads) == 0 {
+					fmt.Printf("cannot match %s %d.%d by content: %s\n", link.version.id, link.version.major, link.version.minor, link.reason)
+					continue
+				}
+
+				pending--
+				matched++
+
+				verb := "linked"
+				if dryRun {
+					verb = "would link"
+				}
+
+				fmt.Printf(
+					"%s %s %d.%d by content to %s\n",
+					verb,
+					link.version.id,
+					link.version.major,
+					link.version.minor,
+					hex.EncodeToString(link.heads),
+				)
+			}
 		}
 
 		if !rebuild || pending == 0 {
@@ -315,7 +376,11 @@ func rebuildDocument(
 				return nil
 			}
 
-			for _, v := range in.legacy {
+			// Every version, not only the legacy ones: a change of the old
+			// history nobody is credited with takes the author of the
+			// version on it, and a minor version can fall back on the
+			// author of an earlier one.
+			for _, v := range in.versions {
 				a, err := legacyAuthor(ctx, conn, scope, documentID, record.OrganizationID, v)
 				if err != nil {
 					return fmt.Errorf("cannot find author of version %d.%d: %w", v.major, v.minor, err)
@@ -323,6 +388,8 @@ func rebuildDocument(
 
 				in.authors[v.id] = a
 			}
+
+			inheritAuthors(in.versions, in.authors)
 
 			return nil
 		},

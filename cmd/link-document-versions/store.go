@@ -507,3 +507,103 @@ func restoreBackup(ctx context.Context, pgClient *pg.Client, path string) (gid.G
 
 	return documentID, err
 }
+
+// contentLink is a version tied to the history by its content.
+type contentLink struct {
+	version *version
+	heads   []byte
+	reason  string
+}
+
+// linkByContent ties each unlinked version to the state of the history that
+// holds its content, compared once both are written the same way. With
+// dryRun, nothing is written. A version whose content cannot be read comes
+// back with a reason and no heads.
+func linkByContent(
+	ctx context.Context,
+	pgClient *pg.Client,
+	service *collaboration.Service,
+	documentID gid.GID,
+	dryRun bool,
+) ([]contentLink, error) {
+	scope := coredata.NewScopeFromObjectID(documentID)
+
+	opened, err := service.Open(ctx, scope, documentID)
+	if err != nil {
+		if errors.Is(err, collaboration.ErrDocumentCollaborationNotFound) {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("cannot open collaboration: %w", err)
+	}
+
+	defer func() { _ = opened.Document.Close() }()
+
+	var versions []*version
+
+	err = pgClient.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			versions, err = loadVersions(ctx, conn, documentID)
+			return err
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	var links []contentLink
+
+	for _, v := range versions {
+		if len(v.heads) > 0 {
+			continue
+		}
+
+		match, err := matchByContent(opened.Document, v)
+		if err != nil {
+			links = append(links, contentLink{version: v, reason: err.Error()})
+			continue
+		}
+
+		if match == nil {
+			continue
+		}
+
+		links = append(links, contentLink{version: v, heads: collaboration.EncodeHeads([]automerge.Hash{*match})})
+	}
+
+	if dryRun {
+		return links, nil
+	}
+
+	err = pgClient.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			for _, link := range links {
+				if len(link.heads) == 0 {
+					continue
+				}
+
+				if _, err := tx.Exec(
+					ctx,
+					`
+UPDATE document_versions
+SET collaboration_heads = @heads, updated_at = @updated_at
+WHERE id = @id
+	AND collaboration_heads IS NULL
+`,
+					pgx.StrictNamedArgs{"id": link.version.id, "heads": link.heads, "updated_at": time.Now()},
+				); err != nil {
+					return fmt.Errorf("cannot link version %d.%d: %w", link.version.major, link.version.minor, err)
+				}
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return links, nil
+}

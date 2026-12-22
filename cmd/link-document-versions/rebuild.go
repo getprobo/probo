@@ -25,7 +25,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"go.probo.inc/probo/pkg/automerge"
@@ -173,14 +175,7 @@ func (b *builder) write(
 // legacyVersions returns the unlinked versions created before the first
 // change of the history, in version order, or why there are none.
 func legacyVersions(versions []*version, changes []automerge.ChangeInfo) ([]*version, string) {
-	var first time.Time
-
-	for _, change := range changes {
-		if !change.Time.IsZero() && (first.IsZero() || change.Time.Before(first)) {
-			first = change.Time
-		}
-	}
-
+	first := firstChangeTime(changes)
 	if first.IsZero() {
 		return nil, "history is empty or has no timestamps"
 	}
@@ -197,22 +192,85 @@ func legacyVersions(versions []*version, changes []automerge.ChangeInfo) ([]*ver
 		return nil, "no unlinked version predates the history"
 	}
 
-	slices.SortStableFunc(
-		legacy,
-		func(a, b *version) int {
-			if a.major != b.major {
-				return a.major - b.major
-			}
-
-			if a.minor != b.minor {
-				return a.minor - b.minor
-			}
-
-			return a.createdAt.Compare(b.createdAt)
-		},
-	)
+	slices.SortStableFunc(legacy, compareVersions)
 
 	return legacy, ""
+}
+
+// firstChangeTime returns the time of the earliest timestamped change.
+func firstChangeTime(changes []automerge.ChangeInfo) time.Time {
+	var first time.Time
+
+	for _, change := range changes {
+		if !change.Time.IsZero() && (first.IsZero() || change.Time.Before(first)) {
+			first = change.Time
+		}
+	}
+
+	return first
+}
+
+func compareVersions(a, b *version) int {
+	if a.major != b.major {
+		return a.major - b.major
+	}
+
+	if a.minor != b.minor {
+		return a.minor - b.minor
+	}
+
+	return a.createdAt.Compare(b.createdAt)
+}
+
+// inheritAuthors gives a version with no author the author of the closest
+// earlier version with the same major number, so 3.1 falls back on 3.0.
+func inheritAuthors(versions []*version, authors map[gid.GID]author) {
+	sorted := slices.Clone(versions)
+	slices.SortStableFunc(sorted, compareVersions)
+
+	for i, v := range sorted {
+		if authors[v.id].identityID != gid.Nil {
+			continue
+		}
+
+		for j := i - 1; j >= 0 && sorted[j].major == v.major; j-- {
+			if a := authors[sorted[j].id]; a.identityID != gid.Nil {
+				// A version that inherited its author already names the
+				// version it came from.
+				if !strings.HasPrefix(a.source, "inherited ") {
+					a.source = fmt.Sprintf("inherited %d.%d", sorted[j].major, sorted[j].minor)
+				}
+
+				authors[v.id] = a
+
+				break
+			}
+		}
+	}
+}
+
+// versionAuthors returns, for each change of the old history that a version
+// sits on alone, the author of the latest such version that has one.
+func versionAuthors(versions []*version, authors map[gid.GID]author) map[automerge.Hash]*version {
+	sorted := slices.Clone(versions)
+	slices.SortStableFunc(sorted, compareVersions)
+
+	out := map[automerge.Hash]*version{}
+
+	for _, v := range sorted {
+		if authors[v.id].identityID == gid.Nil {
+			continue
+		}
+
+		heads, err := collaboration.DecodeHeads(v.heads)
+		if err != nil || len(heads) != 1 {
+			continue
+		}
+
+		out[heads[0]] = v
+	}
+
+	return out
 }
 
 // rebuild builds a new history for in.old: one change per legacy version,
@@ -311,11 +369,21 @@ func rebuild(in rebuildInput) (*rebuildResult, error) {
 	mapping := make(map[automerge.Hash][]automerge.Hash, len(changes))
 	lossy := map[automerge.Hash]bool{}
 	seen := make([]automerge.Hash, 0, len(changes))
+	onVersion := versionAuthors(in.versions, in.authors)
+	credited := map[automerge.Hash]gid.GID{}
 
 	for _, change := range changes {
 		seen = append(seen, change.Hash)
 
-		writer, err := b.writer("actor:"+string(change.Actor), in.oldActors[string(change.Actor)])
+		// A change nobody is credited with takes the author of the version
+		// that sits on it, as a legacy version does.
+		key, a := "actor:"+string(change.Actor), in.oldActors[string(change.Actor)]
+		if v, ok := onVersion[change.Hash]; ok && a.identityID == gid.Nil {
+			key, a = "version:"+v.id.String(), in.authors[v.id]
+			credited[change.Hash] = v.id
+		}
+
+		writer, err := b.writer(key, a)
 		if err != nil {
 			return nil, err
 		}
@@ -378,7 +446,7 @@ func rebuild(in rebuildInput) (*rebuildResult, error) {
 		return result, nil
 	}
 
-	if result.versions, result.skipReason, err = relink(in, main, prefix, mapping, lossy); err != nil || result.skipReason != "" {
+	if result.versions, result.skipReason, err = relink(in, main, prefix, mapping, lossy, credited); err != nil || result.skipReason != "" {
 		return result, err
 	}
 
@@ -423,7 +491,9 @@ func sameBody(rebuilt *automerge.Document, heads []automerge.Hash, content strin
 }
 
 // spansEqual compares spans with adjacent text runs carrying the same marks
-// joined, so two ways of splitting the same run compare equal.
+// joined, so two ways of splitting the same run compare equal. A block
+// attribute set to null counts as missing: the replay does not write null
+// attributes, and ProseMirror reads a missing one as null.
 func spansEqual(a, b []automerge.Span) bool {
 	left, err := json.Marshal(joinSpans(a))
 	if err != nil {
@@ -442,6 +512,10 @@ func joinSpans(spans []automerge.Span) []automerge.Span {
 	joined := make([]automerge.Span, 0, len(spans))
 
 	for _, span := range spans {
+		if span.Type == automerge.SpanTypeBlock {
+			span.Block = withoutNullAttrs(span.Block)
+		}
+
 		if n := len(joined); n > 0 && span.Type == automerge.SpanTypeText && joined[n-1].Type == automerge.SpanTypeText {
 			left, _ := json.Marshal(joined[n-1].Marks)
 			right, _ := json.Marshal(span.Marks)
@@ -470,27 +544,14 @@ func relink(
 	prefix map[gid.GID][]automerge.Hash,
 	mapping map[automerge.Hash][]automerge.Hash,
 	lossy map[automerge.Hash]bool,
+	credited map[automerge.Hash]gid.GID,
 ) ([]relinked, string, error) {
 	changes, err := rebuilt.ChangeHistory()
 	if err != nil {
 		return nil, "", fmt.Errorf("cannot read rebuilt history: %w", err)
 	}
 
-	contents := map[automerge.Hash]string{}
-	contentAt := func(hash automerge.Hash) string {
-		if content, ok := contents[hash]; ok {
-			return content
-		}
-
-		content, err := collaboration.MaterializeAcceptedAtHeads(rebuilt, []automerge.Hash{hash})
-		if err != nil {
-			content = ""
-		}
-
-		contents[hash] = content
-
-		return content
-	}
+	states := newStateCache(rebuilt)
 
 	isLegacy := map[gid.GID]bool{}
 	for _, v := range in.legacy {
@@ -530,6 +591,10 @@ func relink(
 			continue
 		}
 
+		if len(heads) == 1 && credited[heads[0]] == v.id {
+			entry.source = in.authors[v.id].source
+		}
+
 		if len(heads) == 1 && !lossy[heads[0]] {
 			entry.outcome = "remapped"
 			entry.heads = collaboration.EncodeHeads(mapping[heads[0]])
@@ -543,26 +608,7 @@ func relink(
 			return out, fmt.Sprintf("version %d.%d does not render in the old history", v.major, v.minor), nil
 		}
 
-		// The last rebuilt state with the same content, preferring one made
-		// no later than the version.
-		var match, late *automerge.Hash
-
-		for i := range changes {
-			if contentAt(changes[i].Hash) != want {
-				continue
-			}
-
-			if !changes[i].Time.After(v.createdAt.Add(clockSkew)) {
-				match = &changes[i].Hash
-			} else if late == nil {
-				late = &changes[i].Hash
-			}
-		}
-
-		if match == nil {
-			match = late
-		}
-
+		match := findState(changes, states, want, v.createdAt)
 		if match == nil {
 			return out, fmt.Sprintf("version %d.%d cannot be placed in the rebuilt history", v.major, v.minor), nil
 		}
@@ -573,6 +619,109 @@ func relink(
 	}
 
 	return out, "", nil
+}
+
+// stateCache renders the state of a document after each change, once.
+type stateCache struct {
+	document *automerge.Document
+	contents map[automerge.Hash]string
+}
+
+func newStateCache(document *automerge.Document) *stateCache {
+	return &stateCache{document: document, contents: map[automerge.Hash]string{}}
+}
+
+// at returns the content after the change, or "" when it does not render.
+func (c *stateCache) at(hash automerge.Hash) string {
+	if content, ok := c.contents[hash]; ok {
+		return content
+	}
+
+	content, err := collaboration.MaterializeAcceptedAtHeads(c.document, []automerge.Hash{hash})
+	if err != nil {
+		content = ""
+	}
+
+	c.contents[hash] = content
+
+	return content
+}
+
+// findState returns the last state with the content want made no later than
+// createdAt, give or take clockSkew, or else the first one made after it.
+func findState(changes []automerge.ChangeInfo, states *stateCache, want string, createdAt time.Time) *automerge.Hash {
+	var match, late *automerge.Hash
+
+	for i := range changes {
+		if states.at(changes[i].Hash) != want {
+			continue
+		}
+
+		if !changes[i].Time.After(createdAt.Add(clockSkew)) {
+			match = &changes[i].Hash
+		} else if late == nil {
+			late = &changes[i].Hash
+		}
+	}
+
+	if match == nil {
+		return late
+	}
+
+	return match
+}
+
+// normalizeContent returns content the way the history renders it: the same
+// document can be stored with keys or attributes written another way, which
+// a plain comparison takes for a different document.
+func normalizeContent(content string) (string, error) {
+	actorID, err := automerge.NewActorID()
+	if err != nil {
+		return "", fmt.Errorf("cannot create actor: %w", err)
+	}
+
+	document, err := automerge.New(actorID)
+	if err != nil {
+		return "", fmt.Errorf("cannot create document: %w", err)
+	}
+
+	defer func() { _ = document.Close() }()
+
+	if err := collaboration.WriteContent(document, content, true); err != nil {
+		return "", fmt.Errorf("cannot write content: %w", err)
+	}
+
+	if _, err := document.Commit("normalize", time.Now()); err != nil && !errors.Is(err, automerge.ErrNoOperations) {
+		return "", fmt.Errorf("cannot commit content: %w", err)
+	}
+
+	heads, err := document.Heads()
+	if err != nil {
+		return "", fmt.Errorf("cannot read heads: %w", err)
+	}
+
+	return collaboration.MaterializeAcceptedAtHeads(document, heads)
+}
+
+// matchByContent finds the state of the history holding the content of v,
+// once both are written the same way. A version older than the history is
+// left to the rebuild, which gives it a change of its own.
+func matchByContent(document *automerge.Document, v *version) (*automerge.Hash, error) {
+	changes, err := document.ChangeHistory()
+	if err != nil {
+		return nil, fmt.Errorf("cannot read change history: %w", err)
+	}
+
+	if first := firstChangeTime(changes); !first.IsZero() && v.createdAt.Before(first) {
+		return nil, nil
+	}
+
+	want, err := normalizeContent(v.content)
+	if err != nil {
+		return nil, fmt.Errorf("cannot normalize version %d.%d: %w", v.major, v.minor, err)
+	}
+
+	return findState(changes, newStateCache(document), want, v.createdAt), nil
 }
 
 // moveAnchors moves anchors to the same position in the rebuilt document.
@@ -622,6 +771,29 @@ func moveAnchors(old, rebuilt *automerge.Document, anchors []anchor) ([]anchor, 
 	}
 
 	return moved, nil
+}
+
+// withoutNullAttrs returns block with its null attributes left out. The
+// block passed in is not changed.
+func withoutNullAttrs(block map[string]any) map[string]any {
+	attrs, ok := block["attrs"].(map[string]any)
+	if !ok {
+		return block
+	}
+
+	kept := make(map[string]any, len(attrs))
+
+	for key, value := range attrs {
+		if value != nil {
+			kept[key] = value
+		}
+	}
+
+	out := make(map[string]any, len(block))
+	maps.Copy(out, block)
+	out["attrs"] = kept
+
+	return out
 }
 
 func sameHashes(a, b []automerge.Hash) bool {
