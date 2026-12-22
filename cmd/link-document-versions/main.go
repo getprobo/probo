@@ -274,19 +274,26 @@ func run() error {
 
 		rebuilt++
 
-		verb := "rebuilt"
-		if dryRun {
-			verb = "would rebuild"
-		}
+		switch {
+		case result.created && dryRun:
+			fmt.Printf("would create history of %s\n", documentID)
+		case result.created:
+			fmt.Printf("created history of %s\n", documentID)
+		default:
+			verb := "rebuilt"
+			if dryRun {
+				verb = "would rebuild"
+			}
 
-		fmt.Printf(
-			"%s %s: %d changes replayed, %d states lost, reconciled %t\n",
-			verb,
-			documentID,
-			result.replayed,
-			result.lost,
-			result.reconciled,
-		)
+			fmt.Printf(
+				"%s %s: %d changes replayed, %d states lost, reconciled %t\n",
+				verb,
+				documentID,
+				result.replayed,
+				result.lost,
+				result.reconciled,
+			)
+		}
 
 		for _, v := range result.versions {
 			if len(v.heads) == 0 {
@@ -315,6 +322,137 @@ func run() error {
 	return nil
 }
 
+// createHistory creates the history of a document that has none, from its
+// versions and its current content. With dryRun, or when result.skipReason
+// is set, nothing is written.
+func createHistory(
+	ctx context.Context,
+	pgClient *pg.Client,
+	documentID gid.GID,
+	backupDir string,
+	dryRun bool,
+) (*rebuildResult, error) {
+	scope := coredata.NewScopeFromObjectID(documentID)
+
+	var (
+		document = &coredata.Document{}
+		read     rebuildInput
+		in       = createInput{authors: map[gid.GID]author{}}
+		deleted  bool
+	)
+
+	err := pgClient.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := document.LoadByID(ctx, conn, scope, documentID); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					deleted = true
+					return nil
+				}
+
+				return fmt.Errorf("cannot load document: %w", err)
+			}
+
+			var err error
+
+			if read.versions, err = loadVersions(ctx, conn, documentID); err != nil {
+				return err
+			}
+
+			if read.threads, err = loadAnchors(ctx, conn, "document_comment_threads", documentID); err != nil {
+				return err
+			}
+
+			if read.suggestions, err = loadAnchors(ctx, conn, "document_suggestions", documentID); err != nil {
+				return err
+			}
+
+			for _, v := range read.versions {
+				a, err := legacyAuthor(ctx, conn, scope, documentID, document.OrganizationID, v)
+				if err != nil {
+					return fmt.Errorf("cannot find author of version %d.%d: %w", v.major, v.minor, err)
+				}
+
+				in.authors[v.id] = a
+			}
+
+			inheritAuthors(read.versions, in.authors)
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// LoadByID leaves deleted documents out: they get no history.
+	if deleted {
+		return &rebuildResult{skipReason: "document is deleted"}, nil
+	}
+
+	// Anchors are positions in a history, so rows without one would point
+	// nowhere once it exists.
+	if len(read.threads) > 0 || len(read.suggestions) > 0 {
+		return &rebuildResult{skipReason: "comments or suggestions without a history"}, nil
+	}
+
+	in.versions = read.versions
+	in.content = document.Content
+	in.updatedAt = document.UpdatedAt
+
+	result, err := create(in)
+	if err != nil || result.skipReason != "" {
+		return result, err
+	}
+
+	defer func() { _ = result.document.Close() }()
+
+	if dryRun {
+		return result, nil
+	}
+
+	snapshot, err := result.document.Save()
+	if err != nil {
+		return nil, fmt.Errorf("cannot save created document: %w", err)
+	}
+
+	if len(snapshot) > 8*1024*1024 {
+		result.skipReason = fmt.Sprintf("created document is too large (%d bytes)", len(snapshot))
+		return result, nil
+	}
+
+	b := backup{
+		DocumentID:   documentID.String(),
+		RebuiltHeads: collaboration.EncodeHeads(result.newHeads),
+		VersionHeads: make(map[string][]byte, len(read.versions)),
+		Created:      true,
+	}
+
+	for _, v := range read.versions {
+		b.VersionHeads[v.id.String()] = v.heads
+	}
+
+	path, err := writeBackup(backupDir, b)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := storeCreated(ctx, pgClient, scope, documentID, document.OrganizationID, read, result, snapshot); err != nil {
+		_ = os.Remove(path)
+
+		if errors.Is(err, errMoved) {
+			result.skipReason = "document was edited during the rebuild"
+			return result, nil
+		}
+
+		return nil, err
+	}
+
+	fmt.Printf("backup of %s written to %s\n", documentID, path)
+
+	return result, nil
+}
+
 // rebuildDocument rebuilds the history of one document. With dryRun, or
 // when result.skipReason is set, nothing is written.
 func rebuildDocument(
@@ -330,7 +468,7 @@ func rebuildDocument(
 	opened, err := service.Open(ctx, scope, documentID)
 	if err != nil {
 		if errors.Is(err, collaboration.ErrDocumentCollaborationNotFound) {
-			return &rebuildResult{skipReason: "no collaboration record"}, nil
+			return createHistory(ctx, pgClient, documentID, backupDir, dryRun)
 		}
 
 		return nil, fmt.Errorf("cannot open collaboration: %w", err)

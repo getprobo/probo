@@ -51,6 +51,9 @@ type backup struct {
 	VersionHeads map[string][]byte `json:"version_heads"`
 	Threads      []anchor          `json:"threads"`
 	Suggestions  []anchor          `json:"suggestions"`
+	// Created is set when the document had no history: restoring removes
+	// the one the command created.
+	Created bool `json:"created,omitempty"`
 }
 
 func loadVersions(ctx context.Context, conn pg.Querier, documentID gid.GID) ([]*version, error) {
@@ -238,6 +241,10 @@ func writeBackup(dir string, b backup) (string, error) {
 		return "", fmt.Errorf("cannot encode backup: %w", err)
 	}
 
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", fmt.Errorf("cannot create backup directory: %w", err)
+	}
+
 	path := filepath.Join(dir, fmt.Sprintf("%s-%d.json", b.DocumentID, time.Now().UnixNano()))
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		return "", fmt.Errorf("cannot write backup: %w", err)
@@ -349,27 +356,158 @@ func storeRebuild(
 				}
 			}
 
-			for _, actor := range result.actors {
-				if actor.author.identityID == gid.Nil {
+			return insertActors(ctx, tx, scope, documentID, doc.OrganizationID, result.actors)
+		},
+	)
+}
+
+// insertActors records who each attributed actor of the new history stands
+// for.
+func insertActors(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	documentID gid.GID,
+	organizationID gid.GID,
+	actors []newActor,
+) error {
+	for _, actor := range actors {
+		if actor.author.identityID == gid.Nil {
+			continue
+		}
+
+		row := coredata.CollaborationActor{
+			DocumentID:     documentID,
+			OrganizationID: organizationID,
+			ActorID:        append([]byte(nil), actor.actorID[:]...),
+			IdentityID:     actor.author.identityID,
+			ProfileID:      actor.author.profileID,
+			CreatedAt:      time.Now(),
+		}
+		if err := row.Insert(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot record actor: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// storeCreated stores the history created for a document that had none and
+// links its versions to it, in one transaction. It returns errMoved when the
+// document gained a history, a version, a comment thread or a suggestion
+// since it was read.
+func storeCreated(
+	ctx context.Context,
+	pgClient *pg.Client,
+	scope coredata.Scoper,
+	documentID gid.GID,
+	organizationID gid.GID,
+	read rebuildInput,
+	result *rebuildResult,
+	snapshot []byte,
+) error {
+	return pgClient.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if moved, err := rowsChanged(ctx, tx, documentID, read); err != nil || moved {
+				if err != nil {
+					return err
+				}
+
+				return errMoved
+			}
+
+			now := time.Now()
+			doc := coredata.CollaborationDocument{
+				DocumentID:       documentID,
+				OrganizationID:   organizationID,
+				Snapshot:         snapshot,
+				Heads:            collaboration.EncodeHeads(result.newHeads),
+				Revision:         1,
+				SnapshotRevision: 1,
+				ChangeRevision:   1,
+				CreatedAt:        now,
+				UpdatedAt:        now,
+			}
+
+			inserted, err := doc.Insert(ctx, tx, scope)
+			if err != nil {
+				return err
+			}
+
+			if !inserted {
+				return errMoved
+			}
+
+			for _, v := range result.versions {
+				if len(v.heads) == 0 {
 					continue
 				}
 
-				row := coredata.CollaborationActor{
-					DocumentID:     documentID,
-					OrganizationID: doc.OrganizationID,
-					ActorID:        append([]byte(nil), actor.actorID[:]...),
-					IdentityID:     actor.author.identityID,
-					ProfileID:      actor.author.profileID,
-					CreatedAt:      time.Now(),
-				}
-				if err := row.Insert(ctx, tx, scope); err != nil {
-					return fmt.Errorf("cannot record rebuilt actor: %w", err)
+				row := coredata.DocumentVersion{ID: v.version.id, CollaborationHeads: v.heads}
+				if err := row.UpdateCollaborationHeads(ctx, tx, scope); err != nil {
+					return fmt.Errorf("cannot link version %s: %w", v.version.id, err)
 				}
 			}
 
-			return nil
+			return insertActors(ctx, tx, scope, documentID, organizationID, result.actors)
 		},
 	)
+}
+
+// removeCreated deletes a history the command created, with its actors,
+// and unlinks the versions. It refuses when the document was edited, or
+// gained a version, a comment thread or a suggestion since.
+func removeCreated(ctx context.Context, tx pg.Tx, scope coredata.Scoper, documentID gid.GID, b backup) error {
+	doc := &coredata.CollaborationDocument{}
+	if err := doc.LoadByDocumentIDForUpdate(ctx, tx, scope, documentID); err != nil {
+		return fmt.Errorf("cannot lock collaboration document: %w", err)
+	}
+
+	if !sameEncodedHeads(doc.Heads, b.RebuiltHeads) {
+		return fmt.Errorf("document was edited since its history was created: %w", errMoved)
+	}
+
+	versions, err := loadVersions(ctx, tx, documentID)
+	if err != nil {
+		return err
+	}
+
+	for _, v := range versions {
+		if _, ok := b.VersionHeads[v.id.String()]; !ok {
+			return fmt.Errorf("version %d.%d is newer than the history: %w", v.major, v.minor, errMoved)
+		}
+	}
+
+	for _, table := range []string{"document_comment_threads", "document_suggestions"} {
+		current, err := loadAnchors(ctx, tx, table, documentID)
+		if err != nil {
+			return err
+		}
+
+		if len(current) > 0 {
+			return fmt.Errorf("%s row %s is newer than the history: %w", table, current[0].ID, errMoved)
+		}
+	}
+
+	for _, table := range []string{"collaboration_changes", "collaboration_actors", "collaboration_documents"} {
+		if _, err := tx.Exec(
+			ctx,
+			fmt.Sprintf("DELETE FROM %s WHERE document_id = @document_id", table),
+			pgx.StrictNamedArgs{"document_id": documentID},
+		); err != nil {
+			return fmt.Errorf("cannot delete from %s: %w", table, err)
+		}
+	}
+
+	for _, v := range versions {
+		row := coredata.DocumentVersion{ID: v.id}
+		if err := row.UpdateCollaborationHeads(ctx, tx, scope); err != nil {
+			return fmt.Errorf("cannot unlink version %s: %w", v.id, err)
+		}
+	}
+
+	return nil
 }
 
 // rowsChanged tells whether the document's versions, comment threads or
@@ -443,6 +581,10 @@ func restoreBackup(ctx context.Context, pgClient *pg.Client, path string) (gid.G
 	err = pgClient.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			if b.Created {
+				return removeCreated(ctx, tx, scope, documentID, b)
+			}
+
 			doc := &coredata.CollaborationDocument{}
 			if err := doc.LoadByDocumentIDForUpdate(ctx, tx, scope, documentID); err != nil {
 				return fmt.Errorf("cannot lock collaboration document: %w", err)

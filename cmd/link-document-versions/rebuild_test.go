@@ -674,3 +674,103 @@ func TestSpansEqualIgnoresNullAttrs(t *testing.T) {
 	other := []automerge.Span{cell(map[string]any{"colspan": 2, "rowspan": 1})}
 	assert.False(t, spansEqual(live, other), "a real attribute still counts")
 }
+
+func TestCreateBuildsHistoryFromVersions(t *testing.T) {
+	t.Parallel()
+
+	tenantID := gid.NewTenantID()
+	v := func(major, minor int, text string, hour int) *version {
+		return &version{
+			id:        gid.New(tenantID, coredata.DocumentVersionEntityType),
+			major:     major,
+			minor:     minor,
+			content:   doc(paragraph(text)),
+			createdAt: base.Add(time.Duration(hour) * time.Hour),
+		}
+	}
+
+	v10, v20, v21 := v(1, 0, "one", 1), v(2, 0, "two", 2), v(2, 1, "two fixed", 3)
+	approver := author{identityID: gid.New(tenantID, coredata.IdentityEntityType), source: "approval"}
+
+	in := createInput{
+		// Out of order on purpose: the history follows version numbers.
+		versions:  []*version{v21, v10, v20},
+		authors:   map[gid.GID]author{v10.id: approver, v20.id: approver, v21.id: {source: "none"}},
+		content:   doc(paragraph("two fixed"), paragraph("edited since")),
+		updatedAt: base.Add(4 * time.Hour),
+	}
+
+	result, err := create(in)
+	require.NoError(t, err)
+	require.Empty(t, result.skipReason)
+	t.Cleanup(func() { _ = result.document.Close() })
+
+	assert.True(t, result.created)
+
+	changes, err := result.document.ChangeHistory()
+	require.NoError(t, err)
+	require.Len(t, changes, 4, "three versions then the current content")
+
+	for i := 1; i < len(changes); i++ {
+		assert.False(t, changes[i].Time.Before(changes[i-1].Time))
+	}
+
+	assert.Equal(
+		t,
+		renderContent(t, in.content),
+		render(t, result.document, result.newHeads),
+		"the history ends on the content the document holds",
+	)
+
+	for _, r := range result.versions {
+		require.Equal(t, "prefix", r.outcome, "version %d.%d", r.version.major, r.version.minor)
+		assert.Equal(t, renderContent(t, r.version.content), renderEncoded(t, result.document, r.heads))
+	}
+
+	byActor := map[string]gid.GID{}
+	for _, actor := range result.actors {
+		byActor[string(actor.actorID[:])] = actor.author.identityID
+	}
+
+	assert.Equal(t, approver.identityID, byActor[string(changes[0].Actor)])
+	assert.Equal(t, approver.identityID, byActor[string(changes[1].Actor)])
+	assert.Equal(t, gid.Nil, byActor[string(changes[2].Actor)], "no author is invented for 2.1 here")
+	assert.Equal(t, gid.Nil, byActor[string(changes[3].Actor)], "the current content has no known author")
+}
+
+func TestCreateSkipsUnchangedCurrentContent(t *testing.T) {
+	t.Parallel()
+
+	tenantID := gid.NewTenantID()
+	v10 := &version{
+		id:        gid.New(tenantID, coredata.DocumentVersionEntityType),
+		major:     1,
+		content:   doc(paragraph("one")),
+		createdAt: base,
+	}
+
+	result, err := create(createInput{
+		versions:  []*version{v10},
+		authors:   map[gid.GID]author{},
+		content:   v10.content,
+		updatedAt: base.Add(time.Hour),
+	})
+	require.NoError(t, err)
+	require.Empty(t, result.skipReason)
+	t.Cleanup(func() { _ = result.document.Close() })
+
+	changes, err := result.document.ChangeHistory()
+	require.NoError(t, err)
+	assert.Len(t, changes, 1, "content equal to the last version adds no change")
+}
+
+func TestCreateWithoutVersions(t *testing.T) {
+	t.Parallel()
+
+	result, err := create(createInput{authors: map[gid.GID]author{}, content: "", updatedAt: base})
+	require.NoError(t, err)
+	require.Empty(t, result.skipReason)
+	t.Cleanup(func() { _ = result.document.Close() })
+
+	assert.Equal(t, renderContent(t, collaboration.EmptyProseMirrorDocument), render(t, result.document, result.newHeads))
+}

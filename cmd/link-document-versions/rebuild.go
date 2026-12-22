@@ -86,8 +86,16 @@ type (
 		suggestions []anchor
 	}
 
+	createInput struct {
+		versions  []*version
+		authors   map[gid.GID]author
+		content   string
+		updatedAt time.Time
+	}
+
 	rebuildResult struct {
 		skipReason  string
+		created     bool
 		document    *automerge.Document
 		actors      []newActor
 		versions    []relinked
@@ -273,6 +281,48 @@ func versionAuthors(versions []*version, authors map[gid.GID]author) map[automer
 	return out
 }
 
+// writeVersions writes each version as one change, by an actor of its own
+// credited to its author, in the order given. It returns the heads after
+// each version written, and whether the body exists.
+func writeVersions(
+	b *builder,
+	versions []*version,
+	authors map[gid.GID]author,
+) (map[gid.GID][]automerge.Hash, bool, error) {
+	heads := map[gid.GID][]automerge.Hash{}
+	created := false
+
+	for _, v := range versions {
+		writer, err := b.writer("version:"+v.id.String(), authors[v.id])
+		if err != nil {
+			return nil, false, err
+		}
+
+		content := v.content
+
+		wrote, err := b.write(
+			writer,
+			fmt.Sprintf("Version %d.%d", v.major, v.minor),
+			v.createdAt,
+			func(d *automerge.Document) error { return collaboration.WriteContent(d, content, !created) },
+		)
+		if err != nil {
+			return nil, false, err
+		}
+
+		created = created || wrote
+		if !created {
+			continue
+		}
+
+		if heads[v.id], err = b.main.Heads(); err != nil {
+			return nil, false, fmt.Errorf("cannot read rebuilt heads: %w", err)
+		}
+	}
+
+	return heads, created, nil
+}
+
 // rebuild builds a new history for in.old: one change per legacy version,
 // then every state of the old history replayed on top. It checks that the
 // result reads exactly as the live document, then works out where every
@@ -325,36 +375,9 @@ func rebuild(in rebuildInput) (*rebuildResult, error) {
 		}
 	}()
 
-	// The legacy versions, each by its own actor credited to its author.
-	prefix := map[gid.GID][]automerge.Hash{}
-	created := false
-
-	for _, v := range in.legacy {
-		writer, err := b.writer("version:"+v.id.String(), in.authors[v.id])
-		if err != nil {
-			return nil, err
-		}
-
-		content := v.content
-
-		wrote, err := b.write(
-			writer,
-			fmt.Sprintf("Version %d.%d", v.major, v.minor),
-			v.createdAt,
-			func(d *automerge.Document) error { return collaboration.WriteContent(d, content, !created) },
-		)
-		if err != nil {
-			return nil, err
-		}
-
-		created = created || wrote
-		if !created {
-			continue
-		}
-
-		if prefix[v.id], err = main.Heads(); err != nil {
-			return nil, fmt.Errorf("cannot read rebuilt heads: %w", err)
-		}
+	prefix, created, err := writeVersions(b, in.legacy, in.authors)
+	if err != nil {
+		return nil, err
 	}
 
 	if !created {
@@ -456,6 +479,106 @@ func rebuild(in rebuildInput) (*rebuildResult, error) {
 
 	if result.suggestions, err = moveAnchors(in.old, main, in.suggestions); err != nil {
 		return nil, err
+	}
+
+	result.document = main
+	result.actors = b.actors
+	ok = true
+
+	return result, nil
+}
+
+// create builds the history of a document that has none: one change per
+// version, in version order, then the content the document holds now. It
+// checks that the result reads as the document. A non-empty skipReason
+// means the document must be left alone. The caller closes result.document.
+func create(in createInput) (*rebuildResult, error) {
+	result := &rebuildResult{created: true}
+
+	versions := slices.Clone(in.versions)
+	slices.SortStableFunc(versions, compareVersions)
+
+	content := in.content
+	if strings.TrimSpace(content) == "" {
+		content = collaboration.EmptyProseMirrorDocument
+	}
+
+	want, err := normalizeContent(content)
+	if err != nil {
+		result.skipReason = fmt.Sprintf("document content does not load: %v", err)
+		return result, nil
+	}
+
+	actorID, err := automerge.NewActorID()
+	if err != nil {
+		return nil, fmt.Errorf("cannot create actor: %w", err)
+	}
+
+	main, err := automerge.New(actorID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot create document: %w", err)
+	}
+
+	b := &builder{main: main, writers: map[string]*automerge.Document{}}
+	defer b.close()
+
+	ok := false
+	defer func() {
+		if !ok {
+			_ = main.Close()
+		}
+	}()
+
+	heads, created, err := writeVersions(b, versions, in.authors)
+	if err != nil {
+		return nil, err
+	}
+
+	// The content as it is now, which edits made before the history
+	// existed may have taken past the last version.
+	writer, err := b.writer("current", author{})
+	if err != nil {
+		return nil, err
+	}
+
+	wrote, err := b.write(
+		writer,
+		"Current content",
+		in.updatedAt,
+		func(d *automerge.Document) error { return collaboration.WriteContent(d, content, !created) },
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if !created && !wrote {
+		result.skipReason = "no content could be written"
+		return result, nil
+	}
+
+	if result.newHeads, err = main.Heads(); err != nil {
+		return nil, fmt.Errorf("cannot read heads: %w", err)
+	}
+
+	got, err := collaboration.MaterializeAcceptedAtHeads(main, result.newHeads)
+	if err != nil {
+		result.skipReason = fmt.Sprintf("created content does not render: %v", err)
+		return result, nil
+	}
+
+	if got != want {
+		result.skipReason = "created content differs from the document"
+		return result, nil
+	}
+
+	for _, v := range in.versions {
+		entry := relinked{version: v, outcome: "unmatched", source: in.authors[v.id].source}
+		if h, ok := heads[v.id]; ok {
+			entry.outcome = "prefix"
+			entry.heads = collaboration.EncodeHeads(h)
+		}
+
+		result.versions = append(result.versions, entry)
 	}
 
 	result.document = main
