@@ -31,7 +31,7 @@ export const notificationPreferenceList = tv({
     slackNotice: "flex flex-wrap items-center justify-between gap-4",
     slackNoticeContent: "flex min-w-0 items-center gap-3",
     slackLogo: "size-5 shrink-0",
-    legend: "m-0 flex flex-wrap gap-x-6 gap-y-1 px-4",
+    legend: "m-0 flex flex-wrap gap-x-4 gap-y-1 px-4",
     legendItem: "m-0 flex items-baseline gap-1.5 [&_dd]:m-0 [&_dt]:m-0",
   },
 });
