@@ -3455,7 +3455,7 @@
   "frameworkDetailPage": {
     "errors": {
       "export": "Échec de l’exportation du référentiel",
-      "loadControls": "Échec du chargement des contrôles suivants"
+      "loadControls": "Échec du chargement de contrôles supplémentaires"
     },
     "messages": {
       "exportStarted": "Exportation du référentiel démarrée avec succès. Vous recevrez un e-mail lorsque l’exportation sera prête."
