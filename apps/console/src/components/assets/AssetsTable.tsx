@@ -34,15 +34,10 @@ import {
 } from "@probo/ui";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "react-relay";
-import type { usePaginationFragmentHookType } from "react-relay/relay-hooks/usePaginationFragment";
 import { Link } from "react-router";
-import type { OperationType } from "relay-runtime";
 
 import type { AssetGraphDeleteMutation } from "#/__generated__/core/AssetGraphDeleteMutation.graphql";
-import type {
-  AssetsPageFragment$data,
-  AssetsPageFragment$key,
-} from "#/__generated__/core/AssetsPageFragment.graphql";
+import type { AssetsPageFragment$data } from "#/__generated__/core/AssetsPageFragment.graphql";
 import {
   createAssetMutation,
   deleteAssetMutation,
@@ -56,13 +51,9 @@ import { PeopleCell } from "../table/PeopleCell";
 import { ThirdPartiesCell } from "../table/ThirdPartiesCell";
 
 type Props = {
-  connectionId: string;
-  pagination: usePaginationFragmentHookType<
-    OperationType,
-    AssetsPageFragment$key,
-    AssetsPageFragment$data
-  >;
   assets: AssetsPageFragment$data["assets"]["edges"][0]["node"][];
+  onCreated: () => void;
+  onDeleted: () => void;
 };
 
 const schema = z
@@ -101,17 +92,20 @@ const defaultValue = {
 } satisfies z.infer<typeof schema>;
 
 export function AssetsTable(props: Props) {
-  const { connectionId, pagination, assets } = props;
+  const { assets, onCreated, onDeleted } = props;
 
   const organizationId = useOrganizationId();
   const { t } = useTranslation();
-  const deleteAsset = useDeleteAsset(connectionId);
+  const deleteAsset = useDeleteAsset(onDeleted);
 
   return (
     <EditableTable
       pageSize={10}
-      connectionId={connectionId}
-      pagination={pagination}
+      pagination={{
+        refetch: () => {},
+        hasNext: false,
+      }}
+      onCreated={onCreated}
       items={assets}
       columns={[
         t("assetsTable.columns.name"),
@@ -190,7 +184,7 @@ export function AssetsTable(props: Props) {
   );
 }
 
-const useDeleteAsset = (connectionId: string) => {
+const useDeleteAsset = (onDeleted: () => void) => {
   const [mutate] = useMutation<AssetGraphDeleteMutation>(deleteAssetMutation);
   const confirm = useConfirm();
   const { t } = useTranslation();
@@ -206,8 +200,10 @@ const useDeleteAsset = (connectionId: string) => {
             input: {
               assetId: asset.id,
             },
-            connections: [connectionId],
+            connections: [],
           },
+        }).then(() => {
+          onDeleted();
         }),
       {
         message: t("assetsTable.delete.confirmation", {

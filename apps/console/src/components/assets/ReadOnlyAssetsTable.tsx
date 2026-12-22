@@ -21,13 +21,8 @@
 import { faviconUrl, getAssetTypeVariant } from "@probo/helpers";
 import { Avatar, Badge, Tbody, Td, Th, Thead, Tr } from "@probo/ui";
 import { useTranslation } from "react-i18next";
-import type { usePaginationFragmentHookType } from "react-relay/relay-hooks/usePaginationFragment";
-import type { OperationType } from "relay-runtime";
 
-import type {
-  AssetsPageFragment$data,
-  AssetsPageFragment$key,
-} from "#/__generated__/core/AssetsPageFragment.graphql";
+import type { AssetsPageFragment$data } from "#/__generated__/core/AssetsPageFragment.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import type { NodeOf } from "#/types";
 
@@ -36,20 +31,15 @@ import { SortableTable } from "../SortableTable";
 type AssetEntry = NodeOf<AssetsPageFragment$data["assets"]>;
 
 type Props = {
-  pagination: usePaginationFragmentHookType<
-    OperationType,
-    AssetsPageFragment$key,
-    AssetsPageFragment$data
-  >;
   assets: AssetEntry[];
 };
 
 export function ReadOnlyAssetsTable(props: Props) {
-  const { pagination, assets } = props;
+  const { assets } = props;
   const { t } = useTranslation();
 
   return (
-    <SortableTable {...pagination} pageSize={10}>
+    <SortableTable refetch={() => {}} hasNext={false} pageSize={10}>
       <Thead>
         <Tr>
           <Th>{t("readOnlyAssetsTable.columns.name")}</Th>
