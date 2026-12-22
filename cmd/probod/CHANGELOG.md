@@ -4,10 +4,26 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.380.0] - 2026-12-22
+
 ### Added
 
 - Discover the connected GitHub organization as an asset, storing
   organization settings readable without new GitHub App permissions
+- Deliver Slack notifications to users with Probot activated and a
+  linked Slack identity, with weekly reminders enabled by default
+- Support profile mentions in Markdown for tasks and comments created
+  through MCP, so mentioned users are notified
+
+### Changed
+
+- Keep the current asset list page in the URL so it survives a reload,
+  and show 50 rows per page in the asset register instead of 10
+- Record classic GitHub branch protection only for the default branch
+- Move the console framework list, framework detail, and control detail
+  pages to UI v2, with inline editing and autosave on detail pages
+- **Breaking**: Rename the delivery enum in the Connect v1 GraphQL
+  schema to `NotificationDelivery`
 
 ## [0.379.0] - 2026-12-21
 
