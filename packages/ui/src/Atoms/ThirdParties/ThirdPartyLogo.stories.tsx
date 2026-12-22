@@ -87,3 +87,9 @@ export const Bitwarden: Story = {
     thirdParty: "BITWARDEN",
   },
 };
+
+export const Plain: Story = {
+  args: {
+    thirdParty: "PLAIN",
+  },
+};

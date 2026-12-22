@@ -147,6 +147,33 @@ func TestApiKeyConnectorSettings_UniFiConsoleID(t *testing.T) {
 	}
 }
 
+func TestApiKeyConnectorSettings_PlainRegion(t *testing.T) {
+	t.Parallel()
+
+	region := " UK "
+
+	raw, err := apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
+		Provider:    coredata.ConnectorProviderPlain,
+		PlainRegion: &region,
+	})
+	require.NoError(t, err)
+
+	var settings coredata.PlainConnectorSettings
+	require.NoError(t, json.Unmarshal(raw, &settings))
+	assert.Equal(t, "uk", settings.Region)
+
+	_, err = apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
+		Provider: coredata.ConnectorProviderPlain,
+	})
+	require.EqualError(t, err, "cannot create plain connector: plainRegion is required")
+
+	_, err = apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
+		Provider:    coredata.ConnectorProviderPlain,
+		PlainRegion: new("eu"),
+	})
+	require.EqualError(t, err, "cannot create plain connector: plainRegion must be uk or us")
+}
+
 func TestApiKeyConnectorSettings_DatadogSite(t *testing.T) {
 	t.Parallel()
 

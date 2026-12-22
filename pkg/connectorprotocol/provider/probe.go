@@ -1290,6 +1290,130 @@ func probeNewRelic(
 	return nil
 }
 
+// probePlain checks the access the roster actually needs, against the region
+// the connector names.
+//
+// Any live key can answer a trivial query, while the roster needs to read
+// users, their roles, machine users and their API keys. So this asks for the
+// same fields the driver reads: Plain answers a missing permission with 403,
+// and an errors array on a 200 is treated as the same refusal.
+//
+// Plain answers a key from another region with the same 401 as a dead key.
+// On a 401 the other regions are asked whether the key is theirs, so a wrong
+// region is blamed on the region rather than on a key that is fine.
+func probePlain(
+	ctx context.Context,
+	httpClient *http.Client,
+	conn *coredata.Connector,
+	_ Endpoints,
+) error {
+	settings, err := coredata.ConnectorSettings[coredata.PlainConnectorSettings](conn)
+	if err != nil {
+		return fmt.Errorf("cannot read plain connector settings: %w", err)
+	}
+
+	endpoint, err := drivers.PlainEndpoint(settings.Region)
+	if err != nil {
+		return fmt.Errorf("cannot build plain probe URL: %w", err)
+	}
+
+	status, hasErrors, err := plainProbeQuery(
+		ctx,
+		httpClient,
+		endpoint,
+		"{ users(first: 1) { edges { node { id role { name } } } } machineUsers(first: 1) { edges { node { id apiKeys(first: 1) { edges { node { isDeleted } } } } } } }",
+	)
+	if err != nil {
+		return err
+	}
+
+	if status == http.StatusUnauthorized {
+		for _, region := range drivers.PlainOtherRegions(settings.Region) {
+			other, err := drivers.PlainEndpoint(region)
+			if err != nil {
+				return fmt.Errorf("cannot build plain probe URL: %w", err)
+			}
+
+			// Best effort: a region that cannot be reached leaves the verdict
+			// at the refused credential the configured region reported.
+			otherStatus, otherHasErrors, err := plainProbeQuery(ctx, httpClient, other, "{ myWorkspace { id } }")
+			if err == nil && otherStatus == http.StatusOK && !otherHasErrors {
+				rejected := drivers.PlainWrongRegionRejection(region, status)
+				rejected.Setting = plainRegionSetting
+
+				return rejected
+			}
+		}
+	}
+
+	if status == http.StatusUnauthorized || status == http.StatusForbidden {
+		return newCredentialRejected(status)
+	}
+
+	if status < 200 || status >= 300 {
+		return fmt.Errorf("plain probe returned unexpected status %d", status)
+	}
+
+	// The key is live — it reached a 200 — but it may not read the roster.
+	// That is the operation being refused, not the credential being dead, and
+	// the customer fixes it by granting the permission rather than rotating
+	// the key.
+	if hasErrors {
+		return &CredentialRejectedError{
+			StatusCode:       status,
+			OperationRefused: true,
+		}
+	}
+
+	return nil
+}
+
+// plainProbeQuery sends one GraphQL query and reports the status and whether
+// a 2xx answer carried an errors array. Plain answers a refused key with a
+// body that is not a GraphQL envelope, so only a 2xx body is decoded.
+func plainProbeQuery(
+	ctx context.Context,
+	httpClient *http.Client,
+	endpoint string,
+	query string,
+) (int, bool, error) {
+	payload, err := json.Marshal(map[string]string{"query": query})
+	if err != nil {
+		return 0, false, fmt.Errorf("cannot marshal plain probe request: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
+	if err != nil {
+		return 0, false, fmt.Errorf("cannot create plain probe request: %w", err)
+	}
+
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return 0, false, fmt.Errorf("plain probe request failed: %w", err)
+	}
+
+	defer func() {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+	}()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return resp.StatusCode, false, nil
+	}
+
+	var parsed struct {
+		Errors []json.RawMessage `json:"errors"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return 0, false, fmt.Errorf("cannot decode plain probe response: %w", err)
+	}
+
+	return resp.StatusCode, len(parsed.Errors) > 0, nil
+}
+
 // probeTwingate runs the cheapest authenticated query against the network the
 // connector names.
 //

@@ -122,6 +122,7 @@ func NewBuiltinRegistryWith(opts ...Option) (*Registry, error) {
 		ovhcloudUSRegistration(),
 		posthogRegistration(),
 		pagerdutyRegistration(),
+		plainRegistration(),
 		planetscaleRegistration(),
 		pylonRegistration(),
 		qoveryRegistration(),
