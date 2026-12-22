@@ -305,7 +305,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 				Interval: b.resolver.getEnvIntOrDefault("PROBOD_TASK_RECURRENCE_INTERVAL", 300),
 			},
 			TaskDue: probodconfig.TaskDueConfig{
-				Interval: b.resolver.getEnvIntOrDefault("PROBOD_TASK_DUE_INTERVAL", 300),
+				Interval: b.resolver.getEnvIntOrDefault("PROBOD_TASK_DUE_INTERVAL", 3600),
 			},
 			AuditLogRetention: probodconfig.AuditLogRetentionConfig{
 				Interval: b.resolver.getEnvIntOrDefault(

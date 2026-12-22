@@ -485,7 +485,7 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, 1, cfg.Probod.Notifications.Weekly.Weekday)
 	assert.Equal(t, 16, cfg.Probod.Notifications.Weekly.Hour)
 	assert.Equal(t, 300, cfg.Probod.TaskRecurrence.Interval)
-	assert.Equal(t, 300, cfg.Probod.TaskDue.Interval)
+	assert.Equal(t, 3600, cfg.Probod.TaskDue.Interval)
 	assert.Equal(t, int(iam.DefaultAuditLogRetentionInterval/time.Second), cfg.Probod.AuditLogRetention.Interval)
 	assert.Equal(t, int(iam.DefaultAuditLogRetention/time.Second), cfg.Probod.AuditLogRetention.Retention)
 

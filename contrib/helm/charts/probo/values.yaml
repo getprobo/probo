@@ -403,7 +403,7 @@ probo:
 
   # Task due notification worker. Interval is seconds between scans for tasks due within 24 hours.
   taskDue:
-    interval: 300
+    interval: 3600
 
   # Audit log retention. Durations are seconds.
   auditLogRetention:

@@ -226,7 +226,7 @@ func New() *Implm {
 				Interval: 300, // 5 minutes
 			},
 			TaskDue: TaskDueConfig{
-				Interval: 300, // 5 minutes
+				Interval: 3600, // 1 hour
 			},
 			AuditLogRetention: AuditLogRetentionConfig{
 				Interval:  int(iam.DefaultAuditLogRetentionInterval / time.Second),
@@ -1457,7 +1457,7 @@ func (impl *Implm) Run(
 
 	taskDueInterval := time.Duration(impl.cfg.TaskDue.Interval) * time.Second
 	if taskDueInterval <= 0 {
-		taskDueInterval = 5 * time.Minute
+		taskDueInterval = time.Hour
 	}
 
 	taskDueWorker := task.NewDueNotificationWorker(
