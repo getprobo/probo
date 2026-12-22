@@ -1371,6 +1371,9 @@ func probePlain(
 // plainProbeQuery sends one GraphQL query and reports the status and whether
 // a 2xx answer carried an errors array. Plain answers a refused key with a
 // body that is not a GraphQL envelope, so only a 2xx body is decoded.
+//
+// A 2xx answer with neither errors nor data is not a GraphQL answer at all,
+// and the roster fetch would fail on it, so it is an error here too.
 func plainProbeQuery(
 	ctx context.Context,
 	httpClient *http.Client,
@@ -1405,13 +1408,22 @@ func plainProbeQuery(
 	}
 
 	var parsed struct {
+		Data   json.RawMessage   `json:"data"`
 		Errors []json.RawMessage `json:"errors"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
 		return 0, false, fmt.Errorf("cannot decode plain probe response: %w", err)
 	}
 
-	return resp.StatusCode, len(parsed.Errors) > 0, nil
+	if len(parsed.Errors) > 0 {
+		return resp.StatusCode, true, nil
+	}
+
+	if len(parsed.Data) == 0 || string(parsed.Data) == "null" {
+		return 0, false, fmt.Errorf("plain probe response has no data")
+	}
+
+	return resp.StatusCode, false, nil
 }
 
 // probeTwingate runs the cheapest authenticated query against the network the

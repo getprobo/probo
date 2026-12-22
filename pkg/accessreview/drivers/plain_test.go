@@ -513,6 +513,12 @@ func TestPlainMachineUserRecord(t *testing.T) {
 	require.NotNil(t, record.LastLogin)
 	assert.Equal(t, time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC), record.LastLogin.UTC())
 
+	// A machine user whose only keys are deleted signs in with nothing, though
+	// the deleted key's use is still its last login.
+	revoked := plainMachineUserRecord(withKeys(false, key("2026-05-01T10:00:00.000Z", true)))
+	assert.Equal(t, coredata.AccessReviewEntryAuthMethodUnknown, revoked.AuthMethod)
+	require.NotNil(t, revoked.LastLogin)
+
 	// More keys than one page: the latest use may be on one that was not read.
 	assert.Nil(t, plainMachineUserRecord(withKeys(true, key("2026-03-01T10:00:00.000Z", false))).LastLogin)
 

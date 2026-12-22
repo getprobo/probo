@@ -478,13 +478,19 @@ func plainIsAdmin(role *plainRole) *bool {
 // and AI agents act as. It has no email and no workspace role: what it may do
 // is set per API key, so it reports no admin signal.
 //
-// A machine user authenticates with its API keys. One that holds none, as an
-// AI agent running inside Plain does, reports no sign-in method rather than
-// a key it does not have.
+// A machine user authenticates with its API keys. One that holds no live
+// key, as an AI agent running inside Plain does, reports no sign-in method
+// rather than a key it does not have. A deleted key no longer signs anything
+// in, though its last use still counts toward the last login.
 func plainMachineUserRecord(m plainMachineUser) AccountRecord {
 	authMethod := coredata.AccessReviewEntryAuthMethodUnknown
-	if len(m.APIKeys.Edges) > 0 {
-		authMethod = coredata.AccessReviewEntryAuthMethodAPIKey
+
+	for _, edge := range m.APIKeys.Edges {
+		if !edge.Node.IsDeleted {
+			authMethod = coredata.AccessReviewEntryAuthMethodAPIKey
+
+			break
+		}
 	}
 
 	return AccountRecord{

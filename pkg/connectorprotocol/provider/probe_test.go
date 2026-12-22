@@ -1700,6 +1700,18 @@ func TestProbePlain(t *testing.T) {
 
 	body := `{"data":{"users":{"edges":[]},"machineUsers":{"edges":[]}}}`
 	require.NoError(t, probePlain(t.Context(), probeStubClient(&okSeen, http.StatusOK, body), conn, Endpoints{}))
+
+	// A 200 with neither errors nor data is not a roster the driver could
+	// read, so it must not report the connector as connected.
+	for _, empty := range []string{`{}`, `{"data":null}`} {
+		var emptySeen []*http.Request
+
+		err = probePlain(t.Context(), probeStubClient(&emptySeen, http.StatusOK, empty), conn, Endpoints{})
+		require.Errorf(t, err, "body %s should not pass", empty)
+
+		_, ok = errors.AsType[*CredentialRejectedError](err)
+		assert.Falsef(t, ok, "body %s is not a rejected credential", empty)
+	}
 }
 
 func TestProbeSupabase(t *testing.T) {
