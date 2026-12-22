@@ -29,7 +29,20 @@
   "overrides": {
     "@langchain/classic": "1.0.41",
     "@langchain/community": "1.1.29",
+    "@browserbasehq/stagehand": "^4.5.0",
+    "@n8n/utils": {
+      "semver": "^7.8.6"
+    },
+    "@oclif/core": {
+      "minimatch": "^11.0.10"
+    },
+    "@ts-morph/common": {
+      "minimatch": "^11.0.10"
+    },
     "argparse": "2.0.1",
+    "css-select": {
+      "css-what": "^8.1.0"
+    },
     "deepmerge": "npm:deepmerge-ts@8.0.2",
     "glob": "14.0.6",
     "handlebars": "4.7.10",
