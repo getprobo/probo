@@ -52,7 +52,7 @@ query AccessReviewEntryList(
             id
             email
             fullName
-            role
+            roles
             jobTitle
             isAdmin
             active
@@ -104,7 +104,7 @@ query AccessReviewEntryListBySource(
             id
             email
             fullName
-            role
+            roles
             jobTitle
             isAdmin
             active
@@ -137,7 +137,7 @@ type entryNode struct {
 	ID             string   `json:"id"`
 	Email          string   `json:"email"`
 	FullName       string   `json:"fullName"`
-	Role           string   `json:"role"`
+	Roles          []string `json:"roles"`
 	JobTitle       string   `json:"jobTitle"`
 	IsAdmin        *bool    `json:"isAdmin"`
 	Active         *bool    `json:"active"`
@@ -373,7 +373,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringVar(&flagCampaignSourceID, "source-id", "", "Campaign source ID to list entries for")
 	cmd.Flags().StringVar(&flagDecision, "decision", "", "Filter by decision (PENDING, APPROVED, REVOKE, DEFER, ESCALATE)")
-	cmd.Flags().StringVar(&flagFlag, "flag", "", "Filter by flag (NONE, ORPHANED, INACTIVE, EXCESSIVE, ROLE_MISMATCH, NEW)")
+	cmd.Flags().StringVar(&flagFlag, "flag", "", "Filter by flag (NONE, ORPHANED, INACTIVE, EXCESSIVE, ROLE_MISMATCH, NEW, DORMANT, TERMINATED_USER, CONTRACTOR_EXPIRED, SOD_CONFLICT, PRIVILEGED_ACCESS, ROLE_CREEP, NO_BUSINESS_JUSTIFICATION, OUT_OF_DEPARTMENT, SHARED_ACCOUNT)")
 	flagIsAdmin = cmd.Flags().Bool("is-admin", false, "Filter by admin status")
 	flagActive = cmd.Flags().Bool("active", false, "Filter by active status at the source")
 	cmd.Flags().StringVar(&flagAuthMethod, "auth-method", "", "Filter by auth method (SSO, PASSWORD, API_KEY, OAUTH2, SSH, SERVICE_ACCOUNT, UNKNOWN)")
