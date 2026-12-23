@@ -43,6 +43,7 @@ import (
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/cookiebanner"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/filemanager"
@@ -119,6 +120,7 @@ type (
 		RiskManagement          *riskmanagement.Service
 		ITAM                    *itam.Service
 		Task                    *task.Service
+		Document                *document.Service
 		Notification            *notification.Service
 		Cookie                  securecookie.Config
 		TokenSecret             string
@@ -167,6 +169,7 @@ var (
 	ErrMissingSlackService        = errors.New("server configuration requires a valid slack.Service instance")
 	ErrMissingITAMService         = errors.New("server configuration requires a valid itam.Service instance")
 	ErrMissingTaskService         = errors.New("server configuration requires a valid task.Service instance")
+	ErrMissingDocumentService     = errors.New("server configuration requires a valid document.Service instance")
 	ErrMissingNotificationService = errors.New("server configuration requires a valid notification.Service instance")
 	ErrMissingMailmanService      = errors.New("server configuration requires a valid mailman.Service instance")
 )
@@ -214,6 +217,10 @@ func NewServer(cfg Config) (*Server, error) {
 
 	if cfg.Task == nil {
 		return nil, ErrMissingTaskService
+	}
+
+	if cfg.Document == nil {
+		return nil, ErrMissingDocumentService
 	}
 
 	if cfg.Notification == nil {
@@ -307,6 +314,7 @@ func NewServer(cfg Config) (*Server, error) {
 	collabHandler := &collaboration_v1.Handler{
 		Logger:         cfg.Logger.Named("collaboration.v1"),
 		Probo:          cfg.Probo,
+		Document:       cfg.Document,
 		IAM:            cfg.IAM,
 		BaseURL:        cfg.BaseURL,
 		AllowedOrigins: cfg.AllowedOrigins,
@@ -350,6 +358,7 @@ func NewServer(cfg Config) (*Server, error) {
 			cfg.GraphQLLimits,
 			cfg.ITAM,
 			cfg.Task,
+			cfg.Document,
 			cfg.Notification,
 			cfg.IdentityFederationIssuer,
 			cfg.AWSConnectorInstall,
@@ -395,6 +404,7 @@ func NewServer(cfg Config) (*Server, error) {
 			cfg.RiskManagement,
 			cfg.ITAM,
 			cfg.Task,
+			cfg.Document,
 			cfg.Mailman,
 			cfg.File,
 			cfg.BaseURL,

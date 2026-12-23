@@ -35,6 +35,8 @@ import (
 	"go.probo.inc/probo/pkg/validator"
 )
 
+const richTextMaxJSONBytes = 64 << 10
+
 type FindingService struct {
 	svc *Service
 }

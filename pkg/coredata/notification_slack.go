@@ -66,7 +66,7 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @weekly::notification_delivery
+        @none::notification_delivery
     ) = @each::notification_delivery
     AND EXISTS (
         SELECT
@@ -113,7 +113,7 @@ LIMIT 1
 		pgx.StrictNamedArgs{
 			"pending":                    NotificationStatusPending,
 			"each":                       NotificationDeliveryEach,
-			"weekly":                     NotificationDeliveryWeekly,
+			"none":                       NotificationDeliveryNone,
 			"installation_active":        SlackbotInstallationStatusActive,
 			"slack_provider":             slackProbotProvider,
 			"recipient_state":            ProfileStateActive,
@@ -190,7 +190,7 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @weekly::notification_delivery
+        @none::notification_delivery
     ) = @reminders::notification_delivery
     AND EXISTS (
         SELECT
@@ -241,7 +241,7 @@ LIMIT 1
 			"now":                        now,
 			"reminder_interval_seconds":  reminderInterval.Seconds(),
 			"reminders":                  NotificationDeliveryReminders,
-			"weekly":                     NotificationDeliveryWeekly,
+			"none":                       NotificationDeliveryNone,
 			"installation_active":        SlackbotInstallationStatusActive,
 			"slack_provider":             slackProbotProvider,
 			"recipient_state":            ProfileStateActive,
@@ -297,7 +297,7 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @weekly::notification_delivery
+        @none::notification_delivery
     ) = @each::notification_delivery
 RETURNING
     id,
@@ -326,7 +326,7 @@ RETURNING
 			"pending":              NotificationStatusPending,
 			"now":                  now,
 			"each":                 NotificationDeliveryEach,
-			"weekly":               NotificationDeliveryWeekly,
+			"none":                 NotificationDeliveryNone,
 		},
 	)
 	if err != nil {
@@ -393,7 +393,7 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @weekly::notification_delivery
+        @none::notification_delivery
     ) = @reminders::notification_delivery
 RETURNING
     id,
@@ -425,7 +425,7 @@ RETURNING
 			"now":                       now,
 			"reminder_interval_seconds": reminderInterval.Seconds(),
 			"reminders":                 NotificationDeliveryReminders,
-			"weekly":                    NotificationDeliveryWeekly,
+			"none":                      NotificationDeliveryNone,
 		},
 	)
 	if err != nil {
@@ -472,7 +472,7 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @weekly::notification_delivery
+        @none::notification_delivery
     ) = @reminders::notification_delivery
 RETURNING
     id,
@@ -502,7 +502,7 @@ RETURNING
 			"max_notifications":    NotificationMaxCount,
 			"now":                  now,
 			"reminders":            NotificationDeliveryReminders,
-			"weekly":               NotificationDeliveryWeekly,
+			"none":                 NotificationDeliveryNone,
 		},
 	)
 	if err != nil {
@@ -610,8 +610,7 @@ WHERE
 
 // ClaimNextWeeklySlackNotificationRecipient records this week for one
 // membership profile that has an active Slackbot installation + Slack Probot
-// binding and at least one pending notification with weekly Slack delivery
-// (including the default WEEKLY setting).
+// binding and at least one pending notification with weekly Slack delivery.
 func ClaimNextWeeklySlackNotificationRecipient(
 	ctx context.Context,
 	conn pg.Tx,
@@ -660,7 +659,7 @@ WHERE
 					WHERE notification_preferences.recipient_profile_id = notifications.recipient_profile_id
 						AND notification_preferences.notification_type = notifications.type
 				),
-				@weekly::notification_delivery
+				@none::notification_delivery
 			) = @weekly::notification_delivery
 	)
 	AND NOT EXISTS (
@@ -683,6 +682,7 @@ RETURNING
 		"claimed_at":          now,
 		"today":               now,
 		"weekly":              NotificationDeliveryWeekly,
+		"none":                NotificationDeliveryNone,
 		"pending":             NotificationStatusPending,
 		"installation_active": SlackbotInstallationStatusActive,
 		"slack_provider":      slackProbotProvider,

@@ -34,7 +34,7 @@ func TestDefaultNotificationSlackDelivery(t *testing.T) {
 	for _, notificationType := range coredata.NotificationTypes() {
 		require.Equal(
 			t,
-			coredata.NotificationDeliveryWeekly,
+			coredata.NotificationDeliveryNone,
 			coredata.DefaultNotificationSlackDelivery(notificationType),
 		)
 	}

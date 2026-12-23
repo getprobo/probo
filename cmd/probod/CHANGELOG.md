@@ -4,6 +4,23 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.381.0] - 2026-12-23
+
+### Added
+
+- Add a `-rebuild` option to `link-document-versions` to reconstruct
+  document history for versions published before collaboration began
+
+### Changed
+
+- Default Slack notifications to off so users can opt in instead of
+  receiving weekly summaries by default
+
+### Fixed
+
+- Keep the notification delivery legend on one line when space allows
+  and improve its contrast
+
 ## [0.380.0] - 2026-12-22
 
 ### Added

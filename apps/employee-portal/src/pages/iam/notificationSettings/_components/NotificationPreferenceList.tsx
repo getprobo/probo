@@ -92,10 +92,10 @@ export function NotificationPreferenceList({
       </div>
       <div className={body()}>
         <div className={columnHeaders()}>
-          <Text size={1} weight="medium" color="faint" className={columnHeader()}>
+          <Text size={2} weight="medium" color="neutral" className={columnHeader()}>
             {t("columns.email")}
           </Text>
-          <Text size={1} weight="medium" color="faint" className={columnHeader()}>
+          <Text size={2} weight="medium" color="neutral" className={columnHeader()}>
             {t("columns.slack")}
           </Text>
         </div>
@@ -114,12 +114,12 @@ export function NotificationPreferenceList({
           {emailOptions.map(option => (
             <div key={option} className={legendItem()}>
               <dt>
-                <Text size={1} weight="medium" color="neutral">
+                <Text size={1} weight="medium" color="neutral" highContrast>
                   {t(`emailOptions.${option}.label`)}
                 </Text>
               </dt>
               <dd>
-                <Text size={1} color="faint">
+                <Text size={1} color="neutral">
                   {t(`emailOptions.${option}.description`)}
                 </Text>
               </dd>

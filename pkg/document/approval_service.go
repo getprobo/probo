@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package probo
+package document
 
 import (
 	"bytes"
@@ -34,7 +34,6 @@ import (
 	"go.probo.inc/probo/pkg/docgen"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/gid"
-	"go.probo.inc/probo/pkg/html2pdf"
 	"go.probo.inc/probo/pkg/mail"
 	"go.probo.inc/probo/pkg/notification"
 	"go.probo.inc/probo/pkg/page"
@@ -43,9 +42,8 @@ import (
 const DocumentApprovalConsentText = "By clicking \"Approve\", I consent to approve this document electronically and agree that my electronic signature has the same legal validity as a handwritten signature."
 
 type (
-	DocumentApprovalService struct {
-		svc               *Service
-		html2pdfConverter *html2pdf.Converter
+	ApprovalService struct {
+		svc *Service
 	}
 
 	ErrDocumentVersionNotPendingApproval struct{}
@@ -78,7 +76,7 @@ func (e ErrApprovalDecisionAlreadyMade) Error() string {
 
 var errQuorumPDFClaimLost = errors.New("approval quorum pdf claim lost")
 
-func (s *DocumentApprovalService) RequestApproval(
+func (s *ApprovalService) RequestApproval(
 	ctx context.Context,
 	scope coredata.Scoper,
 	tx pg.Tx,
@@ -127,7 +125,7 @@ func (s *DocumentApprovalService) RequestApproval(
 // document has any, an approval is requested for it; otherwise it is
 // published directly. Documents with no draft (or already pending approval)
 // are skipped. The saved default approvers are never changed.
-func (s *DocumentApprovalService) BulkPublishVersions(
+func (s *ApprovalService) BulkPublishVersions(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req BulkPublishVersionsRequest,
@@ -180,7 +178,7 @@ func (s *DocumentApprovalService) BulkPublishVersions(
 					}
 				}
 
-				result, err := s.svc.Documents.publish(
+				result, err := s.svc.publish(
 					ctx,
 					scope,
 					tx,
@@ -211,7 +209,7 @@ func (s *DocumentApprovalService) BulkPublishVersions(
 	return publishedVersions, updatedDocuments, nil
 }
 
-func (s *DocumentApprovalService) Approve(
+func (s *ApprovalService) Approve(
 	ctx context.Context, scope coredata.Scoper,
 	req ApproveDocumentVersionRequest,
 ) (*coredata.DocumentVersionApprovalDecision, error) {
@@ -373,7 +371,7 @@ func (s *DocumentApprovalService) Approve(
 			}
 
 			if hasSubscription {
-				updatedFromQuorum, err = s.svc.Documents.loadDocumentApprovalQuorumForWebhook(ctx, scope, tx, quorum.ID, documentVersion, document)
+				updatedFromQuorum, err = s.svc.loadDocumentApprovalQuorumForWebhook(ctx, scope, tx, quorum.ID, documentVersion, document)
 				if err != nil {
 					return fmt.Errorf("cannot load approval quorum snapshot for webhook: %w", err)
 				}
@@ -417,7 +415,7 @@ func (s *DocumentApprovalService) Approve(
 				return nil
 			}
 
-			if err := s.svc.Documents.emitDocumentEvent(
+			if err := s.svc.EmitDocumentEvent(
 				ctx,
 				scope,
 				tx,
@@ -441,7 +439,7 @@ func (s *DocumentApprovalService) Approve(
 	return decision, nil
 }
 
-func (s *DocumentApprovalService) Reject(
+func (s *ApprovalService) Reject(
 	ctx context.Context, scope coredata.Scoper,
 	req RejectDocumentVersionRequest,
 ) (*coredata.DocumentVersionApprovalDecision, error) {
@@ -515,7 +513,7 @@ func (s *DocumentApprovalService) Reject(
 				return fmt.Errorf("cannot update document version status: %w", err)
 			}
 
-			if err := s.svc.Documents.emitDocumentEvent(
+			if err := s.svc.EmitDocumentEvent(
 				ctx,
 				scope,
 				tx,
@@ -529,7 +527,7 @@ func (s *DocumentApprovalService) Reject(
 				return fmt.Errorf("cannot emit approval quorum rejected webhook: %w", err)
 			}
 
-			if err := s.svc.Documents.emitDocumentEvent(
+			if err := s.svc.EmitDocumentEvent(
 				ctx,
 				scope,
 				tx,
@@ -564,7 +562,7 @@ func (s *DocumentApprovalService) Reject(
 	return decision, nil
 }
 
-func (s *DocumentApprovalService) VoidApproval(
+func (s *ApprovalService) VoidApproval(
 	ctx context.Context, scope coredata.Scoper,
 	documentVersionID gid.GID,
 ) (*coredata.DocumentVersionApprovalQuorum, *coredata.DocumentVersion, error) {
@@ -613,7 +611,7 @@ func (s *DocumentApprovalService) VoidApproval(
 	return quorum, documentVersion, nil
 }
 
-func (s *DocumentApprovalService) voidApprovalInTx(
+func (s *ApprovalService) voidApprovalInTx(
 	ctx context.Context, scope coredata.Scoper,
 	tx pg.Tx,
 	document *coredata.Document,
@@ -646,7 +644,7 @@ func (s *DocumentApprovalService) voidApprovalInTx(
 		return fmt.Errorf("cannot update document version status: %w", err)
 	}
 
-	if err := s.svc.Documents.emitDocumentEvent(
+	if err := s.svc.EmitDocumentEvent(
 		ctx,
 		scope,
 		tx,
@@ -745,7 +743,7 @@ func resolveApprovalNotifications(
 	return nil
 }
 
-func (s *DocumentApprovalService) voidPendingApprovalForDocumentInTx(
+func (s *ApprovalService) voidPendingApprovalForDocumentInTx(
 	ctx context.Context, scope coredata.Scoper,
 	tx pg.Tx,
 	document *coredata.Document,
@@ -783,7 +781,7 @@ func (s *DocumentApprovalService) voidPendingApprovalForDocumentInTx(
 	return nil
 }
 
-func (s *DocumentApprovalService) GetQuorum(
+func (s *ApprovalService) GetQuorum(
 	ctx context.Context, scope coredata.Scoper,
 	quorumID gid.GID,
 ) (*coredata.DocumentVersionApprovalQuorum, error) {
@@ -806,7 +804,7 @@ func (s *DocumentApprovalService) GetQuorum(
 	return quorum, nil
 }
 
-func (s *DocumentApprovalService) ListQuorums(
+func (s *ApprovalService) ListQuorums(
 	ctx context.Context, scope coredata.Scoper,
 	documentVersionID gid.GID,
 	cursor *page.Cursor[coredata.DocumentVersionApprovalQuorumOrderField],
@@ -830,7 +828,7 @@ func (s *DocumentApprovalService) ListQuorums(
 	return page.NewPage(quorums, cursor), nil
 }
 
-func (s *DocumentApprovalService) CountQuorums(
+func (s *ApprovalService) CountQuorums(
 	ctx context.Context, scope coredata.Scoper,
 	documentVersionID gid.GID,
 ) (int, error) {
@@ -856,7 +854,7 @@ func (s *DocumentApprovalService) CountQuorums(
 	return count, nil
 }
 
-func (s *DocumentApprovalService) ListDecisions(
+func (s *ApprovalService) ListDecisions(
 	ctx context.Context, scope coredata.Scoper,
 	quorumID gid.GID,
 	cursor *page.Cursor[coredata.DocumentVersionApprovalDecisionOrderField],
@@ -881,7 +879,7 @@ func (s *DocumentApprovalService) ListDecisions(
 	return page.NewPage(decisions, cursor), nil
 }
 
-func (s *DocumentApprovalService) CountDecisions(
+func (s *ApprovalService) CountDecisions(
 	ctx context.Context, scope coredata.Scoper,
 	quorumID gid.GID,
 	filter *coredata.DocumentVersionApprovalDecisionFilter,
@@ -908,7 +906,7 @@ func (s *DocumentApprovalService) CountDecisions(
 	return count, nil
 }
 
-func (s *DocumentApprovalService) GetDecision(
+func (s *ApprovalService) GetDecision(
 	ctx context.Context, scope coredata.Scoper,
 	decisionID gid.GID,
 ) (*coredata.DocumentVersionApprovalDecision, error) {
@@ -931,7 +929,7 @@ func (s *DocumentApprovalService) GetDecision(
 	return decision, nil
 }
 
-func (s *DocumentApprovalService) GetViewerDecision(
+func (s *ApprovalService) GetViewerDecision(
 	ctx context.Context, scope coredata.Scoper,
 	documentVersionID gid.GID,
 	identityID gid.GID,
@@ -979,7 +977,7 @@ func (s *DocumentApprovalService) GetViewerDecision(
 	return decision, nil
 }
 
-func (s *DocumentApprovalService) loadQuorumAndProfile(
+func (s *ApprovalService) loadQuorumAndProfile(
 	ctx context.Context, scope coredata.Scoper,
 	conn pg.Querier,
 	documentVersionID gid.GID,
@@ -1003,7 +1001,7 @@ func (s *DocumentApprovalService) loadQuorumAndProfile(
 	return quorum, profile, nil
 }
 
-func (s *DocumentApprovalService) createDecisions(
+func (s *ApprovalService) createDecisions(
 	ctx context.Context, scope coredata.Scoper,
 	tx pg.Tx,
 	quorum *coredata.DocumentVersionApprovalQuorum,
@@ -1048,11 +1046,11 @@ func (s *DocumentApprovalService) createDecisions(
 	return nil
 }
 
-func (s *DocumentApprovalService) generateApprovalPDF(
+func (s *ApprovalService) generateApprovalPDF(
 	ctx context.Context, scope coredata.Scoper,
 	documentVersionID gid.GID,
 ) ([]byte, error) {
-	var prepared *preparedDocumentExport
+	var prepared *PreparedExport
 
 	err := s.svc.pg.WithConn(
 		ctx,
@@ -1071,7 +1069,7 @@ func (s *DocumentApprovalService) generateApprovalPDF(
 		return nil, fmt.Errorf("cannot prepare approval PDF: %w", err)
 	}
 
-	pdf, err := renderPreparedDocumentExport(ctx, s.svc, s.html2pdfConverter, prepared)
+	pdf, err := renderPreparedDocumentExport(ctx, s.svc, s.svc.html2pdfConverter, prepared)
 	if err != nil {
 		return nil, fmt.Errorf("cannot render approval PDF: %w", err)
 	}
@@ -1079,7 +1077,7 @@ func (s *DocumentApprovalService) generateApprovalPDF(
 	return pdf, nil
 }
 
-func (s *DocumentApprovalService) generateAndUploadQuorumPDF(
+func (s *ApprovalService) generateAndUploadQuorumPDF(
 	ctx context.Context,
 	scope coredata.Scoper,
 	quorum *coredata.DocumentVersionApprovalQuorum,
@@ -1133,7 +1131,7 @@ func (s *DocumentApprovalService) generateAndUploadQuorumPDF(
 	pdfData, err := renderDocumentPDF(
 		ctx,
 		s.svc,
-		s.html2pdfConverter,
+		s.svc.html2pdfConverter,
 		pdfInput,
 		ExportPDFOptions{},
 	)
@@ -1224,7 +1222,7 @@ func (s *DocumentApprovalService) generateAndUploadQuorumPDF(
 	return nil
 }
 
-func (s *DocumentApprovalService) countDecisions(
+func (s *ApprovalService) countDecisions(
 	ctx context.Context, scope coredata.Scoper,
 	conn pg.Querier,
 	quorumID gid.GID,
@@ -1245,7 +1243,7 @@ func (s *DocumentApprovalService) countDecisions(
 	return count, nil
 }
 
-func (s *DocumentApprovalService) maybeApproveQuorum(
+func (s *ApprovalService) maybeApproveQuorum(
 	ctx context.Context, scope coredata.Scoper,
 	tx pg.Tx,
 	quorumID gid.GID,
@@ -1288,7 +1286,7 @@ func (s *DocumentApprovalService) maybeApproveQuorum(
 		return fmt.Errorf("cannot publish version: %w", err)
 	}
 
-	if err := s.svc.Documents.emitDocumentEvent(
+	if err := s.svc.EmitDocumentEvent(
 		ctx,
 		scope,
 		tx,
@@ -1302,7 +1300,7 @@ func (s *DocumentApprovalService) maybeApproveQuorum(
 		return fmt.Errorf("cannot emit approval quorum approved webhook: %w", err)
 	}
 
-	if err := s.svc.Documents.emitDocumentEvent(
+	if err := s.svc.EmitDocumentEvent(
 		ctx,
 		scope,
 		tx,
@@ -1319,7 +1317,7 @@ func (s *DocumentApprovalService) maybeApproveQuorum(
 	return nil
 }
 
-func (s *DocumentApprovalService) publishVersion(
+func (s *ApprovalService) publishVersion(
 	ctx context.Context, scope coredata.Scoper,
 	tx pg.Tx,
 	versionID gid.GID,
@@ -1337,21 +1335,21 @@ func (s *DocumentApprovalService) publishVersion(
 	document.CurrentPublishedMajor = &version.Major
 	document.CurrentPublishedMinor = &version.Minor
 
-	if err := s.svc.Documents.finalizePublish(ctx, scope, tx, document, version, nil); err != nil {
+	if err := s.svc.finalizePublish(ctx, scope, tx, document, version, nil); err != nil {
 		return nil, fmt.Errorf("cannot finalize publish: %w", err)
 	}
 
 	// A minor version carries the open signature requests of its major over,
 	// a major version cancels the ones of the previous majors.
 	if version.Minor > 0 {
-		if err := s.svc.Documents.moveRequestedSignaturesToVersionInTx(ctx, scope, tx, version.ID); err != nil {
+		if err := s.svc.moveRequestedSignaturesToVersionInTx(ctx, scope, tx, version.ID); err != nil {
 			return nil, err
 		}
 
 		return version, nil
 	}
 
-	if err := s.svc.Documents.cancelPreviousMajorSignatureRequestsInTx(ctx, scope, tx, version.DocumentID, version.Major); err != nil {
+	if err := s.svc.CancelPreviousMajorSignatureRequestsInTx(ctx, scope, tx, version.DocumentID, version.Major); err != nil {
 		return nil, fmt.Errorf("cannot cancel signature requests from previous major versions: %w", err)
 	}
 

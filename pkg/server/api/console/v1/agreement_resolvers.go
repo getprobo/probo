@@ -11,6 +11,7 @@ import (
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
@@ -22,12 +23,12 @@ import (
 
 // Document resolves the document field on Agreement.
 func (r *agreementResolver) Document(ctx context.Context, obj *types.Agreement) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.Document.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.Document.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, obj.Document.ID)
+	doc, err := r.document.Get(ctx, scope, obj.Document.ID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get document", err)
 	}
@@ -124,12 +125,12 @@ func (r *agreementAcceptanceResolver) Agreement(ctx context.Context, obj *types.
 
 // DocumentVersion resolves the documentVersion field on AgreementAcceptance.
 func (r *agreementAcceptanceResolver) DocumentVersion(ctx context.Context, obj *types.AgreementAcceptance) (*types.DocumentVersion, error) {
-	scope, err := r.authorize(ctx, obj.DocumentVersion.ID, probo.ActionDocumentVersionGet)
+	scope, err := r.authorize(ctx, obj.DocumentVersion.ID, documentpkg.ActionDocumentVersionGet)
 	if err != nil {
 		return nil, err
 	}
 
-	dv, err := r.probo.Documents.GetVersion(ctx, scope, obj.DocumentVersion.ID)
+	dv, err := r.document.GetVersion(ctx, scope, obj.DocumentVersion.ID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get document version", err)
 	}
@@ -248,7 +249,7 @@ func (r *mutationResolver) CreateAgreement(ctx context.Context, input types.Crea
 		return nil, err
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, input.DocumentID)
+	doc, err := r.document.Get(ctx, scope, input.DocumentID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get document", err)
 	}

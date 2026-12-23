@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package probo
+package document
 
 import (
 	"context"
@@ -39,7 +39,7 @@ type documentApprovalQuorumPDFHandler struct {
 	logger  *log.Logger
 }
 
-func NewDocumentApprovalQuorumPDFWorker(
+func NewApprovalQuorumPDFWorker(
 	service *Service,
 	logger *log.Logger,
 	opts ...worker.Option,
@@ -85,7 +85,7 @@ func (h *documentApprovalQuorumPDFHandler) Claim(ctx context.Context) (coredata.
 func (h *documentApprovalQuorumPDFHandler) Process(ctx context.Context, quorum coredata.DocumentVersionApprovalQuorum) error {
 	scope := coredata.NewScope(quorum.ID.TenantID(), gid.Nil)
 
-	if err := h.service.DocumentApprovals.generateAndUploadQuorumPDF(ctx, scope, &quorum); err != nil {
+	if err := h.service.Approvals.generateAndUploadQuorumPDF(ctx, scope, &quorum); err != nil {
 		h.logger.ErrorCtx(
 			ctx,
 			"document approval quorum pdf worker failure",

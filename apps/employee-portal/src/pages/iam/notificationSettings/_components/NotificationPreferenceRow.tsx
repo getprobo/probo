@@ -69,7 +69,7 @@ export function NotificationPreferenceRow({
       </ListItemContent>
       <div className={controls()}>
         <div className={control()}>
-          <Text size={1} weight="medium" color="faint" className={mobileLabel()}>
+          <Text size={1} weight="medium" color="neutral" className={mobileLabel()}>
             {t("columns.email")}
           </Text>
           <Select<EmailDelivery>
@@ -96,7 +96,7 @@ export function NotificationPreferenceRow({
           </Select>
         </div>
         <div className={control()}>
-          <Text size={1} weight="medium" color="faint" className={mobileLabel()}>
+          <Text size={1} weight="medium" color="neutral" className={mobileLabel()}>
             {t("columns.slack")}
           </Text>
           <Select<EmailDelivery>

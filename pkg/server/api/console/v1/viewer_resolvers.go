@@ -12,12 +12,12 @@ import (
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/itam"
 	"go.probo.inc/probo/pkg/notification"
 	"go.probo.inc/probo/pkg/page"
-	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/authz"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
@@ -45,7 +45,7 @@ func (r *viewerResolver) SignableDocuments(ctx context.Context, obj *types.Viewe
 
 // SignableDocument is the resolver for the signableDocument field.
 func (r *viewerResolver) SignableDocument(ctx context.Context, obj *types.Viewer, id gid.GID) (*types.EmployeeDocument, error) {
-	scope, err := r.authorize(ctx, id, probo.ActionEmployeeDocumentGet)
+	scope, err := r.authorize(ctx, id, documentpkg.ActionEmployeeDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +54,7 @@ func (r *viewerResolver) SignableDocument(ctx context.Context, obj *types.Viewer
 
 	documentFilter := coredata.NewDocumentFilter(nil).WithEmployeeIdentityID(&identity.ID, coredata.EmployeeFilterModeSignature)
 
-	document, err := r.probo.Documents.GetWithFilter(ctx, scope, id, documentFilter)
+	document, err := r.document.GetWithFilter(ctx, scope, id, documentFilter)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
@@ -94,7 +94,7 @@ func (r *viewerResolver) ApprovableDocuments(ctx context.Context, obj *types.Vie
 
 // ApprovableDocument is the resolver for the approvableDocument field.
 func (r *viewerResolver) ApprovableDocument(ctx context.Context, obj *types.Viewer, id gid.GID) (*types.EmployeeDocument, error) {
-	scope, err := r.authorize(ctx, id, probo.ActionEmployeeDocumentGet)
+	scope, err := r.authorize(ctx, id, documentpkg.ActionEmployeeDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +103,7 @@ func (r *viewerResolver) ApprovableDocument(ctx context.Context, obj *types.View
 
 	documentFilter := coredata.NewDocumentFilter(nil).WithEmployeeIdentityID(&identity.ID, coredata.EmployeeFilterModeApproval)
 
-	document, err := r.probo.Documents.GetWithFilter(ctx, scope, id, documentFilter)
+	document, err := r.document.GetWithFilter(ctx, scope, id, documentFilter)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
