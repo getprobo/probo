@@ -540,3 +540,79 @@ func (s *Service) GetThirdParty(
 		ThirdParty: thirdParty,
 	}, nil
 }
+
+func (s *Service) ListControls(
+	ctx context.Context,
+	scope coredata.Scoper,
+	compliancePortalID gid.GID,
+	cursor *page.Cursor[coredata.InternalControlOrderField],
+) (*page.Page[*coredata.PublishedControl, coredata.InternalControlOrderField], error) {
+	var entries coredata.PublishedControls
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return entries.LoadByCompliancePortalID(ctx, conn, scope, compliancePortalID, cursor, coredata.PublishedControlFilter{})
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cannot list portal controls: %w", err)
+	}
+	return page.NewPage(entries, cursor), nil
+}
+
+func (s *Service) GetControlLinkByID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	controlLinkID gid.GID,
+) (*coredata.CompliancePortalControl, error) {
+	link := &coredata.CompliancePortalControl{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return link.LoadByID(ctx, conn, scope, controlLinkID)
+		},
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, coredata.ErrResourceNotFound
+		}
+
+		return nil, fmt.Errorf("cannot load portal security practice catalog entry: %w", err)
+	}
+
+	return link, nil
+}
+
+func (s *Service) GetControlLink(
+	ctx context.Context,
+	scope coredata.Scoper,
+	compliancePortalID gid.GID,
+	controlID gid.GID,
+) (*coredata.CompliancePortalControl, error) {
+	link := &coredata.CompliancePortalControl{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return link.LoadByCompliancePortalIDAndControlID(ctx, conn, scope, compliancePortalID, controlID)
+		},
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, coredata.ErrResourceNotFound
+		}
+
+		return nil, fmt.Errorf("cannot load portal security practice catalog entry: %w", err)
+	}
+
+	return link, nil
+}
+
+func (s *Service) GetControl(ctx context.Context, scope coredata.Scoper, portalID, controlID gid.GID) (*coredata.PublishedControl, error) {
+	entry := &coredata.PublishedControl{}
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return entry.LoadByCompliancePortalIDAndControlID(ctx, conn, scope, portalID, controlID)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cannot load published control: %w", err)
+	}
+	return entry, nil
+}

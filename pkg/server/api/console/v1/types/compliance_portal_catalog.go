@@ -46,3 +46,14 @@ func NewCompliancePortalThirdParty(link *coredata.CompliancePortalThirdParty) *C
 		ThirdParty: &ThirdParty{ID: link.ThirdPartyID},
 	}
 }
+
+func NewCompliancePortalControl(link *coredata.CompliancePortalControl) *CompliancePortalControl {
+	return &CompliancePortalControl{
+		ID:                link.ID,
+		PublicDescription: link.PublicDescription,
+		InternalControl:   &InternalControl{ID: link.ControlID},
+		PublicName:        link.PublicName,
+		PublicCategory:    link.PublicCategory,
+		ShowStatus:        link.ShowStatus,
+	}
+}

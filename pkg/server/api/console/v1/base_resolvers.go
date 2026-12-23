@@ -599,6 +599,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewCompliancePortalThirdParty(link), nil
 		}
+	case coredata.CompliancePortalControlEntityType:
+		action = management.ActionCompliancePortalGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			link, err := r.management.GetControlLinkByID(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewCompliancePortalControl(link), nil
+		}
 	case coredata.MailingListSubscriberEntityType:
 		action = management.ActionMailingListSubscriberList
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {

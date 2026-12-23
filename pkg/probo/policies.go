@@ -248,6 +248,7 @@ var CompliancePortalManagerPolicy = policy.NewPolicy(
 		ActionAuditProgramGet, ActionAuditProgramList,
 		ActionReportGet, ActionReportGetReportUrl, ActionReportDownloadUrlGet,
 		ActionFrameworkGet, ActionFrameworkList,
+		ActionControlGet, ActionControlList,
 		ActionThirdPartyGet, ActionThirdPartyList, ActionThirdPartyUpdate,
 		ActionFileGet,
 		ActionElectronicSignatureGet,

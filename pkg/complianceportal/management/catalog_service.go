@@ -23,6 +23,7 @@ package management
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"go.gearno.de/kit/pg"
@@ -59,6 +60,20 @@ type (
 	}
 
 	DeleteCompliancePortalThirdPartyRequest struct {
+		ID gid.GID
+	}
+
+	UpdateCompliancePortalControlPublishedRequest struct {
+		CompliancePortalID gid.GID
+		ControlID          gid.GID
+		Published          bool
+		PublicName         string
+		PublicCategory     string
+		ShowStatus         bool
+		PublicDescription  *string
+	}
+
+	DeleteCompliancePortalControlRequest struct {
 		ID gid.GID
 	}
 )
@@ -129,6 +144,29 @@ func (r *DeleteCompliancePortalThirdPartyRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(r.ID, "id", validator.Required(), validator.GID(coredata.CompliancePortalThirdPartyEntityType))
+
+	return v.Error()
+}
+
+func (r *UpdateCompliancePortalControlPublishedRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(r.CompliancePortalID, "compliance_portal_id", validator.Required(), validator.GID(coredata.CompliancePortalEntityType))
+	v.Check(r.ControlID, "control_id", validator.Required(), validator.GID(coredata.InternalControlEntityType))
+	v.Check(strings.TrimSpace(r.PublicName), "public_name", validator.Required(), validator.SafeTextNoNewLine(160))
+	v.Check(strings.TrimSpace(r.PublicCategory), "public_category", validator.Required(), validator.SafeTextNoNewLine(100))
+	v.Check(r.Published, "published", validator.OneOfSlice([]bool{true}))
+	if r.PublicDescription != nil && *r.PublicDescription != "" {
+		v.Check(*r.PublicDescription, "public_description", validator.SafeText(ContentMaxLength))
+	}
+
+	return v.Error()
+}
+
+func (r *DeleteCompliancePortalControlRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(r.ID, "id", validator.Required(), validator.GID(coredata.CompliancePortalControlEntityType))
 
 	return v.Error()
 }
@@ -329,6 +367,81 @@ func (s *Service) DeleteThirdParty(
 				req.ID,
 			); err != nil {
 				return fmt.Errorf("cannot delete portal third party: %w", err)
+			}
+
+			return nil
+		},
+	)
+}
+
+func (s *Service) UpdateControlPublished(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req *UpdateCompliancePortalControlPublishedRequest,
+) error {
+	if err := req.Validate(); err != nil {
+		return err
+	}
+
+	return s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			portal := &coredata.CompliancePortal{}
+			if err := portal.LoadByID(ctx, tx, scope, req.CompliancePortalID); err != nil {
+				return fmt.Errorf("cannot load compliance portal: %w", err)
+			}
+
+			control := &coredata.InternalControl{}
+			if err := control.LoadByID(ctx, tx, scope, req.ControlID); err != nil {
+				return fmt.Errorf("cannot load security practice: %w", err)
+			}
+
+			if control.OrganizationID != portal.OrganizationID {
+				return coredata.ErrResourceNotFound
+			}
+
+			now := time.Now()
+			row := &coredata.CompliancePortalControl{
+				ID:                 gid.New(scope.GetTenantID(), coredata.CompliancePortalControlEntityType),
+				OrganizationID:     portal.OrganizationID,
+				CompliancePortalID: req.CompliancePortalID,
+				ControlID:          req.ControlID,
+				PublicName:         strings.TrimSpace(req.PublicName),
+				PublicCategory:     strings.TrimSpace(req.PublicCategory),
+				ShowStatus:         req.ShowStatus,
+				PublicDescription:  req.PublicDescription,
+				CreatedAt:          now,
+				UpdatedAt:          now,
+			}
+
+			if err := row.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot publish security practice on portal: %w", err)
+			}
+
+			return nil
+		},
+	)
+}
+
+func (s *Service) DeleteControl(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req *DeleteCompliancePortalControlRequest,
+) error {
+	if err := req.Validate(); err != nil {
+		return err
+	}
+
+	return s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := coredata.DeleteCompliancePortalControlByID(
+				ctx,
+				tx,
+				scope,
+				req.ID,
+			); err != nil {
+				return fmt.Errorf("cannot delete portal security practice: %w", err)
 			}
 
 			return nil

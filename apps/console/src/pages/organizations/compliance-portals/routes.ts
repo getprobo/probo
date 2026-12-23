@@ -111,6 +111,11 @@ export const compliancePortalRoutes = [
         ],
       },
       {
+        path: "controls",
+        Fallback: LinkCardSkeleton,
+        Component: lazy(() => import("#/pages/organizations/compliance-portals/controls/CompliancePortalControlsPageLoader")),
+      },
+      {
         path: "subprocessors",
         Fallback: LinkCardSkeleton,
         Component: lazy(() => import("#/pages/organizations/compliance-portals/subprocessors/CompliancePortalSubprocessorsPageLoader")),

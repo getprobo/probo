@@ -7306,6 +7306,30 @@ components:
         third_party:
           $ref: "#/components/schemas/ThirdParty"
 
+    CompliancePortalCatalogControl:
+      type: object
+      required:
+        - id
+        - internal_control_id
+        - public_category
+        - public_name
+        - show_status
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Portal catalog link ID
+        internal_control_id:
+          $ref: "#/components/schemas/GID"
+        public_category:
+          type: string
+        public_name:
+          type: string
+        show_status:
+          type: boolean
+        public_description:
+          type: string
+          description: Public description for this portal
+
     AuditOrderField:
       type: string
       enum:
@@ -16044,10 +16068,14 @@ components:
       type: object
       required:
         - rights_requests
+        - controls
       properties:
         rights_requests:
           type: boolean
           description: Whether visitors can submit rights requests on the compliance portal
+        controls:
+          type: boolean
+          description: Whether the controls section is displayed on the compliance portal
 
     CompliancePortalCapabilitiesInput:
       type: object
@@ -16058,6 +16086,11 @@ components:
             - boolean
             - "null"
           description: Whether visitors can submit rights requests on the compliance portal
+        controls:
+          type:
+            - boolean
+            - "null"
+          description: Whether the controls section is displayed on the compliance portal
 
     CompliancePortal:
       type: object
@@ -17007,6 +17040,63 @@ components:
           $ref: "#/components/schemas/GID"
           description: Deleted compliance portal third party ID
 
+    UpdateCompliancePortalControlPublishedInput:
+      type: object
+      required:
+        - compliance_portal_id
+        - internal_control_id
+        - published
+        - public_name
+        - public_category
+        - show_status
+      properties:
+        public_name:
+          type: string
+        public_category:
+          type: string
+        show_status:
+          type: boolean
+          description: Whether to share the implementation status with visitors
+        public_description:
+          type: string
+          description: Public description for this portal. Omit to preserve it or send an empty string to clear it.
+        compliance_portal_id:
+          $ref: "#/components/schemas/GID"
+          description: Compliance portal ID
+        internal_control_id:
+          $ref: "#/components/schemas/GID"
+          description: Internal control ID
+        published:
+          type: boolean
+          description: Whether the security practice is published on this compliance portal
+
+    UpdateCompliancePortalControlPublishedOutput:
+      type: object
+      required:
+        - catalog_control
+      properties:
+        catalog_control:
+          $ref: "#/components/schemas/CompliancePortalCatalogControl"
+          description: Published security practice catalog entry
+
+    DeleteCompliancePortalControlInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Compliance portal security practice ID
+
+    DeleteCompliancePortalControlOutput:
+      type: object
+      required:
+        - deleted_compliance_portal_control_id
+      properties:
+        deleted_compliance_portal_control_id:
+          $ref: "#/components/schemas/GID"
+          description: Deleted compliance portal security practice ID
+
     ListCompliancePortalDocumentsInput:
       type: object
       required:
@@ -17099,6 +17189,37 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CompliancePortalCatalogThirdParty"
+
+    ListCompliancePortalControlsInput:
+      type: object
+      required:
+        - compliance_portal_id
+      properties:
+        compliance_portal_id:
+          $ref: "#/components/schemas/GID"
+          description: Compliance portal ID
+        order_by:
+          $ref: "#/components/schemas/InternalControlOrderBy"
+          description: Framework control order
+        size:
+          type: integer
+          description: Page size
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+
+    ListCompliancePortalControlsOutput:
+      type: object
+      required:
+        - compliance_portal_controls
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        compliance_portal_controls:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompliancePortalCatalogControl"
 
     ListCompliancePortalReferencesInput:
       type: object
@@ -26066,6 +26187,30 @@ tools:
       $ref: "#/components/schemas/DeleteCompliancePortalThirdPartyInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteCompliancePortalThirdPartyOutput"
+  - name: updateCompliancePortalControlPublished
+    title: Update Compliance Portal Control Published
+    description: Update whether a security practice is published on a compliance portal
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateCompliancePortalControlPublishedInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateCompliancePortalControlPublishedOutput"
+  - name: deleteCompliancePortalControl
+    title: Delete Compliance Portal Control
+    description: Remove a security practice from a compliance portal
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DeleteCompliancePortalControlInput"
+    outputSchema:
+      $ref: "#/components/schemas/DeleteCompliancePortalControlOutput"
   - name: listCompliancePortalDocuments
     title: List Compliance Portal Documents
     description: List documents linked to a compliance portal
@@ -26102,6 +26247,18 @@ tools:
       $ref: "#/components/schemas/ListCompliancePortalThirdPartiesInput"
     outputSchema:
       $ref: "#/components/schemas/ListCompliancePortalThirdPartiesOutput"
+  - name: listCompliancePortalControls
+    title: List Compliance Portal Controls
+    description: List security practices published on a compliance portal
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListCompliancePortalControlsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListCompliancePortalControlsOutput"
   - name: listCompliancePortalReferences
     title: List Compliance Portal References
     description: List all references for a compliance portal

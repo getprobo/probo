@@ -5517,6 +5517,7 @@ func (r *Resolver) UpdateCompliancePortalTool(ctx context.Context, req *mcp.Call
 	if capabilities := UnwrapOmittable(input.Capabilities); capabilities != nil && *capabilities != nil {
 		updateReq.Capabilities = &coredata.CompliancePortalCapabilitiesPatch{
 			RightsRequests: (*capabilities).RightsRequests,
+			Controls:       (*capabilities).Controls,
 		}
 	}
 
@@ -13994,4 +13995,92 @@ func (r *Resolver) GetAccessInventoryChangeEventTool(ctx context.Context, req *m
 	return nil, types.GetAccessInventoryChangeEventOutput{
 		ChangeEvent: types.NewAccessInventoryChangeEvent(event),
 	}, nil
+}
+
+func (r *Resolver) UpdateCompliancePortalControlPublishedTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateCompliancePortalControlPublishedInput) (*mcp.CallToolResult, types.UpdateCompliancePortalControlPublishedOutput, error) {
+	scope, err := r.Authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalUpdate)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalControlPublishedOutput{}, err
+	}
+
+	err = r.management.UpdateControlPublished(
+		ctx,
+		scope,
+		&management.UpdateCompliancePortalControlPublishedRequest{
+			CompliancePortalID: input.CompliancePortalID,
+			ControlID:          input.InternalControlID,
+			Published:          input.Published,
+			PublicName:         input.PublicName,
+			PublicCategory:     input.PublicCategory,
+			ShowStatus:         input.ShowStatus,
+			PublicDescription:  input.PublicDescription,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalControlPublishedOutput{}, fmt.Errorf("cannot update compliance portal security practice: %w", err)
+	}
+
+	entry, err := r.management.GetControl(ctx, scope, input.CompliancePortalID, input.InternalControlID)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalControlPublishedOutput{}, fmt.Errorf("cannot get compliance portal security practice: %w", err)
+	}
+
+	return nil, types.UpdateCompliancePortalControlPublishedOutput{
+		CatalogControl: types.NewCompliancePortalCatalogControl(entry),
+	}, nil
+}
+
+func (r *Resolver) DeleteCompliancePortalControlTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteCompliancePortalControlInput) (*mcp.CallToolResult, types.DeleteCompliancePortalControlOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, management.ActionCompliancePortalUpdate)
+	if err != nil {
+		return nil, types.DeleteCompliancePortalControlOutput{}, err
+	}
+
+	err = r.management.DeleteControl(
+		ctx,
+		scope,
+		&management.DeleteCompliancePortalControlRequest{ID: input.ID},
+	)
+	if err != nil {
+		return nil, types.DeleteCompliancePortalControlOutput{}, fmt.Errorf("cannot delete compliance portal security practice: %w", err)
+	}
+
+	return nil, types.DeleteCompliancePortalControlOutput{
+		DeletedCompliancePortalControlID: input.ID,
+	}, nil
+}
+
+func (r *Resolver) ListCompliancePortalControlsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListCompliancePortalControlsInput) (*mcp.CallToolResult, types.ListCompliancePortalControlsOutput, error) {
+	scope, err := r.Authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalGet)
+	if err != nil {
+		return nil, types.ListCompliancePortalControlsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
+		Field:     coredata.InternalControlOrderFieldName,
+		Direction: page.OrderDirectionAsc,
+	}
+	if input.OrderBy != nil {
+		if input.OrderBy.Field == coredata.InternalControlOrderFieldNextDue {
+			return nil, types.ListCompliancePortalControlsOutput{}, fmt.Errorf("cannot sort public controls by a private due date")
+		}
+		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	entryPage, err := r.management.ListControls(ctx, scope, input.CompliancePortalID, cursor)
+	if err != nil {
+		return nil, types.ListCompliancePortalControlsOutput{}, fmt.Errorf("cannot list compliance portal security practices: %w", err)
+	}
+
+	entries := make([]*types.CompliancePortalCatalogControl, 0, len(entryPage.Data))
+	for _, entry := range entryPage.Data {
+		entries = append(entries, types.NewCompliancePortalCatalogControl(entry))
+	}
+
+	return nil, types.NewListCompliancePortalControlsOutput(entries, entryPage), nil
 }

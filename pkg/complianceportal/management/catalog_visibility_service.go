@@ -203,3 +203,40 @@ func (s *Service) GetThirdPartyLinks(
 
 	return rows, nil
 }
+
+func (s *Service) GetControlLinks(
+	ctx context.Context,
+	scope coredata.Scoper,
+	compliancePortalID gid.GID,
+	controlIDs []gid.GID,
+) (coredata.CompliancePortalControls, error) {
+	var rows coredata.CompliancePortalControls
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			byControlID, err := coredata.LoadCompliancePortalControlsByCompliancePortalIDAndControlIDs(
+				ctx,
+				conn,
+				scope,
+				compliancePortalID,
+				controlIDs,
+			)
+			if err != nil {
+				return err
+			}
+
+			rows = make(coredata.CompliancePortalControls, 0, len(byControlID))
+			for _, link := range byControlID {
+				rows = append(rows, link)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot load portal security practice links: %w", err)
+	}
+
+	return rows, nil
+}

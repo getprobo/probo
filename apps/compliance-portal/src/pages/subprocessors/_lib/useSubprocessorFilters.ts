@@ -19,13 +19,16 @@
 // SOFTWARE.
 
 import { useCallback } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
+
+import { createFilterResetState, readFilterResetToken } from "#/lib/search/useDebouncedQuery";
 
 export interface SubprocessorFilters {
   query: string;
   category: string;
   country: string;
   hasActiveFilters: boolean;
+  resetToken: number | undefined;
   setQuery: (value: string) => void;
   setCategory: (value: string) => void;
   setCountry: (value: string) => void;
@@ -39,10 +42,12 @@ export interface SubprocessorFilters {
 // single-owner hook (`useSubprocessorSearch`) to avoid write-back loops.
 export function useSubprocessorFilters(): SubprocessorFilters {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
   const category = searchParams.get("category") ?? "";
   const country = searchParams.get("country") ?? "";
   const query = searchParams.get("q") ?? "";
+  const resetToken = readFilterResetToken(location.state);
 
   const setParam = useCallback((key: string, value: string) => {
     setSearchParams((previous) => {
@@ -61,7 +66,7 @@ export function useSubprocessorFilters(): SubprocessorFilters {
   const setCountry = useCallback((value: string) => setParam("country", value), [setParam]);
 
   const clear = useCallback(() => {
-    setSearchParams({}, { replace: true });
+    setSearchParams({}, { replace: true, state: createFilterResetState() });
   }, [setSearchParams]);
 
   return {
@@ -69,6 +74,7 @@ export function useSubprocessorFilters(): SubprocessorFilters {
     category,
     country,
     hasActiveFilters: query !== "" || category !== "" || country !== "",
+    resetToken,
     setQuery,
     setCategory,
     setCountry,

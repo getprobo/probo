@@ -54,7 +54,7 @@ import { useSubscribeDialog } from "#/lib/mailingList/subscribeDialogContext";
 import type { TopBarMobileNav_compliancePortal$key } from "./__generated__/TopBarMobileNav_compliancePortal.graphql";
 import type { TopBarMobileNav_identity$key } from "./__generated__/TopBarMobileNav_identity.graphql";
 import { LocaleSelect } from "./LocaleSelect";
-import { TOP_BAR_NAV_ITEMS } from "./navItems";
+import { getVisibleTopBarNavItems } from "./navItems";
 import { topBar } from "./variants";
 
 const topBarMobileNavFragment = graphql`
@@ -68,6 +68,10 @@ const topBarMobileNavCompliancePortalFragment = graphql`
   fragment TopBarMobileNav_compliancePortal on CompliancePortal {
     capabilities {
       rightsRequests
+      controls
+    }
+    controls(first: 1) {
+      totalCount
     }
   }
 `;
@@ -107,9 +111,11 @@ export function TopBarMobileNav({ identityKey, compliancePortalKey }: TopBarMobi
     ? (identity.fullName.trim() || identity.email)
     : null;
 
-  const navItems = TOP_BAR_NAV_ITEMS.filter(
-    item => item.to !== "/requests" || compliancePortal.capabilities.rightsRequests,
-  );
+  const navItems = getVisibleTopBarNavItems({
+    rightsRequests: compliancePortal.capabilities.rightsRequests,
+    controls: compliancePortal.capabilities.controls,
+    controlsCount: compliancePortal.controls.totalCount,
+  });
 
   const close = () => setOpen(false);
 

@@ -29,10 +29,12 @@ import (
 type (
 	CompliancePortalCapabilities struct {
 		RightsRequests bool `json:"rights_requests"`
+		Controls       bool `json:"controls"`
 	}
 
 	CompliancePortalCapabilitiesPatch struct {
 		RightsRequests *bool
+		Controls       *bool
 	}
 )
 
@@ -83,6 +85,10 @@ func (c *CompliancePortalCapabilities) Scan(value any) error {
 func (p CompliancePortalCapabilitiesPatch) Apply(c CompliancePortalCapabilities) CompliancePortalCapabilities {
 	if p.RightsRequests != nil {
 		c.RightsRequests = *p.RightsRequests
+	}
+
+	if p.Controls != nil {
+		c.Controls = *p.Controls
 	}
 
 	return c

@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 import { ComplianceFrameworksSectionSkeleton } from "#/components/ComplianceFrameworks/ComplianceFrameworksSectionSkeleton";
+import { ControlsSectionSkeleton } from "#/components/Controls/ControlsSectionSkeleton";
 import { HeroSkeleton } from "#/components/Hero/HeroSkeleton";
 import { RecentUpdatesSectionSkeleton } from "#/components/RecentUpdates/RecentUpdatesSectionSkeleton";
 import { SecurityCommitmentsSectionSkeleton } from "#/components/SecurityCommitments/SecurityCommitmentsSectionSkeleton";
@@ -30,7 +31,10 @@ export function HomePageSkeleton() {
       <HeroSkeleton />
       <div className="flex w-full flex-col items-center px-8 max-md:px-4">
         <div className="flex w-full max-w-5xl flex-col">
-          <ComplianceFrameworksSectionSkeleton />
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-8 max-lg:grid-cols-1 max-lg:gap-0">
+            <ComplianceFrameworksSectionSkeleton />
+            <ControlsSectionSkeleton />
+          </div>
           <SecurityCommitmentsSectionSkeleton />
           <TrustedBySectionSkeleton />
           <RecentUpdatesSectionSkeleton />

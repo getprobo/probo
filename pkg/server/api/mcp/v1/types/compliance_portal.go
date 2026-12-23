@@ -28,6 +28,7 @@ import (
 func NewCompliancePortalCapabilities(c coredata.CompliancePortalCapabilities) *CompliancePortalCapabilities {
 	return &CompliancePortalCapabilities{
 		RightsRequests: c.RightsRequests,
+		Controls:       c.Controls,
 	}
 }
 

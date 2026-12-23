@@ -491,6 +491,38 @@
     },
     "empty": "No subprocessors available"
   },
+  "controlListItem": {
+    "messages": {
+      "removed": "Control removed from the portal.",
+      "saved": "Portal control saved."
+    },
+    "errors": {
+      "remove": "Failed to remove control from the portal",
+      "save": "Failed to save portal control"
+    },
+    "actions": {
+      "toggle": "Toggle {{title}} on the compliance portal",
+      "add": "Add",
+      "edit": "Edit",
+      "publish": "Publish",
+      "remove": "Remove"
+    },
+    "help": "Visitors see only the public fields below. Leave out internal identifiers, tools and procedures.",
+    "confirmRemove": "Remove this control and its public wording from the portal?",
+    "showStatus": "Show current implementation status"
+  },
+  "controlList": {
+    "columns": {
+      "displayed": "Displayed",
+      "name": "Name",
+      "publicDescription": "Public description",
+      "category": "Category",
+      "status": "Status",
+      "publicName": "Public title",
+      "publicCategory": "Public category"
+    },
+    "empty": "No internal controls available"
+  },
   "referenceList": {
     "columns": {
       "name": "Name",
@@ -937,6 +969,14 @@
         "title": "Too many files",
         "description": "Please upload one PDF at a time."
       }
+    }
+  },
+  "controlsPage": {
+    "title": "Controls",
+    "description": "Choose the practices to share and write a summary for visitors.",
+    "toggle": {
+      "title": "Show controls section",
+      "description": "Only controls with a public title and category appear on the portal."
     }
   },
   "subprocessorsPage": {

@@ -730,6 +730,26 @@ func (r *compliancePortalConnectionResolver) TotalCount(ctx context.Context, obj
 	return new(count), nil
 }
 
+// InternalControl is the resolver for the internalControl field.
+func (r *compliancePortalControlResolver) InternalControl(ctx context.Context, obj *types.CompliancePortalControl) (*types.InternalControl, error) {
+	if _, err := r.authorize(ctx, obj.InternalControl.ID, probo.ActionInternalControlGet); err != nil {
+		return nil, err
+	}
+
+	control, err := dataloader.FromContext(ctx).InternalControl.Load(ctx, obj.InternalControl.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load compliance portal security practice", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewInternalControl(control), nil
+}
+
 // Document is the resolver for the document field.
 func (r *compliancePortalDocumentResolver) Document(ctx context.Context, obj *types.CompliancePortalDocument) (*types.Document, error) {
 	if _, err := r.authorize(ctx, obj.Document.ID, probo.ActionDocumentGet); err != nil {
@@ -1374,6 +1394,94 @@ func (r *mutationResolver) DeleteCompliancePortalThirdParty(ctx context.Context,
 	}, nil
 }
 
+// UpdateCompliancePortalControlPublished is the resolver for the updateCompliancePortalControlPublished field.
+func (r *mutationResolver) UpdateCompliancePortalControlPublished(ctx context.Context, input types.UpdateCompliancePortalControlPublishedInput) (*types.UpdateCompliancePortalControlPublishedPayload, error) {
+	scope, err := r.authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	err = r.management.UpdateControlPublished(
+		ctx,
+		scope,
+		&management.UpdateCompliancePortalControlPublishedRequest{
+			CompliancePortalID: input.CompliancePortalID,
+			ControlID:          input.InternalControlID,
+			Published:          input.Published,
+			PublicName:         input.PublicName,
+			PublicCategory:     input.PublicCategory,
+			ShowStatus:         input.ShowStatus,
+			PublicDescription:  input.PublicDescription,
+		},
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "security practice %q not found", input.InternalControlID)
+		}
+
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot update compliance portal security practice published", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	link, err := r.management.GetControlLink(ctx, scope, input.CompliancePortalID, input.InternalControlID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot load security practice catalog entry", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.UpdateCompliancePortalControlPublishedPayload{
+		CatalogControl:  types.NewCompliancePortalControl(link),
+		InternalControl: &types.InternalControl{ID: link.ControlID},
+	}, nil
+}
+
+// DeleteCompliancePortalControl is the resolver for the deleteCompliancePortalControl field.
+func (r *mutationResolver) DeleteCompliancePortalControl(ctx context.Context, input types.DeleteCompliancePortalControlInput) (*types.DeleteCompliancePortalControlPayload, error) {
+	scope, err := r.authorize(ctx, input.ID, management.ActionCompliancePortalUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	link, err := r.management.GetControlLinkByID(ctx, scope, input.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "compliance portal security practice %q not found", input.ID)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load compliance portal security practice link", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	err = r.management.DeleteControl(
+		ctx,
+		scope,
+		&management.DeleteCompliancePortalControlRequest{
+			ID: input.ID,
+		},
+	)
+	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot delete compliance portal security practice", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.DeleteCompliancePortalControlPayload{
+		DeletedCompliancePortalControlID: input.ID,
+		InternalControl:                  &types.InternalControl{ID: link.ControlID},
+	}, nil
+}
+
 // UpdateCompliancePortal is the resolver for the updateCompliancePortal field.
 func (r *mutationResolver) UpdateCompliancePortal(ctx context.Context, input types.UpdateCompliancePortalInput) (*types.UpdateCompliancePortalPayload, error) {
 	scope, err := r.authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalUpdate)
@@ -1385,6 +1493,7 @@ func (r *mutationResolver) UpdateCompliancePortal(ctx context.Context, input typ
 	if input.Capabilities != nil {
 		capabilities = &coredata.CompliancePortalCapabilitiesPatch{
 			RightsRequests: input.Capabilities.RightsRequests,
+			Controls:       input.Capabilities.Controls,
 		}
 	}
 
@@ -2362,6 +2471,11 @@ func (r *Resolver) CompliancePortalConnection() schema.CompliancePortalConnectio
 	return &compliancePortalConnectionResolver{r}
 }
 
+// CompliancePortalControl returns schema.CompliancePortalControlResolver implementation.
+func (r *Resolver) CompliancePortalControl() schema.CompliancePortalControlResolver {
+	return &compliancePortalControlResolver{r}
+}
+
 // CompliancePortalDocument returns schema.CompliancePortalDocumentResolver implementation.
 func (r *Resolver) CompliancePortalDocument() schema.CompliancePortalDocumentResolver {
 	return &compliancePortalDocumentResolver{r}
@@ -2412,6 +2526,7 @@ type (
 	compliancePortalCommitmentGroupResolver           struct{ *Resolver }
 	compliancePortalCommitmentGroupConnectionResolver struct{ *Resolver }
 	compliancePortalConnectionResolver                struct{ *Resolver }
+	compliancePortalControlResolver                   struct{ *Resolver }
 	compliancePortalDocumentResolver                  struct{ *Resolver }
 	compliancePortalDocumentAccessResolver            struct{ *Resolver }
 	compliancePortalFileResolver                      struct{ *Resolver }

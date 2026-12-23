@@ -287,6 +287,38 @@
     "columns": { "displayed": "Weergegeven", "name": "Naam", "category": "Categorie" },
     "empty": "Geen subverwerkers beschikbaar"
   },
+  "controlListItem": {
+    "messages": {
+      "removed": "Beheersmaatregel verwijderd van het portaal.",
+      "saved": "Beheersmaatregel op het portaal opgeslagen."
+    },
+    "errors": {
+      "remove": "Verwijderen van beheersmaatregel van het portaal mislukt",
+      "save": "Opslaan van de beheersmaatregel op het portaal is mislukt"
+    },
+    "actions": {
+      "toggle": "{{title}} weergeven of verbergen op de compliancepagina",
+      "add": "Toevoegen",
+      "edit": "Bewerken",
+      "publish": "Publiceren",
+      "remove": "Verwijderen"
+    },
+    "help": "Bezoekers zien alleen de openbare velden hieronder. Laat interne codes, hulpmiddelen en procedures weg.",
+    "confirmRemove": "Deze maatregel en de openbare tekst van het portaal verwijderen?",
+    "showStatus": "Huidige implementatiestatus tonen"
+  },
+  "controlList": {
+    "columns": {
+      "displayed": "Weergegeven",
+      "name": "Naam",
+      "publicDescription": "Openbare beschrijving",
+      "category": "Categorie",
+      "status": "Status",
+      "publicName": "Openbare titel",
+      "publicCategory": "Openbare categorie"
+    },
+    "empty": "Geen interne beheersmaatregelen beschikbaar"
+  },
   "referenceList": {
     "columns": { "name": "Naam", "description": "Beschrijving" },
     "empty": "Geen referenties beschikbaar",
@@ -540,6 +572,14 @@
       "invalidFileType": { "title": "Bestandstype niet ondersteund", "description": "Upload een PDF-bestand." },
       "fileTooLarge": { "title": "Bestand te groot", "description": "Upload een bestand kleiner dan 10 MB." },
       "tooManyFiles": { "title": "Te veel bestanden", "description": "Upload één PDF tegelijk." }
+    }
+  },
+  "controlsPage": {
+    "title": "Beheersmaatregelen",
+    "description": "Kies welke maatregelen u deelt en schrijf een samenvatting voor bezoekers.",
+    "toggle": {
+      "title": "Sectie beheersmaatregelen tonen",
+      "description": "Alleen maatregelen met een openbare titel en categorie verschijnen op het portaal."
     }
   },
   "subprocessorsPage": {

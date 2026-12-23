@@ -36,6 +36,7 @@ export const compliancePortalSectionsFragment = graphql`
     canListAudits: permission(action: "core:audit:list")
     canListDocuments: permission(action: "core:document:list")
     canListFiles: permission(action: "compliance-portal:portal-file:list")
+    canListInternalControls: permission(action: "core:internal-control:list")
     canListThirdParties: permission(action: "core:thirdParty:list")
     canListMailingListSubscribers: permission(
       action: "compliance-portal:mailing-list-subscriber:list"
@@ -55,6 +56,7 @@ export type CompliancePortalSectionId
     | "integrations"
     | "landing"
     | "documents"
+    | "controls"
     | "subprocessors"
     | "updates"
     | "right-requests";
@@ -75,6 +77,7 @@ export interface CompliancePortalSectionPermissions {
   canListAudits: boolean;
   canListDocuments: boolean;
   canListFiles: boolean;
+  canListInternalControls: boolean;
   canListThirdParties: boolean;
   canListMailingListSubscribers: boolean;
   canListMailingListUpdates: boolean;
@@ -139,6 +142,13 @@ export const COMPLIANCE_PORTAL_SECTIONS: CompliancePortalSection[] = [
       || permissions.canListFiles,
   },
   {
+    id: "controls",
+    path: "controls",
+    labelKey: "nav.compliancePortalsControls",
+    group: "pages",
+    isVisible: permissions => permissions.canListInternalControls,
+  },
+  {
     id: "subprocessors",
     path: "subprocessors",
     labelKey: "nav.compliancePortalsSubprocessors",
@@ -180,6 +190,7 @@ export function sectionPermissionsFrom(
     canListAudits: data.canListAudits,
     canListDocuments: data.canListDocuments,
     canListFiles: data.canListFiles,
+    canListInternalControls: data.canListInternalControls,
     canListThirdParties: data.canListThirdParties,
     canListMailingListSubscribers: data.canListMailingListSubscribers,
     canListMailingListUpdates: data.canListMailingListUpdates,

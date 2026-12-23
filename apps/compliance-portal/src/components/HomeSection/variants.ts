@@ -25,6 +25,6 @@ import { tv } from "tailwind-variants/lite";
 export const homeSection = tv({
   slots: {
     root: "flex w-full flex-col gap-4 py-8",
-    header: "flex w-full items-center justify-between",
+    header: "flex min-h-7 w-full items-center justify-between gap-2",
   },
 });

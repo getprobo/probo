@@ -491,6 +491,38 @@
     },
     "empty": "Aucun sous-traitant disponible"
   },
+  "controlListItem": {
+    "messages": {
+      "removed": "Contrôle retiré du portail.",
+      "saved": "Contrôle du portail enregistré."
+    },
+    "errors": {
+      "remove": "Échec du retrait du contrôle du portail",
+      "save": "Échec de l’enregistrement du contrôle du portail"
+    },
+    "actions": {
+      "toggle": "Afficher ou masquer {{title}} sur le portail de conformité",
+      "add": "Ajouter",
+      "edit": "Modifier",
+      "publish": "Publier",
+      "remove": "Retirer"
+    },
+    "help": "Les visiteurs voient uniquement les champs publics ci-dessous. Omettez les identifiants, outils et procédures internes.",
+    "confirmRemove": "Supprimer ce contrôle et son texte public du portail ?",
+    "showStatus": "Afficher le statut de mise en œuvre actuel"
+  },
+  "controlList": {
+    "columns": {
+      "displayed": "Affiché",
+      "name": "Nom",
+      "publicDescription": "Description publique",
+      "category": "Catégorie",
+      "status": "Statut",
+      "publicName": "Titre public",
+      "publicCategory": "Catégorie publique"
+    },
+    "empty": "Aucun contrôle interne disponible"
+  },
   "referenceList": {
     "columns": {
       "name": "Nom",
@@ -937,6 +969,14 @@
         "title": "Trop de fichiers",
         "description": "Veuillez téléverser un seul PDF à la fois."
       }
+    }
+  },
+  "controlsPage": {
+    "title": "Contrôles",
+    "description": "Choisissez les pratiques à partager et rédigez un résumé pour les visiteurs.",
+    "toggle": {
+      "title": "Afficher la section contrôles",
+      "description": "Seuls les contrôles ayant un titre et une catégorie publics apparaissent sur le portail."
     }
   },
   "subprocessorsPage": {

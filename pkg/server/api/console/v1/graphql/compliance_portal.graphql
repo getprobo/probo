@@ -431,6 +431,7 @@ type CompliancePortalCapabilities
         model: "go.probo.inc/probo/pkg/coredata.CompliancePortalCapabilities"
     ) {
     rightsRequests: Boolean!
+    controls: Boolean!
 }
 
 type CompliancePortal implements Node {
@@ -539,6 +540,15 @@ type CompliancePortalAudit implements Node {
 type CompliancePortalThirdParty implements Node {
     id: ID!
     thirdParty: ThirdParty @goField(forceResolver: true)
+}
+
+type CompliancePortalControl implements Node {
+    id: ID!
+    publicDescription: String
+    publicName: String!
+    publicCategory: String!
+    showStatus: Boolean!
+    internalControl: InternalControl @goField(forceResolver: true)
 }
 
 type CompliancePortalEdge {
@@ -836,6 +846,12 @@ extend type Mutation {
     deleteCompliancePortalThirdParty(
         input: DeleteCompliancePortalThirdPartyInput!
     ): DeleteCompliancePortalThirdPartyPayload!
+    updateCompliancePortalControlPublished(
+        input: UpdateCompliancePortalControlPublishedInput!
+    ): UpdateCompliancePortalControlPublishedPayload!
+    deleteCompliancePortalControl(
+        input: DeleteCompliancePortalControlInput!
+    ): DeleteCompliancePortalControlPayload!
     updateCompliancePortal(input: UpdateCompliancePortalInput!): UpdateCompliancePortalPayload!
     uploadCompliancePortalNDA(
         input: UploadCompliancePortalNDAInput!
@@ -937,6 +953,7 @@ input DeleteCompliancePortalInput {
 
 input CompliancePortalCapabilitiesInput {
     rightsRequests: Boolean
+    controls: Boolean
 }
 
 input UpdateCompliancePortalInput {
@@ -1132,6 +1149,21 @@ input DeleteCompliancePortalThirdPartyInput {
     id: ID!
 }
 
+input UpdateCompliancePortalControlPublishedInput {
+    compliancePortalId: ID!
+    internalControlId: ID!
+    published: Boolean!
+    """Public text for this portal. Omit to preserve it or send an empty string to clear it."""
+    publicDescription: String
+    publicName: String!
+    publicCategory: String!
+    showStatus: Boolean!
+}
+
+input DeleteCompliancePortalControlInput {
+    id: ID!
+}
+
 type UpdateCompliancePortalDocumentVisibilityPayload {
     catalogDocument: CompliancePortalDocument!
     document: Document!
@@ -1160,6 +1192,16 @@ type UpdateCompliancePortalThirdPartyPublishedPayload {
 type DeleteCompliancePortalThirdPartyPayload {
     deletedCompliancePortalThirdPartyId: ID!
     thirdParty: ThirdParty!
+}
+
+type UpdateCompliancePortalControlPublishedPayload {
+    catalogControl: CompliancePortalControl!
+    internalControl: InternalControl!
+}
+
+type DeleteCompliancePortalControlPayload {
+    deletedCompliancePortalControlId: ID!
+    internalControl: InternalControl!
 }
 
 input UpdateCompliancePortalFileInput {

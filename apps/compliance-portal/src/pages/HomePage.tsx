@@ -23,6 +23,8 @@ import type { PreloadedQuery } from "react-relay";
 import { graphql, usePreloadedQuery } from "react-relay";
 
 import { ComplianceFrameworksSection } from "#/components/ComplianceFrameworks/ComplianceFrameworksSection";
+import { ControlsSection } from "#/components/Controls/ControlsSection";
+import { DocumentsSection } from "#/components/Documents/DocumentsSection";
 import { CompliancePortalHeroMeta } from "#/components/Hero/CompliancePortalHeroMeta";
 import { Hero } from "#/components/Hero/Hero";
 import { RecentUpdatesSection } from "#/components/RecentUpdates/RecentUpdatesSection";
@@ -35,8 +37,13 @@ export const homePageQuery = graphql`
   query HomePageQuery @throwOnFieldError {
     currentCompliancePortal @required(action: THROW) {
       entityName
+      capabilities {
+        controls
+      }
       ...CompliancePortalHeroMeta_compliancePortal
       ...ComplianceFrameworksSection_compliancePortal
+      ...ControlsSection_compliancePortal
+      ...DocumentsSection_compliancePortal
       ...SecurityCommitmentsSection_compliancePortal
       ...TrustedBySection_compliancePortal
       ...RecentUpdatesSection_compliancePortal
@@ -64,7 +71,13 @@ export function HomePage({ queryRef }: HomePageProps) {
       </Hero>
       <div className="flex w-full flex-col items-center px-8 max-md:px-4">
         <div className="flex w-full max-w-5xl flex-col">
-          <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} />
+          <div className="group/compliance-row flex flex-col lg:has-[>:nth-child(2)]:grid lg:has-[>:nth-child(2)]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:has-[>:nth-child(2)]:items-start lg:has-[>:nth-child(2)]:gap-8">
+            <ComplianceFrameworksSection compliancePortalKey={currentCompliancePortal} />
+            {currentCompliancePortal.capabilities.controls && (
+              <ControlsSection compliancePortalKey={currentCompliancePortal} />
+            )}
+          </div>
+          <DocumentsSection compliancePortalKey={currentCompliancePortal} />
           <SecurityCommitmentsSection compliancePortalKey={currentCompliancePortal} />
           <TrustedBySection compliancePortalKey={currentCompliancePortal} />
           <RecentUpdatesSection compliancePortalKey={currentCompliancePortal} />
