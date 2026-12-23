@@ -75,9 +75,13 @@ func setSelectorCertificate(t *testing.T, f *selectorFixture, expiresAt time.Tim
 	f.certificate.Status = coredata.CertificateStatusActive
 	require.NoError(
 		t,
-		f.certificate.EncryptPrivateKey(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}), f.key),
+		f.certificate.EncryptPrivateKey(
+			t.Context(),
+			pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}),
+			f.key,
+		),
 	)
-	require.NoError(t, f.certificate.ParseCertificate(f.key))
+	require.NoError(t, f.certificate.ParseCertificate(t.Context(), f.key))
 }
 
 func newSelectorFixture(t *testing.T, expiresAt time.Time) *selectorFixture {

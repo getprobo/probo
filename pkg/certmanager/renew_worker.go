@@ -33,7 +33,7 @@ const RenewalWindow = 30 * 24 * time.Hour
 
 type renewHandler struct {
 	pg            *pg.Client
-	encryptionKey cipher.EncryptionKey
+	encryptionKey cipher.Backend
 	logger        *log.Logger
 }
 
@@ -44,7 +44,7 @@ var (
 
 func NewRenewWorker(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	logger *log.Logger,
 	opts ...worker.Option,
 ) *worker.Worker[coredata.Certificate] {

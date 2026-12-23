@@ -174,7 +174,7 @@ HAProxy Ingress LoadBalancer
 
 All deployments require:
 
-- `probo.encryptionKey` - For data encryption at rest
+- [Encryption settings](#encryption-backends) for the selected backend
 - `probo.auth.cookieSecret` - For session management
 - `probo.auth.passwordPepper` - For password hashing
 - `probo.trustAuth.tokenSecret` - For trust center tokens
@@ -390,16 +390,27 @@ env:
     value: "awsps:///probo/probod/oauth2_signing_key"
 ```
 
-When `PROBOD_ENCRYPTION_KEY` is set (including `aws://`, `awssm://`, or
-`awsps://` references), the container entrypoint runs `probod-bootstrap` to
-regenerate the config from all `PROBOD_*` env vars.
+### Encryption backends
 
-### AWS KMS application key
+The chart sets `PROBOD_ENCRYPTION_BACKEND` and, when configured,
+`PROBOD_KMS_KEY_ARN` directly. `PROBOD_ENCRYPTION_KEY` and
+`PROBOD_CALENDAR_FEED_SECRET` come from the application Secret. Any nonempty
+encryption setting makes the entrypoint regenerate the config with
+`probod-bootstrap`; invalid combinations stop startup, even on a reused volume.
 
-Set `probo.encryptionKey` to the `awskms:v1:` envelope from
-`probod-bootstrap -wrap-encryption-key` to keep the plaintext key out of the
-generated configuration. Grant `kms:Decrypt` on the wrapping key to the pod's
-role. See [migration, IAM, rollback and rotation](../../cmd/probod-bootstrap/README.md).
+| `probo.encryptionBackend` | Reads | Writes | Required values |
+|---|---|---|---|
+| `local` (default) | Local | Local | `probo.encryptionKey` only |
+| `local-write` | Both | Local | `probo.encryptionKey` and `probo.kmsKeyArn` |
+| `kms-write` | Both | AWS KMS | `probo.encryptionKey` and `probo.kmsKeyArn` |
+| `kms` | AWS KMS | AWS KMS | `probo.kmsKeyArn` and `probo.calendarFeedSecret`; clear `probo.encryptionKey` |
+
+For an existing database, complete the `local-write` rollout before deploying
+`kms-write`. Migrate and verify existing data before switching to `kms`.
+While the local key is configured, leave `probo.calendarFeedSecret` empty or
+set it to the exact legacy signing value. Preserve that value at cutover so
+existing calendar URLs keep working. Follow the
+[migration and IAM guide](../../cmd/probod-bootstrap/README.md) before upgrading.
 
 ## Full Values
 
@@ -481,7 +492,10 @@ role. See [migration, IAM, rollback and rotation](../../cmd/probod-bootstrap/REA
 | metrics.serviceMonitor.labels                           | object  | `{}`                                               | Labels for the ServiceMonitor                                                                       |
 | metrics.serviceMonitor.relabelings                      | list    | `[]`                                               | Relabeling configs for the ServiceMonitor                                                           |
 | probo.baseUrl                                           | string  | `"probo.example.com"`                              | Public hostname where Probo will be accessible                                                      |
-| probo.encryptionKey                                     | string  | `""`                                               | **REQUIRED** Base64-encoded 32-byte application key or AWS KMS envelope                              |
+| probo.encryptionBackend                                 | string  | `"local"`                                          | `local`, `local-write`, `kms-write` or `kms`                                                        |
+| probo.encryptionKey                                     | string  | `""`                                               | Base64-encoded 32-byte key; required except in `kms`, where it must be empty                         |
+| probo.kmsKeyArn                                         | string  | `""`                                               | Full AWS KMS key ARN, not an alias; required except in `local`, where it must be empty                |
+| probo.calendarFeedSecret                                | string  | `""`                                               | Calendar feed signing secret, 64 lowercase hex characters; required in `kms`                        |
 | probo.oauth2.signingKey                                 | string  | `""`                                               | **REQUIRED** PEM private key for OAuth2 signing (set with --set-file)                                |
 | probo.identityFederation.enabled                                | bool    | `false`                                            | Serve the outbound OIDC issuer used to federate into customer cloud accounts                        |
 | probo.identityFederation.issuerBaseUrl                          | string  | `""`                                               | Advertised issuer base; empty serves it at {baseUrl}/federation. Immutable once customers register it |

@@ -34,6 +34,7 @@ import (
 	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/validator"
@@ -160,7 +161,7 @@ func newConnectorForDelete(
 ) *coredata.Connector {
 	t.Helper()
 
-	service := Service{pg: client}
+	service := Service{pg: client, encryptionKey: cipher.EncryptionKey{}}
 
 	cnnctr, err := service.Create(t.Context(), scope, CreateConnectorRequest{
 		OrganizationID: organizationID,
@@ -414,7 +415,7 @@ func newGoogleWorkspaceConnector(
 ) *coredata.Connector {
 	t.Helper()
 
-	service := Service{pg: client}
+	service := Service{pg: client, encryptionKey: cipher.EncryptionKey{}}
 
 	cnnctr, err := service.Create(t.Context(), scope, CreateConnectorRequest{
 		OrganizationID: organizationID,

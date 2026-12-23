@@ -36,7 +36,7 @@ import (
 type (
 	Service struct {
 		pg                     *pg.Client
-		encryptionKey          cipher.EncryptionKey
+		encryptionKey          cipher.Backend
 		connectorRegistry      *connectorprotocol.Registry
 		baseURL                string
 		linearAPIBaseURL       string
@@ -55,7 +55,7 @@ type (
 
 	Config struct {
 		PG                     *pg.Client
-		EncryptionKey          cipher.EncryptionKey
+		EncryptionKey          cipher.Backend
 		ConnectorRegistry      *connectorprotocol.Registry
 		BaseURL                string
 		APIBaseURL             string

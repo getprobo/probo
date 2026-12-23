@@ -68,7 +68,7 @@ func (s *Service) linearAccountsFromConnectors(
 	var reconnectErr error
 
 	for _, meta := range metas {
-		if err := meta.DecryptConnection(s.encryptionKey); err != nil {
+		if err := meta.DecryptConnection(ctx, s.encryptionKey); err != nil {
 			return nil, fmt.Errorf("cannot decrypt Linear connector: %w", err)
 		}
 

@@ -139,6 +139,17 @@ func (r *recordingActionCapability) HandleAction(
 	return probot.ActionResult{Message: "ok"}, nil
 }
 
+func TestDispatch_RetriesDecryptionFailure(t *testing.T) {
+	t.Parallel()
+
+	command, _ := encryptedInteractiveCommand(t)
+	h := interactiveCommandHandler{encryptionKey: cipher.EncryptionKey{4}}
+
+	err := h.dispatch(t.Context(), &command)
+	require.ErrorContains(t, err, "cannot decrypt command payload")
+	assert.False(t, isPermanent(err))
+}
+
 func TestInteractiveCommandOutcomeRetriesThenDeadLetters(t *testing.T) {
 	t.Parallel()
 
@@ -293,7 +304,7 @@ func encryptedInteractiveCommandWithPayload(
 	t.Helper()
 
 	key := cipher.EncryptionKey{1, 2, 3}
-	encrypted, err := cipher.Encrypt([]byte(raw), key)
+	encrypted, err := key.Encrypt(t.Context(), "encrypted_payload", []byte(raw))
 	require.NoError(t, err)
 
 	return coredata.SlackbotInteractiveCommand{

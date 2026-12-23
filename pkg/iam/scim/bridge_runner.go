@@ -64,7 +64,7 @@ type (
 		tp                trace.TracerProvider
 		tracer            trace.Tracer
 		registerer        prometheus.Registerer
-		encryptionKey     cipher.EncryptionKey
+		encryptionKey     cipher.Backend
 		connectorRegistry *connectorprotocol.Registry
 		cfg               BridgeRunnerConfig
 	}
@@ -76,7 +76,7 @@ func NewBridgeRunner(
 	logger *log.Logger,
 	tp trace.TracerProvider,
 	registerer prometheus.Registerer,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	connectorRegistry *connectorprotocol.Registry,
 	cfg BridgeRunnerConfig,
 ) *BridgeRunner {

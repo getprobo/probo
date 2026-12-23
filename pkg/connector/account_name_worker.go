@@ -41,7 +41,7 @@ import (
 // resolves the provider instance name, and stores it on the account.
 type accountNameHandler struct {
 	pg                *pg.Client
-	encryptionKey     cipher.EncryptionKey
+	encryptionKey     cipher.Backend
 	connectorRegistry *connectorprotocol.Registry
 	providerRegistry  *provider.Registry
 	federation        *identityfederation.Issuer
@@ -50,7 +50,7 @@ type accountNameHandler struct {
 
 func newAccountNameWorker(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	connectorRegistry *connectorprotocol.Registry,
 	providerRegistry *provider.Registry,
 	federation *identityfederation.Issuer,

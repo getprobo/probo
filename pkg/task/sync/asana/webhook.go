@@ -35,7 +35,6 @@ import (
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
-	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
 	client "go.probo.inc/probo/pkg/task/sync/asana/client"
 )
@@ -232,7 +231,7 @@ func (s *Service) StoreAsanaHookSecret(
 	nonce string,
 	secret string,
 ) error {
-	sealed, err := cipher.Encrypt([]byte(secret), s.encryptionKey)
+	sealed, err := s.encryptionKey.Encrypt(ctx, "secret_ciphertext", []byte(secret))
 	if err != nil {
 		return fmt.Errorf("cannot encrypt Asana webhook secret: %w", err)
 	}
@@ -303,7 +302,7 @@ func (s *Service) AsanaHookSecret(
 			}
 
 			if err == nil && handshake.ConnectorID == connectorID && len(handshake.SecretCiphertext) > 0 {
-				plain, err := cipher.Decrypt(handshake.SecretCiphertext, s.encryptionKey)
+				plain, err := s.encryptionKey.Decrypt(ctx, "secret_ciphertext", handshake.SecretCiphertext)
 				if err != nil {
 					return fmt.Errorf("cannot decrypt Asana webhook secret: %w", err)
 				}
@@ -330,7 +329,7 @@ func (s *Service) AsanaHookSecret(
 					continue
 				}
 
-				plain, err := s.openAsanaSecret(webhook.Secret)
+				plain, err := s.openAsanaSecret(ctx, webhook.Secret)
 				if err != nil {
 					return fmt.Errorf("cannot open Asana webhook secret: %w", err)
 				}

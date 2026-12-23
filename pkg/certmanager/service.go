@@ -36,7 +36,7 @@ type (
 	Service struct {
 		pg                   *pg.Client
 		acmeService          *ACMEService
-		encryptionKey        cipher.EncryptionKey
+		encryptionKey        cipher.Backend
 		logger               *log.Logger
 		beginChallengeWorker *worker.Worker[coredata.Certificate]
 		pollOrderWorker      *worker.Worker[coredata.Certificate]
@@ -60,7 +60,7 @@ type (
 func NewService(
 	pgClient *pg.Client,
 	acmeService *ACMEService,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	cfg Config,
 	logger *log.Logger,
 ) *Service {

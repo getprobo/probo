@@ -4,19 +4,16 @@ set -e
 # Configuration file path
 CONFIG_FILE="${CONFIG_FILE:-/etc/probod/config.yml}"
 
-# When PROBOD_ENCRYPTION_KEY is set, always (re)generate the config from env vars.
-# This includes literal values and aws:// / awssm:// / awsps:// AWS references.
-# probod-bootstrap reads every PROBOD_* var; the entrypoint only checks this one
-# to decide whether to run it, including when a stale config file exists on a
-# persistent volume. When it is unset, fall back to an existing config file
-# (e.g., mounted from a ConfigMap).
-if [ -n "$PROBOD_ENCRYPTION_KEY" ]; then
+# Even a partial encryption configuration must pass bootstrap validation
+# instead of falling back to stale keys on a persistent volume.
+if [[ -n "$PROBOD_ENCRYPTION_BACKEND" || -n "$PROBOD_ENCRYPTION_KEY" ||
+      -n "$PROBOD_KMS_KEY_ARN" || -n "$PROBOD_CALENDAR_FEED_SECRET" ]]; then
   echo "Generating configuration file from environment variables at: $CONFIG_FILE"
   probod-bootstrap -output "$CONFIG_FILE"
 elif [ -f "$CONFIG_FILE" ]; then
   echo "Using existing configuration file at: $CONFIG_FILE"
 else
-  echo "Error: PROBOD_ENCRYPTION_KEY is unset and no config file found at $CONFIG_FILE" >&2
+  echo "Error: no encryption settings provided and no config file found at $CONFIG_FILE" >&2
   exit 1
 fi
 

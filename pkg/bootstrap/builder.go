@@ -133,9 +133,12 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 			},
 		},
 		Probod: probodconfig.Config{
-			BaseURL:       b.resolver.getEnv("PROBOD_BASE_URL"),
-			EncryptionKey: b.resolver.getEnv("PROBOD_ENCRYPTION_KEY"),
-			ChromeDPAddr:  b.resolver.getEnv("PROBOD_CHROME_DP_ADDR"),
+			BaseURL:            b.resolver.getEnv("PROBOD_BASE_URL"),
+			EncryptionBackend:  b.resolver.getEnvOrDefault("PROBOD_ENCRYPTION_BACKEND", probodconfig.EncryptionLocal),
+			EncryptionKey:      b.resolver.getEnv("PROBOD_ENCRYPTION_KEY"),
+			KMSKeyARN:          b.resolver.getEnv("PROBOD_KMS_KEY_ARN"),
+			CalendarFeedSecret: b.resolver.getEnv("PROBOD_CALENDAR_FEED_SECRET"),
+			ChromeDPAddr:       b.resolver.getEnv("PROBOD_CHROME_DP_ADDR"),
 			Api: probodconfig.APIConfig{
 				Addr: b.resolver.getEnv("PROBOD_API_ADDR"),
 				ProxyProtocol: probodconfig.ProxyProtocolConfig{
@@ -740,8 +743,8 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		return nil, b.resolver.Err()
 	}
 
-	if err := cfg.Probod.ValidateWrappedKey(); err != nil {
-		return nil, fmt.Errorf("cannot validate PROBOD_ENCRYPTION_KEY: %w", err)
+	if err := cfg.Probod.ValidateEncryption(); err != nil {
+		return nil, fmt.Errorf("cannot validate encryption config: %w", err)
 	}
 
 	if err := cfg.Probod.Auth.Cookie.Validate(); err != nil {
@@ -755,9 +758,19 @@ func (b *Builder) validateRequired() error {
 	var missing []string
 
 	required := []string{
-		"PROBOD_ENCRYPTION_KEY",
 		"PROBOD_AUTH_COOKIE_SECRET",
 		"PROBOD_AUTH_PASSWORD_PEPPER",
+	}
+
+	switch b.resolver.getEnvOrDefault("PROBOD_ENCRYPTION_BACKEND", probodconfig.EncryptionLocal) {
+	case probodconfig.EncryptionLocal:
+		required = append(required, "PROBOD_ENCRYPTION_KEY")
+	case probodconfig.EncryptionLocalWrite, probodconfig.EncryptionKMSWrite:
+		required = append(required, "PROBOD_ENCRYPTION_KEY", "PROBOD_KMS_KEY_ARN")
+	case probodconfig.EncryptionKMS:
+		required = append(required, "PROBOD_KMS_KEY_ARN", "PROBOD_CALENDAR_FEED_SECRET")
+	default:
+		return fmt.Errorf("PROBOD_ENCRYPTION_BACKEND must be local, local-write, kms-write or kms")
 	}
 
 	for _, key := range required {

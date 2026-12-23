@@ -82,7 +82,7 @@ func WithHealthProbe(probe HealthProbeFunc) Option {
 
 func NewService(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	connectorRegistry *connectorprotocol.Registry,
 	providerRegistry *provider.Registry,
 	logger *log.Logger,

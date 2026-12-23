@@ -71,12 +71,12 @@ func NewCertificate(
 	}
 }
 
-func (c *Certificate) DecryptPrivateKey(encryptionKey cipher.EncryptionKey) ([]byte, error) {
+func (c *Certificate) DecryptPrivateKey(ctx context.Context, encryptionKey cipher.Backend) ([]byte, error) {
 	if len(c.EncryptedSSLPrivateKey) == 0 {
 		return nil, nil
 	}
 
-	decrypted, err := cipher.Decrypt(c.EncryptedSSLPrivateKey, encryptionKey)
+	decrypted, err := encryptionKey.Decrypt(ctx, "encrypted_ssl_private_key", c.EncryptedSSLPrivateKey)
 	if err != nil {
 		return nil, fmt.Errorf("cannot decrypt SSL private key: %w", err)
 	}
@@ -84,13 +84,13 @@ func (c *Certificate) DecryptPrivateKey(encryptionKey cipher.EncryptionKey) ([]b
 	return decrypted, nil
 }
 
-func (c *Certificate) EncryptPrivateKey(privateKeyPEM []byte, encryptionKey cipher.EncryptionKey) error {
+func (c *Certificate) EncryptPrivateKey(ctx context.Context, privateKeyPEM []byte, encryptionKey cipher.Backend) error {
 	if len(privateKeyPEM) == 0 {
 		c.EncryptedSSLPrivateKey = nil
 		return nil
 	}
 
-	encrypted, err := cipher.Encrypt(privateKeyPEM, encryptionKey)
+	encrypted, err := encryptionKey.Encrypt(ctx, "encrypted_ssl_private_key", privateKeyPEM)
 	if err != nil {
 		return fmt.Errorf("cannot encrypt SSL private key: %w", err)
 	}
@@ -100,12 +100,12 @@ func (c *Certificate) EncryptPrivateKey(privateKeyPEM []byte, encryptionKey ciph
 	return nil
 }
 
-func (c *Certificate) ParseCertificate(encryptionKey cipher.EncryptionKey) error {
+func (c *Certificate) ParseCertificate(ctx context.Context, encryptionKey cipher.Backend) error {
 	if len(c.SSLCertificatePEM) == 0 {
 		return fmt.Errorf("no certificate PEM data")
 	}
 
-	privateKeyPEM, err := c.DecryptPrivateKey(encryptionKey)
+	privateKeyPEM, err := c.DecryptPrivateKey(ctx, encryptionKey)
 	if err != nil {
 		return fmt.Errorf("cannot decrypt private key: %w", err)
 	}

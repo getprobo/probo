@@ -34,14 +34,14 @@ import (
 type (
 	CacheStore struct {
 		pg            *pg.Client
-		encryptionKey cipher.EncryptionKey
+		encryptionKey cipher.Backend
 		logger        *log.Logger
 	}
 )
 
 func NewCacheStore(
 	pg *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	logger *log.Logger,
 ) *CacheStore {
 	return &CacheStore{
@@ -119,7 +119,7 @@ func (w *CacheStore) warmCertificate(ctx context.Context, conn pg.Querier, certi
 		return fmt.Errorf("cannot load certificate with decrypted values: %w", err)
 	}
 
-	if err := loadedCertificate.ParseCertificate(w.encryptionKey); err != nil {
+	if err := loadedCertificate.ParseCertificate(ctx, w.encryptionKey); err != nil {
 		return fmt.Errorf("cannot parse certificate: %w", err)
 	}
 

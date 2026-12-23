@@ -60,7 +60,7 @@ func (s *InstallationService) loadUsableCredentials(
 
 			var err error
 
-			credentials, err = installation.DecryptCredentials(s.encryptionKey)
+			credentials, err = installation.DecryptCredentials(ctx, s.encryptionKey)
 			if err != nil {
 				return fmt.Errorf("cannot decrypt Slack installation credentials: %w", err)
 			}

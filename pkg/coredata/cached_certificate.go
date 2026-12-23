@@ -202,7 +202,7 @@ WHERE
 	return nil
 }
 
-func (cc *CachedCertificate) RefreshFromCertificate(ctx context.Context, conn pg.Querier, certificate *Certificate, encryptionKey cipher.EncryptionKey) error {
+func (cc *CachedCertificate) RefreshFromCertificate(ctx context.Context, conn pg.Querier, certificate *Certificate, encryptionKey cipher.Backend) error {
 	if certificate.SSLCertificate == nil {
 		return fmt.Errorf("certificate has no parsed certificate")
 	}
@@ -211,7 +211,7 @@ func (cc *CachedCertificate) RefreshFromCertificate(ctx context.Context, conn pg
 		return fmt.Errorf("certificate has no certificate PEM")
 	}
 
-	privateKeyPEM, err := certificate.DecryptPrivateKey(encryptionKey)
+	privateKeyPEM, err := certificate.DecryptPrivateKey(ctx, encryptionKey)
 	if err != nil {
 		return fmt.Errorf("cannot decrypt private key: %w", err)
 	}

@@ -31,7 +31,6 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/coredata"
-	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/probot/identitybinding"
 )
@@ -288,7 +287,7 @@ func TestService_HandleSlashCommand(t *testing.T) {
 
 			require.NoError(t, err)
 
-			storedURL, err := cipher.Decrypt(callback.EncryptedResponseURL, testEncryptionKey())
+			storedURL, err := testEncryptionKey().Decrypt(ctx, "encrypted_response_url", callback.EncryptedResponseURL)
 			require.NoError(t, err)
 			assert.Equal(t, responseURL, string(storedURL))
 		},

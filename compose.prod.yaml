@@ -2,8 +2,13 @@ services:
   probo:
     image: "artifact.probo.inc/probo/probo:latest"
     environment:
+      # See cmd/probod-bootstrap/README.md before changing backends.
+      PROBOD_ENCRYPTION_BACKEND: ${PROBOD_ENCRYPTION_BACKEND:-local}
+      PROBOD_ENCRYPTION_KEY: ${PROBOD_ENCRYPTION_KEY:-}
+      PROBOD_KMS_KEY_ARN: ${PROBOD_KMS_KEY_ARN:-}
+      PROBOD_CALENDAR_FEED_SECRET: ${PROBOD_CALENDAR_FEED_SECRET:-}
+
       # Required secrets (use secure values in production)
-      PROBOD_ENCRYPTION_KEY: ${PROBOD_ENCRYPTION_KEY}
       PROBOD_AUTH_COOKIE_SECRET: ${PROBOD_AUTH_COOKIE_SECRET}
       PROBOD_AUTH_PASSWORD_PEPPER: ${PROBOD_AUTH_PASSWORD_PEPPER}
       PROBOD_TRUST_AUTH_TOKEN_SECRET: ${PROBOD_TRUST_AUTH_TOKEN_SECRET}

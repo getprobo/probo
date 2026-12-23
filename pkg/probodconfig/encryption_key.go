@@ -21,16 +21,17 @@
 package probodconfig
 
 import (
+	"bytes"
 	"context"
-	"encoding/base64"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
-	"strings"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
 	"go.gearno.de/kit/httpclient"
@@ -38,132 +39,142 @@ import (
 )
 
 const (
-	kmsPrefix             = "awskms:v1:"
-	kmsTimeout            = 30 * time.Second
-	kmsMaxCiphertextBytes = 6144
+	EncryptionLocal      = "local"
+	EncryptionLocalWrite = "local-write"
+	EncryptionKMSWrite   = "kms-write"
+	EncryptionKMS        = "kms"
 )
 
-var kmsKeyARN = regexp.MustCompile(`^arn:aws[a-z0-9-]*:kms:([a-z0-9-]+):[0-9]{12}:key/[a-zA-Z0-9-]+$`)
+var (
+	kmsKeyARN  = regexp.MustCompile(`^arn:aws[a-z0-9-]*:kms:([a-z0-9-]+):[0-9]{12}:key/[a-zA-Z0-9-]+$`)
+	feedSecret = regexp.MustCompile(`^[a-f0-9]{64}$`)
+)
 
-type wrappedKey struct {
-	arn  string
-	blob []byte
-}
-
-func parseWrappedKey(value string) (*wrappedKey, error) {
-	if !strings.HasPrefix(value, "awskms:") {
-		return nil, nil
-	}
-	payload, ok := strings.CutPrefix(value, kmsPrefix)
-	i := strings.LastIndexByte(payload, ':')
-	if !ok || i < 0 || !kmsKeyARN.MatchString(payload[:i]) {
-		return nil, errors.New("invalid AWS KMS envelope: expected awskms:v1:<key ARN>:<base64 ciphertext>")
-	}
-	encoded := payload[i+1:]
-	blob, err := base64.StdEncoding.Strict().DecodeString(encoded)
-	if err != nil || len(blob) == 0 || len(blob) > kmsMaxCiphertextBytes || strings.ContainsAny(encoded, "\r\n") {
-		return nil, errors.New("invalid AWS KMS ciphertext")
-	}
-	return &wrappedKey{arn: payload[:i], blob: blob}, nil
-}
-
-// ValidateWrappedKey checks the envelope offline without unwrapping the key in bootstrap.
-func (c *Config) ValidateWrappedKey() error {
-	_, err := parseWrappedKey(c.EncryptionKey)
+// ValidateEncryption checks both mounted and generated configurations offline.
+func (c *Config) ValidateEncryption() error {
+	_, _, err := c.parseEncryption()
 	return err
 }
 
-func newKMSClient(ctx context.Context, keyARN string) (*kms.Client, error) {
+// parseEncryption returns no local encryption key in KMS-only mode.
+func (c *Config) parseEncryption() (*cipher.EncryptionKey, string, error) {
+	switch c.EncryptionBackend {
+	case "", EncryptionLocal:
+		if c.KMSKeyARN != "" {
+			return nil, "", errors.New("PROBOD_KMS_KEY_ARN is not allowed in local mode")
+		}
+	case EncryptionLocalWrite, EncryptionKMSWrite, EncryptionKMS:
+		if !kmsKeyARN.MatchString(c.KMSKeyARN) {
+			return nil, "", errors.New("PROBOD_KMS_KEY_ARN must be a full AWS KMS key ARN")
+		}
+	default:
+		return nil, "", errors.New("invalid PROBOD_ENCRYPTION_BACKEND: expected local, local-write, kms-write or kms")
+	}
+
+	if c.EncryptionBackend == EncryptionKMS {
+		if c.EncryptionKey != "" {
+			return nil, "", errors.New("PROBOD_ENCRYPTION_KEY is not allowed in kms mode")
+		}
+
+		if !feedSecret.MatchString(c.CalendarFeedSecret) {
+			return nil, "", errors.New("PROBOD_CALENDAR_FEED_SECRET must be a 64-character lowercase hex secret")
+		}
+
+		return nil, c.CalendarFeedSecret, nil
+	}
+
+	if c.EncryptionKey == "" {
+		return nil, "", errors.New("PROBOD_ENCRYPTION_KEY is required for local and rolling backends")
+	}
+
+	var key cipher.EncryptionKey
+	if err := key.UnmarshalText([]byte(c.EncryptionKey)); err != nil {
+		return nil, "", fmt.Errorf("cannot parse PROBOD_ENCRYPTION_KEY: %w", err)
+	}
+
+	// Calendar tokens predate independent signing secrets. Preserve their
+	// exact signing key while allowing removal of the legacy AES key.
+	sum := sha256.Sum256(append([]byte("audit-program-calendar-feed:"), key[:]...))
+
+	secret := hex.EncodeToString(sum[:])
+	if c.CalendarFeedSecret != "" && c.CalendarFeedSecret != secret {
+		return nil, "", errors.New("PROBOD_CALENDAR_FEED_SECRET does not match the legacy signing secret")
+	}
+
+	return &key, secret, nil
+}
+
+// LoadEncryption returns an application backend and a separate calendar signing secret.
+func (c *Config) LoadEncryption(ctx context.Context) (cipher.Backend, string, error) {
+	key, secret, err := c.parseEncryption()
+	if err != nil {
+		return nil, "", fmt.Errorf("cannot validate encryption configuration: %w", err)
+	}
+
+	if c.EncryptionBackend == "" || c.EncryptionBackend == EncryptionLocal {
+		return *key, secret, nil
+	}
+
+	remote, err := newKMSBackend(ctx, c.KMSKeyARN)
+	if err != nil {
+		return nil, "", fmt.Errorf("cannot configure AWS KMS: %w", err)
+	}
+
+	if key == nil {
+		return remote, secret, nil
+	}
+
+	return cipher.NewRolling(*key, remote, c.EncryptionBackend == EncryptionKMSWrite), secret, nil
+}
+
+func newKMSBackend(ctx context.Context, arn string) (*cipher.KMS, error) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+
 	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("cannot initialize AWS KMS client: %w", err)
+		return nil, fmt.Errorf("cannot initialize AWS KMS: %w", err)
 	}
-	match := kmsKeyARN.FindStringSubmatch(keyARN)
-	if match == nil {
-		return nil, errors.New("expected an AWS KMS key ARN")
-	}
-	// The SDK must reach private KMS endpoints and link-local workload credential providers.
-	client := httpclient.DefaultClient()
+
+	// Workload credential providers and VPC endpoints can be link-local or private.
+	client := httpclient.DefaultPooledClient()
 	client.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
-	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(match[1]), config.WithHTTPClient(client))
-	if err != nil {
-		return nil, errors.New("cannot load AWS configuration for KMS")
-	}
-	return kms.NewFromConfig(cfg), nil
-}
 
-func kmsContext() map[string]string {
-	return map[string]string{"purpose": "probod-encryption-key"}
-}
-
-// WrapEncryptionKey wraps the raw bytes of an existing base64 application key.
-func WrapEncryptionKey(ctx context.Context, value, keyARN string) (string, error) {
-	var key cipher.EncryptionKey
-	if err := key.UnmarshalText([]byte(value)); err != nil {
-		return "", fmt.Errorf("cannot parse existing encryption key: %w", err)
-	}
-	defer clear(key[:])
-
-	ctx, cancel := context.WithTimeout(ctx, kmsTimeout)
-	defer cancel()
-	client, err := newKMSClient(ctx, keyARN)
-	if err != nil {
-		return "", fmt.Errorf("cannot initialize KMS for wrapping: %w", err)
-	}
-	out, err := client.Encrypt(
+	cfg, err := config.LoadDefaultConfig(
 		ctx,
-		&kms.EncryptInput{
-			KeyId:             &keyARN,
-			Plaintext:         key[:],
-			EncryptionContext: kmsContext(),
-		},
+		config.WithRegion(kmsKeyARN.FindStringSubmatch(arn)[1]),
+		config.WithHTTPClient(client),
+		config.WithClientLogMode(0),
 	)
-	// SDK errors can contain arbitrary response bodies. Do not forward them to logs or spans.
 	if err != nil {
-		return "", errors.New("cannot wrap encryption key with AWS KMS: check credentials, kms:Encrypt and key availability")
+		return nil, errors.New("cannot load AWS configuration")
 	}
-	if aws.ToString(out.KeyId) != keyARN || len(out.CiphertextBlob) == 0 || len(out.CiphertextBlob) > kmsMaxCiphertextBytes {
-		return "", errors.New("cannot wrap encryption key: unexpected AWS KMS response")
-	}
-	return kmsPrefix + keyARN + ":" + base64.StdEncoding.EncodeToString(out.CiphertextBlob), nil
-}
 
-// LoadEncryptionKey resolves the configured key once before starting any services.
-func (c *Config) LoadEncryptionKey(ctx context.Context) (cipher.EncryptionKey, error) {
-	var key cipher.EncryptionKey
-	wrapped, err := parseWrappedKey(c.EncryptionKey)
-	if err != nil {
-		return key, fmt.Errorf("cannot parse wrapped encryption key: %w", err)
-	}
-	if wrapped == nil {
-		if err := key.UnmarshalText([]byte(c.EncryptionKey)); err != nil {
-			return key, fmt.Errorf("cannot parse encryption key: %w", err)
+	kmsClient := kms.NewFromConfig(cfg)
+	if endpoint := kmsClient.Options().BaseEndpoint; endpoint != nil {
+		u, err := url.Parse(*endpoint)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+			return nil, errors.New("AWS KMS endpoint must use HTTPS")
 		}
-		return key, nil
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, kmsTimeout)
-	defer cancel()
-	client, err := newKMSClient(ctx, wrapped.arn)
+	remote := cipher.NewKMS(kmsClient, arn)
+	probe := []byte("probod startup")
+
+	ciphertext, err := remote.Encrypt(ctx, "startup", probe)
 	if err != nil {
-		return key, fmt.Errorf("cannot initialize KMS for unwrapping: %w", err)
+		return nil, fmt.Errorf("cannot verify KMS encryption access: %w", err)
 	}
-	out, err := client.Decrypt(
-		ctx,
-		&kms.DecryptInput{
-			KeyId:             &wrapped.arn,
-			CiphertextBlob:    wrapped.blob,
-			EncryptionContext: kmsContext(),
-		},
-	)
+
+	got, err := remote.Decrypt(ctx, "startup", ciphertext)
 	if err != nil {
-		return key, errors.New("cannot unwrap encryption key with AWS KMS: check credentials, kms:Decrypt and key availability")
+		return nil, fmt.Errorf("cannot verify KMS decryption access: %w", err)
 	}
-	defer clear(out.Plaintext)
-	if aws.ToString(out.KeyId) != wrapped.arn || len(out.Plaintext) != len(key) {
-		return key, errors.New("cannot unwrap encryption key: unexpected AWS KMS response")
+
+	if !bytes.Equal(got, probe) {
+		return nil, errors.New("unexpected KMS startup probe response")
 	}
-	copy(key[:], out.Plaintext)
-	return key, nil
+
+	return remote, nil
 }

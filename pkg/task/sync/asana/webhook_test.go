@@ -21,12 +21,66 @@
 package asana
 
 import (
+	"context"
+	"encoding/base64"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
+
+type unavailableBackend struct {
+	t       *testing.T
+	purpose string
+}
+
+func (b unavailableBackend) Encrypt(ctx context.Context, purpose string, data []byte) ([]byte, error) {
+	assert.Same(b.t, b.t.Context(), ctx)
+	assert.Equal(b.t, b.purpose, purpose)
+	assert.Equal(b.t, []byte("secret"), data)
+
+	return nil, context.DeadlineExceeded
+}
+
+func (b unavailableBackend) Decrypt(ctx context.Context, purpose string, data []byte) ([]byte, error) {
+	assert.Same(b.t, b.t.Context(), ctx)
+	assert.Equal(b.t, b.purpose, purpose)
+	assert.Equal(b.t, []byte("sealed"), data)
+
+	return nil, context.DeadlineExceeded
+}
+
+func TestAsanaHookSecret_BackendFailure(t *testing.T) {
+	t.Parallel()
+
+	svc := &Service{encryptionKey: unavailableBackend{t: t, purpose: "secret_ciphertext"}}
+	err := svc.StoreAsanaHookSecret(t.Context(), gid.Nil, "nonce", "secret")
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+
+	secret, err := svc.openAsanaSecret(t.Context(), base64.StdEncoding.EncodeToString([]byte("sealed")))
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.NotErrorIs(t, err, coredata.ErrResourceNotFound)
+	assert.Empty(t, secret)
+}
+
+func TestAsanaAccountsFromConnectors_PreservesDecryptionFailure(t *testing.T) {
+	t.Parallel()
+
+	svc := &Service{encryptionKey: unavailableBackend{t: t, purpose: "encrypted_connection"}}
+	accounts, err := svc.asanaAccountsFromConnectors(
+		t.Context(),
+		coredata.NewNoScope(),
+		[]*coredata.Connector{
+			{EncryptedConnection: []byte("sealed")},
+			{},
+		},
+	)
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.NotErrorIs(t, err, ErrAsanaNotConnected)
+	assert.Empty(t, accounts)
+}
 
 func TestEnqueueAsanaWebhook_InvalidJSON(t *testing.T) {
 	t.Parallel()

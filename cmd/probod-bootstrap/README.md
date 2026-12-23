@@ -1,113 +1,156 @@
-# Protect the application encryption key with AWS KMS
+# Application encryption and rolling AWS KMS migration
 
-`PROBOD_ENCRYPTION_KEY` still accepts a base64-encoded 32-byte key. That mode
-needs no KMS access. To protect the **same** key with KMS, replace its value
-with the envelope emitted by `probod-bootstrap -wrap-encryption-key`. Do not
-generate a new application key for an existing database.
+`probod-bootstrap` normally renders the environment into a probod config.
+The `encryption` subcommands below use an **already rendered** YAML or JSON
+file and do not regenerate it. They never run automatically at startup.
 
-The envelope is `awskms:v1:<KMS key ARN>:<base64 KMS ciphertext>`. It contains
-the KMS `CiphertextBlob` for the **raw 32 bytes**, not for their base64 text.
-Bootstrap validates and writes the envelope unchanged to `probod.encryption-key`
-in YAML or JSON. A directly mounted config can use that same string.
-Each `probod` process requests one KMS `Decrypt` at startup (the SDK may
-retry), checks the key ARN and length, then keeps the key in memory. Values
-still use local AES-256-GCM, with no format change, database rewrite, or
-per-value KMS requests. Other keys, signing secrets and S3 settings are
-independent.
+## Choose a backend
 
-## Access
+| `PROBOD_ENCRYPTION_BACKEND` | Reads | Writes | Required settings |
+| --- | --- | --- | --- |
+| `local` (default) | AES-GCM | AES-GCM | `PROBOD_ENCRYPTION_KEY` |
+| `local-write` | Both | AES-GCM | Legacy key and KMS key ARN |
+| `kms-write` | Both | KMS | Legacy key and KMS key ARN |
+| `kms` | KMS | KMS | `PROBOD_KMS_KEY_ARN` and `PROBOD_CALENDAR_FEED_SECRET`; unset the legacy key |
 
-Use a dedicated symmetric `ENCRYPT_DECRYPT` KMS key per deployment. Supply
-the full key ARN, not an alias. Both commands use the AWS SDK default
-credential chain, e.g. an instance role, EKS Pod Identity or IRSA. KMS uses
-the region in the ARN, not `PROBOD_AWS_*`. Check that neither the environment
-nor shared AWS profiles override the AWS endpoint before sending key material.
-Allow HTTPS access to KMS and to the credential provider.
+In a mounted config, use `probod.encryption-backend`, `probod.encryption-key`,
+`probod.kms-key-arn` and `probod.calendar-feed-secret`. For Kubernetes, see
+the [Helm settings](../../contrib/helm/README.md#encryption-backends).
+The existing base64-encoded 32-byte local key and `aws://`, `awssm://` and
+`awsps://` bootstrap references still work. Local installations need no KMS
+configuration. Do not replace an existing local key with a newly generated one.
 
-Example **runtime role** identity policy (replace the example key ARN):
+In `kms`, the application sends **values** to KMS `Encrypt` and `Decrypt`.
+It never requests, receives or caches the encryption key or a data key.
+Plaintext still exists in the process when used, including in existing TLS
+certificate and webhook signing caches. The calendar signing secret is a
+separate application secret, not an encryption key. Only `local` and the
+two transitional modes require the legacy AES key in memory.
+
+For a **new, empty installation**, set `kms`, the full KMS key ARN, and a
+stable random calendar signing secret (32 random bytes as 64 lowercase hex
+characters, for example from `openssl rand -hex 32` in a secure environment).
+Store it in your secret manager. Changing it invalidates existing calendar
+links. For an **existing database**, follow the rolling procedure instead.
+
+## AWS permissions and availability
+
+Use a customer-managed symmetric `ENCRYPT_DECRYPT` key and a dedicated
+workload role. Set `PROBOD_KMS_KEY_ARN` to the full key ARN, not an alias.
+The SDK derives the region from that ARN and uses its standard credential
+chain, independently of S3 settings. Grant the application and migration
+roles this policy, substituting the real ARN; the KMS key policy must also
+allow the roles directly or enable IAM delegation:
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [{
     "Effect": "Allow",
-    "Action": "kms:Decrypt",
+    "Action": ["kms:Encrypt", "kms:Decrypt"],
     "Resource": "arn:aws:kms:eu-west-1:123456789012:key/12345678-1234-1234-1234-123456789012",
     "Condition": {
-      "StringEquals": {
-        "kms:EncryptionContext:purpose": "probod-encryption-key"
-      }
+      "StringEquals": {"kms:EncryptionContext:purpose": "probod-data"}
     }
   }]
 }
 ```
 
-For a separate, temporary **migration role**, use the same policy with
-`kms:Encrypt` **instead of** `kms:Decrypt`. The KMS key policy must allow
-those roles or delegate to IAM. Neither role needs key administration,
-`kms:GenerateDataKey`, or `kms:DescribeKey`. The context is public and
-case-sensitive. If bootstrap reads the setting from `aws://` / `awssm://`
-or `awsps://`, independently grant access to that specific secret or
-parameter and its decryption key as needed; configure the source region
-with `AWS_REGION`.
+No `GenerateDataKey`, key management, listing or `DescribeKey` permission is
+needed. Bootstrap references to other secrets need separate read grants on
+those resources. Allow HTTPS to the regional KMS endpoint and access to the
+workload's credential provider. Trust only administrator-controlled AWS
+endpoint overrides: the KMS endpoint receives plaintext. Do not enable SDK
+body logging. Encryption context is visible in CloudTrail; it contains
+format and field metadata, never the secret value.
 
-## Migrate and roll back
+All KMS-enabled modes require a successful startup `Encrypt`/`Decrypt`
+round trip. This checks access, **not** whether every stored value is
+readable. At runtime failed KMS operations return errors, with no retry
+under the local key. A KMS outage can prevent startup and interrupt
+features using encrypted data, including TLS certificate loading.
 
-1. Back up the current database and protect a recovery copy of its **existing**
-   key separately. Upgrade `probod`, `probod-bootstrap` and, if applicable, the
-   Helm chart to versions with envelope support before changing the setting.
-2. On a trusted host, inject the existing `PROBOD_ENCRYPTION_KEY` from your
-   secret manager. The migration command accepts the original base64 value
-   or a bootstrap Secrets Manager or Parameter Store reference. It reads only
-   this setting and writes no config file. Never pass the plaintext key as
-   an argument, enable shell tracing, or log the environment.
+Budget for one request per 4,096 plaintext bytes (rounded up) on each
+encryption or decryption, plus retries. For example, a 1 MiB Slack payload
+requires 256 calls in each direction. The versioned format binds each
+chunk to its field, random message ID, total size and chunk index via KMS
+encryption context. A value is limited to 16 MiB, four concurrent requests
+and a 30-second operation deadline, subject to earlier caller deadlines.
+Check latency, quotas, costs and error rates before enabling writes.
+
+## Roll from local to KMS
+
+1. Back up PostgreSQL and retain the original key separately for recovery.
+   Rehearse on a restored copy. Upgrade **all** instances, including workers
+   and scheduled jobs, with the original configuration. Apply the normal
+   database schema migrations. Use a trusted host with the matching
+   `probod-bootstrap` binary, protected config files and access to all rows.
+2. Preserve existing calendar URLs by exporting the signing secret from
+   the current local config. Use a private directory and a new file:
 
    ```sh
-   set -eu
-   umask 077
-   KMS_KEY_ARN='arn:aws:kms:eu-west-1:123456789012:key/12345678-1234-1234-1234-123456789012'
-   wrapped=$(probod-bootstrap -wrap-encryption-key "$KMS_KEY_ARN")
-   test -n "$wrapped"
-   unset PROBOD_ENCRYPTION_KEY
+   probod-bootstrap encryption export-calendar-secret \
+     -cfg-file /etc/probod/config.yml -out /run/private/calendar-feed-secret
    ```
 
-3. Store `$wrapped` as the new `PROBOD_ENCRYPTION_KEY` in your deployment
-   secret, **not alongside** the old value. For Helm, put the single-line
-   string in `probo.encryptionKey` in a protected values file; it flows
-   through the existing Kubernetes Secret. For a secret reference, store
-   the envelope as the referenced value. Protect the envelope and back it
-   up with its ARN. Remove the migration role's access when done.
-4. Restart a canary under the runtime role and verify a known pre-migration
-   encrypted value (for example, exercise an existing connector), then
-   verify a new write/read and roll out to all replicas. A successful
-   startup alone cannot tell whether you wrapped the right 32-byte key.
-   Review old generated configs, deployment history, backups and secret
-   versions for retained plaintext copies.
-5. To roll back, restore the **original** value or reference and restart
-   before downgrading the binaries. Both old and new ciphertext use that key.
+   The command writes only the signing secret to a new mode `0600` file,
+   without a newline. Transfer it securely into `PROBOD_CALENDAR_FEED_SECRET`
+   and remove the temporary copy. Do not print it or pass it on the command
+   line. While the legacy key is present, probod derives the same secret
+   when omitted and rejects a supplied value that does not match.
+3. Set `local-write` with the same local key and the KMS ARN on **every**
+   replica. Wait for all old processes to drain. This prepares dual readers
+   before any KMS values are written.
+4. Roll out `kms-write` with both keys. Wait for local writers and in-flight
+   work to finish. Keep all processes in `kms-write` during the backfill.
+   Use this stage's rendered config, with explicit `probod.pg.addr` and
+   `probod.pg.database`. Check that it points to the intended primary.
 
-Malformed envelopes, access denial, disabled keys, unavailable KMS, and
-invalid decrypt responses stop startup before application services start.
-The KMS operation has a 30-second deadline. There is no generated key,
-plaintext fallback or persistent decrypted cache. Existing processes can
-continue with their in-memory key during an outage; avoid restarting them
-until access is restored. Check the role, key state, region, networking,
-context and CloudTrail on failure.
+   ```sh
+   probod-bootstrap encryption migrate -to kms -cfg-file /etc/probod/config.yml
+   probod-bootstrap encryption verify -cfg-file /etc/probod/config.yml
+   ```
 
-## Rotation
+   The one-shot pass scans connectors (including nested Asana webhook
+   secrets), certificate keys, webhook signing secrets, Slack installations,
+   callbacks and interactive commands, and Asana handshakes. It skips values
+   already in the target format, decrypts and compares each replacement
+   before writing, and updates only if the old ciphertext still matches.
+   A failure leaves completed updates intact. Fix errors and rerun; a
+   conflict means a concurrent write or deletion was skipped.
 
-- **Automatic KMS material rotation** keeps the key ARN. KMS retains the
-  previous material for decryption; no config or data change is needed.
-- **Changing the KMS key ARN** requires rewrapping the same bytes. Use KMS
-  `ReEncrypt` on the decoded ciphertext, specifying the old and new key
-  ARNs and `purpose=probod-encryption-key` as both source and destination
-  encryption contexts. Grant a temporary role `kms:ReEncryptFrom` on the
-  old key and `kms:ReEncryptTo` on the new one only. Use
-  `awskms:v1:<new key ARN>:<base64 returned CiphertextBlob>` as the new
-  value. Grant the runtime role `kms:Decrypt` on the new key, repeat the
-  canary and rollout, then narrow its access. Retain the old key and
-  envelope for rollback and any backups still relying on them.
-- **Changing the application key** is a different operation. It requires
-  re-encryption of stored values and is not performed by this command.
-  Losing the only usable envelope or deleting its KMS key without a
-  recovery copy of the original application key makes the data unreadable.
+   `verify` performs no writes. It decrypts **every** value and counts those
+   still in the other format as `pending`. Both commands exit nonzero on
+   errors, conflicts or pending values. Check the scanned count against the
+   expected database. These are live scans, not a snapshot: drain stale
+   processes and cached writes, then repeat migration and verification until
+   a complete verification succeeds with no pending values.
+5. Only then roll out `kms`, retaining the same ARN and calendar secret.
+   Remove `PROBOD_ENCRYPTION_KEY` from the application, rendered configs
+   and deployment secrets. Preserve restricted offline recovery access for
+   old backups and rollback. Never downgrade directly to a local-only
+   binary while KMS ciphertext may exist.
+
+## Rollback and rotation
+
+Before the first KMS write, revert `local-write` to `local` and remove the
+ARN. After KMS writes, **KMS access is required to roll back**. From `kms`,
+first restore the original local key and deploy `kms-write` everywhere.
+Then deploy `local-write` everywhere, drain KMS writers and run:
+
+```sh
+probod-bootstrap encryption migrate -to local -cfg-file /etc/probod/config.yml
+probod-bootstrap encryption verify -cfg-file /etc/probod/config.yml
+```
+
+Repeat on conflicts or pending values. Only after successful verification
+return to `local` and remove the ARN. If KMS access is lost, restore it
+before proceeding or recover a consistent backup with its original keys.
+
+Prefer automatic KMS rotation **on the same key ARN**. AWS retains previous
+key material for reads; no database rewrite or role change is needed.
+Changing the ARN is not rotation: decryption is pinned to one key. To move
+an upgraded installation to a different ARN, complete the reverse migration
+to local first, then repeat the forward migration with the new ARN. This
+temporarily reintroduces a local key. There is no direct dual-ARN mode.
+Keep all keys required by retained backups enabled and recoverable.

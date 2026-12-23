@@ -103,9 +103,15 @@ probo:
   cookieBanner:
     tcfCmpId: 4095
 
-  # REQUIRED: Base64 32-byte key or the awskms:v1: envelope from
-  # probod-bootstrap -wrap-encryption-key. Wrap the existing key when migrating.
+  # Follow cmd/probod-bootstrap/README.md for local → local-write → kms-write → kms.
+  encryptionBackend: local
+  # Keep the existing base64-encoded 32-byte key until kms mode, then clear it.
   encryptionKey: "CHANGE_ME_ENCRYPTION_KEY"
+  # Required for local-write, kms-write and kms. Use a full key ARN, not an alias.
+  kmsKeyArn: ""
+  # Required in kms mode: the legacy signing value (64 lowercase hex
+  # characters) when migrating, or openssl rand -hex 32 for a new deployment.
+  calendarFeedSecret: ""
 
   service:
     port: 8080
