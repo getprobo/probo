@@ -380,6 +380,17 @@ func (impl *Implm) Run(
 		o.UsePathStyle = impl.cfg.AWS.UsePathStyle
 	})
 
+	// Browsers follow presigned URLs, so they are signed against the public
+	// endpoint when one is set. Rewriting the host after signing would break
+	// the SigV4 signature.
+	presignS3Client := s3Client
+	if impl.cfg.AWS.PresignEndpoint != "" {
+		presignS3Client = s3.NewFromConfig(awsConfig, func(o *s3.Options) {
+			o.UsePathStyle = impl.cfg.AWS.UsePathStyle
+			o.BaseEndpoint = new(impl.cfg.AWS.PresignEndpoint)
+		})
+	}
+
 	err = migrator.NewMigrator(pgClient, coredata.Migrations, l.Named("migrations")).Run(ctx, "migrations")
 	if err != nil {
 		return fmt.Errorf("cannot migrate database schema: %w", err)
@@ -562,7 +573,13 @@ func (impl *Implm) Run(
 		return err
 	}
 
-	fileManagerService := filemanager.NewService(pgClient, baseURL, s3Client, l.Named("filemanager"))
+	fileManagerService := filemanager.NewService(
+		pgClient,
+		baseURL,
+		s3Client,
+		l.Named("filemanager"),
+		filemanager.WithPresignS3Client(presignS3Client),
+	)
 
 	commonThirdPartyEnrichmentCfg, err := impl.buildCommonThirdPartyEnrichmentConfig(l, tp, r, fileManagerService)
 	if err != nil {
@@ -958,8 +975,13 @@ func (impl *Implm) Run(
 		l.Named("itam"),
 	)
 
+	fileStorageEndpoint := impl.cfg.AWS.Endpoint
+	if impl.cfg.AWS.PresignEndpoint != "" {
+		fileStorageEndpoint = impl.cfg.AWS.PresignEndpoint
+	}
+
 	fileStorageOrigin, err := awsconfig.CSPFileStorageOrigin(
-		impl.cfg.AWS.Endpoint,
+		fileStorageEndpoint,
 		impl.cfg.AWS.Region,
 		impl.cfg.AWS.Bucket,
 		impl.cfg.AWS.UsePathStyle,

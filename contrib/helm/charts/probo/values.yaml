@@ -649,6 +649,11 @@ s3:
   # For AWS S3, leave endpoint empty
   # For S3-compatible storage (SeaweedFS, DigitalOcean Spaces, etc.), set the endpoint
   endpoint: ""
+  # Endpoint that browser-facing presigned download URLs are signed
+  # against, when the S3 endpoint above (or the bundled SeaweedFS
+  # service) is not reachable from browsers. Object reads and writes keep
+  # using the S3 endpoint. Leave empty to sign against the S3 endpoint.
+  presignEndpoint: ""
   # Set both to authenticate with a static key pair. On AWS, set
   # seaweedfs.enabled=false and leave endpoint, accessKeyId, and
   # secretAccessKey empty to use the AWS SDK default credential chain
