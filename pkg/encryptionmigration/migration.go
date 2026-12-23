@@ -138,6 +138,35 @@ func Run(
 		}
 	}
 
+	// Older replicas can repopulate the unlogged plaintext TLS cache during
+	// the first rollout. Only the encrypted certificates table is authoritative.
+	err := db.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if !verifyOnly {
+				if _, err := conn.Exec(ctx, `DELETE FROM cached_certificates`); err != nil {
+					return errors.New("cannot purge cached_certificates")
+				}
+
+				return nil
+			}
+
+			var found bool
+			if err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM cached_certificates)`).Scan(&found); err != nil {
+				return errors.New("cannot check cached_certificates")
+			}
+
+			if found {
+				return errors.New("cached_certificates still contains legacy private keys; drain old replicas and rerun migration")
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return m.stats, fmt.Errorf("cannot complete certificate cache cleanup: %w", err)
+	}
+
 	return m.stats, nil
 }
 

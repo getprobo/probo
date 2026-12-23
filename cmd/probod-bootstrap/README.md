@@ -22,8 +22,8 @@ configuration. Do not replace an existing local key with a newly generated one.
 
 In `kms`, the application sends **values** to KMS `Encrypt` and `Decrypt`.
 It never requests, receives or caches the encryption key or a data key.
-Plaintext still exists in the process when used, including in existing TLS
-certificate and webhook signing caches. The calendar signing secret is a
+Plaintext still exists in the process when used, including in the in-memory
+TLS certificate and webhook signing caches. The calendar signing secret is a
 separate application secret, not an encryption key. Only `local` and the
 two transitional modes require the legacy AES key in memory.
 
@@ -83,8 +83,16 @@ Check latency, quotas, costs and error rates before enabling writes.
 1. Back up PostgreSQL and retain the original key separately for recovery.
    Rehearse on a restored copy. Upgrade **all** instances, including workers
    and scheduled jobs, with the original configuration. Apply the normal
-   database schema migrations. Use a trusted host with the matching
-   `probod-bootstrap` binary, protected config files and access to all rows.
+   database schema migrations. The upgrade clears the old unlogged
+   `cached_certificates` table, which held copies of plaintext TLS private
+   keys. New replicas use only the encrypted `certificates` table and a
+   process-local TLS cache. Old replicas may repopulate the legacy cache
+   until drained; if staying on `local`, clear it again after the rollout
+   with `DELETE FROM cached_certificates;`. This does not erase old backups.
+   Use a trusted host with the matching `probod-bootstrap` binary, protected
+   config files and access to all rows. The migration role needs `SELECT`
+   and `UPDATE` on the affected tables and `SELECT` and `DELETE` on
+   `cached_certificates`. Verification requires only `SELECT`.
 2. Preserve existing calendar URLs by exporting the signing secret from
    the current local config. Use a private directory and a new file:
 
@@ -116,12 +124,14 @@ Check latency, quotas, costs and error rates before enabling writes.
    callbacks and interactive commands, and Asana handshakes. It skips values
    already in the target format, decrypts and compares each replacement
    before writing, and updates only if the old ciphertext still matches.
-   A failure leaves completed updates intact. Fix errors and rerun; a
-   conflict means a concurrent write or deletion was skipped.
+   It also clears `cached_certificates` after the scan. A failure leaves
+   completed updates intact. Fix errors and rerun; a conflict means a
+   concurrent write or deletion was skipped.
 
    `verify` performs no writes. It decrypts **every** value and counts those
-   still in the other format as `pending`. Both commands exit nonzero on
-   errors, conflicts or pending values. Check the scanned count against the
+   still in the other format as `pending`. It also fails if the legacy TLS
+   cache is not empty. Both commands exit nonzero on errors, conflicts or
+   pending values. Check the scanned count against the
    expected database. These are live scans, not a snapshot: drain stale
    processes and cached writes, then repeat migration and verification until
    a complete verification succeeds with no pending values.

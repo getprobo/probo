@@ -56,13 +56,21 @@ type (
 )
 
 func (s *kmsStub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
 	var req kmsRequest
-	assert.NoError(s.t, json.NewDecoder(r.Body).Decode(&req))
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		// Rejecting one chunk cancels sibling requests, even mid-upload.
+		if r.Context().Err() == nil {
+			s.t.Errorf("cannot decode KMS request: %v", err)
+		}
+
+		return
+	}
+
 	assert.Equal(s.t, testARN, req.KeyID)
 	assert.Equal(s.t, "probod-data", req.EncryptionContext["purpose"])
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	if s.deny {
 		http.Error(w, `{"__type":"AccessDeniedException","message":"private-value"}`, http.StatusBadRequest)

@@ -135,6 +135,34 @@ LIMIT 1
 	return nil
 }
 
+// Consume takes the current ciphertext under the same transaction that saves
+// the registration. A concurrent migration either wins before this DELETE or
+// observes the moved secret in connector settings after commit.
+func (h *AsanaWebhookHandshake) Consume(ctx context.Context, tx pg.Tx) error {
+	const q = `
+DELETE FROM asana_webhook_handshakes
+WHERE nonce = @nonce
+    AND connector_id = @connector_id
+    AND octet_length(secret_ciphertext) > 0
+RETURNING secret_ciphertext
+`
+
+	err := tx.QueryRow(
+		ctx,
+		q,
+		pgx.StrictNamedArgs{"nonce": h.Nonce, "connector_id": h.ConnectorID},
+	).Scan(&h.SecretCiphertext)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrResourceNotFound
+	}
+
+	if err != nil {
+		return fmt.Errorf("cannot consume Asana webhook handshake: %w", err)
+	}
+
+	return nil
+}
+
 func (h *AsanaWebhookHandshake) Delete(ctx context.Context, conn pg.Querier) error {
 	q := `
 DELETE FROM asana_webhook_handshakes

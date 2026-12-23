@@ -134,7 +134,7 @@ func (s *Selector) checkRoutable(ctx context.Context, domain string) error {
 }
 
 func (s *Selector) loadFromDatabase(ctx context.Context, domain string) (*tls.Certificate, error) {
-	var cert *tls.Certificate
+	var certificate coredata.Certificate
 
 	err := s.pg.WithConn(
 		ctx,
@@ -143,69 +143,24 @@ func (s *Selector) loadFromDatabase(ctx context.Context, domain string) (*tls.Ce
 				return err
 			}
 
-			var cache coredata.CachedCertificate
-			if err := cache.LoadByDomain(ctx, conn, domain); err != nil {
-				if !errors.Is(err, coredata.ErrResourceNotFound) {
-					return fmt.Errorf("cannot load certificate cache: %w", err)
-				}
-
-				if err := s.rebuildCacheEntry(ctx, conn, domain); err != nil {
-					return fmt.Errorf("cannot rebuild cache entry: %w", err)
-				}
-
-				if err := cache.LoadByDomain(ctx, conn, domain); err != nil {
-					return fmt.Errorf("cannot load certificate from cache after rebuild: %w", err)
-				}
-			}
-
-			fullCertPEM := cache.CertificatePEM
-			if cache.CertificateChain != nil {
-				fullCertPEM += "\n" + *cache.CertificateChain
-			}
-
-			tlsCert, err := tls.X509KeyPair([]byte(fullCertPEM), []byte(cache.PrivateKeyPEM))
-			if err != nil {
-				return fmt.Errorf("cannot parse certificate: %w", err)
-			}
-
-			cert = &tlsCert
-
-			return nil
+			return certificate.LoadByHostname(ctx, conn, coredata.NewNoScope(), domain)
 		},
 	)
 	if err != nil {
-		return nil, err
-	}
-
-	return cert, nil
-}
-
-func (s *Selector) rebuildCacheEntry(ctx context.Context, conn pg.Querier, domain string) error {
-	if err := requireRoutableDomain(ctx, conn, domain); err != nil {
-		return err
-	}
-
-	var certificate coredata.Certificate
-	if err := certificate.LoadByHostname(ctx, conn, coredata.NewNoScope(), domain); err != nil {
-		return fmt.Errorf("cannot load certificate: %w", err)
+		return nil, fmt.Errorf("cannot load certificate: %w", err)
 	}
 
 	if !certificateServable(&certificate) {
-		return ErrCertificateUnavailable
+		return nil, ErrCertificateUnavailable
 	}
 
+	// Release the database connection before KMS I/O. Parsed TLS keys live
+	// only in this selector's memory, never in the legacy PostgreSQL cache.
 	if err := certificate.ParseCertificate(ctx, s.encryptionKey); err != nil {
-		return fmt.Errorf("cannot parse certificate: %w", err)
+		return nil, fmt.Errorf("cannot parse certificate: %w", err)
 	}
 
-	s.cache.Store(domain, certificate.SSLCertificate)
-
-	var cache coredata.CachedCertificate
-	if err := cache.RefreshFromCertificate(ctx, conn, &certificate, s.encryptionKey); err != nil {
-		return fmt.Errorf("cannot insert cache entry: %w", err)
-	}
-
-	return nil
+	return certificate.SSLCertificate, nil
 }
 
 func certificateServable(certificate *coredata.Certificate) bool {

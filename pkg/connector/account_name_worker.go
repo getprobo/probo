@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"time"
 
+	"go.gearno.de/kit/httpclient"
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	"go.gearno.de/kit/worker"
@@ -322,6 +323,7 @@ func (h *accountNameHandler) newHTTPNameResolver(
 	tx pg.Tx,
 	scope coredata.Scoper,
 	dbConnector *coredata.Connector,
+	opts ...httpclient.Option,
 ) (drivers.NameResolver, error) {
 	reg, ok := h.providerRegistry.Get(dbConnector.Provider)
 	if !ok || reg.NewNameResolver == nil {
@@ -340,6 +342,7 @@ func (h *accountNameHandler) newHTTPNameResolver(
 		h.connectorRegistry,
 		h.providerRegistry,
 		dbConnector,
+		opts...,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("cannot create HTTP client for connector: %w", err)
@@ -347,7 +350,7 @@ func (h *accountNameHandler) newHTTPNameResolver(
 
 	if oauth2Conn != nil && oauth2Conn.AccessToken != tokenBefore {
 		dbConnector.UpdatedAt = time.Now()
-		if err := dbConnector.Update(ctx, tx, scope, h.encryptionKey); err != nil {
+		if err := dbConnector.UpdateConnection(ctx, tx, scope, h.encryptionKey); err != nil {
 			return nil, fmt.Errorf("cannot persist refreshed token for connector %s: %w", dbConnector.ID, err)
 		}
 	}

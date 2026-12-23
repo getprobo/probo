@@ -109,6 +109,7 @@ func (c *Certificate) ParseCertificate(ctx context.Context, encryptionKey cipher
 	if err != nil {
 		return fmt.Errorf("cannot decrypt private key: %w", err)
 	}
+	defer clear(privateKeyPEM)
 
 	if len(privateKeyPEM) == 0 {
 		return fmt.Errorf("no private key data")
@@ -737,65 +738,6 @@ WHERE
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
 		return fmt.Errorf("cannot query certificates with pending challenges: %w", err)
-	}
-
-	result, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Certificate])
-	if err != nil {
-		return fmt.Errorf("cannot collect certificates: %w", err)
-	}
-
-	*certificates = result
-
-	return nil
-}
-
-// LoadActiveReferenced loads active certificates that are still referenced by
-// at least one custom domain. Certificates left behind after a domain is
-// deleted must not be warmed into the TLS cache or served by SNI alone.
-func (certificates *Certificates) LoadActiveReferenced(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-) error {
-	q := `
-SELECT
-	id,
-	hostname,
-	http_challenge_token,
-	http_challenge_key_auth,
-	http_challenge_url,
-	http_order_url,
-	ssl_certificate,
-	encrypted_ssl_private_key,
-	ssl_certificate_chain,
-	status,
-	ssl_expires_at,
-	ssl_retry_count,
-	ssl_last_attempt_at,
-	provisioning_error,
-	created_at,
-	updated_at
-FROM
-	certificates
-WHERE
-	%s
-	AND status = @status
-	AND ssl_certificate IS NOT NULL
-	AND EXISTS (
-		SELECT 1
-		FROM custom_domains
-		WHERE custom_domains.certificate_id = certificates.id
-	)
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.NamedArgs{"status": string(CertificateStatusActive)}
-	maps.Copy(args, scope.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query active referenced certificates: %w", err)
 	}
 
 	result, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Certificate])

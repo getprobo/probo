@@ -120,6 +120,7 @@ func database(t *testing.T) *pg.Client {
 		`
 CREATE TEMP TABLE connectors (id text PRIMARY KEY, provider text, encrypted_connection bytea NOT NULL, settings jsonb);
 CREATE TEMP TABLE certificates (id text PRIMARY KEY, encrypted_ssl_private_key bytea);
+CREATE TEMP TABLE cached_certificates (domain text PRIMARY KEY, private_key_pem text NOT NULL);
 CREATE TEMP TABLE webhook_subscriptions (id text PRIMARY KEY, encrypted_signing_secret bytea NOT NULL);
 CREATE TEMP TABLE slackbot_installations (id text PRIMARY KEY, encrypted_access_token bytea NOT NULL, encrypted_refresh_token bytea);
 CREATE TEMP TABLE slackbot_bind_callbacks (team_id text, user_id text, encrypted_response_url bytea NOT NULL, PRIMARY KEY (team_id, user_id));
@@ -163,6 +164,25 @@ func check(t *testing.T, db *pg.Client, query string, args ...any) {
 
 func encoded(value string) string {
 	return base64.StdEncoding.EncodeToString([]byte("secret_ciphertext:" + value))
+}
+
+func TestRun_PurgesLegacyPlaintextCache(t *testing.T) {
+	t.Parallel()
+	db := database(t)
+	exec(t, db, `INSERT INTO cached_certificates VALUES ('test.example', 'sensitive')`)
+
+	target := &backend{toKMS: true}
+
+	_, err := encryptionmigration.Run(t.Context(), db, target, true, true)
+	assert.ErrorContains(t, err, "cached_certificates")
+	check(t, db, `SELECT COUNT(*) = 1 FROM cached_certificates`)
+
+	_, err = encryptionmigration.Run(t.Context(), db, target, true, false)
+	require.NoError(t, err)
+	check(t, db, `SELECT COUNT(*) = 0 FROM cached_certificates`)
+
+	_, err = encryptionmigration.Run(t.Context(), db, target, true, true)
+	require.NoError(t, err)
 }
 
 func TestRun_MigrateVerifyAndRollBack(t *testing.T) {

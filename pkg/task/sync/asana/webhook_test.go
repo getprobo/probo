@@ -23,10 +23,14 @@ package asana
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
@@ -63,6 +67,46 @@ func TestAsanaHookSecret_BackendFailure(t *testing.T) {
 	assert.ErrorIs(t, err, context.DeadlineExceeded)
 	assert.NotErrorIs(t, err, coredata.ErrResourceNotFound)
 	assert.Empty(t, secret)
+}
+
+func TestAsanaHookSecret_ConsumeFollowsMigrationAndRollsBack(t *testing.T) {
+	t.Parallel()
+	db := test.PGClient(t)
+	id := gid.New(gid.NewTenantID(), coredata.ConnectorEntityType)
+	handshake := coredata.AsanaWebhookHandshake{
+		Nonce:            id.String(),
+		ConnectorID:      id,
+		SecretCiphertext: []byte("old"),
+		CreatedAt:        time.Now(),
+	}
+	ctx := t.Context()
+	require.NoError(t, db.WithConn(ctx, handshake.Insert))
+	t.Cleanup(func() {
+		assert.NoError(t, db.WithConn(context.Background(), handshake.Delete))
+	})
+
+	failedSave := errors.New("settings not saved")
+	err := db.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE asana_webhook_handshakes SET secret_ciphertext = 'migrated' WHERE nonce = $1`, handshake.Nonce); err != nil {
+			return err
+		}
+
+		if err := handshake.Consume(ctx, tx); err != nil {
+			return err
+		}
+
+		assert.Equal(t, []byte("migrated"), handshake.SecretCiphertext)
+
+		var other coredata.AsanaWebhookHandshake
+		assert.ErrorIs(t, other.LoadByNonce(ctx, tx, handshake.Nonce), coredata.ErrResourceNotFound)
+
+		return failedSave
+	})
+	require.ErrorIs(t, err, failedSave)
+	require.NoError(t, db.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return handshake.LoadByNonce(ctx, conn, handshake.Nonce)
+	}))
+	assert.Equal(t, []byte("old"), handshake.SecretCiphertext)
 }
 
 func TestAsanaAccountsFromConnectors_PreservesDecryptionFailure(t *testing.T) {

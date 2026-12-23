@@ -662,25 +662,6 @@ func (h *pollOrderHandler) issueCertificate(
 				return fmt.Errorf("cannot update certificate: %w", err)
 			}
 
-			cache := &coredata.CachedCertificate{
-				Domain:           row.Hostname,
-				CertificatePEM:   string(cert.CertPEM),
-				PrivateKeyPEM:    string(cert.KeyPEM),
-				CertificateChain: &chainStr,
-				ExpiresAt:        cert.ExpiresAt,
-				CachedAt:         time.Now(),
-				CertificateID:    row.ID,
-			}
-
-			if err := cache.Upsert(ctx, tx); err != nil {
-				h.logger.ErrorCtx(
-					ctx,
-					"cannot update certificate cache",
-					log.String("hostname", row.Hostname),
-					log.Error(err),
-				)
-			}
-
 			return nil
 		},
 	)

@@ -146,13 +146,7 @@ func newSelectorFixture(t *testing.T, expiresAt time.Time) *selectorFixture {
 					return err
 				}
 
-				if err := domain.Insert(ctx, tx, f.scope); err != nil {
-					return err
-				}
-
-				var cache coredata.CachedCertificate
-
-				return cache.RefreshFromCertificate(ctx, tx, certificate, f.key)
+				return domain.Insert(ctx, tx, f.scope)
 			},
 		),
 	)
@@ -219,13 +213,7 @@ func TestSelectorGetCertificate_Renewal(t *testing.T) {
 					f.client.WithTx(
 						t.Context(),
 						func(ctx context.Context, tx pg.Tx) error {
-							if err := f.certificate.Update(ctx, tx, f.scope); err != nil {
-								return err
-							}
-
-							var cache coredata.CachedCertificate
-
-							return cache.RefreshFromCertificate(ctx, tx, f.certificate, f.key)
+							return f.certificate.Update(ctx, tx, f.scope)
 						},
 					),
 				)
@@ -300,35 +288,55 @@ func TestSelectorGetCertificate_DomainNoLongerRoutable(t *testing.T) {
 	}
 }
 
-func TestSelectorGetCertificate_RebuildsExpiredCache(t *testing.T) {
+func TestSelectorGetCertificate_NeverUsesPlaintextDatabaseCache(t *testing.T) {
 	t.Parallel()
 
-	f := newSelectorFixture(t, time.Now().Add(24*time.Hour))
+	f := newSelectorFixture(t, time.Now().Add(90*24*time.Hour))
 	selector := certmanager.NewSelector(f.client, f.key)
 	hello := &tls.ClientHelloInfo{ServerName: f.domain.Domain}
 	_, err := selector.GetCertificate(hello)
 	require.NoError(t, err)
 
-	setSelectorCertificate(t, f, time.Now().Add(90*24*time.Hour), 2)
+	var cached bool
+
+	require.NoError(
+		t,
+		f.client.WithConn(
+			t.Context(),
+			func(ctx context.Context, conn pg.Querier) error {
+				return conn.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM cached_certificates WHERE domain = $1)", f.domain.Domain).Scan(&cached)
+			},
+		),
+	)
+	assert.False(t, cached, "a successful handshake must not persist the decrypted private key")
+
+	// An old replica could still write its cache during a rolling upgrade.
+	key, err := f.certificate.DecryptPrivateKey(t.Context(), f.key)
+	require.NoError(t, err)
 	require.NoError(
 		t,
 		f.client.WithTx(
 			t.Context(),
 			func(ctx context.Context, tx pg.Tx) error {
-				if err := f.certificate.Update(ctx, tx, f.scope); err != nil {
-					return err
-				}
-
-				_, err := tx.Exec(ctx, "UPDATE cached_certificates SET expires_at = NOW() - INTERVAL '1 hour' WHERE domain = $1", f.domain.Domain)
+				_, err := tx.Exec(
+					ctx,
+					`INSERT INTO cached_certificates (domain, certificate_id, certificate_pem, private_key_pem, expires_at, cached_at)
+					VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT DO NOTHING`,
+					f.domain.Domain,
+					f.certificate.ID,
+					string(f.certificate.SSLCertificatePEM),
+					string(key),
+					*f.certificate.SSLExpiresAt,
+				)
 
 				return err
 			},
 		),
 	)
 
-	cert, err := selector.GetCertificate(hello)
-	require.NoError(t, err)
-	assert.Equal(t, f.certificate.SSLCertificate.Certificate, cert.Certificate)
+	cert, err := certmanager.NewSelector(f.client, cipher.EncryptionKey{1}).GetCertificate(hello)
+	assert.ErrorContains(t, err, "cannot decrypt")
+	assert.Nil(t, cert)
 }
 
 func TestSelectorGetCertificate_NoSNI(t *testing.T) {
@@ -365,13 +373,7 @@ func TestSelectorGetCertificate_RebuildsUnexpiredCertificateWhenNotActive(t *tes
 					f.client.WithTx(
 						t.Context(),
 						func(ctx context.Context, tx pg.Tx) error {
-							if err := f.certificate.Update(ctx, tx, f.scope); err != nil {
-								return err
-							}
-
-							_, err := tx.Exec(ctx, "DELETE FROM cached_certificates WHERE domain = $1", f.domain.Domain)
-
-							return err
+							return f.certificate.Update(ctx, tx, f.scope)
 						},
 					),
 				)
@@ -404,13 +406,7 @@ func TestSelectorGetCertificate_UnavailableWithoutServableMaterial(t *testing.T)
 				f.client.WithTx(
 					t.Context(),
 					func(ctx context.Context, tx pg.Tx) error {
-						if err := f.certificate.Update(ctx, tx, f.scope); err != nil {
-							return err
-						}
-
-						_, err := tx.Exec(ctx, "DELETE FROM cached_certificates WHERE domain = $1", f.domain.Domain)
-
-						return err
+						return f.certificate.Update(ctx, tx, f.scope)
 					},
 				),
 			)

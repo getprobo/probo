@@ -36,7 +36,6 @@ type (
 	Service struct {
 		pg                   *pg.Client
 		acmeService          *ACMEService
-		encryptionKey        cipher.Backend
 		logger               *log.Logger
 		beginChallengeWorker *worker.Worker[coredata.Certificate]
 		pollOrderWorker      *worker.Worker[coredata.Certificate]
@@ -65,10 +64,9 @@ func NewService(
 	logger *log.Logger,
 ) *Service {
 	service := &Service{
-		pg:            pgClient,
-		acmeService:   acmeService,
-		encryptionKey: encryptionKey,
-		logger:        logger,
+		pg:          pgClient,
+		acmeService: acmeService,
+		logger:      logger,
 	}
 
 	if acmeService == nil {
@@ -104,7 +102,6 @@ func NewService(
 	)
 	service.renewWorker = NewRenewWorker(
 		pgClient,
-		encryptionKey,
 		logger.Named("renew-worker"),
 		worker.WithInterval(renewalInterval),
 	)

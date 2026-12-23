@@ -2377,12 +2377,6 @@ func (impl *Implm) runCompliancePortalServer(
 
 	certSelector := certmanager.NewSelector(pgClient, encryptionKey)
 
-	warmer := certmanager.NewCacheStore(pgClient, encryptionKey, l)
-	if err := warmer.WarmCache(ctx); err != nil {
-		span.RecordError(err)
-		l.ErrorCtx(ctx, "cannot warm certificate cache", log.Error(err))
-	}
-
 	httpACMEHandler := certmanager.NewACMEChallengeHandler(
 		pgClient,
 		l.Named("http_acme_handler"),
