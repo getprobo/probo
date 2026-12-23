@@ -817,10 +817,14 @@
       "processor": "Sous-traitant"
     }
   },
-  "thirdPartiesMultiSelectField": {
-    "addPlaceholder": "Ajouter des tiers...",
-    "empty": "Aucun tiers disponible",
-    "remove": "Retirer {{name}}"
+  "thirdPartyMultiSelect": {
+    "placeholder": "Ajouter des tiers...",
+    "search": "Rechercher un tiers",
+    "empty": "Aucun tiers",
+    "loadMore": "Charger plus",
+    "remove": "Retirer {{name}}",
+    "none": "Aucun",
+    "selectedCount": "{{count}} sélectionnés"
   },
   "linkedInternalControlsCard": {
     "title": "Contrôles internes",

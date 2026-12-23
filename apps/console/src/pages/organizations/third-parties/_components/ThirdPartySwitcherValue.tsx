@@ -21,9 +21,8 @@
 import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
 
 import type { ThirdPartySwitcherValueQuery } from "#/__generated__/core/ThirdPartySwitcherValueQuery.graphql";
+import { ThirdPartyAvatar } from "#/components/third-parties/ThirdPartyAvatar";
 import { NavPanelSwitcherValue } from "#/pages/organizations/_components/NavPanelSwitcher";
-
-import { ThirdPartySwitcherAvatar } from "./ThirdPartySwitcherAvatar";
 
 export const thirdPartySwitcherValueQuery = graphql`
   query ThirdPartySwitcherValueQuery($thirdPartyId: ID!) {
@@ -49,7 +48,7 @@ export function ThirdPartySwitcherValue({ fallback, queryRef }: ThirdPartySwitch
   }
   return (
     <>
-      <ThirdPartySwitcherAvatar name={data.node.name} websiteUrl={data.node.websiteUrl} />
+      <ThirdPartyAvatar name={data.node.name} websiteUrl={data.node.websiteUrl} />
       <NavPanelSwitcherValue>{data.node.name}</NavPanelSwitcherValue>
     </>
   );

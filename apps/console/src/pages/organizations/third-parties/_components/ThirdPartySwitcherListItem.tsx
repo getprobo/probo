@@ -22,12 +22,11 @@ import { graphql, useFragment } from "react-relay";
 import { useParams } from "react-router";
 
 import type { ThirdPartySwitcherListItem_thirdParty$key } from "#/__generated__/core/ThirdPartySwitcherListItem_thirdParty.graphql";
+import { ThirdPartyAvatar } from "#/components/third-parties/ThirdPartyAvatar";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NavPanelSwitcherListItem } from "#/pages/organizations/_components/NavPanelSwitcherListItem";
 
 import { thirdPartyHref } from "../_lib/thirdPartySections";
-
-import { ThirdPartySwitcherAvatar } from "./ThirdPartySwitcherAvatar";
 
 const thirdPartySwitcherListItemFragment = graphql`
   fragment ThirdPartySwitcherListItem_thirdParty on ThirdParty {
@@ -51,7 +50,7 @@ export function ThirdPartySwitcherListItem({ thirdPartyKey }: ThirdPartySwitcher
       to={thirdPartyHref(organizationId, thirdParty.id)}
       name={thirdParty.name}
       detail={thirdParty.websiteUrl ?? undefined}
-      leading={<ThirdPartySwitcherAvatar name={thirdParty.name} websiteUrl={thirdParty.websiteUrl} />}
+      leading={<ThirdPartyAvatar name={thirdParty.name} websiteUrl={thirdParty.websiteUrl} />}
       selected={thirdPartyId === thirdParty.id}
     />
   );

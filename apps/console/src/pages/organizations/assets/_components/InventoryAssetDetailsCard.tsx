@@ -44,6 +44,7 @@ import type { InventoryAssetDetailsCardMutation } from "#/__generated__/core/Inv
 import { PeopleMenu } from "#/components/people/PeopleMenu";
 import { ResourceTagEditor, type ResourceTagEditorHandle } from "#/components/tags/ResourceTagEditor";
 import { TagList } from "#/components/tags/TagList";
+import { ThirdPartyMultiSelect } from "#/components/third-parties/ThirdPartyMultiSelect";
 import { TonedCard } from "#/components/TonedCard/TonedCard";
 import { useMutation } from "#/lib/relay/useMutation";
 
@@ -51,7 +52,6 @@ import { assetKindLabel } from "../_lib/assetKindLabel";
 import { assetTagListLabels } from "../_lib/assetTagListLabels";
 
 import { AssetStatusBadge } from "./AssetStatusBadge";
-import { AssetThirdPartySelect } from "./AssetThirdPartySelect";
 import { assetCardFields } from "./variants";
 
 const inventoryAssetDetailsCardFragment = graphql`
@@ -91,6 +91,7 @@ const inventoryAssetDetailsCardFragment = graphql`
         node {
           id
           name
+          websiteUrl
         }
       }
     }
@@ -392,15 +393,19 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
           </AssetProperty>
           <AssetProperty className={property()} label={t("details.fields.thirdParties")} controlId={thirdPartyId}>
             <Suspense fallback={<TextFieldSkeleton />}>
-              <AssetThirdPartySelect
+              <ThirdPartyMultiSelect
                 id={thirdPartyId}
                 organizationId={asset.organization.id}
                 value={thirdPartyIds}
-                disabled={!canUpdate || isUpdating}
+                disabled={isUpdating}
+                selectionDisplay="inline"
+                readOnly={!canUpdate}
                 labeled={false}
                 label={t("details.fields.thirdParties")}
                 known={asset.thirdParties?.edges.flatMap(edge => (
-                  edge.node == null ? [] : [{ id: edge.node.id, name: edge.node.name }]
+                  edge.node == null
+                    ? []
+                    : [{ id: edge.node.id, name: edge.node.name, websiteUrl: edge.node.websiteUrl }]
                 )) ?? []}
                 onValueChange={setThirdPartyIds}
               />

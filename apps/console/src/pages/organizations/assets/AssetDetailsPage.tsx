@@ -192,7 +192,7 @@ export function AssetDetailsPage(props: Props) {
           name="thirdPartyIds"
           selectedThirdParties={thirdParties}
           label={t("assetDetailsPage.fields.thirdParties")}
-          disabled={!assetEntry.canUpdate}
+          readOnly={!assetEntry.canUpdate}
         />
 
         <div className="flex justify-end">

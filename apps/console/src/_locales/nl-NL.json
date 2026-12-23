@@ -816,10 +816,14 @@
       "processor": "Verwerker"
     }
   },
-  "thirdPartiesMultiSelectField": {
-    "addPlaceholder": "Derde partijen toevoegen...",
-    "empty": "Geen derde partijen beschikbaar",
-    "remove": "{{name}} verwijderen"
+  "thirdPartyMultiSelect": {
+    "placeholder": "Derde partijen toevoegen...",
+    "search": "Derde partijen zoeken",
+    "empty": "Geen derde partijen",
+    "loadMore": "Meer laden",
+    "remove": "{{name}} verwijderen",
+    "none": "Geen",
+    "selectedCount": "{{count}} geselecteerd"
   },
   "linkedInternalControlsCard": {
     "title": "Interne controles",

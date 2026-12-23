@@ -522,10 +522,14 @@
       "processor": "Processor"
     }
   },
-  "thirdPartiesMultiSelectField": {
-    "addPlaceholder": "Add third parties...",
-    "empty": "No third parties available",
-    "remove": "Remove {{name}}"
+  "thirdPartyMultiSelect": {
+    "placeholder": "Add third parties...",
+    "search": "Search third parties",
+    "empty": "No third parties",
+    "loadMore": "Load more",
+    "remove": "Remove {{name}}",
+    "none": "None",
+    "selectedCount": "{{count}} selected"
   },
   "linkedInternalControlsCard": {
     "title": "Internal controls",

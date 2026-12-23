@@ -147,9 +147,7 @@
       "empty": "Geen assets komen overeen met deze filters."
     },
     "placeholders": {
-      "noThirdParties": "Geen derde partijen",
-      "noPeople": "Geen personen",
-      "noThirdPartyMatches": "Geen derde partijen"
+      "noPeople": "Geen personen"
     },
     "actions": {
       "add": "Asset toevoegen",

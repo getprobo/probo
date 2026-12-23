@@ -97,6 +97,7 @@ export const businessFunctionDetailsPageQuery = graphql`
             node {
               id
               name
+              websiteUrl
             }
           }
           pageInfo {
@@ -145,6 +146,7 @@ const updateBusinessFunctionMutation = graphql`
             node {
               id
               name
+              websiteUrl
             }
           }
           pageInfo {
@@ -485,7 +487,7 @@ export function BusinessFunctionDetailsPage({
               name="thirdPartyIds"
               selectedThirdParties={thirdParties}
               label={t("businessFunctionDetailsPage.fields.thirdParties")}
-              disabled={!canEditDependencies}
+              readOnly={!canEditDependencies}
             />
 
             <div className="flex justify-end">

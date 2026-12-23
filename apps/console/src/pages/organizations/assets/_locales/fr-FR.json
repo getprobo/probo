@@ -146,9 +146,7 @@
       "empty": "Aucun actif ne correspond à ces filtres."
     },
     "placeholders": {
-      "noThirdParties": "Aucun tiers",
-      "noPeople": "Aucune personne",
-      "noThirdPartyMatches": "Aucun tiers"
+      "noPeople": "Aucune personne"
     },
     "actions": {
       "add": "Ajouter un actif",

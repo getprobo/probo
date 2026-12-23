@@ -40,11 +40,11 @@ import { Navigate, useNavigate, useSearchParams } from "react-router";
 
 import type { NewAssetPageQuery } from "#/__generated__/core/NewAssetPageQuery.graphql";
 import { PeopleMenu } from "#/components/people/PeopleMenu";
+import { ThirdPartyMultiSelect } from "#/components/third-parties/ThirdPartyMultiSelect";
 import { useCreateAsset } from "#/hooks/graph/AssetGraph";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
-import { AssetThirdPartySelect } from "./_components/AssetThirdPartySelect";
 import { newAssetPage } from "./_components/variants";
 import { assetListSearch, assetsPath, isDeactivatedOrigin } from "./_lib/assetPath";
 
@@ -255,7 +255,7 @@ export function NewAssetPage(props: NewAssetPageProps) {
               </Field>
             )}
           >
-            <AssetThirdPartySelect
+            <ThirdPartyMultiSelect
               organizationId={organizationId}
               value={thirdPartyIds}
               disabled={isCreating}

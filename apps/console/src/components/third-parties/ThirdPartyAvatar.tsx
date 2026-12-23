@@ -21,12 +21,18 @@
 import { faviconUrl } from "@probo/helpers";
 import { Avatar } from "@probo/ui/src/v2/Avatar/Avatar";
 
-export interface ThirdPartySwitcherAvatarProps {
+export interface ThirdPartyAvatarProps {
   name: string;
   websiteUrl: string | null | undefined;
+  // Size 2 is 24px. Size 1 is 16px, which fits a line of text inside a control.
+  size?: 1 | 2;
+  // Set when the name is already written next to the avatar.
+  decorative?: boolean;
 }
 
-export function ThirdPartySwitcherAvatar({ name, websiteUrl }: ThirdPartySwitcherAvatarProps) {
+export function ThirdPartyAvatar(props: ThirdPartyAvatarProps) {
+  const { name, websiteUrl, size = 2, decorative = false } = props;
+
   return (
     <Avatar
       size={1}
@@ -34,8 +40,11 @@ export function ThirdPartySwitcherAvatar({ name, websiteUrl }: ThirdPartySwitche
       color="neutral"
       radius="small"
       src={faviconUrl(websiteUrl) ?? undefined}
-      alt={name}
+      alt={decorative ? "" : name}
       fallback={name.charAt(0) || "?"}
+      aria-hidden={decorative || undefined}
+      // Avatar has no 16px step. The important utility wins over its size class.
+      className={size === 1 ? "size-4!" : undefined}
     />
   );
 }
