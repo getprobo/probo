@@ -61,9 +61,11 @@ import { RefreshAssetInventoryItem } from "./_components/RefreshAssetInventoryIt
 import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
 import { assetKindLabel, assetKindProvider } from "./_lib/assetKindLabel";
+import { assetListPaginationFrom } from "./_lib/assetListCursors";
 import { newAssetPath } from "./_lib/assetPath";
 import { InventoryAssetSelectionLimitError, loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
 import {
+  ASSET_PAGE_SIZE,
   defaultInventoryAssetListOrder,
   type InventoryAssetListFilter,
   type InventoryAssetListOrder,
@@ -190,6 +192,10 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   );
   const loadedOrder = useMemo(
     () => inventoryOrderFromVariables(props.queryRef.variables.order),
+    [props.queryRef],
+  );
+  const loadedPagination = useMemo(
+    () => assetListPaginationFrom(props.queryRef.variables, ASSET_PAGE_SIZE),
     [props.queryRef],
   );
   const data = usePreloadedQuery<InventoryAssetsPageQuery>(inventoryAssetsPageQuery, props.queryRef);
@@ -741,6 +747,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 loadedFilter={loadedFilter}
                 order={order}
                 loadedOrder={loadedOrder}
+                loadedPagination={loadedPagination}
                 loadOnMount={reloadOnMount}
                 hasFilter={hasFilter}
                 selection={listSelection}
@@ -755,6 +762,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 loadedFilter={loadedFilter}
                 order={order}
                 loadedOrder={loadedOrder}
+                loadedPagination={loadedPagination}
                 loadOnMount={reloadOnMount}
                 hasFilter={hasFilter}
                 selection={listSelection}

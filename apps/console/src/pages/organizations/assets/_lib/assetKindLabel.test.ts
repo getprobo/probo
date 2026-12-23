@@ -79,6 +79,7 @@ const assetKinds = [
   "azure.network.virtual_network",
   "azure.sql.server",
   "azure.storage.storage_account",
+  "github.organization",
   "github.repository",
 ] as const;
 
@@ -110,6 +111,7 @@ describe("assetKindProvider", () => {
     expect(assetKindProvider("aws.ec2.instance")).toBe("AWS");
     expect(assetKindProvider("azure.compute.virtual_machine")).toBe("AZURE");
     expect(assetKindProvider("gcp.compute.instance")).toBe("GCP");
+    expect(assetKindProvider("github.organization")).toBe("GITHUB");
     expect(assetKindProvider("github.repository")).toBe("GITHUB");
   });
 

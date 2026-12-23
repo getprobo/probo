@@ -25,11 +25,48 @@ import (
 )
 
 const (
+	GitHubOrganizationKind          = "github.organization"
+	GitHubOrganizationSchemaVersion = 1
+
 	GitHubRepositoryKind          = "github.repository"
 	GitHubRepositorySchemaVersion = 1
 )
 
 type (
+	// GitHubOrganizationConfiguration is schema version 1. encoding/json
+	// ignores unknown fields. Pointer fields stay null when GitHub omits
+	// them from the organization payload. Plan, billing, and secret
+	// values are not fields of this schema.
+	GitHubOrganizationConfiguration struct {
+		Login                                                 string  `json:"login"`
+		Name                                                  string  `json:"name"`
+		Description                                           string  `json:"description"`
+		IsVerified                                            bool    `json:"is_verified"`
+		TwoFactorRequirementEnabled                           *bool   `json:"two_factor_requirement_enabled"`
+		DefaultRepositoryPermission                           *string `json:"default_repository_permission"`
+		DefaultRepositoryBranch                               *string `json:"default_repository_branch"`
+		MembersCanCreateRepositories                          *bool   `json:"members_can_create_repositories"`
+		MembersCanCreatePublicRepositories                    *bool   `json:"members_can_create_public_repositories"`
+		MembersCanCreatePrivateRepositories                   *bool   `json:"members_can_create_private_repositories"`
+		MembersCanCreateInternalRepositories                  *bool   `json:"members_can_create_internal_repositories"`
+		MembersCanCreatePages                                 *bool   `json:"members_can_create_pages"`
+		MembersCanCreatePublicPages                           *bool   `json:"members_can_create_public_pages"`
+		MembersCanCreatePrivatePages                          *bool   `json:"members_can_create_private_pages"`
+		MembersCanDeleteRepositories                          *bool   `json:"members_can_delete_repositories"`
+		MembersCanChangeRepoVisibility                        *bool   `json:"members_can_change_repo_visibility"`
+		MembersCanInviteOutsideCollaborators                  *bool   `json:"members_can_invite_outside_collaborators"`
+		MembersCanCreateTeams                                 *bool   `json:"members_can_create_teams"`
+		MembersCanForkPrivateRepositories                     *bool   `json:"members_can_fork_private_repositories"`
+		WebCommitSignoffRequired                              *bool   `json:"web_commit_signoff_required"`
+		DeployKeysEnabledForRepositories                      *bool   `json:"deploy_keys_enabled_for_repositories"`
+		DependencyGraphEnabledForNewRepositories              *bool   `json:"dependency_graph_enabled_for_new_repositories"`
+		DependabotAlertsEnabledForNewRepositories             *bool   `json:"dependabot_alerts_enabled_for_new_repositories"`
+		DependabotSecurityUpdatesEnabledForNewRepositories    *bool   `json:"dependabot_security_updates_enabled_for_new_repositories"`
+		AdvancedSecurityEnabledForNewRepositories             *bool   `json:"advanced_security_enabled_for_new_repositories"`
+		SecretScanningEnabledForNewRepositories               *bool   `json:"secret_scanning_enabled_for_new_repositories"`
+		SecretScanningPushProtectionEnabledForNewRepositories *bool   `json:"secret_scanning_push_protection_enabled_for_new_repositories"`
+	}
+
 	// GitHubRepositoryConfiguration is schema version 1. encoding/json
 	// ignores unknown fields and zero-fills missing ones. Secret and
 	// variable values are not fields of this schema.
@@ -108,6 +145,11 @@ type (
 )
 
 var githubAssetKinds = []assetKind{
+	{
+		key:      GitHubOrganizationKind,
+		provider: coredata.ConnectorProviderGitHub,
+		listHTTP: ListGitHubOrganizations,
+	},
 	{
 		key:      GitHubRepositoryKind,
 		provider: coredata.ConnectorProviderGitHub,

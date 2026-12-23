@@ -2,8 +2,16 @@
   "title": "Notification settings",
   "breadcrumb": "Notification settings",
   "email": {
-    "heading": "Email",
-    "description": "Choose when this organization emails you."
+    "heading": "Notifications",
+    "description": "Choose when this organization notifies you by email or Slack."
+  },
+  "columns": {
+    "email": "Email",
+    "slack": "Slack"
+  },
+  "slack": {
+    "manageLink": "Manage Slack",
+    "disabledHint": "Run <cmd>/probot login</cmd> in Slack to connect your account and receive Slack notifications."
   },
   "types": {
     "DOCUMENT_SIGNATURE_REQUESTED": {
@@ -26,19 +34,19 @@
   "emailOptions": {
     "NONE": {
       "label": "None",
-      "description": "No email."
+      "description": "No notifications."
     },
     "EACH": {
       "label": "Each",
-      "description": "One email for each new item."
+      "description": "One notification for each new item."
     },
     "REMINDERS": {
       "label": "Reminders",
-      "description": "Up to four grouped emails."
+      "description": "Up to four grouped reminders."
     },
     "WEEKLY": {
       "label": "Weekly",
-      "description": "One Monday email for open items."
+      "description": "One Monday summary for open items."
     }
   }
 }

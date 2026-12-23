@@ -1430,7 +1430,7 @@
       "weeks": "Weken"
     },
     "frameworkSelector": {
-      "new": "Nieuw framework",
+      "new": "Framework toevoegen",
       "custom": {
         "title": "Aangepast framework",
         "description": "Vanaf nul beginnen"
@@ -3466,6 +3466,7 @@
   "frameworksPage": {
     "title": "Frameworks",
     "description": "Beheer uw complianceframeworks",
+    "empty": "Nog geen frameworks",
     "messages": {
       "imported": "Framework succesvol geïmporteerd"
     },
@@ -3474,6 +3475,7 @@
     },
     "actions": {
       "import": "Importeren",
+      "more": "Meer acties",
       "edit": "Bewerken",
       "delete": "Verwijderen"
     }

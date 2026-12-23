@@ -40,6 +40,7 @@ query DocumentView($id: ID!) {
       status
       documentType
       classification
+      effectiveDate
       currentPublishedMajor
       currentPublishedMinor
       pendingApprovalVersion {
@@ -55,14 +56,15 @@ query DocumentView($id: ID!) {
 
 type viewResponse struct {
 	Node *struct {
-		Typename               string `json:"__typename"`
-		ID                     string `json:"id"`
-		Title                  string `json:"title"`
-		Status                 string `json:"status"`
-		DocumentType           string `json:"documentType"`
-		Classification         string `json:"classification"`
-		CurrentPublishedMajor  *int   `json:"currentPublishedMajor"`
-		CurrentPublishedMinor  *int   `json:"currentPublishedMinor"`
+		Typename               string  `json:"__typename"`
+		ID                     string  `json:"id"`
+		Title                  string  `json:"title"`
+		Status                 string  `json:"status"`
+		DocumentType           string  `json:"documentType"`
+		Classification         string  `json:"classification"`
+		EffectiveDate          *string `json:"effectiveDate"`
+		CurrentPublishedMajor  *int    `json:"currentPublishedMajor"`
+		CurrentPublishedMinor  *int    `json:"currentPublishedMinor"`
 		PendingApprovalVersion *struct {
 			Major int `json:"major"`
 			Minor int `json:"minor"`
@@ -139,6 +141,10 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Status:"), doc.Status)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Type:"), doc.DocumentType)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Classification:"), doc.Classification)
+
+			if doc.EffectiveDate != nil {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Effective date:"), cmdutil.FormatUTCDay(*doc.EffectiveDate))
+			}
 
 			if doc.CurrentPublishedMajor != nil && doc.CurrentPublishedMinor != nil {
 				_, _ = fmt.Fprintf(out, "%s%d.%d\n", label.Render("Published Version:"), *doc.CurrentPublishedMajor, *doc.CurrentPublishedMinor)

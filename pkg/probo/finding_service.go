@@ -24,12 +24,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/richtext"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -39,38 +41,47 @@ type FindingService struct {
 
 type (
 	CreateFindingRequest struct {
-		OrganizationID     gid.GID
-		Kind               coredata.FindingKind
-		Title              string
-		Description        *string
-		Source             *string
-		IdentifiedOn       *time.Time
-		RootCause          *string
-		CorrectiveAction   *string
-		OwnerID            *gid.GID
-		DueDate            *time.Time
-		Status             *coredata.FindingStatus
-		Priority           *coredata.FindingPriority
-		RiskID             *gid.GID
-		EffectivenessCheck *string
+		OrganizationID gid.GID
+		Kind           coredata.FindingKind
+		Title          string
+		Description    *string
+		Source         *string
+		IdentifiedOn   *time.Time
+		RootCause      *string
+		OwnerID        *gid.GID
+		DueDate        *time.Time
+		Status         *coredata.FindingStatus
+		Priority       *coredata.FindingPriority
+		RiskID         *gid.GID
 	}
 
 	UpdateFindingRequest struct {
-		ID                 gid.GID
-		Title              **string
-		Description        **string
-		Source             **string
-		IdentifiedOn       **time.Time
-		RootCause          **string
-		CorrectiveAction   **string
-		OwnerID            *gid.GID
-		DueDate            **time.Time
-		Status             *coredata.FindingStatus
-		Priority           *coredata.FindingPriority
-		RiskID             **gid.GID
-		EffectivenessCheck **string
+		ID           gid.GID
+		Title        **string
+		Description  **string
+		Source       **string
+		IdentifiedOn **time.Time
+		RootCause    **string
+		OwnerID      *gid.GID
+		DueDate      **time.Time
+		Status       *coredata.FindingStatus
+		Priority     *coredata.FindingPriority
+		RiskID       **gid.GID
 	}
 )
+
+func optionalFindingDocumentJSON(s *string) (*string, error) {
+	if s == nil || strings.TrimSpace(*s) == "" {
+		return nil, nil
+	}
+
+	sanitized, err := richtext.DocumentSchema.Sanitize(*s)
+	if err != nil {
+		return nil, err
+	}
+
+	return &sanitized, nil
+}
 
 func (r *CreateFindingRequest) Validate() error {
 	v := validator.New()
@@ -78,15 +89,19 @@ func (r *CreateFindingRequest) Validate() error {
 	v.Check(r.OrganizationID, "organization_id", validator.Required(), validator.GID(coredata.OrganizationEntityType))
 	v.Check(r.Kind, "kind", validator.Required(), validator.OneOfSlice(coredata.FindingKinds()))
 	v.Check(r.Title, "title", validator.Required(), validator.SafeTextNoNewLine(TitleMaxLength))
-	v.Check(r.Description, "description", validator.SafeText(ContentMaxLength))
+	v.Check(
+		r.Description,
+		"description",
+		validator.MaxLen(richTextMaxJSONBytes),
+		validator.ProseMirrorDocumentContent(),
+		validator.ProseMirrorDocumentMaxTextLength(ContentMaxLength),
+	)
 	v.Check(r.Source, "source", validator.SafeText(ContentMaxLength))
 	v.Check(r.RootCause, "root_cause", validator.SafeText(ContentMaxLength))
-	v.Check(r.CorrectiveAction, "corrective_action", validator.SafeText(ContentMaxLength))
 	v.Check(r.OwnerID, "owner_id", validator.GID(coredata.MembershipProfileEntityType))
 	v.Check(r.Status, "status", validator.OneOfSlice(coredata.FindingStatuses()))
 	v.Check(r.Priority, "priority", validator.OneOfSlice(coredata.FindingPriorities()))
 	v.Check(r.RiskID, "risk_id", validator.GID(coredata.RiskEntityType))
-	v.Check(r.EffectivenessCheck, "effectiveness_check", validator.SafeText(ContentMaxLength))
 
 	if r.Status != nil && *r.Status == coredata.FindingStatusRiskAccepted {
 		v.Check(r.RiskID, "risk_id", validator.Required())
@@ -104,15 +119,19 @@ func (r *UpdateFindingRequest) Validate() error {
 		v.Check(*r.Title, "title", validator.Required(), validator.SafeTextNoNewLine(TitleMaxLength))
 	}
 
-	v.Check(r.Description, "description", validator.SafeText(ContentMaxLength))
+	v.Check(
+		r.Description,
+		"description",
+		validator.MaxLen(richTextMaxJSONBytes),
+		validator.ProseMirrorDocumentContent(),
+		validator.ProseMirrorDocumentMaxTextLength(ContentMaxLength),
+	)
 	v.Check(r.Source, "source", validator.SafeText(ContentMaxLength))
 	v.Check(r.RootCause, "root_cause", validator.SafeText(ContentMaxLength))
-	v.Check(r.CorrectiveAction, "corrective_action", validator.SafeText(ContentMaxLength))
 	v.Check(r.OwnerID, "owner_id", validator.GID(coredata.MembershipProfileEntityType))
 	v.Check(r.Status, "status", validator.OneOfSlice(coredata.FindingStatuses()))
 	v.Check(r.Priority, "priority", validator.OneOfSlice(coredata.FindingPriorities()))
 	v.Check(r.RiskID, "risk_id", validator.GID(coredata.RiskEntityType))
-	v.Check(r.EffectivenessCheck, "effectiveness_check", validator.SafeText(ContentMaxLength))
 
 	return v.Error()
 }
@@ -169,26 +188,29 @@ func (s *FindingService) Create(
 		return nil, fmt.Errorf("invalid request: %w", err)
 	}
 
+	description, err := optionalFindingDocumentJSON(req.Description)
+	if err != nil {
+		return nil, fmt.Errorf("cannot sanitize finding description: %w", err)
+	}
+
 	now := time.Now()
 
 	finding := &coredata.Finding{
-		ID:                 gid.New(scope.GetTenantID(), coredata.FindingEntityType),
-		OrganizationID:     req.OrganizationID,
-		Kind:               req.Kind,
-		Title:              req.Title,
-		Description:        req.Description,
-		Source:             req.Source,
-		IdentifiedOn:       req.IdentifiedOn,
-		RootCause:          req.RootCause,
-		CorrectiveAction:   req.CorrectiveAction,
-		OwnerID:            req.OwnerID,
-		DueDate:            req.DueDate,
-		Status:             coredata.FindingStatusOpen,
-		Priority:           coredata.FindingPriorityMedium,
-		RiskID:             req.RiskID,
-		EffectivenessCheck: req.EffectivenessCheck,
-		CreatedAt:          now,
-		UpdatedAt:          now,
+		ID:             gid.New(scope.GetTenantID(), coredata.FindingEntityType),
+		OrganizationID: req.OrganizationID,
+		Kind:           req.Kind,
+		Title:          req.Title,
+		Description:    description,
+		Source:         req.Source,
+		IdentifiedOn:   req.IdentifiedOn,
+		RootCause:      req.RootCause,
+		OwnerID:        req.OwnerID,
+		DueDate:        req.DueDate,
+		Status:         coredata.FindingStatusOpen,
+		Priority:       coredata.FindingPriorityMedium,
+		RiskID:         req.RiskID,
+		CreatedAt:      now,
+		UpdatedAt:      now,
 	}
 
 	if req.Status != nil {
@@ -199,7 +221,7 @@ func (s *FindingService) Create(
 		finding.Priority = *req.Priority
 	}
 
-	err := s.svc.pg.WithTx(
+	err = s.svc.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
 			organization := &coredata.Organization{}
@@ -268,7 +290,12 @@ func (s *FindingService) Update(
 			}
 
 			if req.Description != nil {
-				finding.Description = *req.Description
+				description, err := optionalFindingDocumentJSON(*req.Description)
+				if err != nil {
+					return fmt.Errorf("cannot sanitize finding description: %w", err)
+				}
+
+				finding.Description = description
 			}
 
 			if req.Source != nil {
@@ -281,10 +308,6 @@ func (s *FindingService) Update(
 
 			if req.RootCause != nil {
 				finding.RootCause = *req.RootCause
-			}
-
-			if req.CorrectiveAction != nil {
-				finding.CorrectiveAction = *req.CorrectiveAction
 			}
 
 			if req.OwnerID != nil {
@@ -317,10 +340,6 @@ func (s *FindingService) Update(
 				}
 
 				finding.RiskID = *req.RiskID
-			}
-
-			if req.EffectivenessCheck != nil {
-				finding.EffectivenessCheck = *req.EffectivenessCheck
 			}
 
 			if finding.Status == coredata.FindingStatusRiskAccepted && finding.RiskID == nil {

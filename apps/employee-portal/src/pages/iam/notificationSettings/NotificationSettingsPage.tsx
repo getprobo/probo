@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
 
@@ -37,9 +37,11 @@ const NS = "iam/notificationSettings";
 export const notificationSettingsPageQuery = graphql`
   query NotificationSettingsPageQuery($organizationId: ID!) {
     viewer @required(action: THROW) {
+      slackConnected(organizationId: $organizationId)
       notificationPreferences(organizationId: $organizationId) {
         type
         email
+        slack
       }
     }
   }
@@ -51,6 +53,7 @@ const updateNotificationPreferenceMutation = graphql`
       preference {
         type
         email
+        slack
       }
     }
   }
@@ -75,32 +78,72 @@ export function NotificationSettingsPage({
     queryRef,
   );
   const [preferences, setPreferences] = useState(data.viewer.notificationPreferences);
+  const confirmedRef = useRef<Map<string, EmailDelivery>>(
+    new Map(
+      data.viewer.notificationPreferences.flatMap(item => [
+        [`${item.type}:email`, item.email],
+        [`${item.type}:slack`, item.slack],
+      ]),
+    ),
+  );
+  const requestSeqRef = useRef<Map<string, number>>(new Map());
+  const pendingChainRef = useRef<Map<string, Promise<void>>>(new Map());
   const [updatePreference] = useMutation<NotificationSettingsPageUpdateMutation>(
     updateNotificationPreferenceMutation,
   );
 
-  function save(preference: Preference, email: EmailDelivery) {
-    const previousEmail = preference.email;
-    const next = { ...preference, email };
+  function saveChannel(
+    preference: Preference,
+    channel: "email" | "slack",
+    value: EmailDelivery,
+  ) {
+    const key = `${preference.type}:${channel}`;
+    const seq = (requestSeqRef.current.get(key) ?? 0) + 1;
+    requestSeqRef.current.set(key, seq);
+
     setPreferences(current => current.map(item => (
-      item.type === next.type ? next : item
+      item.type === preference.type ? { ...item, [channel]: value } : item
     )));
 
-    void updatePreference({
-      variables: {
-        input: {
-          organizationId,
-          type: next.type,
-          email: next.email,
-        },
-      },
-    }).catch(() => {
-      setPreferences(current => current.map(item => (
-        item.type === preference.type && item.email === email
-          ? { ...item, email: previousEmail }
-          : item
-      )));
+    const previous = pendingChainRef.current.get(key) ?? Promise.resolve();
+    const next = previous.then(async () => {
+      try {
+        const response = await updatePreference({
+          variables: {
+            input: {
+              organizationId,
+              type: preference.type,
+              [channel]: value,
+            },
+          },
+        });
+        const confirmed = response.updateNotificationPreference.preference[channel];
+        confirmedRef.current.set(key, confirmed);
+
+        if (requestSeqRef.current.get(key) === seq) {
+          setPreferences(current => current.map(item => (
+            item.type === preference.type ? { ...item, [channel]: confirmed } : item
+          )));
+        }
+      } catch {
+        if (requestSeqRef.current.get(key) === seq) {
+          const fallback = confirmedRef.current.get(key) ?? preference[channel];
+          setPreferences(current => current.map(item => (
+            item.type === preference.type ? { ...item, [channel]: fallback } : item
+          )));
+        }
+      }
     });
+
+    pendingChainRef.current.set(key, next);
+  }
+
+  function saveEmail(preference: Preference, email: EmailDelivery) {
+    saveChannel(preference, "email", email);
+  }
+
+  function saveSlack(preference: Preference, slack: EmailDelivery) {
+    saveChannel(preference, "slack", slack);
   }
 
   return (
@@ -112,7 +155,9 @@ export function NotificationSettingsPage({
       />
       <NotificationPreferenceList
         preferences={preferences}
-        onEmailChange={save}
+        slackEnabled={data.viewer.slackConnected}
+        onEmailChange={saveEmail}
+        onSlackChange={saveSlack}
       />
     </main>
   );

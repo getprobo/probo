@@ -5,6 +5,8 @@ this file.
 
 ## Unreleased
 
+## [0.12.0] - 2026-12-21
+
 ### Added
 
 - `architecture-diagrams` skill, which drafts network, data flow and SDLC

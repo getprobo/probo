@@ -1010,7 +1010,7 @@
       "weeks": "Weeks"
     },
     "frameworkSelector": {
-      "new": "New framework",
+      "new": "Add framework",
       "custom": { "title": "Custom framework", "description": "Start from scratch" }
     },
     "measureImplementation": { "title": "Measure implementation", "complete": "Complete" },
@@ -2184,9 +2184,10 @@
   "frameworksPage": {
     "title": "Frameworks",
     "description": "Manage your compliance frameworks",
+    "empty": "No frameworks yet",
     "messages": { "imported": "Framework imported successfully" },
     "errors": { "import": "Failed to import framework" },
-    "actions": { "import": "Import", "edit": "Edit", "delete": "Delete" }
+    "actions": { "import": "Import", "more": "More actions", "edit": "Edit", "delete": "Delete" }
   },
   "frameworkControlDialog": {
     "breadcrumb": { "controls": "Controls", "editControl": "Edit Control", "newControl": "New Control" },

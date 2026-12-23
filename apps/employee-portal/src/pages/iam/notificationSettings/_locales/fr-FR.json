@@ -2,8 +2,16 @@
   "title": "Paramètres de notification",
   "breadcrumb": "Paramètres de notification",
   "email": {
-    "heading": "E-mail",
-    "description": "Choisissez quand cette organisation vous envoie des e-mails."
+    "heading": "Notifications",
+    "description": "Choisissez quand cette organisation vous notifie par e-mail ou sur Slack."
+  },
+  "columns": {
+    "email": "E-mail",
+    "slack": "Slack"
+  },
+  "slack": {
+    "manageLink": "Gérer Slack",
+    "disabledHint": "Exécutez <cmd>/probot login</cmd> dans Slack pour connecter votre compte et recevoir les notifications sur Slack."
   },
   "types": {
     "DOCUMENT_SIGNATURE_REQUESTED": {
@@ -26,19 +34,19 @@
   "emailOptions": {
     "NONE": {
       "label": "Aucun",
-      "description": "Aucun e-mail."
+      "description": "Aucune notification."
     },
     "EACH": {
       "label": "Chaque",
-      "description": "Un e-mail pour chaque nouvel élément."
+      "description": "Une notification pour chaque nouvel élément."
     },
     "REMINDERS": {
       "label": "Relances",
-      "description": "Jusqu’à quatre e-mails groupés."
+      "description": "Jusqu’à quatre relances groupées."
     },
     "WEEKLY": {
       "label": "Hebdomadaire",
-      "description": "Un e-mail le lundi pour les éléments ouverts."
+      "description": "Un résumé le lundi pour les éléments ouverts."
     }
   }
 }

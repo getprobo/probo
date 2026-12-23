@@ -57,13 +57,6 @@ export const description: INodeProperties[] = [
 		},
 		options: [
 			{
-				displayName: 'Corrective Action',
-				name: 'correctiveAction',
-				type: 'string',
-				default: '',
-				description: 'The corrective action for the finding',
-			},
-			{
 				displayName: 'Description',
 				name: 'description',
 				type: 'string',
@@ -76,13 +69,6 @@ export const description: INodeProperties[] = [
 				type: 'string',
 				default: '',
 				description: 'The due date for the finding (ISO 8601 format)',
-			},
-			{
-				displayName: 'Effectiveness Check',
-				name: 'effectivenessCheck',
-				type: 'string',
-				default: '',
-				description: 'The effectiveness check for the finding',
 			},
 			{
 				displayName: 'Identified On',
@@ -196,13 +182,11 @@ export async function execute(
 		source?: string;
 		identifiedOn?: string;
 		rootCause?: string;
-		correctiveAction?: string;
 		ownerId?: string;
 		dueDate?: string;
 		status?: string;
 		priority?: string;
 		riskId?: string;
-		effectivenessCheck?: string;
 	};
 
 	const query = `
@@ -234,7 +218,6 @@ export async function execute(
 	if (additionalFields.source !== undefined) input.source = additionalFields.source === '' ? null : additionalFields.source;
 	if (additionalFields.identifiedOn !== undefined) input.identifiedOn = additionalFields.identifiedOn === '' ? null : additionalFields.identifiedOn;
 	if (additionalFields.rootCause !== undefined) input.rootCause = additionalFields.rootCause === '' ? null : additionalFields.rootCause;
-	if (additionalFields.correctiveAction !== undefined) input.correctiveAction = additionalFields.correctiveAction === '' ? null : additionalFields.correctiveAction;
 	if (additionalFields.ownerId !== undefined) {
 		const ownerId = this.getNodeParameter('additionalFields.ownerId', itemIndex, '', { extractValue: true }) as string;
 		input.ownerId = ownerId === '' ? null : ownerId;
@@ -246,7 +229,6 @@ export async function execute(
 		const riskId = this.getNodeParameter('additionalFields.riskId', itemIndex, '', { extractValue: true }) as string;
 		input.riskId = riskId === '' ? null : riskId;
 	}
-	if (additionalFields.effectivenessCheck !== undefined) input.effectivenessCheck = additionalFields.effectivenessCheck === '' ? null : additionalFields.effectivenessCheck;
 
 	const responseData = await proboApiRequest.call(this, query, { input });
 

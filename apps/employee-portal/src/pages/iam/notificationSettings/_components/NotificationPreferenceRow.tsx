@@ -42,19 +42,23 @@ export type EmailDelivery = Preference["email"];
 
 export interface NotificationPreferenceRowProps {
   preference: Preference;
+  slackEnabled: boolean;
   onEmailChange: (email: EmailDelivery) => void;
+  onSlackChange: (slack: EmailDelivery) => void;
 }
 
 export function NotificationPreferenceRow({
   preference,
+  slackEnabled,
   onEmailChange,
+  onSlackChange,
 }: NotificationPreferenceRowProps) {
   const { t } = useTranslation(NS);
-  const { control } = notificationPreferenceRow();
+  const { item, controls, control, mobileLabel } = notificationPreferenceRow();
   const label = t(`types.${preference.type}.label`);
 
   return (
-    <ListItem>
+    <ListItem className={item()}>
       <ListItemContent>
         <Text size={2} weight="medium" color="neutral" highContrast>
           {label}
@@ -63,29 +67,62 @@ export function NotificationPreferenceRow({
           {t(`types.${preference.type}.description`)}
         </Text>
       </ListItemContent>
-      <div className={control()}>
-        <Select<EmailDelivery>
-          value={preference.email}
-          onValueChange={(email) => {
-            if (email == null) {
-              return;
-            }
-            onEmailChange(email);
-          }}
-        >
-          <SelectTrigger size={2} aria-label={label}>
-            {(value: EmailDelivery | null) => (
-              value == null ? null : t(`emailOptions.${value}.label`)
-            )}
-          </SelectTrigger>
-          <SelectPopup>
-            {emailOptions.map(option => (
-              <SelectItem key={option} value={option}>
-                {t(`emailOptions.${option}.label`)}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
+      <div className={controls()}>
+        <div className={control()}>
+          <Text size={1} weight="medium" color="neutral" className={mobileLabel()}>
+            {t("columns.email")}
+          </Text>
+          <Select<EmailDelivery>
+            value={preference.email}
+            onValueChange={(email) => {
+              if (email == null) {
+                return;
+              }
+              onEmailChange(email);
+            }}
+          >
+            <SelectTrigger size={2} aria-label={`${label} — ${t("columns.email")}`}>
+              {(value: EmailDelivery | null) => (
+                value == null ? null : t(`emailOptions.${value}.label`)
+              )}
+            </SelectTrigger>
+            <SelectPopup>
+              {emailOptions.map(option => (
+                <SelectItem key={option} value={option}>
+                  {t(`emailOptions.${option}.label`)}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        </div>
+        <div className={control()}>
+          <Text size={1} weight="medium" color="neutral" className={mobileLabel()}>
+            {t("columns.slack")}
+          </Text>
+          <Select<EmailDelivery>
+            value={preference.slack}
+            disabled={!slackEnabled}
+            onValueChange={(slack) => {
+              if (slack == null) {
+                return;
+              }
+              onSlackChange(slack);
+            }}
+          >
+            <SelectTrigger size={2} aria-label={`${label} — ${t("columns.slack")}`}>
+              {(value: EmailDelivery | null) => (
+                value == null ? null : t(`emailOptions.${value}.label`)
+              )}
+            </SelectTrigger>
+            <SelectPopup>
+              {emailOptions.map(option => (
+                <SelectItem key={option} value={option}>
+                  {t(`emailOptions.${option}.label`)}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        </div>
       </div>
     </ListItem>
   );

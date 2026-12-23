@@ -76,6 +76,7 @@ import (
 	"go.probo.inc/probo/pkg/evidencedescriber"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/geoloc"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/html2pdf"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/iam/oauth2"
@@ -1579,17 +1580,20 @@ func (impl *Implm) Run(
 		notificationEmailReminder = 24 * time.Hour
 	}
 
-	notificationEmailWorker := probo.NewNotificationEmailWorker(
-		proboService,
+	notificationEmailWorker := notification.NewEmailWorker(
+		pgClient,
+		baseURL.String(),
 		notificationMailer,
 		l.Named("notification-email-worker"),
-		probo.NotificationEmailWorkerConfig{
+		notification.WorkerConfig{
 			DebounceDelay:    notificationEmailDebounce,
 			ReminderInterval: notificationEmailReminder,
 			WeeklyWeekday:    weeklyWeekday,
 			WeeklyHour:       weeklyHour,
 		},
 		worker.WithInterval(notificationEmailInterval),
+		worker.WithRegisterer(r),
+		worker.WithTracerProvider(tp),
 	)
 	notificationEmailWorkerCtx, stopNotificationEmailWorker := context.WithCancel(context.Background())
 
@@ -1600,6 +1604,38 @@ func (impl *Implm) Run(
 			}
 		},
 	)
+
+	stopNotificationSlackWorker := func() {}
+
+	if impl.cfg.Slackbot.Enabled && slackbotInstallations != nil {
+		// Intentionally shares the email notification worker's poll interval,
+		// debounce delay, reminder cadence, and weekly digest schedule.
+		notificationSlackWorker := notification.NewSlackWorker(
+			pgClient,
+			baseURL.String(),
+			&slackNotificationSender{installations: slackbotInstallations},
+			l.Named("notification-slack-worker"),
+			notification.WorkerConfig{
+				DebounceDelay:    notificationEmailDebounce,
+				ReminderInterval: notificationEmailReminder,
+				WeeklyWeekday:    weeklyWeekday,
+				WeeklyHour:       weeklyHour,
+			},
+			worker.WithInterval(notificationEmailInterval),
+			worker.WithRegisterer(r),
+			worker.WithTracerProvider(tp),
+		)
+		notificationSlackWorkerCtx, stop := context.WithCancel(context.Background())
+		stopNotificationSlackWorker = stop
+
+		wg.Go(
+			func() {
+				if err := notificationSlackWorker.Run(notificationSlackWorkerCtx); err != nil {
+					cancel(fmt.Errorf("notification slack worker crashed: %w", err))
+				}
+			},
+		)
+	}
 
 	connectorsServiceCtx, stopConnectorsService := context.WithCancel(context.Background())
 
@@ -2018,6 +2054,7 @@ func (impl *Implm) Run(
 	stopBotMessageWorker()
 	stopSlackbotEventWorker()
 	stopSlackbotNotificationWorker()
+	stopNotificationSlackWorker()
 	stopSlackInteractiveCommandWorker()
 	stopSlackDeliveryWorker()
 	stopProbotRetentionWorker()
@@ -2030,6 +2067,36 @@ func (impl *Implm) Run(
 	pgClient.Close()
 
 	return context.Cause(ctx)
+}
+
+type slackNotificationSender struct {
+	installations *slackchannel.InstallationService
+}
+
+func (s *slackNotificationSender) SendDirectMessage(
+	ctx context.Context,
+	organizationID gid.GID,
+	slackUserID string,
+	text string,
+	blocks []any,
+) error {
+	scope := coredata.NewScopeFromObjectID(organizationID)
+
+	client, _, err := s.installations.ClientByOrganizationID(ctx, scope, organizationID)
+	if err != nil {
+		return fmt.Errorf("cannot load slackbot client: %w", err)
+	}
+
+	channelID, err := client.OpenIM(ctx, slackUserID)
+	if err != nil {
+		return fmt.Errorf("cannot open slack dm channel: %w", err)
+	}
+
+	if err := client.PostMessageWithBlocks(ctx, channelID, text, "", blocks); err != nil {
+		return fmt.Errorf("cannot post slack dm: %w", err)
+	}
+
+	return nil
 }
 
 func (impl *Implm) runExportJob(

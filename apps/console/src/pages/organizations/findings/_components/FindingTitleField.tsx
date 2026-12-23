@@ -21,79 +21,147 @@
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { graphql, useFragment } from "react-relay";
+
+import type { FindingTitleField_finding$key } from "#/__generated__/core/FindingTitleField_finding.graphql";
 
 import { clampFindingTitle } from "../_lib/findingTitle";
 import { useSaveQueue } from "../_lib/useSaveQueue";
+import { useUpdateFinding } from "../_lib/useUpdateFinding";
 
 import { findingTitleField } from "./variants";
 
+const findingTitleSaveDelayMs = 1000;
+
+const findingTitleFieldFragment = graphql`
+  fragment FindingTitleField_finding on Finding {
+    id
+    title
+    canUpdate: permission(action: "core:finding:update")
+  }
+`;
+
 interface FindingTitleFieldProps {
-  title: string;
-  canUpdate: boolean;
-  onSave: (title: string) => Promise<unknown>;
+  findingKey: FindingTitleField_finding$key;
 }
 
-export function FindingTitleField({ title, canUpdate, onSave }: FindingTitleFieldProps) {
+export function FindingTitleField({ findingKey }: FindingTitleFieldProps) {
+  const finding = useFragment(findingTitleFieldFragment, findingKey);
   const { t } = useTranslation("organizations/findings");
-  const [draft, setDraft] = useState(title);
-  const savedRef = useRef(title);
-  const queuedRef = useRef(title);
+  const [updateFinding] = useUpdateFinding();
+  const [draft, setDraft] = useState(finding.title);
+  const savedRef = useRef(finding.title);
+  const queuedRef = useRef(finding.title);
   const pendingRef = useRef(0);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingFlushRef = useRef<(() => void) | null>(null);
   const enqueue = useSaveQueue();
   const { heading, input } = findingTitleField();
 
   useEffect(() => {
-    if (title !== savedRef.current && draft === savedRef.current) {
-      setDraft(title);
+    if (finding.title !== savedRef.current && draft === savedRef.current) {
+      setDraft(finding.title);
     }
-    savedRef.current = title;
+    savedRef.current = finding.title;
     if (pendingRef.current === 0) {
-      queuedRef.current = title;
+      queuedRef.current = finding.title;
     }
-  }, [draft, title]);
+  }, [draft, finding.title]);
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current != null) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+      const flushPending = pendingFlushRef.current;
+      pendingFlushRef.current = null;
+      flushPending?.();
+    };
+  }, []);
 
   function persist(value: string) {
     const next = value.trim();
     if (!next || next === queuedRef.current) {
-      setDraft(queuedRef.current);
+      setDraft(current => (current === value ? queuedRef.current : current));
       return;
     }
+
     const previous = queuedRef.current;
     queuedRef.current = next;
     pendingRef.current += 1;
-    void enqueue(() => onSave(next)).then(() => {
+
+    void enqueue(() => updateFinding({
+      variables: {
+        input: {
+          id: finding.id,
+          title: next,
+        },
+      },
+    }, { successMessage: "" })).then(() => {
       savedRef.current = next;
-      setDraft(current => (current === value ? next : current));
+      setDraft(current => (current.trim() === next ? next : current));
     }).catch(() => {
-      queuedRef.current = previous;
-      setDraft(current => (current === value ? previous : current));
+      if (queuedRef.current === next) {
+        queuedRef.current = previous;
+      }
+      setDraft(current => (current.trim() === next ? previous : current));
     }).finally(() => {
       pendingRef.current -= 1;
     });
   }
 
-  if (!canUpdate) {
+  function schedule(value: string) {
+    if (timeoutRef.current != null) {
+      clearTimeout(timeoutRef.current);
+    }
+    pendingFlushRef.current = () => {
+      persist(value);
+    };
+    timeoutRef.current = setTimeout(() => {
+      timeoutRef.current = null;
+      pendingFlushRef.current = null;
+      persist(value);
+    }, findingTitleSaveDelayMs);
+  }
+
+  function flush() {
+    if (timeoutRef.current != null) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    pendingFlushRef.current = null;
+    persist(draft);
+  }
+
+  if (!finding.canUpdate) {
     return (
-      <Heading level={1} size={6} weight="medium" highContrast className={heading()}>
-        {title}
+      <Heading level={1} size={6} weight="medium" highContrast className={`${heading()} truncate`}>
+        {finding.title}
       </Heading>
     );
   }
 
   return (
-    <input
-      className={input()}
-      value={draft}
-      required
-      aria-label={t("details.fields.title")}
-      onChange={event => setDraft(clampFindingTitle(event.currentTarget.value))}
-      onBlur={() => persist(draft)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          event.currentTarget.blur();
-        }
-      }}
-    />
+    <div className={heading()}>
+      <input
+        className={input()}
+        value={draft}
+        required
+        aria-label={t("details.fields.title")}
+        onChange={(event) => {
+          const next = clampFindingTitle(event.currentTarget.value);
+          setDraft(next);
+          schedule(next);
+        }}
+        onBlur={flush}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }}
+      />
+    </div>
   );
 }

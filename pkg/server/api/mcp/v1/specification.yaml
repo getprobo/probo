@@ -4822,9 +4822,6 @@ components:
         root_cause:
           type: string
           description: Root cause
-        corrective_action:
-          type: string
-          description: Corrective action
         owner_id:
           anyOf:
             - $ref: "#/components/schemas/GID"
@@ -4855,9 +4852,6 @@ components:
             - type: "null"
               description: No risk
           description: Risk ID
-        effectiveness_check:
-          type: string
-          description: Effectiveness check
 
     AddFindingOutput:
       type: object
@@ -4896,10 +4890,6 @@ components:
           type: ["string", "null"]
           description: Root cause
           go.probo.inc/mcpgen/omittable: true
-        corrective_action:
-          type: ["string", "null"]
-          description: Corrective action
-          go.probo.inc/mcpgen/omittable: true
         owner_id:
           anyOf:
             - type: string
@@ -4923,10 +4913,6 @@ components:
               $ref: "#/components/schemas/GID"
             - type: "null"
           description: Risk ID
-          go.probo.inc/mcpgen/omittable: true
-        effectiveness_check:
-          type: ["string", "null"]
-          description: Effectiveness check
           go.probo.inc/mcpgen/omittable: true
 
     UpdateFindingOutput:
@@ -9389,7 +9375,7 @@ components:
           description: Task name
         content:
           type: string
-          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
         time_estimate:
           $ref: "#/components/schemas/TimeSpan"
           description: Time estimate
@@ -9456,7 +9442,7 @@ components:
           description: Task name
         content:
           type: ["string", "null"]
-          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
           go.probo.inc/mcpgen/omittable: true
         state:
           anyOf:
@@ -9695,7 +9681,7 @@ components:
           description: Task ID
         content:
           type: string
-          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
 
     AddTaskCommentOutput:
       type: object
@@ -9715,7 +9701,7 @@ components:
           description: Task comment ID
         content:
           type: ["string", "null"]
-          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
           go.probo.inc/mcpgen/omittable: true
 
     UpdateTaskCommentOutput:
@@ -10083,6 +10069,12 @@ components:
         status:
           $ref: "#/components/schemas/DocumentStatus"
           description: Document status
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Live document effective date, unset when null
         archived_at:
           type:
             - string
@@ -10153,6 +10145,12 @@ components:
         status:
           $ref: "#/components/schemas/DocumentVersionStatus"
           description: Document version status
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Effective date of this version, copied from the live document at publication
         published_at:
           type:
             - string
@@ -11345,6 +11343,12 @@ components:
           items:
             $ref: "#/components/schemas/GID"
           description: Default approver profile IDs
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Effective date of the document, optional
         starting_major:
           type: integer
           minimum: 0
@@ -11420,6 +11424,13 @@ components:
           items:
             $ref: "#/components/schemas/GID"
           description: Default approver profile IDs
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Effective date of the live document. Pass null to clear it.
+          go.probo.inc/mcpgen/omittable: true
 
     UpdateDocumentOutput:
       type: object
