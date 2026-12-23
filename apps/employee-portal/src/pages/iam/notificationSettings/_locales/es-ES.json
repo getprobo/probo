@@ -2,8 +2,16 @@
   "title": "Ajustes de notificaciones",
   "breadcrumb": "Ajustes de notificaciones",
   "email": {
-    "heading": "Correo",
-    "description": "Elija cuándo le envía correos esta organización."
+    "heading": "Notificaciones",
+    "description": "Elija cuándo le notifica esta organización por correo electrónico o Slack."
+  },
+  "columns": {
+    "email": "Correo electrónico",
+    "slack": "Slack"
+  },
+  "slack": {
+    "manageLink": "Gestionar Slack",
+    "disabledHint": "Ejecute <cmd>/probot login</cmd> en Slack para conectar su cuenta y recibir notificaciones en Slack."
   },
   "types": {
     "DOCUMENT_SIGNATURE_REQUESTED": {
@@ -26,19 +34,19 @@
   "emailOptions": {
     "NONE": {
       "label": "Ninguno",
-      "description": "Ningún correo."
+      "description": "Sin notificaciones."
     },
     "EACH": {
       "label": "Cada uno",
-      "description": "Un correo por cada elemento nuevo."
+      "description": "Una notificación por cada elemento nuevo."
     },
     "REMINDERS": {
       "label": "Recordatorios",
-      "description": "Hasta cuatro correos agrupados."
+      "description": "Hasta cuatro recordatorios agrupados."
     },
     "WEEKLY": {
       "label": "Semanal",
-      "description": "Un correo el lunes para los elementos abiertos."
+      "description": "Un resumen el lunes para los elementos abiertos."
     }
   }
 }

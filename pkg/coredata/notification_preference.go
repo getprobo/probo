@@ -33,18 +33,25 @@ import (
 
 type (
 	NotificationPreference struct {
-		OrganizationID     gid.GID                   `db:"organization_id"`
-		RecipientProfileID gid.GID                   `db:"recipient_profile_id"`
-		Type               NotificationType          `db:"notification_type"`
-		EmailDelivery      NotificationEmailDelivery `db:"email_delivery"`
-		CreatedAt          time.Time                 `db:"created_at"`
-		UpdatedAt          time.Time                 `db:"updated_at"`
+		OrganizationID     gid.GID              `db:"organization_id"`
+		RecipientProfileID gid.GID              `db:"recipient_profile_id"`
+		Type               NotificationType     `db:"notification_type"`
+		EmailDelivery      NotificationDelivery `db:"email_delivery"`
+		SlackDelivery      NotificationDelivery `db:"slack_delivery"`
+		CreatedAt          time.Time            `db:"created_at"`
+		UpdatedAt          time.Time            `db:"updated_at"`
 	}
 
 	NotificationPreferences []*NotificationPreference
 )
 
-func (p *NotificationPreference) Upsert(ctx context.Context, conn pg.Tx, scope Scoper) error {
+func (p *NotificationPreference) Upsert(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	updateEmail bool,
+	updateSlack bool,
+) error {
 	q := `
 INSERT INTO notification_preferences (
 	tenant_id,
@@ -52,6 +59,7 @@ INSERT INTO notification_preferences (
 	recipient_profile_id,
 	notification_type,
 	email_delivery,
+	slack_delivery,
 	created_at,
 	updated_at
 ) VALUES (
@@ -60,18 +68,27 @@ INSERT INTO notification_preferences (
 	@recipient_profile_id,
 	@notification_type,
 	@email_delivery,
+	@slack_delivery,
 	@created_at,
 	@updated_at
 )
 ON CONFLICT (recipient_profile_id, notification_type) DO UPDATE
 SET
-	email_delivery = EXCLUDED.email_delivery,
+	email_delivery = CASE
+		WHEN @update_email THEN EXCLUDED.email_delivery
+		ELSE notification_preferences.email_delivery
+	END,
+	slack_delivery = CASE
+		WHEN @update_slack THEN EXCLUDED.slack_delivery
+		ELSE notification_preferences.slack_delivery
+	END,
 	updated_at = EXCLUDED.updated_at
 RETURNING
 	organization_id,
 	recipient_profile_id,
 	notification_type,
 	email_delivery,
+	slack_delivery,
 	created_at,
 	updated_at
 `
@@ -82,6 +99,9 @@ RETURNING
 		"recipient_profile_id": p.RecipientProfileID,
 		"notification_type":    p.Type,
 		"email_delivery":       p.EmailDelivery,
+		"slack_delivery":       p.SlackDelivery,
+		"update_email":         updateEmail,
+		"update_slack":         updateSlack,
 		"created_at":           p.CreatedAt,
 		"updated_at":           p.UpdatedAt,
 	}
@@ -114,6 +134,7 @@ SELECT
 	recipient_profile_id,
 	notification_type,
 	email_delivery,
+	slack_delivery,
 	created_at,
 	updated_at
 FROM

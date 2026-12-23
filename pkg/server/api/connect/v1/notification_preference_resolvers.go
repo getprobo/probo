@@ -23,8 +23,16 @@ func (r *mutationResolver) UpdateNotificationPreference(ctx context.Context, inp
 		return nil, gqlx.Forbiddenf(ctx, "cannot update notification preferences")
 	}
 
-	if !input.Type.IsValid() || !input.Email.IsValid() {
+	if !input.Type.IsValid() || (input.Email == nil && input.Slack == nil) {
 		return nil, gqlx.Invalidf(ctx, "invalid notification preference")
+	}
+
+	if input.Email != nil && !input.Email.IsValid() {
+		return nil, gqlx.Invalidf(ctx, "invalid email notification preference")
+	}
+
+	if input.Slack != nil && !input.Slack.IsValid() {
+		return nil, gqlx.Invalidf(ctx, "invalid slack notification preference")
 	}
 
 	preference, err := r.notification.UpdatePreference(
@@ -33,6 +41,7 @@ func (r *mutationResolver) UpdateNotificationPreference(ctx context.Context, inp
 		identity.ID,
 		input.Type,
 		input.Email,
+		input.Slack,
 	)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
@@ -48,6 +57,7 @@ func (r *mutationResolver) UpdateNotificationPreference(ctx context.Context, inp
 		Preference: &types.NotificationPreference{
 			Type:  preference.Type,
 			Email: preference.Email,
+			Slack: preference.Slack,
 		},
 	}, nil
 }

@@ -91,6 +91,7 @@
       "effectivenessCheck": "Effectiviteitscontrole"
     },
     "placeholders": {
+      "description": "Voeg een beschrijving toe…",
       "owner": "Eigenaar instellen",
       "dateIdentified": "Datum vastgesteld instellen",
       "dueDate": "Vervaldatum instellen",
@@ -167,6 +168,7 @@
       "loadMore": "Meer laden"
     },
     "errors": {
+      "description": "Beschrijving laden mislukt",
       "update": "Bevinding bijwerken mislukt",
       "riskRequired": "Selecteer het geaccepteerde risico"
     }

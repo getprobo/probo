@@ -357,10 +357,14 @@ type (
 	}
 
 	FindingListRow struct {
-		ReferenceID        string
-		Title              string
-		Kind               string
-		Description        string
+		ReferenceID string
+		Title       string
+		Kind        string
+		Description string
+		// DescriptionBlocks is a comma-separated sequence of ProseMirror block
+		// JSON nodes populated by BuildFindingListDocument for table-cell
+		// splicing.
+		DescriptionBlocks  string
 		Source             string
 		IdentifiedOn       string
 		RootCause          string

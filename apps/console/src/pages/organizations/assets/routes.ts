@@ -41,6 +41,8 @@ export const assetRoutes = [
       const url = new URL(request.url);
       const search = new URLSearchParams(url.search);
       search.set("view", "deactivated");
+      search.delete("after");
+      search.delete("before");
       // eslint-disable-next-line
       throw redirect(`../assets?${search.toString()}`);
     },

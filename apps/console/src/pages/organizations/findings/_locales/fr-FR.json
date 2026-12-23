@@ -91,6 +91,7 @@
       "effectivenessCheck": "Vérification de l’efficacité"
     },
     "placeholders": {
+      "description": "Ajouter une description…",
       "owner": "Définir le propriétaire",
       "dateIdentified": "Définir la date d’identification",
       "dueDate": "Définir la date d’échéance",
@@ -167,6 +168,7 @@
       "loadMore": "Charger plus"
     },
     "errors": {
+      "description": "Impossible de charger la description",
       "update": "Échec de la mise à jour du constat",
       "riskRequired": "Sélectionnez le risque accepté"
     }

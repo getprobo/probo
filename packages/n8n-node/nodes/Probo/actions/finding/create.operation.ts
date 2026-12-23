@@ -101,25 +101,11 @@ export const description: INodeProperties[] = [
 		},
 		options: [
 			{
-				displayName: 'Corrective Action',
-				name: 'correctiveAction',
-				type: 'string',
-				default: '',
-				description: 'The corrective action for the finding',
-			},
-			{
 				displayName: 'Due Date',
 				name: 'dueDate',
 				type: 'string',
 				default: '',
 				description: 'The due date for the finding (ISO 8601 format)',
-			},
-			{
-				displayName: 'Effectiveness Check',
-				name: 'effectivenessCheck',
-				type: 'string',
-				default: '',
-				description: 'The effectiveness check for the finding',
 			},
 			{
 				displayName: 'Identified On',
@@ -219,13 +205,11 @@ export async function execute(
 		source?: string;
 		identifiedOn?: string;
 		rootCause?: string;
-		correctiveAction?: string;
 		ownerId?: string;
 		dueDate?: string;
 		status?: string;
 		priority?: string;
 		riskId?: string;
-		effectivenessCheck?: string;
 	};
 
 	const query = `
@@ -262,13 +246,11 @@ export async function execute(
 	if (additionalFields.source) input.source = additionalFields.source;
 	if (additionalFields.identifiedOn) input.identifiedOn = additionalFields.identifiedOn;
 	if (additionalFields.rootCause) input.rootCause = additionalFields.rootCause;
-	if (additionalFields.correctiveAction) input.correctiveAction = additionalFields.correctiveAction;
 	if (this.getNodeParameter('additionalFields.ownerId', itemIndex, '', { extractValue: true }) as string) input.ownerId = this.getNodeParameter('additionalFields.ownerId', itemIndex, '', { extractValue: true }) as string;
 	if (additionalFields.dueDate) input.dueDate = additionalFields.dueDate;
 	if (additionalFields.status) input.status = additionalFields.status;
 	if (additionalFields.priority) input.priority = additionalFields.priority;
 	if (this.getNodeParameter('additionalFields.riskId', itemIndex, '', { extractValue: true }) as string) input.riskId = this.getNodeParameter('additionalFields.riskId', itemIndex, '', { extractValue: true }) as string;
-	if (additionalFields.effectivenessCheck) input.effectivenessCheck = additionalFields.effectivenessCheck;
 
 	const responseData = await proboApiRequest.call(this, query, { input });
 
