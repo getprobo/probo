@@ -45,11 +45,11 @@ import * as deleteCommitmentOp from './deleteCommitment.operation';
 import * as updateDocumentVisibilityOp from './updateDocumentVisibility.operation';
 import * as updateAuditVisibilityOp from './updateAuditVisibility.operation';
 import * as updateThirdPartyPublishedOp from './updateThirdPartyPublished.operation';
-import * as updateInternalControlPublishedOp from './updateInternalControlPublished.operation';
+import * as updateControlPublishedOp from './updateControlPublished.operation';
 import * as deleteDocumentOp from './deleteDocument.operation';
 import * as deleteAuditOp from './deleteAudit.operation';
 import * as deleteThirdPartyOp from './deleteThirdParty.operation';
-import * as deleteInternalControlOp from './deleteInternalControl.operation';
+import * as deleteControlOp from './deleteControl.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -136,6 +136,12 @@ export const description: INodeProperties[] = [
 				action: 'Delete a compliance portal commitment group',
 			},
 			{
+				name: 'Delete Control',
+				value: 'deleteControl',
+				description: 'Remove a framework control from a compliance portal',
+				action: 'Remove a framework control from a compliance portal',
+			},
+			{
 				name: 'Delete Custom Link',
 				value: 'deleteCustomLink',
 				description: 'Delete a compliance custom link',
@@ -152,12 +158,6 @@ export const description: INodeProperties[] = [
 				value: 'deleteFile',
 				description: 'Delete a compliance portal file',
 				action: 'Delete a compliance portal file',
-			},
-			{
-				name: 'Delete Internal Control',
-				value: 'deleteInternalControl',
-				description: 'Remove an internal control from a compliance portal',
-				action: 'Remove an internal control from a compliance portal',
 			},
 			{
 				name: 'Delete Reference',
@@ -232,16 +232,16 @@ export const description: INodeProperties[] = [
 				action: 'Update a compliance portal commitment group',
 			},
 			{
+				name: 'Update Control Published',
+				value: 'updateControlPublished',
+				description: 'Publish a framework control or update its public description',
+				action: 'Publish a framework control on a compliance portal',
+			},
+			{
 				name: 'Update Document Visibility',
 				value: 'updateDocumentVisibility',
 				description: 'Update the visibility of a document on a compliance portal',
 				action: 'Update a document visibility on a compliance portal',
-			},
-			{
-				name: 'Update Internal Control Published',
-				value: 'updateInternalControlPublished',
-				description: 'Publish or unpublish an internal control on a compliance portal',
-				action: 'Update an internal control published state on a compliance portal',
 			},
 			{
 				name: 'Update Third Party Published',
@@ -278,11 +278,11 @@ export const description: INodeProperties[] = [
 	...updateDocumentVisibilityOp.description,
 	...updateAuditVisibilityOp.description,
 	...updateThirdPartyPublishedOp.description,
-	...updateInternalControlPublishedOp.description,
+	...updateControlPublishedOp.description,
 	...deleteDocumentOp.description,
 	...deleteAuditOp.description,
 	...deleteThirdPartyOp.description,
-	...deleteInternalControlOp.description,
+	...deleteControlOp.description,
 ];
 
 export {
@@ -312,9 +312,9 @@ export {
 	updateDocumentVisibilityOp as updateDocumentVisibility,
 	updateAuditVisibilityOp as updateAuditVisibility,
 	updateThirdPartyPublishedOp as updateThirdPartyPublished,
-	updateInternalControlPublishedOp as updateInternalControlPublished,
+	updateControlPublishedOp as updateControlPublished,
 	deleteDocumentOp as deleteDocument,
 	deleteAuditOp as deleteAudit,
 	deleteThirdPartyOp as deleteThirdParty,
-	deleteInternalControlOp as deleteInternalControl,
+	deleteControlOp as deleteControl,
 };

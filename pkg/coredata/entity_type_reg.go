@@ -193,7 +193,7 @@ const (
 	AccessSourceSyncRunEntityType                    uint16 = 161
 	AccessInventorySettingsEntityType                uint16 = 162
 	AccessInventoryProviderSyncConfigEntityType      uint16 = 163
-	CompliancePortalInternalControlEntityType        uint16 = 164
+	CompliancePortalControlEntityType                uint16 = 164
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -492,8 +492,8 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &AccessInventorySettings{ID: id}, true
 	case AccessInventoryProviderSyncConfigEntityType:
 		return &AccessInventoryProviderSyncConfig{ID: id}, true
-	case CompliancePortalInternalControlEntityType:
-		return &CompliancePortalInternalControl{ID: id}, true
+	case CompliancePortalControlEntityType:
+		return &CompliancePortalControl{ID: id}, true
 	default:
 		return nil, false
 	}

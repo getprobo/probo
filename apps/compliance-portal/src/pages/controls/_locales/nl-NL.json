@@ -1,20 +1,14 @@
 {
   "title": "Beheersmaatregelen",
   "filters": {
-    "allCategories": "Alle categorieën",
+    "allCategories": "Alle raamwerken",
     "searchPlaceholder": "Zoek beheersmaatregelen..."
-  },
-  "status": {
-    "IMPLEMENTED": "Geïmplementeerd",
-    "OPERATING": "Operationeel",
-    "IN_PROGRESS": "In uitvoering",
-    "NOT_IMPLEMENTED": "Niet geïmplementeerd"
   },
   "empty": {
     "title": "Geen beheersmaatregelen gepubliceerd",
     "description": "Er worden momenteel geen beveiligingsmaatregelen vermeld op dit complianceportaal.",
     "filteredTitle": "Geen overeenkomende beheersmaatregelen",
-    "filteredDescription": "Pas uw zoekopdracht of categoriefilter aan.",
+    "filteredDescription": "Probeer een andere zoekopdracht of een ander raamwerk.",
     "clearFilters": "Filters wissen"
   },
   "loadMore": "Meer laden"

@@ -1,20 +1,14 @@
 {
   "title": "Controls",
   "filters": {
-    "allCategories": "All categories",
+    "allCategories": "All frameworks",
     "searchPlaceholder": "Search controls..."
-  },
-  "status": {
-    "IMPLEMENTED": "Implemented",
-    "OPERATING": "Operating",
-    "IN_PROGRESS": "In progress",
-    "NOT_IMPLEMENTED": "Not implemented"
   },
   "empty": {
     "title": "No controls published",
     "description": "No security controls are currently listed on this compliance portal.",
     "filteredTitle": "No matching controls",
-    "filteredDescription": "Try adjusting your search or category filter.",
+    "filteredDescription": "Try a different search or framework.",
     "clearFilters": "Clear filters"
   },
   "loadMore": "Load more"

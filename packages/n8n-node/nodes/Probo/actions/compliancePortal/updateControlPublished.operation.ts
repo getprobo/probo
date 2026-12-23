@@ -20,22 +20,22 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
-import { compliancePortalLocator, internalControlLocator, organizationLocator } from '../../locators';
+import { compliancePortalLocator, controlLocator, organizationLocator } from '../../locators';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
 		resource: ['compliancePortal'],
-		operation: ['updateInternalControlPublished'],
+		operation: ['updateControlPublished'],
 		required: false,
 		description: 'Organization to search in. Leave this empty when entering an ID.',
 	}),
 	compliancePortalLocator({
 		resource: ['compliancePortal'],
-		operation: ['updateInternalControlPublished'],
+		operation: ['updateControlPublished'],
 	}),
-	internalControlLocator({
+	controlLocator({
 		resource: ['compliancePortal'],
-		operation: ['updateInternalControlPublished'],
+		operation: ['updateControlPublished'],
 	}),
 	{
 		displayName: 'Published',
@@ -44,11 +44,33 @@ export const description: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['compliancePortal'],
-				operation: ['updateInternalControlPublished'],
+				operation: ['updateControlPublished'],
 			},
 		},
 		default: true,
-		description: 'Whether to publish the internal control; use Delete Internal Control to remove it',
+		description: 'Whether to publish the framework control; use Delete Control to remove it',
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['compliancePortal'],
+				operation: ['updateControlPublished'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Public Description',
+				name: 'publicDescription',
+				type: 'string',
+				default: '',
+				description: 'Text for visitors to this portal. Omit to keep the current description or leave blank to clear it.',
+			},
+		],
 	},
 ];
 
@@ -57,19 +79,21 @@ export async function execute(
 	itemIndex: number,
 ): Promise<INodeExecutionData> {
 	const compliancePortalId = this.getNodeParameter('compliancePortalId', itemIndex, '', { extractValue: true }) as string;
-	const internalControlId = this.getNodeParameter('internalControlId', itemIndex, '', { extractValue: true }) as string;
+	const controlId = this.getNodeParameter('controlId', itemIndex, '', { extractValue: true }) as string;
 	const published = this.getNodeParameter('published', itemIndex) as boolean;
 
+	const { publicDescription } = this.getNodeParameter('additionalFields', itemIndex, {}) as { publicDescription?: string };
+
 	const query = `
-		mutation UpdateCompliancePortalInternalControlPublished($input: UpdateCompliancePortalInternalControlPublishedInput!) {
-			updateCompliancePortalInternalControlPublished(input: $input) {
-				catalogInternalControl {
+		mutation UpdateCompliancePortalControlPublished($input: UpdateCompliancePortalControlPublishedInput!) {
+			updateCompliancePortalControlPublished(input: $input) {
+				catalogControl {
+					publicDescription
 					id
-					internalControl {
+					control {
 						id
 						name
-						category
-						implementationStatus
+						sectionTitle
 						createdAt
 						updatedAt
 					}
@@ -79,7 +103,7 @@ export async function execute(
 	`;
 
 	const responseData = await proboApiRequest.call(this, query, {
-		input: { compliancePortalId, internalControlId, published },
+		input: { compliancePortalId, controlId, published, publicDescription },
 	});
 
 	return {

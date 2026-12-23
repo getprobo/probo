@@ -324,34 +324,11 @@ type SubprocessorEdge {
   node: Subprocessor!
 }
 
-enum ControlImplementationStatus
-  @goModel(
-    model: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatus"
-  ) {
-  NOT_IMPLEMENTED
-    @goEnum(
-      value: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatusNotImplemented"
-    )
-  IN_PROGRESS
-    @goEnum(
-      value: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatusInProgress"
-    )
-  IMPLEMENTED
-    @goEnum(
-      value: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatusImplemented"
-    )
-  OPERATING
-    @goEnum(
-      value: "go.probo.inc/probo/pkg/coredata.InternalControlImplementationStatusOperating"
-    )
-}
-
 type Control implements Node {
   id: ID!
   name: String!
   category: String!
   description: String
-  implementationStatus: ControlImplementationStatus!
   updatedAt: Datetime!
 }
 

@@ -30,9 +30,9 @@ import (
 )
 
 const deleteMutation = `
-mutation CompliancePortalInternalControlDelete($input: DeleteCompliancePortalInternalControlInput!) {
-  deleteCompliancePortalInternalControl(input: $input) {
-    deletedCompliancePortalInternalControlId
+mutation CompliancePortalControlDelete($input: DeleteCompliancePortalControlInput!) {
+  deleteCompliancePortalControl(input: $input) {
+    deletedCompliancePortalControlId
   }
 }
 `
@@ -41,21 +41,21 @@ func NewCmdDelete(f *cmdutil.Factory) *cobra.Command {
 	var flagYes bool
 
 	cmd := &cobra.Command{
-		Use:   "delete <compliance-portal-internal-control-id>",
-		Short: "Remove an internal control from a compliance portal",
+		Use:   "delete <compliance-portal-control-id>",
+		Short: "Remove a framework control from a compliance portal",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
 
 			if !flagYes {
 				if !f.IOStreams.IsInteractive() {
-					return fmt.Errorf("cannot remove internal control: confirmation required, use --yes to confirm")
+					return fmt.Errorf("cannot remove framework control: confirmation required, use --yes to confirm")
 				}
 
 				var confirmed bool
 
 				err := huh.NewConfirm().
-					Title(fmt.Sprintf("Remove compliance portal internal control %s?", id)).
+					Title(fmt.Sprintf("Remove compliance portal framework control %s?", id)).
 					Value(&confirmed).
 					Run()
 				if err != nil {
@@ -97,7 +97,7 @@ func NewCmdDelete(f *cmdutil.Factory) *cobra.Command {
 				return err
 			}
 
-			_, _ = fmt.Fprintf(f.IOStreams.Out, "Removed compliance portal internal control %s\n", id)
+			_, _ = fmt.Fprintf(f.IOStreams.Out, "Removed compliance portal framework control %s\n", id)
 
 			return nil
 		},

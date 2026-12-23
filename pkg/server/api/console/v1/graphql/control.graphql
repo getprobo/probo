@@ -93,6 +93,8 @@ input ControlFilter {
 }
 
 type Control implements Node & Taggable {
+    compliancePortalControl(compliancePortalId: ID!): CompliancePortalControl @goField(forceResolver: true)
+
     tags(
         first: Int
         after: CursorKey

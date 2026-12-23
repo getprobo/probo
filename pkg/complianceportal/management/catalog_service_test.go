@@ -344,7 +344,7 @@ func TestService_DeleteAudit_DeletesAccesses(t *testing.T) {
 	assert.Equal(t, 1, countAccesses(t, ctx, client, fx.scope, fx.accessID))
 }
 
-func TestService_UpdateInternalControlPublished_CrossOrganizationRejected(t *testing.T) {
+func TestService_UpdateControlPublished_CrossOrganizationRejected(t *testing.T) {
 	t.Parallel()
 
 	client := test.PGClient(t)
@@ -355,7 +355,7 @@ func TestService_UpdateInternalControlPublished_CrossOrganizationRejected(t *tes
 	portalOrgID := gid.New(tenantID, coredata.OrganizationEntityType)
 	foreignOrgID := gid.New(tenantID, coredata.OrganizationEntityType)
 	portalID := gid.New(tenantID, coredata.CompliancePortalEntityType)
-	foreignControlID := gid.New(tenantID, coredata.InternalControlEntityType)
+	foreignControlID := gid.New(tenantID, coredata.ControlEntityType)
 	now := time.Now()
 
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
@@ -408,16 +408,27 @@ func TestService_UpdateInternalControlPublished_CrossOrganizationRejected(t *tes
 			return err
 		}
 
-		foreignControl := coredata.InternalControl{
-			ID:                   foreignControlID,
-			OrganizationID:       foreignOrgID,
-			Category:             "Security",
-			Name:                 "Foreign control",
-			ReferenceID:          "foreign-control-" + foreignControlID.String(),
-			State:                coredata.InternalControlStateImplemented,
-			ImplementationStatus: coredata.InternalControlImplementationStatusImplemented,
-			CreatedAt:            now,
-			UpdatedAt:            now,
+		framework := coredata.Framework{
+			ID:             gid.New(tenantID, coredata.FrameworkEntityType),
+			OrganizationID: foreignOrgID,
+			Name:           "Foreign framework",
+			ReferenceID:    "foreign-framework",
+			CreatedAt:      now,
+			UpdatedAt:      now,
+		}
+		if err := framework.Insert(ctx, tx, scope); err != nil {
+			return err
+		}
+
+		foreignControl := coredata.Control{
+			ID:             foreignControlID,
+			FrameworkID:    framework.ID,
+			OrganizationID: foreignOrgID,
+			SectionTitle:   "CC1.1",
+			Name:           "Foreign control",
+			MaturityLevel:  coredata.ControlMaturityLevelInitial,
+			CreatedAt:      now,
+			UpdatedAt:      now,
 		}
 
 		return foreignControl.Insert(ctx, tx, scope)
@@ -432,15 +443,16 @@ func TestService_UpdateInternalControlPublished_CrossOrganizationRejected(t *tes
 	})
 
 	svc := &Service{pg: client}
-	err := svc.UpdateInternalControlPublished(ctx, scope, &UpdateCompliancePortalInternalControlPublishedRequest{
+	err := svc.UpdateControlPublished(ctx, scope, &UpdateCompliancePortalControlPublishedRequest{
 		CompliancePortalID: portalID,
-		InternalControlID:  foreignControlID,
+		ControlID:          foreignControlID,
+		Published:          true,
 	})
 	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
 
-	var link coredata.CompliancePortalInternalControl
+	var link coredata.CompliancePortalControl
 	loadErr := client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		return link.LoadByCompliancePortalIDAndInternalControlID(ctx, conn, scope, portalID, foreignControlID)
+		return link.LoadByCompliancePortalIDAndControlID(ctx, conn, scope, portalID, foreignControlID)
 	})
 	assert.ErrorIs(t, loadErr, coredata.ErrResourceNotFound)
 }

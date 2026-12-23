@@ -22,6 +22,7 @@ package trust_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,134 +34,89 @@ func TestCompliancePortal_Controls(t *testing.T) {
 	t.Parallel()
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
-	compliancePortalID := lookupCompliancePortalID(t, owner)
-	activateCompliancePortal(t, owner, compliancePortalID)
-	setControlsCapability(t, owner, compliancePortalID, true)
+	portalID := lookupCompliancePortalID(t, owner)
+	host := lookupTrustHost(t, owner, portalID)
+	siblingID := lookupCompliancePortalID(t, owner)
+	siblingHost := lookupTrustHost(t, owner, siblingID)
 
-	infraName := factory.SafeName("Encryption key access restricted")
-	infraID := factory.CreateInternalControl(owner, factory.Attrs{
-		"name":        infraName,
-		"category":    "Infrastructure security",
-		"description": "Production encryption keys are restricted to authorized personnel.",
+	frameworkID := factory.CreateFramework(owner, factory.Attrs{"name": "SOC 2"})
+	controlID := factory.CreateControl(owner, frameworkID, factory.Attrs{
+		"name": "Private control name", "sectionTitle": "CC6.1", "description": "Private operating instructions",
 	})
-	infraLinkID := publishInternalControl(t, owner, compliancePortalID, infraID)
+	factory.CreateControl(owner, frameworkID, factory.Attrs{"sectionTitle": "CC6.2"})
+	factory.CreateInternalControl(owner, factory.Attrs{"name": "Private procedure"})
+	setControlsCapability(t, owner, portalID, true)
+	setControlsCapability(t, owner, siblingID, true)
+	testutil.WaitForCompliancePortalHTTPSWithin(t, host, 3*time.Minute)
+	testutil.WaitForCompliancePortalHTTPSWithin(t, siblingHost, 3*time.Minute)
 
-	productName := factory.SafeName("Penetration testing performed")
-	productID := factory.CreateInternalControl(owner, factory.Attrs{
-		"name":     productName,
-		"category": "Product security",
-	})
-	publishInternalControl(t, owner, compliancePortalID, productID)
-
-	// Unpublished control must never leak to the compliance portal.
-	unpublishedName := factory.SafeName("Internal draft control")
-	_ = factory.CreateInternalControl(owner, factory.Attrs{
-		"name":     unpublishedName,
-		"category": "Internal only",
-	})
-
-	t.Run("query published controls", func(t *testing.T) {
-		t.Run("no filter returns only published controls, categories, and updated timestamp", func(t *testing.T) {
-			t.Parallel()
-
-			result := queryPortalControls(t, owner, compliancePortalID, nil)
-			assert.Equal(t, 2, result.CurrentCompliancePortal.Controls.TotalCount)
-			assert.Len(t, result.CurrentCompliancePortal.Controls.Edges, 2)
-			assert.Equal(t, []string{"Infrastructure security", "Product security"}, result.CurrentCompliancePortal.ControlCategories)
-			assert.NotNil(t, result.CurrentCompliancePortal.ControlsUpdatedAt)
-		})
-
-		t.Run("category filter narrows to one category", func(t *testing.T) {
-			t.Parallel()
-
-			result := queryPortalControls(t, owner, compliancePortalID, map[string]any{
-				"category": "Infrastructure security",
-			})
-			require.Equal(t, 1, result.CurrentCompliancePortal.Controls.TotalCount)
-			require.Len(t, result.CurrentCompliancePortal.Controls.Edges, 1)
-			assert.Equal(t, infraName, result.CurrentCompliancePortal.Controls.Edges[0].Node.Name)
-		})
-
-		t.Run("query filter matches control name", func(t *testing.T) {
-			t.Parallel()
-
-			result := queryPortalControls(t, owner, compliancePortalID, map[string]any{
-				"query": productName,
-			})
-			require.Equal(t, 1, result.CurrentCompliancePortal.Controls.TotalCount)
-			require.Len(t, result.CurrentCompliancePortal.Controls.Edges, 1)
-			assert.Equal(t, productName, result.CurrentCompliancePortal.Controls.Edges[0].Node.Name)
-		})
-	})
-
-	t.Run("unpublishing removes control from portal", func(t *testing.T) {
-		unpublishInternalControl(t, owner, infraLinkID)
-
-		result := queryPortalControls(t, owner, compliancePortalID, nil)
-		assert.Equal(t, 1, result.CurrentCompliancePortal.Controls.TotalCount)
-		require.Len(t, result.CurrentCompliancePortal.Controls.Edges, 1)
-		assert.Equal(t, productName, result.CurrentCompliancePortal.Controls.Edges[0].Node.Name)
-		assert.Equal(t, []string{"Product security"}, result.CurrentCompliancePortal.ControlCategories)
-	})
-
-	t.Run("disabling controls capability hides controls on portal", func(t *testing.T) {
-		setControlsCapability(t, owner, compliancePortalID, false)
-
-		result := queryPortalControls(t, owner, compliancePortalID, nil)
-		assert.Equal(t, 0, result.CurrentCompliancePortal.Controls.TotalCount)
+	checkEmpty := func(host string) {
+		t.Helper()
+		result := queryPortalControls(t, owner, host, nil)
+		assert.Zero(t, result.CurrentCompliancePortal.Controls.TotalCount)
 		assert.Empty(t, result.CurrentCompliancePortal.Controls.Edges)
 		assert.Empty(t, result.CurrentCompliancePortal.ControlCategories)
 		assert.Nil(t, result.CurrentCompliancePortal.ControlsUpdatedAt)
-	})
-}
-
-func TestCompliancePortal_Controls_AutoPublishImplemented(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	compliancePortalID := lookupCompliancePortalID(t, owner)
-	activateCompliancePortal(t, owner, compliancePortalID)
-
-	implementedName := factory.SafeName("Database encryption enforced")
-	_ = factory.CreateInternalControl(owner, factory.Attrs{
-		"name":                 implementedName,
-		"category":             "Infrastructure security",
-		"implementationStatus": "IMPLEMENTED",
-	})
-
-	operatingName := factory.SafeName("Continuous vulnerability scanning")
-	_ = factory.CreateInternalControl(owner, factory.Attrs{
-		"name":                 operatingName,
-		"category":             "Internal security procedures",
-		"implementationStatus": "OPERATING",
-	})
-
-	notImplementedName := factory.SafeName("Unfinished internal draft")
-	_ = factory.CreateInternalControl(owner, factory.Attrs{
-		"name":                 notImplementedName,
-		"category":             "Internal only",
-		"implementationStatus": "NOT_IMPLEMENTED",
-	})
-
-	// Enabling capabilities.controls auto-publishes IMPLEMENTED and OPERATING
-	// controls without requiring explicit per-control publish mutations.
-	setControlsCapability(t, owner, compliancePortalID, true)
-
-	result := queryPortalControls(t, owner, compliancePortalID, nil)
-	assert.Equal(t, 2, result.CurrentCompliancePortal.Controls.TotalCount)
-	require.Len(t, result.CurrentCompliancePortal.Controls.Edges, 2)
-
-	names := []string{
-		result.CurrentCompliancePortal.Controls.Edges[0].Node.Name,
-		result.CurrentCompliancePortal.Controls.Edges[1].Node.Name,
 	}
-	assert.ElementsMatch(t, []string{implementedName, operatingName}, names)
-	assert.Equal(
-		t,
-		[]string{"Infrastructure security", "Internal security procedures"},
-		result.CurrentCompliancePortal.ControlCategories,
-	)
-	assert.NotNil(t, result.CurrentCompliancePortal.ControlsUpdatedAt)
+	checkEmpty(host)
+
+	checkDescription := func(host string, want *string) {
+		t.Helper()
+		result := queryPortalControls(t, owner, host, map[string]any{"category": "SOC 2"})
+		require.Equal(t, 1, result.CurrentCompliancePortal.Controls.TotalCount)
+		require.Len(t, result.CurrentCompliancePortal.Controls.Edges, 1)
+		node := result.CurrentCompliancePortal.Controls.Edges[0].Node
+		assert.Equal(t, "CC6.1", node.Name)
+		assert.Equal(t, "SOC 2", node.Category)
+		assert.Equal(t, want, node.Description)
+		assert.Equal(t, []string{"SOC 2"}, result.CurrentCompliancePortal.ControlCategories)
+		assert.NotNil(t, result.CurrentCompliancePortal.ControlsUpdatedAt)
+
+		var direct struct {
+			Node struct {
+				ID          string  `json:"id"`
+				Description *string `json:"description"`
+			} `json:"node"`
+		}
+		err := owner.ExecuteTrust(host, `
+			query($id: ID!) {
+				node(id: $id) { ... on Control { id description } }
+			}
+		`, map[string]any{"id": controlID}, &direct)
+		require.NoError(t, err)
+		require.Equal(t, controlID, direct.Node.ID)
+		assert.Equal(t, want, direct.Node.Description)
+	}
+
+	linkID := publishControl(t, owner, portalID, controlID, nil)
+	checkDescription(host, nil)
+	checkEmpty(siblingHost)
+	description := "Access safeguards limit access to authorized users."
+	assert.Equal(t, linkID, publishControl(t, owner, portalID, controlID, &description))
+	checkDescription(host, &description)
+	publishControl(t, owner, portalID, controlID, nil)
+	checkDescription(host, &description)
+	other := "Different wording"
+	publishControl(t, owner, siblingID, controlID, &other)
+	checkDescription(siblingHost, &other)
+	checkDescription(host, &description)
+
+	for query, count := range map[string]int{"private": 0, "CC6.1": 1, "authorized": 1, "different": 0, "CC6.2": 0} {
+		result := queryPortalControls(t, owner, host, map[string]any{"query": query})
+		assert.Equal(t, count, result.CurrentCompliancePortal.Controls.TotalCount, query)
+		assert.Len(t, result.CurrentCompliancePortal.Controls.Edges, count, query)
+	}
+
+	empty := ""
+	publishControl(t, owner, portalID, controlID, &empty)
+	checkDescription(host, nil)
+	setControlsCapability(t, owner, portalID, false)
+	checkEmpty(host)
+	setControlsCapability(t, owner, portalID, true)
+	checkDescription(host, nil)
+	unpublishControl(t, owner, linkID)
+	checkEmpty(host)
+	checkDescription(siblingHost, &other)
 }
 
 func setControlsCapability(
@@ -201,11 +157,10 @@ type portalControlsResult struct {
 			TotalCount int `json:"totalCount"`
 			Edges      []struct {
 				Node struct {
-					ID                   string  `json:"id"`
-					Name                 string  `json:"name"`
-					Category             string  `json:"category"`
-					Description          *string `json:"description"`
-					ImplementationStatus string  `json:"implementationStatus"`
+					ID          string  `json:"id"`
+					Name        string  `json:"name"`
+					Category    string  `json:"category"`
+					Description *string `json:"description"`
 				} `json:"node"`
 			} `json:"edges"`
 		} `json:"controls"`
@@ -215,7 +170,7 @@ type portalControlsResult struct {
 func queryPortalControls(
 	t *testing.T,
 	owner *testutil.Client,
-	compliancePortalID string,
+	host string,
 	filter map[string]any,
 ) portalControlsResult {
 	t.Helper()
@@ -233,7 +188,6 @@ func queryPortalControls(
 							name
 							category
 							description
-							implementationStatus
 						}
 					}
 				}
@@ -243,69 +197,72 @@ func queryPortalControls(
 
 	var result portalControlsResult
 
-	err := owner.ExecuteTrust(compliancePortalID, query, map[string]any{"filter": filter}, &result)
+	err := owner.ExecuteTrust(host, query, map[string]any{"filter": filter}, &result)
 	require.NoError(t, err)
 
 	return result
 }
 
-func publishInternalControl(
+func publishControl(
 	t *testing.T,
 	owner *testutil.Client,
 	compliancePortalID string,
-	internalControlID string,
+	controlID string,
+	publicDescription *string,
 ) string {
 	t.Helper()
 
 	const publishMutation = `
-		mutation($input: UpdateCompliancePortalInternalControlPublishedInput!) {
-			updateCompliancePortalInternalControlPublished(input: $input) {
-				catalogInternalControl {
+		mutation($input: UpdateCompliancePortalControlPublishedInput!) {
+			updateCompliancePortalControlPublished(input: $input) {
+				catalogControl {
 					id
-					internalControl { id }
+					control { id }
 				}
 			}
 		}
 	`
 
 	var result struct {
-		UpdateCompliancePortalInternalControlPublished struct {
-			CatalogInternalControl struct {
+		UpdateCompliancePortalControlPublished struct {
+			CatalogControl struct {
 				ID string `json:"id"`
-			} `json:"catalogInternalControl"`
-		} `json:"updateCompliancePortalInternalControlPublished"`
+			} `json:"catalogControl"`
+		} `json:"updateCompliancePortalControlPublished"`
 	}
 
-	err := owner.Execute(publishMutation, map[string]any{
-		"input": map[string]any{
-			"compliancePortalId": compliancePortalID,
-			"internalControlId":  internalControlID,
-			"published":          true,
-		},
-	}, &result)
+	input := map[string]any{
+		"compliancePortalId": compliancePortalID,
+		"controlId":          controlID,
+		"published":          true,
+	}
+	if publicDescription != nil {
+		input["publicDescription"] = *publicDescription
+	}
+	err := owner.Execute(publishMutation, map[string]any{"input": input}, &result)
 	require.NoError(t, err)
 
-	return result.UpdateCompliancePortalInternalControlPublished.CatalogInternalControl.ID
+	return result.UpdateCompliancePortalControlPublished.CatalogControl.ID
 }
 
-func unpublishInternalControl(
+func unpublishControl(
 	t *testing.T,
 	owner *testutil.Client,
-	catalogInternalControlID string,
+	catalogControlID string,
 ) {
 	t.Helper()
 
 	const deleteMutation = `
-		mutation($input: DeleteCompliancePortalInternalControlInput!) {
-			deleteCompliancePortalInternalControl(input: $input) {
-				deletedCompliancePortalInternalControlId
+		mutation($input: DeleteCompliancePortalControlInput!) {
+			deleteCompliancePortalControl(input: $input) {
+				deletedCompliancePortalControlId
 			}
 		}
 	`
 
 	err := owner.Execute(deleteMutation, map[string]any{
 		"input": map[string]any{
-			"id": catalogInternalControlID,
+			"id": catalogControlID,
 		},
 	}, nil)
 	require.NoError(t, err)

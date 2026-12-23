@@ -30,11 +30,11 @@ import (
 )
 
 const updateMutation = `
-mutation CompliancePortalInternalControlUpdate($input: UpdateCompliancePortalInternalControlPublishedInput!) {
-  updateCompliancePortalInternalControlPublished(input: $input) {
-    catalogInternalControl {
+mutation CompliancePortalControlUpdate($input: UpdateCompliancePortalControlPublishedInput!) {
+  updateCompliancePortalControlPublished(input: $input) {
+    catalogControl {
       id
-      internalControl {
+      control {
         id
         name
       }
@@ -44,32 +44,33 @@ mutation CompliancePortalInternalControlUpdate($input: UpdateCompliancePortalInt
 `
 
 type updateResponse struct {
-	UpdateCompliancePortalInternalControlPublished struct {
-		CatalogInternalControl *struct {
-			ID              string `json:"id"`
-			InternalControl struct {
+	UpdateCompliancePortalControlPublished struct {
+		CatalogControl *struct {
+			ID      string `json:"id"`
+			Control struct {
 				ID   string `json:"id"`
 				Name string `json:"name"`
-			} `json:"internalControl"`
-		} `json:"catalogInternalControl"`
-	} `json:"updateCompliancePortalInternalControlPublished"`
+			} `json:"control"`
+		} `json:"catalogControl"`
+	} `json:"updateCompliancePortalControlPublished"`
 }
 
 func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagPortal    string
-		flagPublished bool
+		flagPortal            string
+		flagPublished         bool
+		flagPublicDescription string
 	)
 
 	cmd := &cobra.Command{
-		Use:   "update <internal-control-id>",
-		Short: "Publish an internal control on a compliance portal",
-		Example: `  # Publish an internal control on a compliance portal
-  prb compliance-portal internal-control update <internal-control-id> --portal <compliance-portal-id> --published`,
+		Use:   "update <control-id>",
+		Short: "Publish a framework control on a compliance portal",
+		Example: `  # Publish a framework control on a compliance portal
+  prb compliance-portal control update <control-id> --portal <compliance-portal-id> --published --public-description "Access is limited to authorized personnel."`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !flagPublished {
-				return fmt.Errorf("published must be true; use the delete command to remove an internal control")
+				return fmt.Errorf("published must be true; use the delete command to remove a framework control")
 			}
 
 			cfg, err := f.Config()
@@ -90,16 +91,16 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				cmdutil.TokenRefreshOption(cfg, host, hc),
 			)
 
-			data, err := client.Do(
-				updateMutation,
-				map[string]any{
-					"input": map[string]any{
-						"compliancePortalId": flagPortal,
-						"internalControlId":  args[0],
-						"published":          flagPublished,
-					},
-				},
-			)
+			input := map[string]any{
+				"compliancePortalId": flagPortal,
+				"controlId":          args[0],
+				"published":          flagPublished,
+			}
+			if cmd.Flags().Changed("public-description") {
+				input["publicDescription"] = flagPublicDescription
+			}
+
+			data, err := client.Do(updateMutation, map[string]any{"input": input})
 			if err != nil {
 				return err
 			}
@@ -109,17 +110,17 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				return fmt.Errorf("cannot parse response: %w", err)
 			}
 
-			payload := resp.UpdateCompliancePortalInternalControlPublished
-			if payload.CatalogInternalControl == nil {
+			payload := resp.UpdateCompliancePortalControlPublished
+			if payload.CatalogControl == nil {
 				return fmt.Errorf("unexpected empty response")
 			}
 
-			entry := payload.CatalogInternalControl
+			entry := payload.CatalogControl
 			_, _ = fmt.Fprintf(
 				f.IOStreams.Out,
-				"Published internal control %s (%s) on compliance portal %s (catalog link %s)\n",
-				entry.InternalControl.ID,
-				entry.InternalControl.Name,
+				"Published framework control %s (%s) on compliance portal %s (catalog link %s)\n",
+				entry.Control.ID,
+				entry.Control.Name,
 				flagPortal,
 				entry.ID,
 			)
@@ -129,7 +130,8 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&flagPortal, "portal", "", "Compliance portal ID (required)")
-	cmd.Flags().BoolVar(&flagPublished, "published", false, "Publish the internal control on the compliance portal")
+	cmd.Flags().BoolVar(&flagPublished, "published", false, "Publish the framework control on the compliance portal")
+	cmd.Flags().StringVar(&flagPublicDescription, "public-description", "", "Public description for this portal (omit to preserve, empty to clear)")
 	_ = cmd.MarkFlagRequired("portal")
 
 	return cmd

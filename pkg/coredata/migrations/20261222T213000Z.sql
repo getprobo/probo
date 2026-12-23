@@ -18,16 +18,17 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
-CREATE TABLE cp_internal_controls (
+CREATE TABLE cp_controls (
     id TEXT NOT NULL PRIMARY KEY,
     tenant_id TEXT NOT NULL,
     organization_id TEXT NOT NULL REFERENCES organizations(id) ON UPDATE CASCADE ON DELETE CASCADE,
     compliance_portal_id TEXT NOT NULL REFERENCES compliance_portals(id) ON UPDATE CASCADE ON DELETE CASCADE,
-    internal_control_id TEXT NOT NULL REFERENCES internal_controls(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    control_id TEXT NOT NULL REFERENCES controls(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    public_description TEXT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    UNIQUE (compliance_portal_id, internal_control_id)
+    UNIQUE (compliance_portal_id, control_id)
 );
 
-CREATE INDEX cp_internal_controls_organization_id_idx ON cp_internal_controls (organization_id);
-CREATE INDEX cp_internal_controls_internal_control_id_idx ON cp_internal_controls (internal_control_id);
+CREATE INDEX cp_controls_organization_id_idx ON cp_controls (organization_id);
+CREATE INDEX cp_controls_control_id_idx ON cp_controls (control_id);

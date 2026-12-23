@@ -20,7 +20,6 @@
 
 import { usePageTitle } from "@probo/hooks";
 import { Card, Toggle } from "@probo/ui";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
 
@@ -30,7 +29,7 @@ import { NotFoundError } from "#/lib/relay/errors";
 
 import { CompliancePortalPageHeader } from "../_components/CompliancePortalPageHeader";
 
-import { CompliancePortalInternalControlList } from "./_components/CompliancePortalInternalControlList";
+import { CompliancePortalControlList } from "./_components/CompliancePortalControlList";
 
 export const compliancePortalControlsPageQuery = graphql`
   query CompliancePortalControlsPageQuery(
@@ -40,7 +39,7 @@ export const compliancePortalControlsPageQuery = graphql`
     organization: node(id: $organizationId) {
       __typename
       ... on Organization {
-        ...CompliancePortalInternalControlList_organization
+        ...CompliancePortalControlList_organization
           @arguments(compliancePortalId: $compliancePortalId)
       }
     }
@@ -52,7 +51,7 @@ export const compliancePortalControlsPageQuery = graphql`
           controls
         }
         canUpdate: permission(action: "compliance-portal:portal:update")
-        ...CompliancePortalInternalControlList_compliancePortal
+        ...CompliancePortalControlList_compliancePortal
       }
     }
   }
@@ -70,7 +69,6 @@ export function CompliancePortalControlsPage(props: {
     props.queryRef,
   );
   const [updateCompliancePortal, isUpdating] = useUpdateCompliancePortalMutation();
-  const [refreshCount, setRefreshCount] = useState(0);
 
   if (data.organization?.__typename !== "Organization") {
     throw new NotFoundError("Organization not found");
@@ -91,9 +89,6 @@ export function CompliancePortalControlsPage(props: {
           },
         },
       });
-      if (controls) {
-        setRefreshCount(count => count + 1);
-      }
     } catch {
       // Error toast is already handled by useUpdateCompliancePortalMutation.
     }
@@ -123,10 +118,9 @@ export function CompliancePortalControlsPage(props: {
         </div>
       </Card>
 
-      <CompliancePortalInternalControlList
+      <CompliancePortalControlList
         organizationKey={data.organization}
         compliancePortalKey={compliancePortal}
-        refreshCount={refreshCount}
       />
     </div>
   );

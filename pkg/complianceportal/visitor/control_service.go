@@ -32,17 +32,13 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-// GetInternalControlForCompliancePortalID loads an internal control as
-// published on the given compliance portal. An internal control that is not
-// published on this portal is reported as not found.
-func (s *Service) GetInternalControlForCompliancePortalID(
+func (s *Service) GetControlForCompliancePortalID(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePortalID gid.GID,
-	internalControlID gid.GID,
-) (*coredata.InternalControl, error) {
-	internalControl := &coredata.InternalControl{}
-	portalInternalControl := &coredata.CompliancePortalInternalControl{}
+	controlID gid.GID,
+) (*coredata.PublishedControl, error) {
+	control := &coredata.PublishedControl{}
 	compliancePortal := &coredata.CompliancePortal{}
 
 	err := s.pg.WithConn(
@@ -53,30 +49,22 @@ func (s *Service) GetInternalControlForCompliancePortalID(
 			}
 
 			if !compliancePortal.Capabilities.Controls {
-				return ErrInternalControlNotFound
+				return ErrControlNotFound
 			}
 
-			err := portalInternalControl.LoadByCompliancePortalIDAndInternalControlID(
+			err := control.LoadByCompliancePortalIDAndControlID(
 				ctx,
 				conn,
 				scope,
 				compliancePortalID,
-				internalControlID,
+				controlID,
 			)
 			if err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
-					return ErrInternalControlNotFound
+					return ErrControlNotFound
 				}
 
-				return fmt.Errorf("cannot load compliance portal internal control: %w", err)
-			}
-
-			if err := internalControl.LoadByID(ctx, conn, scope, internalControlID); err != nil {
-				return fmt.Errorf("cannot load internal control: %w", err)
-			}
-
-			if internalControl.OrganizationID != compliancePortal.OrganizationID {
-				return ErrInternalControlNotFound
+				return fmt.Errorf("cannot load compliance portal framework control: %w", err)
 			}
 
 			return nil
@@ -86,17 +74,17 @@ func (s *Service) GetInternalControlForCompliancePortalID(
 		return nil, err
 	}
 
-	return internalControl, nil
+	return control, nil
 }
 
-func (s *Service) ListInternalControlsForCompliancePortalID(
+func (s *Service) ListControlsForCompliancePortalID(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePortalID gid.GID,
-	cursor *page.Cursor[coredata.InternalControlOrderField],
-	filter *coredata.InternalControlFilter,
-) (*page.Page[*coredata.InternalControl, coredata.InternalControlOrderField], error) {
-	var internalControls coredata.InternalControls
+	cursor *page.Cursor[coredata.ControlOrderField],
+	filter coredata.PublishedControlFilter,
+) (*page.Page[*coredata.PublishedControl, coredata.ControlOrderField], error) {
+	var controls coredata.PublishedControls
 
 	err := s.pg.WithConn(
 		ctx,
@@ -110,17 +98,16 @@ func (s *Service) ListInternalControlsForCompliancePortalID(
 				return nil
 			}
 
-			err := internalControls.LoadByCompliancePortalID(
+			err := controls.LoadByCompliancePortalID(
 				ctx,
 				conn,
 				scope,
 				compliancePortalID,
-				compliancePortal.OrganizationID,
 				cursor,
 				filter,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot load internal controls: %w", err)
+				return fmt.Errorf("cannot load framework controls: %w", err)
 			}
 
 			return nil
@@ -130,14 +117,14 @@ func (s *Service) ListInternalControlsForCompliancePortalID(
 		return nil, err
 	}
 
-	return page.NewPage(internalControls, cursor), nil
+	return page.NewPage(controls, cursor), nil
 }
 
-func (s *Service) CountInternalControlsForCompliancePortalID(
+func (s *Service) CountControlsForCompliancePortalID(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePortalID gid.GID,
-	filter *coredata.InternalControlFilter,
+	filter coredata.PublishedControlFilter,
 ) (int, error) {
 	var count int
 
@@ -145,7 +132,7 @@ func (s *Service) CountInternalControlsForCompliancePortalID(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) (err error) {
 			compliancePortal := &coredata.CompliancePortal{}
-			if err := compliancePortal.LoadByID(ctx, conn, scope, compliancePortalID); err != nil {
+			if err := loadPortalByID(ctx, conn, scope, compliancePortalID, compliancePortal); err != nil {
 				return fmt.Errorf("cannot load compliance portal: %w", err)
 			}
 
@@ -153,18 +140,17 @@ func (s *Service) CountInternalControlsForCompliancePortalID(
 				return nil
 			}
 
-			internalControls := &coredata.InternalControls{}
+			controls := &coredata.PublishedControls{}
 
-			count, err = internalControls.CountByCompliancePortalID(
+			count, err = controls.CountByCompliancePortalID(
 				ctx,
 				conn,
 				scope,
 				compliancePortalID,
-				compliancePortal.OrganizationID,
 				filter,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot count internal controls: %w", err)
+				return fmt.Errorf("cannot count framework controls: %w", err)
 			}
 
 			return nil
@@ -177,7 +163,7 @@ func (s *Service) CountInternalControlsForCompliancePortalID(
 	return count, nil
 }
 
-func (s *Service) ListDistinctPortalInternalControlCategoriesForPortalID(
+func (s *Service) ListDistinctPortalControlCategoriesForPortalID(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePortalID gid.GID,
@@ -196,16 +182,16 @@ func (s *Service) ListDistinctPortalInternalControlCategoriesForPortalID(
 				return nil
 			}
 
-			internalControls := &coredata.InternalControls{}
+			controls := &coredata.PublishedControls{}
 
-			result, err := internalControls.LoadDistinctCompliancePortalCategoriesByCompliancePortalID(
+			result, err := controls.LoadDistinctCompliancePortalCategoriesByCompliancePortalID(
 				ctx,
 				conn,
 				scope,
 				compliancePortalID,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot load internal control categories: %w", err)
+				return fmt.Errorf("cannot load framework control categories: %w", err)
 			}
 
 			categories = result
@@ -220,7 +206,7 @@ func (s *Service) ListDistinctPortalInternalControlCategoriesForPortalID(
 	return categories, nil
 }
 
-func (s *Service) GetLatestInternalControlUpdatedAtForCompliancePortalID(
+func (s *Service) GetLatestControlUpdatedAtForCompliancePortalID(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePortalID gid.GID,
@@ -239,16 +225,16 @@ func (s *Service) GetLatestInternalControlUpdatedAtForCompliancePortalID(
 				return nil
 			}
 
-			internalControls := &coredata.InternalControls{}
+			controls := &coredata.PublishedControls{}
 
-			result, err := internalControls.LoadLatestCompliancePortalUpdatedAtByCompliancePortalID(
+			result, err := controls.LoadLatestCompliancePortalUpdatedAtByCompliancePortalID(
 				ctx,
 				conn,
 				scope,
 				compliancePortalID,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot load internal control updated_at: %w", err)
+				return fmt.Errorf("cannot load framework control updated_at: %w", err)
 			}
 
 			updatedAt = result

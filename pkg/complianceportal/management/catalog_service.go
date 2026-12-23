@@ -62,13 +62,14 @@ type (
 		ID gid.GID
 	}
 
-	UpdateCompliancePortalInternalControlPublishedRequest struct {
+	UpdateCompliancePortalControlPublishedRequest struct {
 		CompliancePortalID gid.GID
-		InternalControlID  gid.GID
+		ControlID          gid.GID
 		Published          bool
+		PublicDescription  *string
 	}
 
-	DeleteCompliancePortalInternalControlRequest struct {
+	DeleteCompliancePortalControlRequest struct {
 		ID gid.GID
 	}
 )
@@ -143,20 +144,23 @@ func (r *DeleteCompliancePortalThirdPartyRequest) Validate() error {
 	return v.Error()
 }
 
-func (r *UpdateCompliancePortalInternalControlPublishedRequest) Validate() error {
+func (r *UpdateCompliancePortalControlPublishedRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(r.CompliancePortalID, "compliance_portal_id", validator.Required(), validator.GID(coredata.CompliancePortalEntityType))
-	v.Check(r.InternalControlID, "internal_control_id", validator.Required(), validator.GID(coredata.InternalControlEntityType))
+	v.Check(r.ControlID, "control_id", validator.Required(), validator.GID(coredata.ControlEntityType))
 	v.Check(r.Published, "published", validator.OneOfSlice([]bool{true}))
+	if r.PublicDescription != nil && *r.PublicDescription != "" {
+		v.Check(*r.PublicDescription, "public_description", validator.SafeText(ContentMaxLength))
+	}
 
 	return v.Error()
 }
 
-func (r *DeleteCompliancePortalInternalControlRequest) Validate() error {
+func (r *DeleteCompliancePortalControlRequest) Validate() error {
 	v := validator.New()
 
-	v.Check(r.ID, "id", validator.Required(), validator.GID(coredata.CompliancePortalInternalControlEntityType))
+	v.Check(r.ID, "id", validator.Required(), validator.GID(coredata.CompliancePortalControlEntityType))
 
 	return v.Error()
 }
@@ -364,10 +368,10 @@ func (s *Service) DeleteThirdParty(
 	)
 }
 
-func (s *Service) UpdateInternalControlPublished(
+func (s *Service) UpdateControlPublished(
 	ctx context.Context,
 	scope coredata.Scoper,
-	req *UpdateCompliancePortalInternalControlPublishedRequest,
+	req *UpdateCompliancePortalControlPublishedRequest,
 ) error {
 	if err := req.Validate(); err != nil {
 		return err
@@ -381,27 +385,28 @@ func (s *Service) UpdateInternalControlPublished(
 				return fmt.Errorf("cannot load compliance portal: %w", err)
 			}
 
-			internalControl := &coredata.InternalControl{}
-			if err := internalControl.LoadByID(ctx, tx, scope, req.InternalControlID); err != nil {
-				return fmt.Errorf("cannot load internal control: %w", err)
+			control := &coredata.Control{}
+			if err := control.LoadByID(ctx, tx, scope, req.ControlID); err != nil {
+				return fmt.Errorf("cannot load framework control: %w", err)
 			}
 
-			if internalControl.OrganizationID != portal.OrganizationID {
+			if control.OrganizationID != portal.OrganizationID {
 				return coredata.ErrResourceNotFound
 			}
 
 			now := time.Now()
-			row := &coredata.CompliancePortalInternalControl{
-				ID:                 gid.New(scope.GetTenantID(), coredata.CompliancePortalInternalControlEntityType),
+			row := &coredata.CompliancePortalControl{
+				ID:                 gid.New(scope.GetTenantID(), coredata.CompliancePortalControlEntityType),
 				OrganizationID:     portal.OrganizationID,
 				CompliancePortalID: req.CompliancePortalID,
-				InternalControlID:  req.InternalControlID,
+				ControlID:          req.ControlID,
+				PublicDescription:  req.PublicDescription,
 				CreatedAt:          now,
 				UpdatedAt:          now,
 			}
 
 			if err := row.Insert(ctx, tx, scope); err != nil {
-				return fmt.Errorf("cannot publish internal control on portal: %w", err)
+				return fmt.Errorf("cannot publish framework control on portal: %w", err)
 			}
 
 			return nil
@@ -409,10 +414,10 @@ func (s *Service) UpdateInternalControlPublished(
 	)
 }
 
-func (s *Service) DeleteInternalControl(
+func (s *Service) DeleteControl(
 	ctx context.Context,
 	scope coredata.Scoper,
-	req *DeleteCompliancePortalInternalControlRequest,
+	req *DeleteCompliancePortalControlRequest,
 ) error {
 	if err := req.Validate(); err != nil {
 		return err
@@ -421,13 +426,13 @@ func (s *Service) DeleteInternalControl(
 	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			if err := coredata.DeleteCompliancePortalInternalControlByID(
+			if err := coredata.DeleteCompliancePortalControlByID(
 				ctx,
 				tx,
 				scope,
 				req.ID,
 			); err != nil {
-				return fmt.Errorf("cannot delete portal internal control: %w", err)
+				return fmt.Errorf("cannot delete portal framework control: %w", err)
 			}
 
 			return nil

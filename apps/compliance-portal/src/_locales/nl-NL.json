@@ -72,13 +72,7 @@
       "viewAll": "Alles bekijken",
       "viewCategory": "Bekijk {{category}}-beheersmaatregelen",
       "viewMore_one": "Bekijk nog {{count}} {{category}}-beheersmaatregel",
-      "viewMore_other": "Bekijk nog {{count}} {{category}}-beheersmaatregelen",
-      "status": {
-        "IMPLEMENTED": "Geïmplementeerd",
-        "OPERATING": "Operationeel",
-        "IN_PROGRESS": "In uitvoering",
-        "NOT_IMPLEMENTED": "Niet geïmplementeerd"
-      }
+      "viewMore_other": "Bekijk nog {{count}} {{category}}-beheersmaatregelen"
     },
     "documents": {
       "viewAll": "Alles bekijken",

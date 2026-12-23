@@ -204,30 +204,30 @@ func (s *Service) GetThirdPartyLinks(
 	return rows, nil
 }
 
-func (s *Service) GetInternalControlLinks(
+func (s *Service) GetControlLinks(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePortalID gid.GID,
-	internalControlIDs []gid.GID,
-) (coredata.CompliancePortalInternalControls, error) {
-	var rows coredata.CompliancePortalInternalControls
+	controlIDs []gid.GID,
+) (coredata.CompliancePortalControls, error) {
+	var rows coredata.CompliancePortalControls
 
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			byInternalControlID, err := coredata.LoadCompliancePortalInternalControlsByCompliancePortalIDAndInternalControlIDs(
+			byControlID, err := coredata.LoadCompliancePortalControlsByCompliancePortalIDAndControlIDs(
 				ctx,
 				conn,
 				scope,
 				compliancePortalID,
-				internalControlIDs,
+				controlIDs,
 			)
 			if err != nil {
 				return err
 			}
 
-			rows = make(coredata.CompliancePortalInternalControls, 0, len(byInternalControlID))
-			for _, link := range byInternalControlID {
+			rows = make(coredata.CompliancePortalControls, 0, len(byControlID))
+			for _, link := range byControlID {
 				rows = append(rows, link)
 			}
 
@@ -235,7 +235,7 @@ func (s *Service) GetInternalControlLinks(
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("cannot load portal internal control links: %w", err)
+		return nil, fmt.Errorf("cannot load portal framework control links: %w", err)
 	}
 
 	return rows, nil

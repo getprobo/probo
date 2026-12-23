@@ -18,23 +18,30 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package internalcontrol
+import type { IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
+import { proboApiRequest } from '../../GenericFunctions';
 
-import (
-	"github.com/spf13/cobra"
-	"go.probo.inc/probo/pkg/cmd/cmdutil"
-	"go.probo.inc/probo/pkg/cmd/compliance-portal/internal-control/delete"
-	"go.probo.inc/probo/pkg/cmd/compliance-portal/internal-control/update"
-)
+export const description: INodeProperties[] = [
+	{
+		displayName: 'Compliance Portal Control ID',
+		name: 'id',
+		type: 'string',
+		displayOptions: { show: { resource: ['compliancePortal'], operation: ['deleteControl'] } },
+		default: '',
+		required: true,
+	},
+];
 
-func NewCmdInternalControl(f *cmdutil.Factory) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "internal-control <command>",
-		Short: "Manage internal controls published on a compliance portal",
-	}
+export async function execute(this: IExecuteFunctions, itemIndex: number): Promise<INodeExecutionData> {
+	const id = this.getNodeParameter('id', itemIndex) as string;
+	const query = `
+		mutation DeleteCompliancePortalControl($input: DeleteCompliancePortalControlInput!) {
+			deleteCompliancePortalControl(input: $input) {
+				deletedCompliancePortalControlId
+			}
+		}
+	`;
+	const responseData = await proboApiRequest.call(this, query, { input: { id } });
 
-	cmd.AddCommand(update.NewCmdUpdate(f))
-	cmd.AddCommand(delete.NewCmdDelete(f))
-
-	return cmd
+	return { json: responseData, pairedItem: { item: itemIndex } };
 }

@@ -58,10 +58,13 @@ func NewCompliancePortalCatalogThirdParty(entry *management.PortalThirdParty) *C
 	}
 }
 
-func NewCompliancePortalCatalogInternalControl(entry *management.PortalInternalControl) *CompliancePortalCatalogInternalControl {
-	return &CompliancePortalCatalogInternalControl{
-		ID:              entry.ID,
-		InternalControl: NewInternalControl(entry.InternalControl),
+func NewCompliancePortalCatalogControl(entry *coredata.PublishedControl) *CompliancePortalCatalogControl {
+	return &CompliancePortalCatalogControl{
+		ID:                entry.LinkID,
+		ControlID:         entry.ID,
+		FrameworkName:     entry.FrameworkName,
+		SectionTitle:      entry.SectionTitle,
+		PublicDescription: entry.PublicDescription,
 	}
 }
 
@@ -116,10 +119,10 @@ func NewListCompliancePortalThirdPartiesOutput(
 	}
 }
 
-func NewListCompliancePortalInternalControlsOutput(
-	entries []*CompliancePortalCatalogInternalControl,
-	p *page.Page[*management.PortalInternalControl, coredata.InternalControlOrderField],
-) ListCompliancePortalInternalControlsOutput {
+func NewListCompliancePortalControlsOutput(
+	entries []*CompliancePortalCatalogControl,
+	p *page.Page[*coredata.PublishedControl, coredata.ControlOrderField],
+) ListCompliancePortalControlsOutput {
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
@@ -127,8 +130,8 @@ func NewListCompliancePortalInternalControlsOutput(
 		nextCursor = &cursorKey
 	}
 
-	return ListCompliancePortalInternalControlsOutput{
-		NextCursor:                       nextCursor,
-		CompliancePortalInternalControls: entries,
+	return ListCompliancePortalControlsOutput{
+		NextCursor:               nextCursor,
+		CompliancePortalControls: entries,
 	}
 }

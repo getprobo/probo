@@ -439,8 +439,8 @@ func (r *compliancePortalResolver) Controls(ctx context.Context, obj *types.Comp
 	compliancePortal := complianceportal.CompliancePortalFromContext(ctx)
 	scope := coredata.NewScopeFromObjectID(obj.ID)
 	visitorService := r.visitor
-	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
-		Field:     coredata.InternalControlOrderFieldName,
+	pageOrderBy := page.OrderBy[coredata.ControlOrderField]{
+		Field:     coredata.ControlOrderFieldSectionTitle,
 		Direction: page.OrderDirectionAsc,
 	}
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
@@ -454,22 +454,22 @@ func (r *compliancePortalResolver) Controls(ctx context.Context, obj *types.Comp
 		category = filter.Category
 	}
 
-	internalControlFilter := coredata.NewInternalControlFilter(query, nil, nil, category, nil, nil, nil)
+	controlFilter := coredata.PublishedControlFilter{Query: query, FrameworkName: category}
 
-	controlPage, err := visitorService.ListInternalControlsForCompliancePortalID(ctx, scope, compliancePortal.ID, cursor, internalControlFilter)
+	controlPage, err := visitorService.ListControlsForCompliancePortalID(ctx, scope, compliancePortal.ID, cursor, controlFilter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list controls", log.Error(err))
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewControlConnection(controlPage, r, obj.ID, internalControlFilter), nil
+	return types.NewControlConnection(controlPage, r, obj.ID, controlFilter), nil
 }
 
 // ControlCategories is the resolver for the controlCategories field.
 func (r *compliancePortalResolver) ControlCategories(ctx context.Context, obj *types.CompliancePortal) ([]string, error) {
 	scope := coredata.NewScopeFromObjectID(obj.ID)
 
-	categories, err := r.visitor.ListDistinctPortalInternalControlCategoriesForPortalID(ctx, scope, obj.ID)
+	categories, err := r.visitor.ListDistinctPortalControlCategoriesForPortalID(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list control categories", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -482,7 +482,7 @@ func (r *compliancePortalResolver) ControlCategories(ctx context.Context, obj *t
 func (r *compliancePortalResolver) ControlsUpdatedAt(ctx context.Context, obj *types.CompliancePortal) (*time.Time, error) {
 	scope := coredata.NewScopeFromObjectID(obj.ID)
 
-	updatedAt, err := r.visitor.GetLatestInternalControlUpdatedAtForCompliancePortalID(ctx, scope, obj.ID)
+	updatedAt, err := r.visitor.GetLatestControlUpdatedAtForCompliancePortalID(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot load controls updated_at", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -773,7 +773,7 @@ func (r *controlConnectionResolver) TotalCount(ctx context.Context, obj *types.C
 
 	switch obj.Resolver.(type) {
 	case *compliancePortalResolver:
-		count, err := visitorService.CountInternalControlsForCompliancePortalID(ctx, scope, obj.ParentID, obj.Filter)
+		count, err := visitorService.CountControlsForCompliancePortalID(ctx, scope, obj.ParentID, obj.Filter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
 			return 0, gqlx.Internal(ctx)

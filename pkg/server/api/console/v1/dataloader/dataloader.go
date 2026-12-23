@@ -92,10 +92,10 @@ type (
 		ThirdPartyID       gid.GID
 	}
 
-	CompliancePortalInternalControlKey struct {
+	CompliancePortalControlKey struct {
 		TenantID           gid.TenantID
 		CompliancePortalID gid.GID
-		InternalControlID  gid.GID
+		ControlID          gid.GID
 	}
 
 	// OrganizationConnectorKey identifies a connector inside one organization.
@@ -170,7 +170,7 @@ type (
 		CompliancePortalAuditByID                  *dataloadgen.Loader[gid.GID, *coredata.CompliancePortalAudit]
 		CompliancePortalDocumentAccess             *dataloadgen.Loader[gid.GID, *coredata.CompliancePortalDocumentAccess]
 		CompliancePortalThirdParty                 *dataloadgen.Loader[CompliancePortalThirdPartyKey, *coredata.CompliancePortalThirdParty]
-		CompliancePortalInternalControl            *dataloadgen.Loader[CompliancePortalInternalControlKey, *coredata.CompliancePortalInternalControl]
+		CompliancePortalControl                    *dataloadgen.Loader[CompliancePortalControlKey, *coredata.CompliancePortalControl]
 		CompliancePortalDocumentAccessByDocument   *dataloadgen.Loader[CompliancePortalDocumentAccessByDocumentKey, *coredata.CompliancePortalDocumentAccess]
 		CompliancePortalDocumentAccessByReportFile *dataloadgen.Loader[CompliancePortalDocumentAccessByReportFileKey, *coredata.CompliancePortalDocumentAccess]
 		CompliancePortalDocumentAccessByFile       *dataloadgen.Loader[CompliancePortalDocumentAccessByFileKey, *coredata.CompliancePortalDocumentAccess]
@@ -273,7 +273,7 @@ func (f *batchFetcher) newLoaders() *Loaders {
 		CompliancePortalAuditByID:                dataloadgen.NewMappedLoader(f.fetchCompliancePortalAuditsByID),
 		CompliancePortalDocumentAccess:           dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccesses),
 		CompliancePortalThirdParty:               dataloadgen.NewMappedLoader(f.fetchCompliancePortalThirdParties),
-		CompliancePortalInternalControl:          dataloadgen.NewMappedLoader(f.fetchCompliancePortalInternalControls),
+		CompliancePortalControl:                  dataloadgen.NewMappedLoader(f.fetchCompliancePortalControls),
 		CompliancePortalDocumentAccessByDocument: dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccessesByDocument),
 		CompliancePortalDocumentAccessByReportFile: dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccessesByReportFile),
 		CompliancePortalDocumentAccessByFile:       dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccessesByFile),
@@ -752,43 +752,43 @@ func (f *batchFetcher) fetchCompliancePortalThirdParties(
 	return result, nil
 }
 
-func (f *batchFetcher) fetchCompliancePortalInternalControls(
+func (f *batchFetcher) fetchCompliancePortalControls(
 	ctx context.Context,
-	keys []CompliancePortalInternalControlKey,
-) (map[CompliancePortalInternalControlKey]*coredata.CompliancePortalInternalControl, error) {
+	keys []CompliancePortalControlKey,
+) (map[CompliancePortalControlKey]*coredata.CompliancePortalControl, error) {
 	type groupKey struct {
 		tenantID           gid.TenantID
 		compliancePortalID gid.GID
 	}
 
-	internalControlIDsByGroup := make(map[groupKey][]gid.GID)
+	controlIDsByGroup := make(map[groupKey][]gid.GID)
 
 	for _, key := range keys {
 		group := groupKey{
 			tenantID:           key.TenantID,
 			compliancePortalID: key.CompliancePortalID,
 		}
-		internalControlIDsByGroup[group] = append(internalControlIDsByGroup[group], key.InternalControlID)
+		controlIDsByGroup[group] = append(controlIDsByGroup[group], key.ControlID)
 	}
 
-	result := make(map[CompliancePortalInternalControlKey]*coredata.CompliancePortalInternalControl, len(keys))
+	result := make(map[CompliancePortalControlKey]*coredata.CompliancePortalControl, len(keys))
 
-	for group, internalControlIDs := range internalControlIDsByGroup {
-		links, err := f.compliancePortal.GetInternalControlLinks(
+	for group, controlIDs := range controlIDsByGroup {
+		links, err := f.compliancePortal.GetControlLinks(
 			ctx,
 			scopeFromContext(ctx, group.tenantID),
 			group.compliancePortalID,
-			internalControlIDs,
+			controlIDs,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("cannot batch load compliance portal internal controls: %w", err)
+			return nil, fmt.Errorf("cannot batch load compliance portal framework controls: %w", err)
 		}
 
 		for _, link := range links {
-			result[CompliancePortalInternalControlKey{
+			result[CompliancePortalControlKey{
 				TenantID:           group.tenantID,
 				CompliancePortalID: group.compliancePortalID,
-				InternalControlID:  link.InternalControlID,
+				ControlID:          link.ControlID,
 			}] = link
 		}
 	}

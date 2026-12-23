@@ -287,14 +287,34 @@
     "columns": { "displayed": "Weergegeven", "name": "Naam", "category": "Categorie" },
     "empty": "Geen subverwerkers beschikbaar"
   },
-  "internalControlListItem": {
-    "messages": { "linked": "Beheersmaatregel toegevoegd aan het portaal.", "removed": "Beheersmaatregel verwijderd van het portaal." },
-    "errors": { "link": "Toevoegen van beheersmaatregel aan het portaal mislukt", "remove": "Verwijderen van beheersmaatregel van het portaal mislukt" },
-    "actions": { "toggle": "{{title}} weergeven of verbergen op de compliancepagina" }
+  "controlListItem": {
+    "messages": {
+      "removed": "Beheersmaatregel verwijderd van het portaal.",
+      "saved": "Beheersmaatregel op het portaal opgeslagen."
+    },
+    "errors": {
+      "remove": "Verwijderen van beheersmaatregel van het portaal mislukt",
+      "save": "Opslaan van de beheersmaatregel op het portaal is mislukt"
+    },
+    "actions": {
+      "toggle": "{{title}} weergeven of verbergen op de compliancepagina",
+      "add": "Toevoegen",
+      "edit": "Bewerken",
+      "publish": "Publiceren",
+      "remove": "Verwijderen"
+    },
+    "help": "Bezoekers zien het raamwerk, de referentie en deze tekst. Controleer voorgestelde tekst voor publicatie. Laat het veld leeg om alleen de referentie te tonen.",
+    "confirmRemove": "Deze beheersmaatregel van het portaal verwijderen en de openbare beschrijving wissen?"
   },
-  "internalControlList": {
-    "columns": { "displayed": "Weergegeven", "name": "Naam", "category": "Categorie", "status": "Status" },
-    "empty": "Geen interne beheersmaatregelen beschikbaar"
+  "controlList": {
+    "columns": {
+      "displayed": "Weergegeven",
+      "name": "Naam",
+      "publicDescription": "Openbare beschrijving",
+      "reference": "Referentie",
+      "framework": "Raamwerk"
+    },
+    "empty": "Geen criteria beschikbaar"
   },
   "referenceList": {
     "columns": { "name": "Naam", "description": "Beschrijving" },
@@ -553,10 +573,10 @@
   },
   "controlsPage": {
     "title": "Beheersmaatregelen",
-    "description": "Kies welke interne beheersmaatregelen op uw complianceportaal worden gepubliceerd",
+    "description": "Kies welke criteria bezoekers kunnen zien. Interne beheersmaatregelen blijven privé.",
     "toggle": {
       "title": "Sectie beheersmaatregelen tonen",
-      "description": "Toon de sectie beheersmaatregelen op uw complianceportaal. Bij inschakelen worden alle geïmplementeerde en operationele beheersmaatregelen standaard ingeschakeld; u kunt afzonderlijke beheersmaatregelen hieronder uitschakelen."
+      "description": "Alleen geselecteerde criteria zijn zichtbaar. Inschakelen publiceert geen extra criteria."
     }
   },
   "subprocessorsPage": {

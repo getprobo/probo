@@ -18,12 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
-
-import { ControlStatusIcon } from "#/components/Controls/ControlStatusIcon";
 
 import type { ControlListItem_control$key } from "./__generated__/ControlListItem_control.graphql";
 
@@ -31,7 +27,6 @@ const controlListItemFragment = graphql`
   fragment ControlListItem_control on Control {
     name
     description
-    implementationStatus
   }
 `;
 
@@ -39,41 +34,16 @@ interface ControlListItemProps {
   controlKey: ControlListItem_control$key;
 }
 
-function statusBadgeColor(status: string): "green" | "amber" | "neutral" {
-  switch (status) {
-    case "IMPLEMENTED":
-    case "OPERATING":
-      return "green";
-    case "IN_PROGRESS":
-      return "amber";
-    default:
-      return "neutral";
-  }
-}
-
 export function ControlListItem({ controlKey }: ControlListItemProps) {
-  const { t } = useTranslation("controls");
   const control = useFragment(controlListItemFragment, controlKey);
 
   return (
     <div className="flex flex-col gap-2 px-5 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <ControlStatusIcon status={control.implementationStatus} />
-          <Text size={2} weight="medium" color="neutral" highContrast>
-            {control.name}
-          </Text>
-        </div>
-        <Badge
-          variant="soft"
-          color={statusBadgeColor(control.implementationStatus)}
-          size={1}
-        >
-          {t(`status.${control.implementationStatus}`, { defaultValue: control.implementationStatus })}
-        </Badge>
-      </div>
+      <Text size={2} weight="medium" color="neutral" highContrast>
+        {control.name}
+      </Text>
       {control.description && (
-        <Text size={2} color="neutral" className="pl-6.5">
+        <Text size={2} color="neutral" className="wrap-anywhere whitespace-pre-line">
           {control.description}
         </Text>
       )}

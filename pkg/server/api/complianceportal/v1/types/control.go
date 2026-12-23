@@ -34,19 +34,19 @@ type (
 
 		Resolver any
 		ParentID gid.GID
-		Filter   *coredata.InternalControlFilter
+		Filter   coredata.PublishedControlFilter
 	}
 )
 
 func NewControlConnection(
-	p *page.Page[*coredata.InternalControl, coredata.InternalControlOrderField],
+	p *page.Page[*coredata.PublishedControl, coredata.ControlOrderField],
 	parentType any,
 	parentID gid.GID,
-	filter *coredata.InternalControlFilter,
+	filter coredata.PublishedControlFilter,
 ) *ControlConnection {
 	edges := make([]*ControlEdge, len(p.Data))
-	for i, internalControl := range p.Data {
-		edges[i] = NewControlEdge(internalControl, p.Cursor.OrderBy.Field)
+	for i, control := range p.Data {
+		edges[i] = NewControlEdge(control, p.Cursor.OrderBy.Field)
 	}
 
 	return &ControlConnection{
@@ -59,18 +59,17 @@ func NewControlConnection(
 	}
 }
 
-func NewControl(v *coredata.InternalControl) *Control {
+func NewControl(v *coredata.PublishedControl) *Control {
 	return &Control{
-		ID:                   v.ID,
-		Name:                 v.Name,
-		Category:             v.Category,
-		Description:          v.Description,
-		ImplementationStatus: v.ImplementationStatus,
-		UpdatedAt:            v.UpdatedAt,
+		ID:          v.ID,
+		Name:        v.SectionTitle,
+		Category:    v.FrameworkName,
+		Description: v.PublicDescription,
+		UpdatedAt:   v.UpdatedAt,
 	}
 }
 
-func NewControlEdge(v *coredata.InternalControl, orderField coredata.InternalControlOrderField) *ControlEdge {
+func NewControlEdge(v *coredata.PublishedControl, orderField coredata.ControlOrderField) *ControlEdge {
 	return &ControlEdge{
 		Node:   NewControl(v),
 		Cursor: v.CursorKey(orderField),

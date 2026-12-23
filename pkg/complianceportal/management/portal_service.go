@@ -404,61 +404,10 @@ func (s *Service) Update(
 				portal.SearchEngineIndexing = *req.SearchEngineIndexing
 			}
 
-			wasControlsEnabled := portal.Capabilities.Controls
-
 			if req.Capabilities != nil {
 				portal.Capabilities = req.Capabilities.Apply(portal.Capabilities)
 			}
 
-			if !wasControlsEnabled && portal.Capabilities.Controls {
-				implementedFilter := coredata.NewInternalControlFilter(
-					nil,
-					nil,
-					nil,
-					nil,
-					[]coredata.InternalControlImplementationStatus{
-						coredata.InternalControlImplementationStatusImplemented,
-						coredata.InternalControlImplementationStatusOperating,
-					},
-					nil,
-					nil,
-				)
-
-				now := time.Now()
-				if err := page.WalkAll(
-					ctx,
-					page.OrderBy[coredata.InternalControlOrderField]{
-						Field:     coredata.InternalControlOrderFieldCreatedAt,
-						Direction: page.OrderDirectionAsc,
-					},
-					func(ctx context.Context, cursor *page.Cursor[coredata.InternalControlOrderField]) (coredata.InternalControls, error) {
-						var batch coredata.InternalControls
-						if err := batch.LoadByOrganizationID(ctx, conn, scope, portal.OrganizationID, cursor, implementedFilter); err != nil {
-							return nil, fmt.Errorf("cannot load implemented internal controls: %w", err)
-						}
-
-						return batch, nil
-					},
-					func(batch coredata.InternalControls) error {
-						internalControlIDs := make([]gid.GID, 0, len(batch))
-						for _, ic := range batch {
-							internalControlIDs = append(internalControlIDs, ic.ID)
-						}
-
-						return coredata.BulkInsertCompliancePortalInternalControls(
-							ctx,
-							conn,
-							scope,
-							portal.OrganizationID,
-							portal.ID,
-							internalControlIDs,
-							now,
-						)
-					},
-				); err != nil {
-					return fmt.Errorf("cannot auto-publish implemented internal controls: %w", err)
-				}
-			}
 			if req.EntityName != nil {
 				portal.EntityName = *req.EntityName
 			}

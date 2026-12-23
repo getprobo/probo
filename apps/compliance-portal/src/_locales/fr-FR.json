@@ -62,13 +62,7 @@
       "viewAll": "Voir tout",
       "viewCategory": "Voir les contrôles {{category}}",
       "viewMore_one": "Voir {{count}} autre contrôle {{category}}",
-      "viewMore_other": "Voir {{count}} autres contrôles {{category}}",
-      "status": {
-        "IMPLEMENTED": "Implémenté",
-        "OPERATING": "Opérationnel",
-        "IN_PROGRESS": "En cours",
-        "NOT_IMPLEMENTED": "Non implémenté"
-      }
+      "viewMore_other": "Voir {{count}} autres contrôles {{category}}"
     },
     "documents": {
       "viewAll": "Voir tout",

@@ -72,13 +72,7 @@
       "viewAll": "View all",
       "viewCategory": "View {{category}} controls",
       "viewMore_one": "View {{count}} more {{category}} control",
-      "viewMore_other": "View {{count}} more {{category}} controls",
-      "status": {
-        "IMPLEMENTED": "Implemented",
-        "OPERATING": "Operating",
-        "IN_PROGRESS": "In progress",
-        "NOT_IMPLEMENTED": "Not implemented"
-      }
+      "viewMore_other": "View {{count}} more {{category}} controls"
     },
     "documents": {
       "viewAll": "View all",

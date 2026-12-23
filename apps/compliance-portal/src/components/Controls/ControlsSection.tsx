@@ -33,7 +33,6 @@ import { formatRelativeTime } from "#/lib/datetime/relativeTime";
 import { useLocalizedPath } from "#/lib/i18n/useLocale";
 
 import type { ControlsSection_compliancePortal$key } from "./__generated__/ControlsSection_compliancePortal.graphql";
-import { ControlStatusIcon } from "./ControlStatusIcon";
 
 const PREVIEW_CONTROL_LIMIT = 3;
 
@@ -51,7 +50,7 @@ const controlsSectionFragment = graphql`
           id
           name
           category
-          implementationStatus
+          description
         }
       }
     }
@@ -63,7 +62,7 @@ interface ControlsSectionProps {
 }
 
 // "Controls" section: category cards previewing up to 3 published controls
-// with status indicators and a link to the full controls view. Hides when no
+// with a link to the full controls view. Hides when no
 // controls are published on the portal.
 export function ControlsSection({ compliancePortalKey }: ControlsSectionProps) {
   const { t } = useTranslation();
@@ -153,14 +152,9 @@ function ControlsSectionContent({ compliancePortalKey }: ControlsSectionProps) {
               <ul className="flex flex-col gap-3">
                 {previewItems.map(control => (
                   <li key={control.id} className="flex min-w-0 items-center gap-2.5">
-                    <ControlStatusIcon
-                      status={control.implementationStatus}
-                      label={t(`home.controls.status.${control.implementationStatus}`, {
-                        defaultValue: control.implementationStatus,
-                      })}
-                    />
                     <Text size={2} color="neutral" highContrast className="truncate">
                       {control.name}
+                      {control.description && ` · ${control.description}`}
                     </Text>
                   </li>
                 ))}

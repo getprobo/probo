@@ -491,27 +491,34 @@
     },
     "empty": "Aucun sous-traitant disponible"
   },
-  "internalControlListItem": {
+  "controlListItem": {
     "messages": {
-      "linked": "Contrôle ajouté au portail.",
-      "removed": "Contrôle retiré du portail."
+      "removed": "Contrôle retiré du portail.",
+      "saved": "Contrôle du portail enregistré."
     },
     "errors": {
-      "link": "Échec de l’ajout du contrôle au portail",
-      "remove": "Échec du retrait du contrôle du portail"
+      "remove": "Échec du retrait du contrôle du portail",
+      "save": "Échec de l’enregistrement du contrôle du portail"
     },
     "actions": {
-      "toggle": "Afficher ou masquer {{title}} sur le portail de conformité"
-    }
+      "toggle": "Afficher ou masquer {{title}} sur le portail de conformité",
+      "add": "Ajouter",
+      "edit": "Modifier",
+      "publish": "Publier",
+      "remove": "Retirer"
+    },
+    "help": "Les visiteurs voient le référentiel, la référence et ce texte. Vérifiez toute suggestion avant publication. Laissez ce champ vide pour afficher uniquement la référence.",
+    "confirmRemove": "Retirer ce contrôle du portail et supprimer sa description publique ?"
   },
-  "internalControlList": {
+  "controlList": {
     "columns": {
       "displayed": "Affiché",
       "name": "Nom",
-      "category": "Catégorie",
-      "status": "Statut"
+      "publicDescription": "Description publique",
+      "reference": "Référence",
+      "framework": "Référentiel"
     },
-    "empty": "Aucun contrôle interne disponible"
+    "empty": "Aucun critère disponible"
   },
   "referenceList": {
     "columns": {
@@ -963,10 +970,10 @@
   },
   "controlsPage": {
     "title": "Contrôles",
-    "description": "Choisissez les contrôles internes publiés sur votre portail de conformité",
+    "description": "Choisissez les critères visibles sur le portail. Les contrôles internes restent privés.",
     "toggle": {
       "title": "Afficher la section contrôles",
-      "description": "Affichez la section contrôles sur votre portail de conformité. L’activation sélectionne automatiquement tous les contrôles implémentés et opérationnels par défaut ; vous pouvez toujours désactiver certains contrôles individuellement ci-dessous."
+      "description": "Seuls les critères sélectionnés apparaissent. Activer cette section ne publie aucun autre critère."
     }
   },
   "subprocessorsPage": {

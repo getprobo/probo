@@ -220,7 +220,7 @@ FROM
 		"deleted":              InternalControlEventTypeDeleted,
 	}
 	maps.Copy(args, scope.SQLArguments())
-	maps.Copy(args, filter.EventSQLArguments())
+	maps.Copy(args, filter.SQLArguments())
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
