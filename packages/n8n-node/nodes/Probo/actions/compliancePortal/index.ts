@@ -138,8 +138,8 @@ export const description: INodeProperties[] = [
 			{
 				name: 'Delete Control',
 				value: 'deleteControl',
-				description: 'Remove a framework control from a compliance portal',
-				action: 'Remove a framework control from a compliance portal',
+				description: 'Remove a security practice from a compliance portal',
+				action: 'Remove a security practice from a compliance portal',
 			},
 			{
 				name: 'Delete Custom Link',
@@ -234,8 +234,8 @@ export const description: INodeProperties[] = [
 			{
 				name: 'Update Control Published',
 				value: 'updateControlPublished',
-				description: 'Publish a framework control or update its public description',
-				action: 'Publish a framework control on a compliance portal',
+				description: 'Publish a security practice or update its public description',
+				action: 'Publish a security practice on a compliance portal',
 			},
 			{
 				name: 'Update Document Visibility',

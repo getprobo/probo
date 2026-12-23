@@ -18,7 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Badge, Button, Checkbox, Dialog, DialogContent, DialogFooter, Td, Textarea, Tr, useDialogRef } from "@probo/ui";
+import { Badge, Button, Checkbox, Dialog, DialogContent, DialogFooter, Input, Td, Textarea, Tr, useDialogRef } from "@probo/ui";
+import { InternalControlBadge } from "@probo/ui/src/Molecules/Badge/InternalControlBadge";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
@@ -39,10 +40,6 @@ import type {
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { useMutation } from "#/lib/relay/useMutation";
 
-import soc2Descriptions from "../_lib/soc2Descriptions.json";
-
-const descriptions = new Map(Object.entries(soc2Descriptions));
-
 const compliancePortalFragment = graphql`
   fragment CompliancePortalControlListItem_compliancePortal on CompliancePortal {
     id
@@ -51,17 +48,17 @@ const compliancePortalFragment = graphql`
 `;
 
 const controlFragment = graphql`
-  fragment CompliancePortalControlListItem_control on Control
+  fragment CompliancePortalControlListItem_control on InternalControl
   @argumentDefinitions(compliancePortalId: { type: "ID!" }) {
     id
     name
-    sectionTitle
-    framework @required(action: THROW) {
-      id
-      name
-    }
+    category
+    implementationStatus
     compliancePortalControl(compliancePortalId: $compliancePortalId) {
       id
+      publicName
+      publicCategory
+      showStatus
       publicDescription
     }
   }
@@ -75,12 +72,18 @@ const linkControlMutation = graphql`
     updateCompliancePortalControlPublished(input: $input) {
       catalogControl {
         id
+        publicName
+        publicCategory
+        showStatus
         publicDescription
       }
-      control {
+      internalControl {
         id
         compliancePortalControl(compliancePortalId: $compliancePortalId) {
           id
+          publicName
+          publicCategory
+          showStatus
           publicDescription
         }
       }
@@ -95,10 +98,13 @@ const removeControlMutation = graphql`
   ) {
     deleteCompliancePortalControl(input: $input) {
       deletedCompliancePortalControlId @deleteRecord
-      control {
+      internalControl {
         id
         compliancePortalControl(compliancePortalId: $compliancePortalId) {
           id
+          publicName
+          publicCategory
+          showStatus
           publicDescription
         }
       }
@@ -123,6 +129,9 @@ export function CompliancePortalControlListItem(props: {
   );
   const catalogControl = control.compliancePortalControl;
   const dialog = useDialogRef();
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
+  const [showStatus, setShowStatus] = useState(false);
   const [draft, setDraft] = useState("");
   const [removing, setRemoving] = useState(false);
 
@@ -148,10 +157,10 @@ export function CompliancePortalControlListItem(props: {
 
   const openDialog = (remove: boolean) => {
     setRemoving(remove);
-    const suggestion = control.framework.name === "SOC 2"
-      ? descriptions.get(control.sectionTitle)
-      : undefined;
-    setDraft(catalogControl ? catalogControl.publicDescription ?? "" : suggestion ?? "");
+    setName(catalogControl?.publicName ?? "");
+    setCategory(catalogControl?.publicCategory ?? "");
+    setShowStatus(catalogControl?.showStatus ?? false);
+    setDraft(catalogControl?.publicDescription ?? "");
     dialog.current?.open();
   };
 
@@ -176,7 +185,10 @@ export function CompliancePortalControlListItem(props: {
           variables: {
             input: {
               compliancePortalId: compliancePortal.id,
-              controlId: control.id,
+              internalControlId: control.id,
+              publicName: name.trim(),
+              publicCategory: category.trim(),
+              showStatus,
               published: true,
               publicDescription: draft.trim(),
             },
@@ -191,22 +203,20 @@ export function CompliancePortalControlListItem(props: {
   };
 
   return (
-    <Tr to={`/organizations/${organizationId}/governance/frameworks/${control.framework.id}/controls/${control.id}`}>
+    <Tr to={`/organizations/${organizationId}/governance/internal-controls/${control.id}`}>
       <Td noLink>
         <Checkbox
           checked={catalogControl !== null}
           onChange={checked => openDialog(!checked)}
           disabled={isMutating || !compliancePortal.canUpdate}
           aria-label={t("controlListItem.actions.toggle", {
-            title: control.sectionTitle,
+            title: control.name,
           })}
         />
       </Td>
-      <Td>{control.sectionTitle}</Td>
-      <Td><Badge variant="neutral">{control.framework.name}</Badge></Td>
-      <Td>
-        <div className="max-w-lg truncate" title={control.name}>{control.name}</div>
-      </Td>
+      <Td>{control.name}</Td>
+      <Td><Badge variant="neutral">{control.category}</Badge></Td>
+      <Td><InternalControlBadge state={control.implementationStatus} /></Td>
       <Td noLink>
         {catalogControl && (
           <Button
@@ -214,33 +224,57 @@ export function CompliancePortalControlListItem(props: {
             disabled={isMutating || !compliancePortal.canUpdate}
             onClick={() => openDialog(false)}
           >
-            {catalogControl.publicDescription
-              ? t("controlListItem.actions.edit")
-              : t("controlListItem.actions.add")}
+            {catalogControl.publicName}
           </Button>
         )}
-        <Dialog ref={dialog} title={`${control.framework.name} · ${control.sectionTitle}`}>
+        <Dialog ref={dialog} title={control.name}>
           <DialogContent padded className="space-y-3">
             {removing
               ? <p>{t("controlListItem.confirmRemove")}</p>
               : (
                   <>
                     <p>{t("controlListItem.help")}</p>
-                    <Textarea
-                      aria-label={t("controlList.columns.publicDescription")}
-                      value={draft}
-                      onChange={event => setDraft(event.target.value)}
-                      maxLength={5000}
-                      rows={4}
-                      disabled={isMutating}
-                    />
+                    <label className="block space-y-1">
+                      {t("controlList.columns.publicName")}
+                      <Input
+                        value={name}
+                        onValueChange={setName}
+                        maxLength={160}
+                        disabled={isMutating}
+                        required
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      {t("controlList.columns.publicCategory")}
+                      <Input
+                        value={category}
+                        onValueChange={setCategory}
+                        maxLength={100}
+                        disabled={isMutating}
+                        required
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      {t("controlList.columns.publicDescription")}
+                      <Textarea
+                        value={draft}
+                        onChange={event => setDraft(event.target.value)}
+                        maxLength={5000}
+                        rows={4}
+                        disabled={isMutating}
+                      />
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <Checkbox checked={showStatus} onChange={setShowStatus} disabled={isMutating} />
+                      {t("controlListItem.showStatus")}
+                    </label>
                   </>
                 )}
           </DialogContent>
           <DialogFooter>
             <Button
               variant={removing ? "danger" : "primary"}
-              disabled={isMutating || !compliancePortal.canUpdate}
+              disabled={isMutating || !compliancePortal.canUpdate || (!removing && (!name.trim() || !category.trim()))}
               onClick={() => void save()}
             >
               {removing

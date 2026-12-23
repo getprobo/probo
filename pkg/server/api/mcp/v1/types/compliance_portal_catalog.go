@@ -61,9 +61,10 @@ func NewCompliancePortalCatalogThirdParty(entry *management.PortalThirdParty) *C
 func NewCompliancePortalCatalogControl(entry *coredata.PublishedControl) *CompliancePortalCatalogControl {
 	return &CompliancePortalCatalogControl{
 		ID:                entry.LinkID,
-		ControlID:         entry.ID,
-		FrameworkName:     entry.FrameworkName,
-		SectionTitle:      entry.SectionTitle,
+		InternalControlID: entry.ID,
+		PublicCategory:    entry.Category,
+		PublicName:        entry.Name,
+		ShowStatus:        entry.ImplementationStatus != nil,
 		PublicDescription: entry.PublicDescription,
 	}
 }
@@ -121,7 +122,7 @@ func NewListCompliancePortalThirdPartiesOutput(
 
 func NewListCompliancePortalControlsOutput(
 	entries []*CompliancePortalCatalogControl,
-	p *page.Page[*coredata.PublishedControl, coredata.ControlOrderField],
+	p *page.Page[*coredata.PublishedControl, coredata.InternalControlOrderField],
 ) ListCompliancePortalControlsOutput {
 	var nextCursor *page.CursorKey
 

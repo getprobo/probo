@@ -51,6 +51,9 @@ func NewCompliancePortalControl(link *coredata.CompliancePortalControl) *Complia
 	return &CompliancePortalControl{
 		ID:                link.ID,
 		PublicDescription: link.PublicDescription,
-		Control:           &Control{ID: link.ControlID},
+		InternalControl:   &InternalControl{ID: link.ControlID},
+		PublicName:        link.PublicName,
+		PublicCategory:    link.PublicCategory,
+		ShowStatus:        link.ShowStatus,
 	}
 }

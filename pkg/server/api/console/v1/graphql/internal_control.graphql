@@ -136,6 +136,7 @@ input InternalControlFilter {
 }
 
 type InternalControl implements Node & Taggable {
+    compliancePortalControl(compliancePortalId: ID!): CompliancePortalControl @goField(forceResolver: true)
     tags(
         first: Int
         after: CursorKey

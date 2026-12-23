@@ -355,7 +355,7 @@ func TestService_UpdateControlPublished_CrossOrganizationRejected(t *testing.T) 
 	portalOrgID := gid.New(tenantID, coredata.OrganizationEntityType)
 	foreignOrgID := gid.New(tenantID, coredata.OrganizationEntityType)
 	portalID := gid.New(tenantID, coredata.CompliancePortalEntityType)
-	foreignControlID := gid.New(tenantID, coredata.ControlEntityType)
+	foreignControlID := gid.New(tenantID, coredata.InternalControlEntityType)
 	now := time.Now()
 
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
@@ -408,27 +408,16 @@ func TestService_UpdateControlPublished_CrossOrganizationRejected(t *testing.T) 
 			return err
 		}
 
-		framework := coredata.Framework{
-			ID:             gid.New(tenantID, coredata.FrameworkEntityType),
-			OrganizationID: foreignOrgID,
-			Name:           "Foreign framework",
-			ReferenceID:    "foreign-framework",
-			CreatedAt:      now,
-			UpdatedAt:      now,
-		}
-		if err := framework.Insert(ctx, tx, scope); err != nil {
-			return err
-		}
-
-		foreignControl := coredata.Control{
-			ID:             foreignControlID,
-			FrameworkID:    framework.ID,
-			OrganizationID: foreignOrgID,
-			SectionTitle:   "CC1.1",
-			Name:           "Foreign control",
-			MaturityLevel:  coredata.ControlMaturityLevelInitial,
-			CreatedAt:      now,
-			UpdatedAt:      now,
+		foreignControl := coredata.InternalControl{
+			ID:                   foreignControlID,
+			OrganizationID:       foreignOrgID,
+			Category:             "Security",
+			Name:                 "Foreign control",
+			ReferenceID:          "foreign-control-" + foreignControlID.String(),
+			State:                coredata.InternalControlStateImplemented,
+			ImplementationStatus: coredata.InternalControlImplementationStatusImplemented,
+			CreatedAt:            now,
+			UpdatedAt:            now,
 		}
 
 		return foreignControl.Insert(ctx, tx, scope)
@@ -446,6 +435,8 @@ func TestService_UpdateControlPublished_CrossOrganizationRejected(t *testing.T) 
 	err := svc.UpdateControlPublished(ctx, scope, &UpdateCompliancePortalControlPublishedRequest{
 		CompliancePortalID: portalID,
 		ControlID:          foreignControlID,
+		PublicName:         "Access review",
+		PublicCategory:     "Access",
 		Published:          true,
 	})
 	require.ErrorIs(t, err, coredata.ErrResourceNotFound)

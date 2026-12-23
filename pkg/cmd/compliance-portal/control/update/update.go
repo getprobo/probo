@@ -34,7 +34,7 @@ mutation CompliancePortalControlUpdate($input: UpdateCompliancePortalControlPubl
   updateCompliancePortalControlPublished(input: $input) {
     catalogControl {
       id
-      control {
+      internalControl {
         id
         name
       }
@@ -50,7 +50,7 @@ type updateResponse struct {
 			Control struct {
 				ID   string `json:"id"`
 				Name string `json:"name"`
-			} `json:"control"`
+			} `json:"internalControl"`
 		} `json:"catalogControl"`
 	} `json:"updateCompliancePortalControlPublished"`
 }
@@ -59,18 +59,21 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var (
 		flagPortal            string
 		flagPublished         bool
+		flagPublicName        string
+		flagPublicCategory    string
+		flagShowStatus        bool
 		flagPublicDescription string
 	)
 
 	cmd := &cobra.Command{
-		Use:   "update <control-id>",
-		Short: "Publish a framework control on a compliance portal",
-		Example: `  # Publish a framework control on a compliance portal
-  prb compliance-portal control update <control-id> --portal <compliance-portal-id> --published --public-description "Access is limited to authorized personnel."`,
+		Use:   "update <internal-control-id>",
+		Short: "Publish a security practice on a compliance portal",
+		Example: `  # Publish a security practice on a compliance portal
+  prb compliance-portal control update <internal-control-id> --portal <compliance-portal-id> --published --public-name "Restricted access" --public-category "Access control" --public-description "Access is limited to authorized personnel."`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !flagPublished {
-				return fmt.Errorf("published must be true; use the delete command to remove a framework control")
+				return fmt.Errorf("published must be true; use the delete command to remove a security practice")
 			}
 
 			cfg, err := f.Config()
@@ -93,7 +96,10 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 
 			input := map[string]any{
 				"compliancePortalId": flagPortal,
-				"controlId":          args[0],
+				"publicName":         flagPublicName,
+				"publicCategory":     flagPublicCategory,
+				"showStatus":         flagShowStatus,
+				"internalControlId":  args[0],
 				"published":          flagPublished,
 			}
 			if cmd.Flags().Changed("public-description") {
@@ -118,7 +124,7 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 			entry := payload.CatalogControl
 			_, _ = fmt.Fprintf(
 				f.IOStreams.Out,
-				"Published framework control %s (%s) on compliance portal %s (catalog link %s)\n",
+				"Published security practice %s (%s) on compliance portal %s (catalog link %s)\n",
 				entry.Control.ID,
 				entry.Control.Name,
 				flagPortal,
@@ -130,8 +136,13 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&flagPortal, "portal", "", "Compliance portal ID (required)")
-	cmd.Flags().BoolVar(&flagPublished, "published", false, "Publish the framework control on the compliance portal")
+	cmd.Flags().BoolVar(&flagPublished, "published", false, "Publish the security practice on the compliance portal")
 	cmd.Flags().StringVar(&flagPublicDescription, "public-description", "", "Public description for this portal (omit to preserve, empty to clear)")
+	cmd.Flags().StringVar(&flagPublicName, "public-name", "", "Title for visitors (required)")
+	cmd.Flags().StringVar(&flagPublicCategory, "public-category", "", "Category for visitors (required)")
+	cmd.Flags().BoolVar(&flagShowStatus, "show-status", false, "Show the implementation status to visitors")
+	_ = cmd.MarkFlagRequired("public-name")
+	_ = cmd.MarkFlagRequired("public-category")
 	_ = cmd.MarkFlagRequired("portal")
 
 	return cmd

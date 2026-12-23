@@ -781,7 +781,7 @@ func (f *batchFetcher) fetchCompliancePortalControls(
 			controlIDs,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("cannot batch load compliance portal framework controls: %w", err)
+			return nil, fmt.Errorf("cannot batch load compliance portal security practices: %w", err)
 		}
 
 		for _, link := range links {

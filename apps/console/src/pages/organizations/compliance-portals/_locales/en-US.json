@@ -507,18 +507,21 @@
       "publish": "Publish",
       "remove": "Remove"
     },
-    "help": "Visitors see the framework, reference and text below. Review any suggested wording before publishing. Leave the text blank to show just the reference.",
-    "confirmRemove": "Remove this control from the portal and delete its public description?"
+    "help": "Visitors see only the public fields below. Leave out internal identifiers, tools and procedures.",
+    "confirmRemove": "Remove this control and its public wording from the portal?",
+    "showStatus": "Show current implementation status"
   },
   "controlList": {
     "columns": {
       "displayed": "Displayed",
       "name": "Name",
       "publicDescription": "Public description",
-      "reference": "Reference",
-      "framework": "Framework"
+      "category": "Category",
+      "status": "Status",
+      "publicName": "Public title",
+      "publicCategory": "Public category"
     },
-    "empty": "No framework criteria available"
+    "empty": "No internal controls available"
   },
   "referenceList": {
     "columns": {
@@ -970,10 +973,10 @@
   },
   "controlsPage": {
     "title": "Controls",
-    "description": "Choose which framework criteria visitors can see. Internal controls stay private.",
+    "description": "Choose the practices to share and write a summary for visitors.",
     "toggle": {
       "title": "Show controls section",
-      "description": "Only selected criteria appear. Enabling this section does not publish any additional criteria."
+      "description": "Only controls with a public title and category appear on the portal."
     }
   },
   "subprocessorsPage": {

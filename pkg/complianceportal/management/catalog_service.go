@@ -23,6 +23,7 @@ package management
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"go.gearno.de/kit/pg"
@@ -66,6 +67,9 @@ type (
 		CompliancePortalID gid.GID
 		ControlID          gid.GID
 		Published          bool
+		PublicName         string
+		PublicCategory     string
+		ShowStatus         bool
 		PublicDescription  *string
 	}
 
@@ -148,7 +152,9 @@ func (r *UpdateCompliancePortalControlPublishedRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(r.CompliancePortalID, "compliance_portal_id", validator.Required(), validator.GID(coredata.CompliancePortalEntityType))
-	v.Check(r.ControlID, "control_id", validator.Required(), validator.GID(coredata.ControlEntityType))
+	v.Check(r.ControlID, "control_id", validator.Required(), validator.GID(coredata.InternalControlEntityType))
+	v.Check(strings.TrimSpace(r.PublicName), "public_name", validator.Required(), validator.SafeTextNoNewLine(160))
+	v.Check(strings.TrimSpace(r.PublicCategory), "public_category", validator.Required(), validator.SafeTextNoNewLine(100))
 	v.Check(r.Published, "published", validator.OneOfSlice([]bool{true}))
 	if r.PublicDescription != nil && *r.PublicDescription != "" {
 		v.Check(*r.PublicDescription, "public_description", validator.SafeText(ContentMaxLength))
@@ -385,9 +391,9 @@ func (s *Service) UpdateControlPublished(
 				return fmt.Errorf("cannot load compliance portal: %w", err)
 			}
 
-			control := &coredata.Control{}
+			control := &coredata.InternalControl{}
 			if err := control.LoadByID(ctx, tx, scope, req.ControlID); err != nil {
-				return fmt.Errorf("cannot load framework control: %w", err)
+				return fmt.Errorf("cannot load security practice: %w", err)
 			}
 
 			if control.OrganizationID != portal.OrganizationID {
@@ -400,13 +406,16 @@ func (s *Service) UpdateControlPublished(
 				OrganizationID:     portal.OrganizationID,
 				CompliancePortalID: req.CompliancePortalID,
 				ControlID:          req.ControlID,
+				PublicName:         strings.TrimSpace(req.PublicName),
+				PublicCategory:     strings.TrimSpace(req.PublicCategory),
+				ShowStatus:         req.ShowStatus,
 				PublicDescription:  req.PublicDescription,
 				CreatedAt:          now,
 				UpdatedAt:          now,
 			}
 
 			if err := row.Insert(ctx, tx, scope); err != nil {
-				return fmt.Errorf("cannot publish framework control on portal: %w", err)
+				return fmt.Errorf("cannot publish security practice on portal: %w", err)
 			}
 
 			return nil
@@ -432,7 +441,7 @@ func (s *Service) DeleteControl(
 				scope,
 				req.ID,
 			); err != nil {
-				return fmt.Errorf("cannot delete portal framework control: %w", err)
+				return fmt.Errorf("cannot delete portal security practice: %w", err)
 			}
 
 			return nil

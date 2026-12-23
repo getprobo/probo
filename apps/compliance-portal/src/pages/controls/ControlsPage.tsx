@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useEffect, useRef, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import type { PreloadedQuery } from "react-relay";
@@ -26,6 +27,7 @@ import { graphql, usePaginationFragment, usePreloadedQuery } from "react-relay";
 
 import { ListErrorBoundary } from "#/components/errors/ListErrorBoundary";
 import { PageHeader } from "#/components/PageHeader/PageHeader";
+import { formatRelativeTime } from "#/lib/datetime/relativeTime";
 
 import type { ControlsPage_query$key } from "./__generated__/ControlsPage_query.graphql";
 import type { ControlsPageQuery } from "./__generated__/ControlsPageQuery.graphql";
@@ -57,6 +59,7 @@ const controlsPageFragment = graphql`
     category: { type: "String" }
   ) {
     currentCompliancePortal @required(action: THROW) {
+      controlsUpdatedAt
       controls(
         first: $count
         after: $cursor
@@ -80,7 +83,7 @@ interface ControlsPageProps {
 }
 
 export function ControlsPage({ queryRef }: ControlsPageProps) {
-  const { t } = useTranslation("controls");
+  const { t, i18n } = useTranslation("controls");
   const root = usePreloadedQuery<ControlsPageQuery>(controlsPageQuery, queryRef);
   const {
     data,
@@ -120,13 +123,22 @@ export function ControlsPage({ queryRef }: ControlsPageProps) {
     });
   }, [refetch, query, category]);
 
-  const { controls } = data.currentCompliancePortal;
+  const { controls, controlsUpdatedAt } = data.currentCompliancePortal;
   const nodes: ControlNode[] = controls.edges.map(edge => edge.node);
   const groups = groupByCategory(nodes);
 
   return (
     <>
-      <PageHeader title={t("title")} count={controls.totalCount} flushBottomSpace>
+      <PageHeader
+        title={t("title")}
+        count={controls.totalCount}
+        flushBottomSpace
+        actions={controlsUpdatedAt && (
+          <Text size={2} color="neutral">
+            {t("home.controls.updated", { time: formatRelativeTime(controlsUpdatedAt, i18n.language) })}
+          </Text>
+        )}
+      >
         <ControlsToolbar queryKey={root} />
       </PageHeader>
       <div className="flex w-full flex-col items-center px-8 py-8 max-md:px-4">

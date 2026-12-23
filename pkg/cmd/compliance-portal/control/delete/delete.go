@@ -42,20 +42,20 @@ func NewCmdDelete(f *cmdutil.Factory) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "delete <compliance-portal-control-id>",
-		Short: "Remove a framework control from a compliance portal",
+		Short: "Remove a security practice from a compliance portal",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
 
 			if !flagYes {
 				if !f.IOStreams.IsInteractive() {
-					return fmt.Errorf("cannot remove framework control: confirmation required, use --yes to confirm")
+					return fmt.Errorf("cannot remove security practice: confirmation required, use --yes to confirm")
 				}
 
 				var confirmed bool
 
 				err := huh.NewConfirm().
-					Title(fmt.Sprintf("Remove compliance portal framework control %s?", id)).
+					Title(fmt.Sprintf("Remove compliance portal security practice %s?", id)).
 					Value(&confirmed).
 					Run()
 				if err != nil {
@@ -97,7 +97,7 @@ func NewCmdDelete(f *cmdutil.Factory) *cobra.Command {
 				return err
 			}
 
-			_, _ = fmt.Fprintf(f.IOStreams.Out, "Removed compliance portal framework control %s\n", id)
+			_, _ = fmt.Fprintf(f.IOStreams.Out, "Removed compliance portal security practice %s\n", id)
 
 			return nil
 		},

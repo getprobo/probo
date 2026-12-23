@@ -39,11 +39,9 @@ func TestCompliancePortal_Controls(t *testing.T) {
 	siblingID := lookupCompliancePortalID(t, owner)
 	siblingHost := lookupTrustHost(t, owner, siblingID)
 
-	frameworkID := factory.CreateFramework(owner, factory.Attrs{"name": "SOC 2"})
-	controlID := factory.CreateControl(owner, frameworkID, factory.Attrs{
-		"name": "Private control name", "sectionTitle": "CC6.1", "description": "Private operating instructions",
+	controlID := factory.CreateInternalControl(owner, factory.Attrs{
+		"name": "Private control name", "category": "Private category", "description": "Private operating instructions",
 	})
-	factory.CreateControl(owner, frameworkID, factory.Attrs{"sectionTitle": "CC6.2"})
 	factory.CreateInternalControl(owner, factory.Attrs{"name": "Private procedure"})
 	setControlsCapability(t, owner, portalID, true)
 	setControlsCapability(t, owner, siblingID, true)
@@ -62,53 +60,60 @@ func TestCompliancePortal_Controls(t *testing.T) {
 
 	checkDescription := func(host string, want *string) {
 		t.Helper()
-		result := queryPortalControls(t, owner, host, map[string]any{"category": "SOC 2"})
+		result := queryPortalControls(t, owner, host, map[string]any{"category": "Infrastructure"})
 		require.Equal(t, 1, result.CurrentCompliancePortal.Controls.TotalCount)
 		require.Len(t, result.CurrentCompliancePortal.Controls.Edges, 1)
 		node := result.CurrentCompliancePortal.Controls.Edges[0].Node
-		assert.Equal(t, "CC6.1", node.Name)
-		assert.Equal(t, "SOC 2", node.Category)
+		assert.Equal(t, "Access restrictions", node.Name)
+		assert.Equal(t, "Infrastructure", node.Category)
 		assert.Equal(t, want, node.Description)
-		assert.Equal(t, []string{"SOC 2"}, result.CurrentCompliancePortal.ControlCategories)
+		assert.Equal(t, []string{"Infrastructure"}, result.CurrentCompliancePortal.ControlCategories)
 		assert.NotNil(t, result.CurrentCompliancePortal.ControlsUpdatedAt)
 
 		var direct struct {
 			Node struct {
 				ID          string  `json:"id"`
 				Description *string `json:"description"`
+				Status      *string `json:"implementationStatus"`
 			} `json:"node"`
 		}
 		err := owner.ExecuteTrust(host, `
 			query($id: ID!) {
-				node(id: $id) { ... on Control { id description } }
+				node(id: $id) { ... on Control { id description implementationStatus } }
 			}
 		`, map[string]any{"id": controlID}, &direct)
 		require.NoError(t, err)
 		require.Equal(t, controlID, direct.Node.ID)
 		assert.Equal(t, want, direct.Node.Description)
+		assert.Equal(t, node.Status, direct.Node.Status)
+		if host == siblingHost {
+			assert.NotNil(t, node.Status)
+		} else {
+			assert.Nil(t, node.Status)
+		}
 	}
 
-	linkID := publishControl(t, owner, portalID, controlID, nil)
+	linkID := publishControl(t, owner, portalID, controlID, nil, false)
 	checkDescription(host, nil)
 	checkEmpty(siblingHost)
 	description := "Access safeguards limit access to authorized users."
-	assert.Equal(t, linkID, publishControl(t, owner, portalID, controlID, &description))
+	assert.Equal(t, linkID, publishControl(t, owner, portalID, controlID, &description, false))
 	checkDescription(host, &description)
-	publishControl(t, owner, portalID, controlID, nil)
+	publishControl(t, owner, portalID, controlID, nil, false)
 	checkDescription(host, &description)
 	other := "Different wording"
-	publishControl(t, owner, siblingID, controlID, &other)
+	publishControl(t, owner, siblingID, controlID, &other, true)
 	checkDescription(siblingHost, &other)
 	checkDescription(host, &description)
 
-	for query, count := range map[string]int{"private": 0, "CC6.1": 1, "authorized": 1, "different": 0, "CC6.2": 0} {
+	for query, count := range map[string]int{"private": 0, "restrictions": 1, "infrastructure": 1, "instructions": 0, "private category": 0, "authorized": 1, "different": 0, "CC6.2": 0} {
 		result := queryPortalControls(t, owner, host, map[string]any{"query": query})
 		assert.Equal(t, count, result.CurrentCompliancePortal.Controls.TotalCount, query)
 		assert.Len(t, result.CurrentCompliancePortal.Controls.Edges, count, query)
 	}
 
 	empty := ""
-	publishControl(t, owner, portalID, controlID, &empty)
+	publishControl(t, owner, portalID, controlID, &empty, false)
 	checkDescription(host, nil)
 	setControlsCapability(t, owner, portalID, false)
 	checkEmpty(host)
@@ -161,6 +166,7 @@ type portalControlsResult struct {
 					Name        string  `json:"name"`
 					Category    string  `json:"category"`
 					Description *string `json:"description"`
+					Status      *string `json:"implementationStatus"`
 				} `json:"node"`
 			} `json:"edges"`
 		} `json:"controls"`
@@ -187,6 +193,7 @@ func queryPortalControls(
 							id
 							name
 							category
+                            implementationStatus
 							description
 						}
 					}
@@ -209,6 +216,7 @@ func publishControl(
 	compliancePortalID string,
 	controlID string,
 	publicDescription *string,
+	showStatus bool,
 ) string {
 	t.Helper()
 
@@ -217,7 +225,7 @@ func publishControl(
 			updateCompliancePortalControlPublished(input: $input) {
 				catalogControl {
 					id
-					control { id }
+					internalControl { id }
 				}
 			}
 		}
@@ -233,7 +241,10 @@ func publishControl(
 
 	input := map[string]any{
 		"compliancePortalId": compliancePortalID,
-		"controlId":          controlID,
+		"internalControlId":  controlID,
+		"publicName":         "Access restrictions",
+		"publicCategory":     "Infrastructure",
+		"showStatus":         showStatus,
 		"published":          true,
 	}
 	if publicDescription != nil {

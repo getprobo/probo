@@ -30,7 +30,7 @@ import (
 func NewCmdControl(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "control <command>",
-		Short: "Manage framework controls published on a compliance portal",
+		Short: "Manage security practices published on a compliance portal",
 	}
 
 	cmd.AddCommand(update.NewCmdUpdate(f))

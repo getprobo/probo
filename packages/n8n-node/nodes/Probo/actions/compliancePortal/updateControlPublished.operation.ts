@@ -20,7 +20,7 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
-import { compliancePortalLocator, controlLocator, organizationLocator } from '../../locators';
+import { compliancePortalLocator, internalControlLocator, organizationLocator } from '../../locators';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
@@ -33,7 +33,7 @@ export const description: INodeProperties[] = [
 		resource: ['compliancePortal'],
 		operation: ['updateControlPublished'],
 	}),
-	controlLocator({
+	internalControlLocator({
 		resource: ['compliancePortal'],
 		operation: ['updateControlPublished'],
 	}),
@@ -48,7 +48,31 @@ export const description: INodeProperties[] = [
 			},
 		},
 		default: true,
-		description: 'Whether to publish the framework control; use Delete Control to remove it',
+		description: 'Whether to publish the security practice; use Delete Control to remove it',
+	},
+	{
+		displayName: 'Public Name',
+		name: 'publicName',
+		type: 'string',
+		required: true,
+		default: '',
+		displayOptions: { show: { resource: ['compliancePortal'], operation: ['updateControlPublished'] } },
+	},
+	{
+		displayName: 'Public Category',
+		name: 'publicCategory',
+		type: 'string',
+		required: true,
+		default: '',
+		displayOptions: { show: { resource: ['compliancePortal'], operation: ['updateControlPublished'] } },
+	},
+	{
+		displayName: 'Show Status',
+		name: 'showStatus',
+		type: 'boolean',
+		default: false,
+		description: 'Whether visitors can see the implementation status',
+		displayOptions: { show: { resource: ['compliancePortal'], operation: ['updateControlPublished'] } },
 	},
 	{
 		displayName: 'Additional Fields',
@@ -79,9 +103,12 @@ export async function execute(
 	itemIndex: number,
 ): Promise<INodeExecutionData> {
 	const compliancePortalId = this.getNodeParameter('compliancePortalId', itemIndex, '', { extractValue: true }) as string;
-	const controlId = this.getNodeParameter('controlId', itemIndex, '', { extractValue: true }) as string;
+	const internalControlId = this.getNodeParameter('internalControlId', itemIndex, '', { extractValue: true }) as string;
 	const published = this.getNodeParameter('published', itemIndex) as boolean;
 
+	const publicName = this.getNodeParameter('publicName', itemIndex) as string;
+	const publicCategory = this.getNodeParameter('publicCategory', itemIndex) as string;
+	const showStatus = this.getNodeParameter('showStatus', itemIndex) as boolean;
 	const { publicDescription } = this.getNodeParameter('additionalFields', itemIndex, {}) as { publicDescription?: string };
 
 	const query = `
@@ -90,10 +117,9 @@ export async function execute(
 				catalogControl {
 					publicDescription
 					id
-					control {
+					internalControl {
 						id
 						name
-						sectionTitle
 						createdAt
 						updatedAt
 					}
@@ -103,7 +129,7 @@ export async function execute(
 	`;
 
 	const responseData = await proboApiRequest.call(this, query, {
-		input: { compliancePortalId, controlId, published, publicDescription },
+		input: { compliancePortalId, internalControlId, published, publicName, publicCategory, showStatus, publicDescription },
 	});
 
 	return {

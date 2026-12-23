@@ -439,8 +439,8 @@ func (r *compliancePortalResolver) Controls(ctx context.Context, obj *types.Comp
 	compliancePortal := complianceportal.CompliancePortalFromContext(ctx)
 	scope := coredata.NewScopeFromObjectID(obj.ID)
 	visitorService := r.visitor
-	pageOrderBy := page.OrderBy[coredata.ControlOrderField]{
-		Field:     coredata.ControlOrderFieldSectionTitle,
+	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
+		Field:     coredata.InternalControlOrderFieldName,
 		Direction: page.OrderDirectionAsc,
 	}
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
@@ -454,7 +454,7 @@ func (r *compliancePortalResolver) Controls(ctx context.Context, obj *types.Comp
 		category = filter.Category
 	}
 
-	controlFilter := coredata.PublishedControlFilter{Query: query, FrameworkName: category}
+	controlFilter := coredata.PublishedControlFilter{Query: query, Category: category}
 
 	controlPage, err := visitorService.ListControlsForCompliancePortalID(ctx, scope, compliancePortal.ID, cursor, controlFilter)
 	if err != nil {

@@ -39,7 +39,7 @@ type (
 )
 
 func NewControlConnection(
-	p *page.Page[*coredata.PublishedControl, coredata.ControlOrderField],
+	p *page.Page[*coredata.PublishedControl, coredata.InternalControlOrderField],
 	parentType any,
 	parentID gid.GID,
 	filter coredata.PublishedControlFilter,
@@ -61,15 +61,16 @@ func NewControlConnection(
 
 func NewControl(v *coredata.PublishedControl) *Control {
 	return &Control{
-		ID:          v.ID,
-		Name:        v.SectionTitle,
-		Category:    v.FrameworkName,
-		Description: v.PublicDescription,
-		UpdatedAt:   v.UpdatedAt,
+		ID:                   v.ID,
+		Name:                 v.Name,
+		Category:             v.Category,
+		Description:          v.PublicDescription,
+		ImplementationStatus: v.ImplementationStatus,
+		UpdatedAt:            v.UpdatedAt,
 	}
 }
 
-func NewControlEdge(v *coredata.PublishedControl, orderField coredata.ControlOrderField) *ControlEdge {
+func NewControlEdge(v *coredata.PublishedControl, orderField coredata.InternalControlOrderField) *ControlEdge {
 	return &ControlEdge{
 		Node:   NewControl(v),
 		Cursor: v.CursorKey(orderField),

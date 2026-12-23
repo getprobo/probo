@@ -303,18 +303,21 @@
       "publish": "Publiceren",
       "remove": "Verwijderen"
     },
-    "help": "Bezoekers zien het raamwerk, de referentie en deze tekst. Controleer voorgestelde tekst voor publicatie. Laat het veld leeg om alleen de referentie te tonen.",
-    "confirmRemove": "Deze beheersmaatregel van het portaal verwijderen en de openbare beschrijving wissen?"
+    "help": "Bezoekers zien alleen de openbare velden hieronder. Laat interne codes, hulpmiddelen en procedures weg.",
+    "confirmRemove": "Deze maatregel en de openbare tekst van het portaal verwijderen?",
+    "showStatus": "Huidige implementatiestatus tonen"
   },
   "controlList": {
     "columns": {
       "displayed": "Weergegeven",
       "name": "Naam",
       "publicDescription": "Openbare beschrijving",
-      "reference": "Referentie",
-      "framework": "Raamwerk"
+      "category": "Categorie",
+      "status": "Status",
+      "publicName": "Openbare titel",
+      "publicCategory": "Openbare categorie"
     },
-    "empty": "Geen criteria beschikbaar"
+    "empty": "Geen interne beheersmaatregelen beschikbaar"
   },
   "referenceList": {
     "columns": { "name": "Naam", "description": "Beschrijving" },
@@ -573,10 +576,10 @@
   },
   "controlsPage": {
     "title": "Beheersmaatregelen",
-    "description": "Kies welke criteria bezoekers kunnen zien. Interne beheersmaatregelen blijven privé.",
+    "description": "Kies welke maatregelen u deelt en schrijf een samenvatting voor bezoekers.",
     "toggle": {
       "title": "Sectie beheersmaatregelen tonen",
-      "description": "Alleen geselecteerde criteria zijn zichtbaar. Inschakelen publiceert geen extra criteria."
+      "description": "Alleen maatregelen met een openbare titel en categorie verschijnen op het portaal."
     }
   },
   "subprocessorsPage": {

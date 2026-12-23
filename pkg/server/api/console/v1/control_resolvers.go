@@ -12,9 +12,7 @@ import (
 
 	"github.com/vikstrous/dataloadgen"
 	"go.gearno.de/kit/log"
-	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
-	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
@@ -88,34 +86,6 @@ func (r *applicabilityStatementConnectionResolver) TotalCount(ctx context.Contex
 	r.logger.ErrorCtx(ctx, "unsupported resolver for applicability statement connection", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
 	return nil, gqlx.Internal(ctx)
-}
-
-// CompliancePortalControl is the resolver for the compliancePortalControl field.
-func (r *controlResolver) CompliancePortalControl(ctx context.Context, obj *types.Control, compliancePortalID gid.GID) (*types.CompliancePortalControl, error) {
-	scope, err := r.authorize(ctx, compliancePortalID, management.ActionCompliancePortalGet)
-	if err != nil {
-		return nil, err
-	}
-
-	link, err := dataloader.FromContext(ctx).CompliancePortalControl.Load(
-		ctx,
-		dataloader.CompliancePortalControlKey{
-			TenantID:           scope.GetTenantID(),
-			CompliancePortalID: compliancePortalID,
-			ControlID:          obj.ID,
-		},
-	)
-	if err != nil {
-		if errors.Is(err, dataloadgen.ErrNotFound) {
-			return nil, nil
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot load compliance portal framework control", log.Error(err))
-
-		return nil, gqlx.Internal(ctx)
-	}
-
-	return types.NewCompliancePortalControl(link), nil
 }
 
 // Tags is the resolver for the tags field.

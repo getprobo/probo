@@ -64,7 +64,7 @@ func (s *Service) GetControlForCompliancePortalID(
 					return ErrControlNotFound
 				}
 
-				return fmt.Errorf("cannot load compliance portal framework control: %w", err)
+				return fmt.Errorf("cannot load compliance portal security practice: %w", err)
 			}
 
 			return nil
@@ -81,9 +81,9 @@ func (s *Service) ListControlsForCompliancePortalID(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePortalID gid.GID,
-	cursor *page.Cursor[coredata.ControlOrderField],
+	cursor *page.Cursor[coredata.InternalControlOrderField],
 	filter coredata.PublishedControlFilter,
-) (*page.Page[*coredata.PublishedControl, coredata.ControlOrderField], error) {
+) (*page.Page[*coredata.PublishedControl, coredata.InternalControlOrderField], error) {
 	var controls coredata.PublishedControls
 
 	err := s.pg.WithConn(
@@ -107,7 +107,7 @@ func (s *Service) ListControlsForCompliancePortalID(
 				filter,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot load framework controls: %w", err)
+				return fmt.Errorf("cannot load security practices: %w", err)
 			}
 
 			return nil
@@ -150,7 +150,7 @@ func (s *Service) CountControlsForCompliancePortalID(
 				filter,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot count framework controls: %w", err)
+				return fmt.Errorf("cannot count security practices: %w", err)
 			}
 
 			return nil
@@ -191,7 +191,7 @@ func (s *Service) ListDistinctPortalControlCategoriesForPortalID(
 				compliancePortalID,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot load framework control categories: %w", err)
+				return fmt.Errorf("cannot load security practice categories: %w", err)
 			}
 
 			categories = result
@@ -234,7 +234,7 @@ func (s *Service) GetLatestControlUpdatedAtForCompliancePortalID(
 				compliancePortalID,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot load framework control updated_at: %w", err)
+				return fmt.Errorf("cannot load security practice updated_at: %w", err)
 			}
 
 			updatedAt = result

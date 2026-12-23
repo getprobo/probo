@@ -35,6 +35,9 @@ import (
 
 type (
 	CompliancePortalControl struct {
+		PublicName         string    `db:"public_name"`
+		PublicCategory     string    `db:"public_category"`
+		ShowStatus         bool      `db:"show_status"`
 		PublicDescription  *string   `db:"public_description"`
 		ID                 gid.GID   `db:"id"`
 		OrganizationID     gid.GID   `db:"organization_id"`
@@ -52,7 +55,7 @@ func (cpic *CompliancePortalControl) AuthorizationAttributes(
 	conn pg.Querier,
 	resourceIDs []gid.GID,
 ) (policy.AttributesByID, error) {
-	q := `SELECT id, organization_id FROM cp_controls WHERE id = ANY(@resource_ids::text[])`
+	q := `SELECT id, organization_id FROM cp_control_publications WHERE id = ANY(@resource_ids::text[])`
 
 	args := pgx.StrictNamedArgs{"resource_ids": resourceIDs}
 
@@ -90,12 +93,15 @@ func (cpic *CompliancePortalControl) Insert(
 	scope Scoper,
 ) error {
 	q := `
-INSERT INTO cp_controls (
+INSERT INTO cp_control_publications (
 	id,
 	tenant_id,
 	organization_id,
 	compliance_portal_id,
 	control_id,
+	public_name,
+	public_category,
+	show_status,
 	public_description,
 	created_at,
 	updated_at
@@ -105,19 +111,30 @@ INSERT INTO cp_controls (
 	@organization_id,
 	@compliance_portal_id,
 	@control_id,
+	@public_name,
+	@public_category,
+	@show_status,
 	NULLIF(@public_description::text, ''),
 	@created_at,
 	@updated_at
 )
 ON CONFLICT (compliance_portal_id, control_id) DO UPDATE SET
-	public_description = EXCLUDED.public_description,
+	public_name = EXCLUDED.public_name,
+    public_category = EXCLUDED.public_category,
+    show_status = EXCLUDED.show_status,
+    public_description = CASE WHEN @public_description::text IS NULL THEN cp_control_publications.public_description ELSE EXCLUDED.public_description END,
 	updated_at = EXCLUDED.updated_at
-WHERE @public_description::text IS NOT NULL
-	AND cp_controls.public_description IS DISTINCT FROM EXCLUDED.public_description
+WHERE cp_control_publications.public_name IS DISTINCT FROM EXCLUDED.public_name
+    OR cp_control_publications.public_category IS DISTINCT FROM EXCLUDED.public_category
+    OR cp_control_publications.show_status IS DISTINCT FROM EXCLUDED.show_status
+    OR (@public_description::text IS NOT NULL AND cp_control_publications.public_description IS DISTINCT FROM EXCLUDED.public_description)
 `
 
 	args := pgx.StrictNamedArgs{
 		"id":                   cpic.ID,
+		"public_name":          cpic.PublicName,
+		"public_category":      cpic.PublicCategory,
+		"show_status":          cpic.ShowStatus,
 		"public_description":   cpic.PublicDescription,
 		"tenant_id":            scope.GetTenantID(),
 		"organization_id":      cpic.OrganizationID,
@@ -129,7 +146,7 @@ WHERE @public_description::text IS NOT NULL
 
 	_, err := conn.Exec(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot insert compliance portal framework control: %w", err)
+		return fmt.Errorf("cannot insert compliance portal security practice: %w", err)
 	}
 
 	return nil
@@ -142,7 +159,7 @@ func DeleteCompliancePortalControlByID(
 	id gid.GID,
 ) error {
 	q := `
-DELETE FROM cp_controls
+DELETE FROM cp_control_publications
 WHERE
 	%s
 	AND id = @id
@@ -155,7 +172,7 @@ WHERE
 
 	_, err := conn.Exec(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot delete compliance portal framework control: %w", err)
+		return fmt.Errorf("cannot delete compliance portal security practice: %w", err)
 	}
 
 	return nil
@@ -170,6 +187,9 @@ func (cpic *CompliancePortalControl) LoadByID(
 	q := `
 SELECT
 	id,
+	public_name,
+	public_category,
+	show_status,
 	public_description,
 	organization_id,
 	compliance_portal_id,
@@ -177,7 +197,7 @@ SELECT
 	created_at,
 	updated_at
 FROM
-	cp_controls
+	cp_control_publications
 WHERE
 	%s
 	AND id = @control_link_id
@@ -191,7 +211,7 @@ LIMIT 1;
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query compliance portal framework control: %w", err)
+		return fmt.Errorf("cannot query compliance portal security practice: %w", err)
 	}
 
 	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[CompliancePortalControl])
@@ -200,7 +220,7 @@ LIMIT 1;
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect compliance portal framework control: %w", err)
+		return fmt.Errorf("cannot collect compliance portal security practice: %w", err)
 	}
 
 	*cpic = row
@@ -218,6 +238,9 @@ func (cpic *CompliancePortalControl) LoadByCompliancePortalIDAndControlID(
 	q := `
 SELECT
 	id,
+	public_name,
+	public_category,
+	show_status,
 	public_description,
 	organization_id,
 	compliance_portal_id,
@@ -225,7 +248,7 @@ SELECT
 	created_at,
 	updated_at
 FROM
-	cp_controls
+	cp_control_publications
 WHERE
 	%s
 	AND compliance_portal_id = @compliance_portal_id
@@ -243,7 +266,7 @@ LIMIT 1;
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot query compliance portal framework control: %w", err)
+		return fmt.Errorf("cannot query compliance portal security practice: %w", err)
 	}
 
 	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[CompliancePortalControl])
@@ -252,7 +275,7 @@ LIMIT 1;
 			return ErrResourceNotFound
 		}
 
-		return fmt.Errorf("cannot collect compliance portal framework control: %w", err)
+		return fmt.Errorf("cannot collect compliance portal security practice: %w", err)
 	}
 
 	*cpic = row
@@ -276,6 +299,9 @@ func LoadCompliancePortalControlsByCompliancePortalIDAndControlIDs(
 	q := `
 SELECT
 	id,
+	public_name,
+	public_category,
+	show_status,
 	public_description,
 	organization_id,
 	compliance_portal_id,
@@ -283,7 +309,7 @@ SELECT
 	created_at,
 	updated_at
 FROM
-	cp_controls
+	cp_control_publications
 WHERE
 	%s
 	AND compliance_portal_id = @compliance_portal_id
@@ -300,7 +326,7 @@ WHERE
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return nil, fmt.Errorf("cannot query compliance portal framework controls: %w", err)
+		return nil, fmt.Errorf("cannot query compliance portal security practices: %w", err)
 	}
 	defer rows.Close()
 
@@ -309,14 +335,14 @@ WHERE
 	for rows.Next() {
 		row, err := pgx.RowToStructByName[CompliancePortalControl](rows)
 		if err != nil {
-			return nil, fmt.Errorf("cannot scan compliance portal framework control: %w", err)
+			return nil, fmt.Errorf("cannot scan compliance portal security practice: %w", err)
 		}
 
 		rowsByControlID[row.ControlID] = &row
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("cannot collect compliance portal framework controls: %w", err)
+		return nil, fmt.Errorf("cannot collect compliance portal security practices: %w", err)
 	}
 
 	return rowsByControlID, nil

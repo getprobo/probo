@@ -507,18 +507,21 @@
       "publish": "Publier",
       "remove": "Retirer"
     },
-    "help": "Les visiteurs voient le référentiel, la référence et ce texte. Vérifiez toute suggestion avant publication. Laissez ce champ vide pour afficher uniquement la référence.",
-    "confirmRemove": "Retirer ce contrôle du portail et supprimer sa description publique ?"
+    "help": "Les visiteurs voient uniquement les champs publics ci-dessous. Omettez les identifiants, outils et procédures internes.",
+    "confirmRemove": "Supprimer ce contrôle et son texte public du portail ?",
+    "showStatus": "Afficher le statut de mise en œuvre actuel"
   },
   "controlList": {
     "columns": {
       "displayed": "Affiché",
       "name": "Nom",
       "publicDescription": "Description publique",
-      "reference": "Référence",
-      "framework": "Référentiel"
+      "category": "Catégorie",
+      "status": "Statut",
+      "publicName": "Titre public",
+      "publicCategory": "Catégorie publique"
     },
-    "empty": "Aucun critère disponible"
+    "empty": "Aucun contrôle interne disponible"
   },
   "referenceList": {
     "columns": {
@@ -970,10 +973,10 @@
   },
   "controlsPage": {
     "title": "Contrôles",
-    "description": "Choisissez les critères visibles sur le portail. Les contrôles internes restent privés.",
+    "description": "Choisissez les pratiques à partager et rédigez un résumé pour les visiteurs.",
     "toggle": {
       "title": "Afficher la section contrôles",
-      "description": "Seuls les critères sélectionnés apparaissent. Activer cette section ne publie aucun autre critère."
+      "description": "Seuls les contrôles ayant un titre et une catégorie publics apparaissent sur le portail."
     }
   },
   "subprocessorsPage": {

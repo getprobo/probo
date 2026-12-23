@@ -28,7 +28,7 @@ import type { CompliancePortalControlList_compliancePortal$key } from "#/__gener
 import type { CompliancePortalControlList_organization$key } from "#/__generated__/core/CompliancePortalControlList_organization.graphql";
 import type {
   CompliancePortalControlListPaginationQuery,
-  ControlOrderField,
+  InternalControlOrderField,
 } from "#/__generated__/core/CompliancePortalControlListPaginationQuery.graphql";
 import { SortableTable, SortableTh } from "#/components/SortableTable";
 
@@ -50,12 +50,12 @@ const organizationFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
     order: {
-      type: "ControlOrder"
-      defaultValue: { field: SECTION_TITLE, direction: ASC }
+      type: "InternalControlOrder"
+      defaultValue: { field: NAME, direction: ASC }
     }
     compliancePortalId: { type: "ID!" }
   ) {
-    controls(
+    internalControls(
       first: $first
       after: $after
       before: $before
@@ -63,7 +63,7 @@ const organizationFragment = graphql`
       orderBy: $order
     )
       @connection(
-        key: "CompliancePortalControlList_controls"
+        key: "CompliancePortalControlList_internalControls"
         filters: ["orderBy"]
       ) @required(action: THROW) {
       edges {
@@ -91,11 +91,11 @@ export function CompliancePortalControlList(props: {
     CompliancePortalControlList_organization$key
   >(organizationFragment, props.organizationKey);
 
-  const controls = pagination.data.controls.edges.map(({ node }) => node);
+  const controls = pagination.data.internalControls.edges.map(({ node }) => node);
   const refetch: ComponentProps<typeof SortableTable>["refetch"] = ({ order }) => {
     const nextOrder = {
       direction: order.direction,
-      field: order.field as ControlOrderField,
+      field: order.field as InternalControlOrderField,
     };
     pagination.refetch({
       compliancePortalId: compliancePortal.id,
@@ -108,17 +108,17 @@ export function CompliancePortalControlList(props: {
       <SortableTable
         {...pagination}
         refetch={refetch}
-        initialOrder={{ field: "SECTION_TITLE", direction: "ASC" }}
+        initialOrder={{ field: "NAME", direction: "ASC" }}
       >
         <Thead>
           <Tr>
             <Th className="w-24">{t("controlList.columns.displayed")}</Th>
-            <SortableTh field="SECTION_TITLE">
-              {t("controlList.columns.reference")}
+            <SortableTh field="NAME">
+              {t("controlList.columns.name")}
             </SortableTh>
-            <Th>{t("controlList.columns.framework")}</Th>
-            <Th>{t("controlList.columns.name")}</Th>
-            <Th>{t("controlList.columns.publicDescription")}</Th>
+            <Th>{t("controlList.columns.category")}</Th>
+            <Th>{t("controlList.columns.status")}</Th>
+            <Th>{t("controlList.columns.publicName")}</Th>
           </Tr>
         </Thead>
         <Tbody>

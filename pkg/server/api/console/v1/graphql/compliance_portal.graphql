@@ -545,7 +545,10 @@ type CompliancePortalThirdParty implements Node {
 type CompliancePortalControl implements Node {
     id: ID!
     publicDescription: String
-    control: Control @goField(forceResolver: true)
+    publicName: String!
+    publicCategory: String!
+    showStatus: Boolean!
+    internalControl: InternalControl @goField(forceResolver: true)
 }
 
 type CompliancePortalEdge {
@@ -1148,10 +1151,13 @@ input DeleteCompliancePortalThirdPartyInput {
 
 input UpdateCompliancePortalControlPublishedInput {
     compliancePortalId: ID!
-    controlId: ID!
+    internalControlId: ID!
     published: Boolean!
     """Public text for this portal. Omit to preserve it or send an empty string to clear it."""
     publicDescription: String
+    publicName: String!
+    publicCategory: String!
+    showStatus: Boolean!
 }
 
 input DeleteCompliancePortalControlInput {
@@ -1190,12 +1196,12 @@ type DeleteCompliancePortalThirdPartyPayload {
 
 type UpdateCompliancePortalControlPublishedPayload {
     catalogControl: CompliancePortalControl!
-    control: Control!
+    internalControl: InternalControl!
 }
 
 type DeleteCompliancePortalControlPayload {
     deletedCompliancePortalControlId: ID!
-    control: Control!
+    internalControl: InternalControl!
 }
 
 input UpdateCompliancePortalFileInput {

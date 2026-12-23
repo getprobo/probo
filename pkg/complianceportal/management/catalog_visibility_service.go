@@ -235,7 +235,7 @@ func (s *Service) GetControlLinks(
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("cannot load portal framework control links: %w", err)
+		return nil, fmt.Errorf("cannot load portal security practice links: %w", err)
 	}
 
 	return rows, nil

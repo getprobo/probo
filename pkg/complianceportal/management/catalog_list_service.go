@@ -545,8 +545,8 @@ func (s *Service) ListControls(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePortalID gid.GID,
-	cursor *page.Cursor[coredata.ControlOrderField],
-) (*page.Page[*coredata.PublishedControl, coredata.ControlOrderField], error) {
+	cursor *page.Cursor[coredata.InternalControlOrderField],
+) (*page.Page[*coredata.PublishedControl, coredata.InternalControlOrderField], error) {
 	var entries coredata.PublishedControls
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		return entries.LoadByCompliancePortalID(ctx, conn, scope, compliancePortalID, cursor, coredata.PublishedControlFilter{})
@@ -575,7 +575,7 @@ func (s *Service) GetControlLinkByID(
 			return nil, coredata.ErrResourceNotFound
 		}
 
-		return nil, fmt.Errorf("cannot load portal framework control catalog entry: %w", err)
+		return nil, fmt.Errorf("cannot load portal security practice catalog entry: %w", err)
 	}
 
 	return link, nil
@@ -600,7 +600,7 @@ func (s *Service) GetControlLink(
 			return nil, coredata.ErrResourceNotFound
 		}
 
-		return nil, fmt.Errorf("cannot load portal framework control catalog entry: %w", err)
+		return nil, fmt.Errorf("cannot load portal security practice catalog entry: %w", err)
 	}
 
 	return link, nil
