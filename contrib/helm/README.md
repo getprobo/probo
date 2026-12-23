@@ -394,6 +394,13 @@ When `PROBOD_ENCRYPTION_KEY` is set (including `aws://`, `awssm://`, or
 `awsps://` references), the container entrypoint runs `probod-bootstrap` to
 regenerate the config from all `PROBOD_*` env vars.
 
+### AWS KMS application key
+
+Set `probo.encryptionKey` to the `awskms:v1:` envelope from
+`probod-bootstrap -wrap-encryption-key` to keep the plaintext key out of the
+generated configuration. Grant `kms:Decrypt` on the wrapping key to the pod's
+role. See [migration, IAM, rollback and rotation](../../cmd/probod-bootstrap/README.md).
+
 ## Full Values
 
 | Key                                                     | Type    | Default                                            | Description                                                                                         |
@@ -474,7 +481,7 @@ regenerate the config from all `PROBOD_*` env vars.
 | metrics.serviceMonitor.labels                           | object  | `{}`                                               | Labels for the ServiceMonitor                                                                       |
 | metrics.serviceMonitor.relabelings                      | list    | `[]`                                               | Relabeling configs for the ServiceMonitor                                                           |
 | probo.baseUrl                                           | string  | `"probo.example.com"`                              | Public hostname where Probo will be accessible                                                      |
-| probo.encryptionKey                                     | string  | `""`                                               | **REQUIRED** Base64-encoded encryption key (generate with: openssl rand -base64 32)                 |
+| probo.encryptionKey                                     | string  | `""`                                               | **REQUIRED** Base64-encoded 32-byte application key or AWS KMS envelope                              |
 | probo.oauth2.signingKey                                 | string  | `""`                                               | **REQUIRED** PEM private key for OAuth2 signing (set with --set-file)                                |
 | probo.identityFederation.enabled                                | bool    | `false`                                            | Serve the outbound OIDC issuer used to federate into customer cloud accounts                        |
 | probo.identityFederation.issuerBaseUrl                          | string  | `""`                                               | Advertised issuer base; empty serves it at {baseUrl}/federation. Immutable once customers register it |

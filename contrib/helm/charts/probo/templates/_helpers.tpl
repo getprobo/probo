@@ -183,6 +183,25 @@ Validate a required 32-byte base64 secret.
 {{- end }}
 
 {{/*
+Only the application encryption key may be KMS-wrapped.
+*/}}
+{{- define "probo.requireEncryptionKey" -}}
+{{- $value := .Values.probo.encryptionKey | required "probo.encryptionKey is required" -}}
+{{- if hasPrefix "awskms:" $value -}}
+{{- if not (regexMatch "^awskms:v1:arn:aws[a-z0-9-]*:kms:[a-z0-9-]+:[0-9]{12}:key/[A-Za-z0-9-]+:[A-Za-z0-9+/]+={0,2}$" $value) -}}
+{{- fail "probo.encryptionKey must be an envelope from probod-bootstrap -wrap-encryption-key" -}}
+{{- end -}}
+{{- $blob := last (splitList ":" $value) -}}
+{{- if or (gt (len $blob) 8192) (ne ($blob | b64dec | b64enc) $blob) -}}
+{{- fail "probo.encryptionKey contains invalid AWS KMS ciphertext" -}}
+{{- end -}}
+{{- $value -}}
+{{- else -}}
+{{- include "probo.requireBase64Key32" (dict "name" "probo.encryptionKey" "value" $value) -}}
+{{- end -}}
+{{- end }}
+
+{{/*
 Validate a required PEM private key.
 */}}
 {{- define "probo.requirePEMPrivateKey" -}}

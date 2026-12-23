@@ -163,7 +163,7 @@ The following parameters **must** be configured:
 
 | Parameter | Description |
 |-----------|-------------|
-| `probo.encryptionKey` | Base64-encoded encryption key (32+ bytes) |
+| `probo.encryptionKey` | Base64-encoded 32-byte key or AWS KMS envelope |
 | `probo.auth.cookieSecret` | Cookie signing secret (32+ bytes) |
 | `probo.auth.passwordPepper` | Password hashing pepper (32+ bytes) |
 | `probo.trustAuth.tokenSecret` | Trust token secret (32+ bytes) |
@@ -182,7 +182,10 @@ set both keys; an empty pair is rejected when `s3.endpoint` is set.
 
 ### Secret Format Quick Reference
 
-- `probo.encryptionKey`, `probo.auth.cookieSecret`,
+- `probo.encryptionKey`: base64-encoded 32-byte key or `awskms:v1:` envelope.
+  Follow the [KMS migration guide](../../../../cmd/probod-bootstrap/README.md)
+  to wrap an existing key without changing stored data.
+- `probo.auth.cookieSecret`,
   `probo.auth.passwordPepper`, `probo.trustAuth.tokenSecret`:
   base64-encoded 32-byte secrets (for example: `openssl rand -base64 32`)
 - `probo.oauth2.signingKey`: PEM-encoded private key (`--set-file` strongly

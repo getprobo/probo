@@ -22,6 +22,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -37,8 +38,34 @@ func main() {
 	outputPath := flag.String("output", "/etc/probod/config.yml", "output path for the generated config file")
 	format := flag.String("format", "yaml", "output format for the generated config file (yaml or json)")
 	showVersion := flag.Bool("version", false, "print version and exit")
+	var wrapKeyARN *string
+	flag.Func(
+		"wrap-encryption-key",
+		"wrap PROBOD_ENCRYPTION_KEY with this AWS KMS key ARN and print only the wrapped value",
+		func(value string) error {
+			wrapKeyARN = &value
+			return nil
+		},
+	)
 
 	flag.Parse()
+
+	if wrapKeyARN != nil {
+		if *wrapKeyARN == "" || flag.NArg() != 0 || flag.NFlag() != 1 {
+			fmt.Fprintln(os.Stderr, "usage: probod-bootstrap -wrap-encryption-key <AWS KMS key ARN>")
+			os.Exit(1)
+		}
+		wrapped, err := bootstrap.NewResolver(nil).WrapEncryptionKey(context.Background(), *wrapKeyARN)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
+		if _, err := fmt.Println(wrapped); err != nil {
+			fmt.Fprintln(os.Stderr, "error: cannot write wrapped encryption key")
+			os.Exit(1)
+		}
+		return
+	}
 
 	if *showVersion {
 		fmt.Println(version)

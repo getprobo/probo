@@ -103,7 +103,8 @@ probo:
   cookieBanner:
     tcfCmpId: 4095
 
-  # REQUIRED: Generate with: openssl rand -base64 32
+  # REQUIRED: Base64 32-byte key or the awskms:v1: envelope from
+  # probod-bootstrap -wrap-encryption-key. Wrap the existing key when migrating.
   encryptionKey: "CHANGE_ME_ENCRYPTION_KEY"
 
   service:

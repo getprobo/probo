@@ -301,10 +301,10 @@ func (impl *Implm) Run(
 		return fmt.Errorf("cannot parse base URL: %w", err)
 	}
 
-	var encryptionKey cipher.EncryptionKey
-	if err := encryptionKey.UnmarshalText([]byte(impl.cfg.EncryptionKey)); err != nil {
+	encryptionKey, err := impl.cfg.LoadEncryptionKey(ctx)
+	if err != nil {
 		rootSpan.RecordError(err)
-		return fmt.Errorf("cannot parse encryption key: %w", err)
+		return fmt.Errorf("cannot load encryption key: %w", err)
 	}
 
 	wg := sync.WaitGroup{}

@@ -740,6 +740,10 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		return nil, b.resolver.Err()
 	}
 
+	if err := cfg.Probod.ValidateWrappedKey(); err != nil {
+		return nil, fmt.Errorf("cannot validate PROBOD_ENCRYPTION_KEY: %w", err)
+	}
+
 	if err := cfg.Probod.Auth.Cookie.Validate(); err != nil {
 		return nil, fmt.Errorf("cannot validate auth cookie config: %w", err)
 	}

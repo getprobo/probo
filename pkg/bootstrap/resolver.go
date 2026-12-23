@@ -31,6 +31,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
+	"go.probo.inc/probo/pkg/probodconfig"
 )
 
 const (
@@ -100,6 +101,15 @@ func (r *Resolver) keys() []string {
 
 func (r *Resolver) Err() error {
 	return r.err
+}
+
+// WrapEncryptionKey resolves only the existing application key, without generating a config file.
+func (r *Resolver) WrapEncryptionKey(ctx context.Context, keyARN string) (string, error) {
+	value, err := r.resolve("PROBOD_ENCRYPTION_KEY")
+	if err != nil {
+		return "", fmt.Errorf("cannot read existing PROBOD_ENCRYPTION_KEY: %w", err)
+	}
+	return probodconfig.WrapEncryptionKey(ctx, value, keyARN)
 }
 
 func (r *Resolver) getEnv(key string) string {

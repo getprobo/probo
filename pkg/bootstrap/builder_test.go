@@ -39,6 +39,7 @@ import (
 	"go.probo.inc/probo/pkg/crypto/pem"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/probodconfig"
+	"sigs.k8s.io/yaml"
 )
 
 // The configuration decodes key material as it is read, so a test that reaches
@@ -104,6 +105,55 @@ func requiredEnv() map[string]string {
 		"PROBOD_AUTH_COOKIE_SECRET":        "test-cookie-secret-32-bytes-long!",
 		"PROBOD_AUTH_PASSWORD_PEPPER":      "test-password-pepper-32-bytes-lo",
 		"PROBOD_OAUTH2_SERVER_SIGNING_KEY": testSigningKeyPEM(),
+	}
+}
+
+func TestBuilder_Build_KMSEncryptionKey(t *testing.T) {
+	t.Parallel()
+
+	const (
+		arn     = "arn:aws:kms:eu-west-1:123456789012:key/12345678-1234-1234-1234-123456789012"
+		wrapped = "awskms:v1:" + arn + ":d3JhcHBlZA=="
+	)
+
+	env := requiredEnv()
+	env["PROBOD_ENCRYPTION_KEY"] = wrapped
+	cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+	require.NoError(t, err)
+	assert.Equal(t, wrapped, cfg.Probod.EncryptionKey)
+
+	for _, format := range []Format{FormatJSON, FormatYAML} {
+		path := filepath.Join(t.TempDir(), "config")
+		require.NoError(t, WriteConfig(cfg, path, format))
+		data, err := os.ReadFile(path)
+		require.NoError(t, err)
+		var loaded probodconfig.FullConfig
+		require.NoError(t, yaml.Unmarshal(data, &loaded))
+		assert.Equal(t, wrapped, loaded.Probod.EncryptionKey)
+	}
+
+	for name, value := range map[string]string{
+		"unknown version": "awskms:v2:" + arn + ":d3JhcHBlZA==",
+		"missing key":     "awskms:v1::d3JhcHBlZA==",
+		"wrong service":   strings.Replace(wrapped, ":kms:", ":s3:", 1),
+		"alias":           strings.Replace(wrapped, ":key/", ":alias/", 1),
+		"missing blob":    "awskms:v1:" + arn + ":",
+		"invalid blob":    "awskms:v1:" + arn + ":secret!",
+	} {
+		t.Run(
+			name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				env := requiredEnv()
+				env["PROBOD_ENCRYPTION_KEY"] = value
+				cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+				require.Error(t, err)
+				assert.Nil(t, cfg)
+				assert.ErrorContains(t, err, "PROBOD_ENCRYPTION_KEY")
+				assert.NotContains(t, err.Error(), value)
+			},
+		)
 	}
 }
 

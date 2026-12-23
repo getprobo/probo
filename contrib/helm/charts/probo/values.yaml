@@ -190,7 +190,8 @@ probo:
   # Public hostname where Probo will be accessible
   # This should match your ingress host
   baseUrl: probo.example.com
-  # REQUIRED: Generate with openssl rand -base64 32
+  # REQUIRED: Base64 32-byte key or the awskms:v1: envelope from
+  # probod-bootstrap -wrap-encryption-key. Generate only for a new database.
   encryptionKey: ""
 
   service:
