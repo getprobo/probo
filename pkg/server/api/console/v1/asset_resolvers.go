@@ -85,6 +85,32 @@ func (r *assetResolver) ThirdParties(ctx context.Context, obj *types.Asset, firs
 	return types.NewThirdPartyConnection(page, r, obj.ID, nil), nil
 }
 
+// AcknowledgedBy is the resolver for the acknowledgedBy field.
+func (r *assetResolver) AcknowledgedBy(ctx context.Context, obj *types.Asset) (*types.Profile, error) {
+	if obj.AcknowledgedBy == nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, obj.AcknowledgedBy.ID, iam.ActionMembershipProfileGet); err != nil {
+		return nil, err
+	}
+
+	loaders := dataloader.FromContext(ctx)
+
+	profile, err := loaders.Profile.Load(ctx, obj.AcknowledgedBy.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get acknowledged by", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewProfile(profile), nil
+}
+
 // Connector is the resolver for the connector field.
 func (r *assetResolver) Connector(ctx context.Context, obj *types.Asset) (*types.Connector, error) {
 	if obj.Connector == nil || obj.Organization == nil {
@@ -700,6 +726,54 @@ func (r *mutationResolver) RefreshAssetInventory(ctx context.Context, input type
 
 	return &types.RefreshAssetInventoryPayload{
 		Organization: types.NewOrganization(organization),
+	}, nil
+}
+
+// AcknowledgeAsset is the resolver for the acknowledgeAsset field.
+func (r *mutationResolver) AcknowledgeAsset(ctx context.Context, input types.AcknowledgeAssetInput) (*types.AcknowledgeAssetPayload, error) {
+	scope, err := r.authorize(ctx, input.AssetID, probo.ActionAssetUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	acknowledged, err := r.probo.Assets.Acknowledge(
+		ctx,
+		scope,
+		input.AssetID,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		if errors.Is(err, asset.ErrAssetNotDiscovered) {
+			return nil, gqlx.Invalidf(ctx, "asset is not discovered")
+		}
+
+		return nil, gqlx.MapError(ctx, r.logger, "cannot acknowledge asset", err)
+	}
+
+	return &types.AcknowledgeAssetPayload{
+		Asset: types.NewAsset(acknowledged),
+	}, nil
+}
+
+// AcknowledgeDiscoveredAssets is the resolver for the acknowledgeDiscoveredAssets field.
+func (r *mutationResolver) AcknowledgeDiscoveredAssets(ctx context.Context, input types.AcknowledgeDiscoveredAssetsInput) (*types.AcknowledgeDiscoveredAssetsPayload, error) {
+	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionAssetUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	count, err := r.probo.Assets.AcknowledgeDiscovered(
+		ctx,
+		scope,
+		input.OrganizationID,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot acknowledge discovered assets", err)
+	}
+
+	return &types.AcknowledgeDiscoveredAssetsPayload{
+		AcknowledgedCount: count,
 	}, nil
 }
 

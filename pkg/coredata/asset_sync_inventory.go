@@ -144,3 +144,52 @@ LIMIT 1
 
 	return &sync, nil
 }
+
+// LoadLastSuccessfulAssetSyncStartedAt is the start of the organization's
+// latest succeeded sync. Nil when none have succeeded. Recently discovered
+// rows are those written at or after this instant.
+func LoadLastSuccessfulAssetSyncStartedAt(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+) (*time.Time, error) {
+	q := `
+SELECT
+    started_at
+FROM
+    asset_syncs
+WHERE
+    %s
+    AND organization_id = @organization_id
+    AND status = @succeeded_status::asset_sync_status
+ORDER BY
+    completed_at DESC NULLS LAST,
+    updated_at DESC,
+    id DESC
+LIMIT 1
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":  organizationID,
+		"succeeded_status": AssetSyncStatusSucceeded,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query last successful asset sync: %w", err)
+	}
+
+	startedAt, err := pgx.CollectExactlyOneRow(rows, pgx.RowTo[time.Time])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("cannot collect last successful asset sync: %w", err)
+	}
+
+	return &startedAt, nil
+}

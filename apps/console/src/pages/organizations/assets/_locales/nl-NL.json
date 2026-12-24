@@ -250,16 +250,19 @@
       "selectedKindCount_one": "{{count}} soort",
       "selectedKindCount_other": "{{count}} soorten",
       "allOwners": "Alle eigenaren",
+      "allAssets": "Alle assets",
       "empty": "Geen assets komen overeen met deze filters."
     },
+    "unreviewed": "Niet beoordeeld",
     "placeholders": {
       "noPeople": "Geen personen"
     },
     "actions": {
       "add": "Asset toevoegen",
-      "select": "Assets selecteren",
+      "select": "Meer acties",
       "doneSelecting": "Klaar met selecteren",
       "updateOwner": "Eigenaar bijwerken",
+      "markAsReviewed": "Als beoordeeld markeren",
       "publish": "Publiceren",
       "publishAll": "Alle actieve assets publiceren",
       "publishThese_one": "Dit asset publiceren",
@@ -331,6 +334,8 @@
       "saved": "Asset opgeslagen",
       "ownerUpdated": "Eigenaar bijgewerkt",
       "ownerUpdatedMany": "Eigenaar bijgewerkt voor {{count}} assets",
+      "markedReviewed": "Asset als beoordeeld gemarkeerd",
+      "markedReviewedMany": "{{count}} assets als beoordeeld gemarkeerd",
       "refreshStarted": "Assetsynchronisatie aangevraagd"
     },
     "errors": {
@@ -340,6 +345,8 @@
       "save": "De asset kon niet worden opgeslagen",
       "updateOwner": "De eigenaar kon niet worden bijgewerkt",
       "updateOwnerPartial": "Eigenaar bijgewerkt voor {{updated}} van {{count}} assets. De rest is niet opgeslagen.",
+      "markReviewed": "De asset kon niet als beoordeeld worden gemarkeerd",
+      "markReviewedLimit": "Selecteer maximaal {{count}} assets om als beoordeeld te markeren",
       "refresh": "De assets konden niet worden vernieuwd",
       "selectFiltered": "De gefilterde assets konden niet worden geselecteerd",
       "selectFilteredLimit": "Te veel assets om in één keer te selecteren",
@@ -443,7 +450,9 @@
         "configuration": "Configuratie",
         "schema_version": "Schemaversie",
         "connector_id": "Connector",
-        "connector_account_id": "Account"
+        "connector_account_id": "Account",
+        "acknowledged_at": "Bevestigd",
+        "acknowledged_by_profile_id": "Bevestigd door"
       },
       "sync": "Synchronisatie",
       "columns": {

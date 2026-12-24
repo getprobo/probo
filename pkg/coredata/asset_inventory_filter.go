@@ -28,12 +28,13 @@ import (
 
 type (
 	InventoryAssetFilter struct {
-		query     *string
-		tagNames  []string
-		providers []ConnectorProvider
-		kinds     []string
-		ownerID   *gid.GID
-		exclude   bool
+		query          *string
+		tagNames       []string
+		providers      []ConnectorProvider
+		kinds          []string
+		ownerID        *gid.GID
+		exclude        bool
+		unacknowledged bool
 	}
 )
 
@@ -57,14 +58,27 @@ func (f *InventoryAssetFilter) SQLArguments() pgx.StrictNamedArgs {
 	}
 
 	return pgx.StrictNamedArgs{
-		"filter_query":     f.query,
-		"filter_tag_names": filterStrings(f.tagNames),
-		"filter_tag_count": len(f.tagNames),
-		"filter_exclude":   f.exclude,
-		"filter_providers": filterStrings(f.providers),
-		"filter_kinds":     filterStrings(f.kinds),
-		"filter_owner_id":  f.ownerID,
+		"filter_query":          f.query,
+		"filter_tag_names":      filterStrings(f.tagNames),
+		"filter_tag_count":      len(f.tagNames),
+		"filter_exclude":        f.exclude,
+		"filter_providers":      filterStrings(f.providers),
+		"filter_kinds":          filterStrings(f.kinds),
+		"filter_owner_id":       f.ownerID,
+		"filter_unacknowledged": f.unacknowledged,
 	}
+}
+
+// WithUnacknowledged keeps discovered rows that still have no
+// acknowledgement. Manual rows never match.
+func (f *InventoryAssetFilter) WithUnacknowledged() *InventoryAssetFilter {
+	if f == nil {
+		f = NewInventoryAssetFilter(nil, nil, nil, nil)
+	}
+
+	f.unacknowledged = true
+
+	return f
 }
 
 // WithTagQuery keeps rows that carry every tag name. exclude matches no rows.
@@ -155,6 +169,16 @@ AND
 	CASE
 		WHEN @filter_owner_id::text IS NULL THEN TRUE
 		ELSE owner_profile_id = @filter_owner_id::text
+	END
+)
+AND
+(
+	CASE
+		WHEN @filter_unacknowledged::boolean IS NOT TRUE THEN TRUE
+		ELSE connector_id IS NOT NULL
+			AND kind IS NOT NULL
+			AND external_id IS NOT NULL
+			AND acknowledged_at IS NULL
 	END
 )`
 }

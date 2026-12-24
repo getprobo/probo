@@ -105,12 +105,18 @@ func inventoryAssetFilter(filter *types.InventoryAssetFilter) *coredata.Inventor
 		parsed = tag.ParseInventoryAssetQuery(*filter.Query)
 	}
 
-	return coredata.NewInventoryAssetFilter(
+	built := coredata.NewInventoryAssetFilter(
 		parsed.Text,
 		inventoryProviders(filter.Providers),
 		inventoryKinds(filter.Kinds),
 		filter.OwnerID,
 	).WithTagQuery(parsed.TagNames, parsed.Exclude)
+
+	if filter.Unacknowledged != nil && *filter.Unacknowledged {
+		return built.WithUnacknowledged()
+	}
+
+	return built
 }
 
 func inventoryProviders(providers []coredata.ConnectorProvider) []coredata.ConnectorProvider {

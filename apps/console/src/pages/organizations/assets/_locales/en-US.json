@@ -249,16 +249,19 @@
       "allKinds": "All kinds",
       "selectedKindCount": "{{count}} kinds",
       "allOwners": "All owners",
+      "allAssets": "All assets",
       "empty": "No assets match these filters."
     },
+    "unreviewed": "Not reviewed",
     "placeholders": {
       "noPeople": "No people"
     },
     "actions": {
       "add": "Add asset",
-      "select": "Select assets",
+      "select": "More actions",
       "doneSelecting": "Done selecting",
       "updateOwner": "Update owner",
+      "markAsReviewed": "Mark as reviewed",
       "publish": "Publish",
       "publishAll": "Publish all active assets",
       "publishThese_one": "Publish this asset",
@@ -330,6 +333,8 @@
       "saved": "Asset saved",
       "ownerUpdated": "Owner updated",
       "ownerUpdatedMany": "Owner updated on {{count}} assets",
+      "markedReviewed": "Asset marked as reviewed",
+      "markedReviewedMany": "{{count}} assets marked as reviewed",
       "refreshStarted": "Asset sync queued"
     },
     "errors": {
@@ -339,6 +344,8 @@
       "save": "Couldn't save the asset",
       "updateOwner": "Couldn't update the owner",
       "updateOwnerPartial": "Updated the owner on {{updated}} of {{count}} assets. The rest were not saved.",
+      "markReviewed": "Couldn't mark the asset as reviewed",
+      "markReviewedLimit": "Select at most {{count}} assets to mark as reviewed",
       "refresh": "Couldn't refresh assets",
       "selectFiltered": "Couldn't select the filtered assets",
       "selectFilteredLimit": "Too many assets to select at once",
@@ -442,7 +449,9 @@
         "configuration": "Configuration",
         "schema_version": "Schema version",
         "connector_id": "Connector",
-        "connector_account_id": "Account"
+        "connector_account_id": "Account",
+        "acknowledged_at": "Acknowledged",
+        "acknowledged_by_profile_id": "Acknowledged by"
       },
       "sync": "Sync",
       "columns": {

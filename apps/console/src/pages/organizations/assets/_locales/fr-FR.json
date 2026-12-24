@@ -249,16 +249,19 @@
       "allKinds": "Toutes les natures",
       "selectedKindCount": "{{count}} natures",
       "allOwners": "Tous les propriétaires",
+      "allAssets": "Tous les actifs",
       "empty": "Aucun actif ne correspond à ces filtres."
     },
+    "unreviewed": "Non examiné",
     "placeholders": {
       "noPeople": "Aucune personne"
     },
     "actions": {
       "add": "Ajouter un actif",
-      "select": "Sélectionner les actifs",
+      "select": "Autres actions",
       "doneSelecting": "Terminer la sélection",
       "updateOwner": "Modifier le propriétaire",
+      "markAsReviewed": "Marquer comme examiné",
       "publish": "Publier",
       "publishAll": "Publier tous les actifs en activité",
       "publishThese_one": "Publier cet actif",
@@ -330,6 +333,8 @@
       "saved": "Actif enregistré",
       "ownerUpdated": "Propriétaire modifié",
       "ownerUpdatedMany": "Propriétaire modifié sur {{count}} actifs",
+      "markedReviewed": "Actif marqué comme examiné",
+      "markedReviewedMany": "{{count}} actifs marqués comme examinés",
       "refreshStarted": "Synchronisation des actifs demandée"
     },
     "errors": {
@@ -339,6 +344,8 @@
       "save": "Impossible d'enregistrer l'actif",
       "updateOwner": "Impossible de modifier le propriétaire",
       "updateOwnerPartial": "Propriétaire modifié sur {{updated}} actifs sur {{count}}. Les autres n'ont pas été enregistrés.",
+      "markReviewed": "Impossible de marquer l'actif comme examiné",
+      "markReviewedLimit": "Sélectionnez au plus {{count}} actifs à marquer comme examinés",
       "refresh": "Impossible d'actualiser les actifs",
       "selectFiltered": "Impossible de sélectionner les actifs filtrés",
       "selectFilteredLimit": "Trop d'actifs à sélectionner en une fois",
@@ -442,7 +449,9 @@
         "configuration": "Configuration",
         "schema_version": "Version du schéma",
         "connector_id": "Connecteur",
-        "connector_account_id": "Compte"
+        "connector_account_id": "Compte",
+        "acknowledged_at": "Acquitté",
+        "acknowledged_by_profile_id": "Acquitté par"
       },
       "sync": "Synchronisation",
       "columns": {

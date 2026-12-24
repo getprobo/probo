@@ -40,7 +40,11 @@ import { DeleteAssetDialog } from "./_components/DeleteAssetDialog";
 import { InventoryAssetConfiguration } from "./_components/InventoryAssetConfiguration";
 import { InventoryAssetDetailsCard } from "./_components/InventoryAssetDetailsCard";
 import { inventoryAssetsPage } from "./_components/variants";
-import { assetListSearch, assetsPath, isDeactivatedOrigin } from "./_lib/assetPath";
+import {
+  assetListSearch,
+  assetsPath,
+  isDeactivatedOrigin,
+} from "./_lib/assetPath";
 import { AssetChangeHistory } from "./AssetChangeHistory";
 
 export const inventoryAssetDetailsPageQuery = graphql`
@@ -158,7 +162,9 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
         iconStart={<CaretLeftIcon />}
         className={back()}
       >
-        {fromDeactivated ? t("details.backDeactivated") : t("details.back")}
+        {fromDeactivated
+          ? t("details.backDeactivated")
+          : t("details.back")}
       </Link>
       <div className={header()}>
         <div className={intro()}>

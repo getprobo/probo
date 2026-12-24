@@ -52,6 +52,8 @@ const fieldOrder = [
   "schema_version",
   "connector_id",
   "connector_account_id",
+  "acknowledged_at",
+  "acknowledged_by_profile_id",
 ];
 
 // assetChangeSummary turns a change payload into the sentence the history

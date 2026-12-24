@@ -274,7 +274,10 @@ export function useInventoryAssetListFilters() {
     ownerId,
     filter,
     order,
-    hasFilter: assetQuery != null || providers.length > 0 || kinds.length > 0 || ownerId != null,
+    hasFilter: assetQuery != null
+      || providers.length > 0
+      || kinds.length > 0
+      || ownerId != null,
     setQuery,
     setView,
     setProviders,

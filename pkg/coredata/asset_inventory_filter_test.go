@@ -42,6 +42,20 @@ func TestInventoryAssetFilter_SQLFragment_CastsProvidersAsConnectorProvider(t *t
 	assert.Contains(t, fragment, "FROM unnest(@filter_tag_names::text[]) AS n")
 	assert.NotContains(t, fragment, "COUNT(DISTINCT tag_id) = @filter_tag_count")
 	assert.Contains(t, fragment, "@filter_exclude::boolean")
+	assert.Contains(t, fragment, "@filter_unacknowledged::boolean IS NOT TRUE")
+	assert.Contains(t, fragment, "acknowledged_at IS NULL")
+}
+
+func TestInventoryAssetFilter_SQLArguments_IncludesUnacknowledged(t *testing.T) {
+	t.Parallel()
+
+	plain := coredata.NewInventoryAssetFilter(nil, nil, nil, nil).SQLArguments()
+	assert.Equal(t, false, plain["filter_unacknowledged"])
+
+	waiting := coredata.NewInventoryAssetFilter(nil, nil, nil, nil).
+		WithUnacknowledged().
+		SQLArguments()
+	assert.Equal(t, true, waiting["filter_unacknowledged"])
 }
 
 func TestInventoryAssetFilter_SQLArguments_IncludesTagQuery(t *testing.T) {

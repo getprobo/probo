@@ -134,5 +134,11 @@ func NewAsset(asset *coredata.Asset) *Asset {
 		node.ConnectorAccount = &ConnectorAccount{ID: *asset.ConnectorAccountID}
 	}
 
+	node.AcknowledgedAt = asset.AcknowledgedAt
+
+	if asset.AcknowledgedByProfileID != nil {
+		node.AcknowledgedBy = &Profile{ID: *asset.AcknowledgedByProfileID}
+	}
+
 	return node
 }

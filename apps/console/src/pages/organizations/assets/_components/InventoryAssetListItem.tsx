@@ -39,6 +39,7 @@ import { assetKindLabel } from "../_lib/assetKindLabel";
 import { assetDetailSearch, assetPath } from "../_lib/assetPath";
 import { assetTagListLabels } from "../_lib/assetTagListLabels";
 import { connectorAccountLabel } from "../_lib/connectorAccountLabel";
+import { isUnacknowledgedDiscoveredAsset } from "../_lib/unacknowledgedDiscovered";
 
 import { AssetProviderMark } from "./AssetProviderMark";
 import { TruncatedText } from "./TruncatedText";
@@ -50,6 +51,7 @@ const inventoryAssetListItemFragment = graphql`
     displayName
     assetType
     kind
+    acknowledgedAt
     lastSeenAt
     owner {
       id
@@ -60,6 +62,7 @@ const inventoryAssetListItemFragment = graphql`
       }
     }
     connector {
+      id
       provider
       displayName
     }
@@ -79,7 +82,12 @@ interface InventoryAssetListItemProps {
 }
 
 export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
-  const { assetKey, deactivated, selected, onSelectedChange } = props;
+  const {
+    assetKey,
+    deactivated,
+    selected,
+    onSelectedChange,
+  } = props;
   const asset = useFragment(inventoryAssetListItemFragment, assetKey);
   const { i18n, t } = useTranslation("organizations/assets");
   const organizationId = useOrganizationId();
@@ -92,13 +100,30 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
         day: "numeric",
         year: "numeric",
       });
-  const { name, mark, link, owner, seen, nameColumn, tagsColumn, contentColumn } = assetListRow();
+  const showUnreviewed = !deactivated && isUnacknowledgedDiscoveredAsset(
+    asset.kind,
+    asset.connector?.id,
+    asset.acknowledgedAt,
+  );
+  const {
+    name,
+    mark,
+    link,
+    owner,
+    seen,
+    seenDate,
+    unreviewed,
+    nameColumn,
+    tagsColumn,
+    contentColumn,
+    row,
+  } = assetListRow({ unmarked: showUnreviewed });
   const label = asset.displayName ?? "";
   const accountName = connectorAccountLabel(asset.connectorAccount);
   const kindName = assetKindLabel(asset.kind, t);
 
   return (
-    <TableRow align="center" interactive>
+    <TableRow align="center" interactive className={row()}>
       {onSelectedChange != null && (
         <TableCell interactive width={assetColumnWidth.select}>
           <Checkbox
@@ -164,8 +189,18 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           />
         </span>
       </TableCell>
-      <TableCell className={contentColumn({ className: seen() })} width={assetColumnWidth.content}>
-        <Text size={2}>{seenAt}</Text>
+      <TableCell className={contentColumn()} width={assetColumnWidth.content}>
+        <span className={seen()}>
+          <span className={seenDate()}>
+            <Text size={2}>{seenAt}</Text>
+            {showUnreviewed && (
+              <>
+                <span className={unreviewed()} aria-hidden="true" />
+                <span className="sr-only">{t("list.unreviewed")}</span>
+              </>
+            )}
+          </span>
+        </span>
       </TableCell>
     </TableRow>
   );

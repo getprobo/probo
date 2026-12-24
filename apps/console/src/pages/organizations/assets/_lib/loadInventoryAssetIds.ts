@@ -26,12 +26,16 @@ import type {
   loadInventoryAssetIdsQuery$data,
   loadInventoryAssetIdsQuery$variables,
 } from "#/__generated__/core/loadInventoryAssetIdsQuery.graphql";
+
+import { isUnacknowledgedDiscoveredAsset } from "./unacknowledgedDiscovered";
+
 const pageSize = 500;
 const pageCap = 40;
 
 export interface InventoryAssetSelection {
   id: string;
   name: string;
+  unreviewed: boolean;
 }
 
 // InventoryAssetSelectionLimitError means the filter has more rows than
@@ -63,6 +67,11 @@ const inventoryAssetIdsQuery = graphql`
             node {
               id
               displayName
+              kind
+              acknowledgedAt
+              connector {
+                id
+              }
             }
           }
         }
@@ -75,6 +84,11 @@ const inventoryAssetIdsQuery = graphql`
             node {
               id
               displayName
+              kind
+              acknowledgedAt
+              connector {
+                id
+              }
             }
           }
         }
@@ -122,6 +136,11 @@ export async function loadInventoryAssetIds(
       assets.push({
         id: edge.node.id,
         name: edge.node.displayName ?? "",
+        unreviewed: isUnacknowledgedDiscoveredAsset(
+          edge.node.kind,
+          edge.node.connector?.id,
+          edge.node.acknowledgedAt,
+        ),
       });
     }
 
