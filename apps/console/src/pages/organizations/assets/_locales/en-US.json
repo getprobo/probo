@@ -497,8 +497,11 @@
     "title": "Discovered",
     "summary": "These assets were written by discovery and have not been acknowledged. Acknowledgement records that they have been seen.",
     "back": "Assets",
-    "empty": "Nothing is waiting.",
+    "emptyTitle": "Nothing is waiting",
+    "empty": "Acknowledged assets leave this list.",
+    "actions": "Actions",
     "acknowledge": "Acknowledge",
+    "acknowledgeName": "Acknowledge {{name}}",
     "acknowledgeAll": "Acknowledge all",
     "messages": {
       "acknowledged": "Asset acknowledged.",

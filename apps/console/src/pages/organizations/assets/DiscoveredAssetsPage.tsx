@@ -35,7 +35,7 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 import { useMutation } from "#/lib/relay/useMutation";
 
-import { DiscoveredAssetList } from "./_components/DiscoveredAssetList";
+import { DiscoveredAssetList } from "./_components/DiscoveredAssetList/DiscoveredAssetList";
 import { inventoryAssetsPage } from "./_components/variants";
 import { assetsPath } from "./_lib/assetPath";
 

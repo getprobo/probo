@@ -497,8 +497,11 @@
     "title": "Découverts",
     "summary": "Ces actifs ont été écrits par la découverte et n'ont pas été acquittés. L'acquittement enregistre qu'ils ont été vus.",
     "back": "Actifs",
-    "empty": "Rien n'attend.",
+    "emptyTitle": "Rien n'attend",
+    "empty": "Les actifs acquittés quittent cette liste.",
+    "actions": "Actions",
     "acknowledge": "Acquitter",
+    "acknowledgeName": "Acquitter {{name}}",
     "acknowledgeAll": "Tout acquitter",
     "messages": {
       "acknowledged": "Actif acquitté.",

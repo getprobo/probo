@@ -50,11 +50,6 @@ export const inventoryAssetsPage = tv({
     kindOptionLabel: "min-w-0 truncate",
     search: "w-80 max-sm:min-w-0 max-sm:w-full",
     list: "flex flex-col gap-4 transition-opacity",
-    discoveredList: "flex flex-col",
-    discoveredRow: "flex flex-wrap items-center gap-3 border-b border-sand-6 py-3 last:border-b-0",
-    discoveredIdentity: "flex min-w-0 flex-1 items-center gap-2.5",
-    discoveredMeta: "flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1",
-    discoveredAction: "ml-auto shrink-0",
     section: "flex flex-col gap-4",
     configuration: "overflow-x-auto rounded-2 bg-sand-2 p-4 font-mono text-1 text-sand-12",
     history: "flex flex-col gap-4",
@@ -134,6 +129,16 @@ export const assetRegionList = tv({
     actionColumn: "sticky right-0 z-1 bg-sand-1 max-sm:border-l max-sm:border-sand-a3",
     confirm: "flex flex-col gap-2",
     kinds: "flex flex-wrap gap-2",
+  },
+});
+
+export const discoveredAssetList = tv({
+  slots: {
+    empty: "flex flex-col items-center gap-3 px-6 py-12 text-center",
+    name: "flex min-w-0 items-center gap-2 whitespace-nowrap",
+    mark: "relative z-1 shrink-0 pointer-events-auto",
+    contentColumn: "whitespace-nowrap",
+    actionColumn: "sticky right-0 z-1 bg-sand-1 max-sm:border-l max-sm:border-sand-a3",
   },
 });
 

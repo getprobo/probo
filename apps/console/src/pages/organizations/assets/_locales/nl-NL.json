@@ -498,8 +498,11 @@
     "title": "Ontdekt",
     "summary": "Deze assets zijn door ontdekking geschreven en nog niet bevestigd. Bevestigen legt vast dat ze zijn gezien.",
     "back": "Assets",
-    "empty": "Er wacht niets.",
+    "emptyTitle": "Er wacht niets",
+    "empty": "Bevestigde assets verlaten deze lijst.",
+    "actions": "Acties",
     "acknowledge": "Bevestigen",
+    "acknowledgeName": "{{name}} bevestigen",
     "acknowledgeAll": "Alles bevestigen",
     "messages": {
       "acknowledged": "Asset bevestigd.",

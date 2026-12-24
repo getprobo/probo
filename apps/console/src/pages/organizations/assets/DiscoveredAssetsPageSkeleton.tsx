@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { TableSkeleton } from "@probo/ui/src/v2/Table/TableSkeleton";
 import { HeadingSkeleton } from "@probo/ui/src/v2/typography/HeadingSkeleton";
 import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 
@@ -36,9 +37,7 @@ export function DiscoveredAssetsPageSkeleton() {
         </div>
       </div>
       <div className={results()}>
-        <TextSkeleton size={2} />
-        <TextSkeleton size={2} />
-        <TextSkeleton size={2} />
+        <TableSkeleton size={2} variant="surface" layout="auto" columns={6} count={6} />
       </div>
     </div>
   );

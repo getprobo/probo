@@ -21,6 +21,9 @@
 import { dateFormat } from "@probo/i18n";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { Link } from "@probo/ui/src/v2/Link/Link";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
@@ -31,12 +34,11 @@ import type { DiscoveredAssetListItemAcknowledgeMutation } from "#/__generated__
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { useMutation } from "#/lib/relay/useMutation";
 
-import { assetKindLabel } from "../_lib/assetKindLabel";
-import { assetDetailSearch, assetPath } from "../_lib/assetPath";
-import { connectorAccountLabel } from "../_lib/connectorAccountLabel";
-
-import { AssetProviderMark } from "./AssetProviderMark";
-import { inventoryAssetsPage } from "./variants";
+import { assetKindLabel } from "../../_lib/assetKindLabel";
+import { assetDetailSearch, assetPath } from "../../_lib/assetPath";
+import { connectorAccountLabel } from "../../_lib/connectorAccountLabel";
+import { AssetProviderMark } from "../AssetProviderMark";
+import { discoveredAssetList } from "../variants";
 
 const discoveredAssetListItemFragment = graphql`
   fragment DiscoveredAssetListItem_asset on Asset {
@@ -87,6 +89,7 @@ export function DiscoveredAssetListItem(props: DiscoveredAssetListItemProps) {
     },
   );
   const empty = t("list.emptyValue");
+  const name = asset.displayName ?? empty;
   const kindName = assetKindLabel(asset.kind, t);
   const accountName = connectorAccountLabel(
     asset.connectorAccount == null
@@ -102,46 +105,52 @@ export function DiscoveredAssetListItem(props: DiscoveredAssetListItemProps) {
     year: "numeric",
   });
   const canUpdate = asset.canUpdate ?? false;
-  const {
-    discoveredRow,
-    discoveredIdentity,
-    discoveredMeta,
-    discoveredAction,
-  } = inventoryAssetsPage();
+  const { actionColumn, contentColumn, mark, name: nameSlot } = discoveredAssetList();
   const detailSearch = assetDetailSearch(false, new URLSearchParams(), true);
 
   return (
-    <div className={discoveredRow()}>
-      <div className={discoveredIdentity()}>
-        <AssetProviderMark
-          assetType={asset.assetType}
-          provider={asset.connector?.provider ?? null}
-          providerLabel={asset.connector?.displayName ?? null}
-        />
-        <Link
-          to={{
-            pathname: assetPath(organizationId, asset.id),
-            search: detailSearch,
-          }}
-          size={2}
-          color="neutral"
-          underline={false}
-        >
-          {asset.displayName ?? empty}
-        </Link>
-      </div>
-      <div className={discoveredMeta()}>
-        <Text size={2} color="faint">{kindName ?? empty}</Text>
-        <Text size={2} color="faint">{accountName ?? empty}</Text>
-        <Text size={2} color="faint">{asset.region ?? empty}</Text>
+    <TableRow align="center">
+      <TableRowHeaderCell>
+        <span className={nameSlot()}>
+          <span className={mark()}>
+            <AssetProviderMark
+              assetType={asset.assetType}
+              provider={asset.connector?.provider ?? null}
+              providerLabel={asset.connector?.displayName ?? null}
+            />
+          </span>
+          <Link
+            to={{
+              pathname: assetPath(organizationId, asset.id),
+              search: detailSearch,
+            }}
+            size={2}
+            color="neutral"
+            underline={false}
+          >
+            {name}
+          </Link>
+        </span>
+      </TableRowHeaderCell>
+      <TableCell className={contentColumn()}>
+        <Text size={2}>{kindName ?? empty}</Text>
+      </TableCell>
+      <TableCell className={contentColumn()}>
+        <Text size={2}>{accountName ?? empty}</Text>
+      </TableCell>
+      <TableCell className={contentColumn()}>
+        <Text size={2}>{asset.region ?? empty}</Text>
+      </TableCell>
+      <TableCell className={contentColumn()}>
         <Text size={2}>{discoveredAt}</Text>
-      </div>
+      </TableCell>
       {canUpdate && (
-        <div className={discoveredAction()}>
+        <TableCell className={actionColumn({ className: contentColumn() })} justify="end">
           <Button
-            variant="outline"
+            variant="ghost"
             color="neutral"
             disabled={isAcknowledging}
+            aria-label={t("discovered.acknowledgeName", { name })}
             onClick={() => {
               void acknowledge({
                 variables: { input: { assetId: asset.id } },
@@ -152,8 +161,8 @@ export function DiscoveredAssetListItem(props: DiscoveredAssetListItemProps) {
           >
             {t("discovered.acknowledge")}
           </Button>
-        </div>
+        </TableCell>
       )}
-    </div>
+    </TableRow>
   );
 }

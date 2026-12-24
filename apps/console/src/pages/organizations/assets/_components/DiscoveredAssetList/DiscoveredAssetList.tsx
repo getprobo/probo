@@ -19,7 +19,11 @@
 // SOFTWARE.
 
 import { Pagination } from "@probo/ui/src/v2/Pagination/Pagination";
-import { Text } from "@probo/ui/src/v2/typography/Text";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { useTranslation } from "react-i18next";
 import { useRefetchableFragment } from "react-relay";
 import { graphql } from "relay-runtime";
@@ -27,10 +31,11 @@ import { graphql } from "relay-runtime";
 import type { DiscoveredAssetList_organization$key } from "#/__generated__/core/DiscoveredAssetList_organization.graphql";
 import type { DiscoveredAssetListRefetchQuery } from "#/__generated__/core/DiscoveredAssetListRefetchQuery.graphql";
 
-import { ASSET_PAGE_SIZE, useAssetListCursors } from "../_lib/assetListCursors";
+import { ASSET_PAGE_SIZE, useAssetListCursors } from "../../_lib/assetListCursors";
+import { discoveredAssetList, inventoryAssetsPage } from "../variants";
 
+import { DiscoveredAssetListEmpty } from "./DiscoveredAssetListEmpty";
 import { DiscoveredAssetListItem } from "./DiscoveredAssetListItem";
-import { inventoryAssetsPage } from "./variants";
 
 export const discoveredAssetListFragment = graphql`
   fragment DiscoveredAssetList_organization on Organization
@@ -41,6 +46,7 @@ export const discoveredAssetListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
   ) {
+    canUpdateAsset: permission(action: "core:asset:update")
     inventoryAssets(
       first: $first
       after: $after
@@ -79,26 +85,55 @@ export function DiscoveredAssetList(props: DiscoveredAssetListProps) {
     DiscoveredAssetList_organization$key
   >(discoveredAssetListFragment, organizationKey);
   const connection = organization.inventoryAssets;
-  const { discoveredList } = inventoryAssetsPage();
+  const canUpdate = organization.canUpdateAsset ?? false;
+  const { list } = inventoryAssetsPage();
+  const { actionColumn, contentColumn } = discoveredAssetList();
 
   if (connection.edges.length === 0) {
-    return (
-      <Text size={2} color="faint">{t("discovered.empty")}</Text>
-    );
+    return <DiscoveredAssetListEmpty />;
   }
 
   return (
-    <div className={discoveredList()}>
-      {connection.edges.map(edge => (
-        <DiscoveredAssetListItem
-          key={edge.node.id}
-          assetKey={edge.node}
-          onAcknowledged={() => {
-            refetch({}, { fetchPolicy: "network-only" });
-            onChanged();
-          }}
-        />
-      ))}
+    <div className={list()}>
+      <Table size={2} variant="surface" layout="auto">
+        <TableHeader>
+          <TableRow align="center">
+            <TableColumnHeaderCell>{t("list.columns.name")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell className={contentColumn()}>
+              {t("list.columns.kind")}
+            </TableColumnHeaderCell>
+            <TableColumnHeaderCell className={contentColumn()}>
+              {t("list.columns.account")}
+            </TableColumnHeaderCell>
+            <TableColumnHeaderCell className={contentColumn()}>
+              {t("list.columns.region")}
+            </TableColumnHeaderCell>
+            <TableColumnHeaderCell className={contentColumn()}>
+              {t("list.columns.discovered")}
+            </TableColumnHeaderCell>
+            {canUpdate && (
+              <TableColumnHeaderCell
+                className={actionColumn({ className: contentColumn() })}
+                justify="end"
+              >
+                {t("discovered.actions")}
+              </TableColumnHeaderCell>
+            )}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {connection.edges.map(edge => (
+            <DiscoveredAssetListItem
+              key={edge.node.id}
+              assetKey={edge.node}
+              onAcknowledged={() => {
+                refetch({}, { fetchPolicy: "network-only" });
+                onChanged();
+              }}
+            />
+          ))}
+        </TableBody>
+      </Table>
       <Pagination
         hasPrevious={connection.pageInfo.hasPreviousPage}
         hasNext={connection.pageInfo.hasNextPage}
