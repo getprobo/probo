@@ -22,6 +22,8 @@ package drivers
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -398,6 +400,7 @@ func TestEnrichGCPIdentities_DegradesWhenActivityDenied(t *testing.T) {
 	err := enrichGCPIdentities(context.Background(), session, records)
 	require.Error(t, err)
 	assert.True(t, cloudgcp.As[cloudgcp.ErrPermissionDenied](err))
+	assert.ErrorContains(t, err, "cannot read gcp directory mfa enrollment")
 
 	for _, record := range records {
 		assert.Nil(t, record.LastLogin)
@@ -423,3 +426,36 @@ func TestEnrichGCPIdentities_FailsOnCancel(t *testing.T) {
 	assert.Nil(t, records[0].LastLogin)
 	assert.Equal(t, coredata.MFAStatusUnknown, records[0].MFAStatus)
 }
+
+func TestEnrichGCPIdentities_ParentDeadlineKeepsLookupURLsOut(t *testing.T) {
+	t.Parallel()
+
+	// The Directory call fails at once with a transport error, whose URL
+	// names the user; the activity calls hang until the parent deadline.
+	transport := gcpRoundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host == "admin.googleapis.com" {
+			return nil, errors.New("connection reset")
+		}
+
+		<-r.Context().Done()
+
+		return nil, r.Context().Err()
+	})
+
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	t.Cleanup(cancel)
+
+	session := cloudgcp.NewSessionFromToken(
+		vcrGCPProjectNumber,
+		vcrGCPAccessToken,
+		cloudgcp.WithHTTPClient(&http.Client{Transport: transport}),
+	)
+
+	err := enrichGCPIdentities(ctx, session, gcpTestRecords())
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.NotContains(t, err.Error(), "alice")
+}
+
+type gcpRoundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f gcpRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

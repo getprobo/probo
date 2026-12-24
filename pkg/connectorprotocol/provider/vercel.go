@@ -52,12 +52,12 @@ func vercelRegistration() *Registration {
 		EndpointOverrideUnsupported: "its authorize URL is built from an operator slug and its OAuth callback resolves the user from a pinned host",
 		Endpoints: Endpoints{
 			Token: "https://api.vercel.com/v2/oauth/access_token",
-			Probe: "https://api.vercel.com/v2/user",
 			// No version segment: the driver reads members from v3 while the
 			// name resolver reads the team from v2, so each call site joins
 			// its own version onto this origin.
 			APIBase: "https://api.vercel.com",
 		},
+		Probe: probeVercel,
 		OAuth2: &OAuth2Config{
 			BuildAuthURL: func(slug string) (string, error) {
 				u, err := url.JoinPath("https://vercel.com/integrations", url.PathEscape(slug), "new")
@@ -75,10 +75,7 @@ func vercelRegistration() *Registration {
 			}
 
 			if s.TeamID == "" {
-				return nil, &drivers.SettingRejectedError{
-					Code:    drivers.VercelTeamMissing,
-					Message: "This Vercel connection has no team recorded. Reconnect Vercel.",
-				}
+				return nil, errVercelTeamMissing()
 			}
 
 			return drivers.NewVercelDriver(c, s.TeamID, ep.APIBase), nil
@@ -92,5 +89,12 @@ func vercelRegistration() *Registration {
 
 			return drivers.NewVercelNameResolver(c, s.TeamID, ep.APIBase)
 		},
+	}
+}
+
+func errVercelTeamMissing() error {
+	return &drivers.SettingRejectedError{
+		Code:    drivers.VercelTeamMissing,
+		Message: "This Vercel connection has no team recorded. Reconnect Vercel.",
 	}
 }

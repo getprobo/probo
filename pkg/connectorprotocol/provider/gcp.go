@@ -146,7 +146,7 @@ func newGCPNameResolver(
 func newGCPDriver(
 	_ context.Context,
 	session cloud.Session,
-	_ *coredata.Connector,
+	conn *coredata.Connector,
 	logger *log.Logger,
 ) (drivers.Driver, error) {
 	gcpSession, ok := session.(*cloudgcp.Session)
@@ -154,7 +154,10 @@ func newGCPDriver(
 		return nil, fmt.Errorf("cannot create gcp driver: session is for %s", session.Cloud())
 	}
 
-	return drivers.NewGCPDriver(gcpSession, logger), nil
+	return drivers.NewGCPDriver(
+		gcpSession,
+		logger.With(log.String("connector_id", conn.ID.String())),
+	), nil
 }
 
 // probeGCP checks the connection by completing the STS exchange and

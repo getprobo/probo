@@ -27,6 +27,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"go.probo.inc/probo/pkg/accessreview"
+	"go.probo.inc/probo/pkg/accessreview/drivers"
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
@@ -186,6 +187,13 @@ func TestProbeUnauthorized(t *testing.T) {
 			err: accessreview.NewProbeError(
 				coredata.ConnectorProviderMetabase,
 				&provider.NotAnAPIEndpointError{StatusCode: http.StatusOK},
+			),
+		},
+		{
+			name: "a setting missing before any request is not a refusal",
+			err: accessreview.NewProbeError(
+				coredata.ConnectorProviderVercel,
+				&drivers.SettingRejectedError{Code: drivers.VercelTeamMissing},
 			),
 		},
 		{name: "no failure at all", err: nil},
