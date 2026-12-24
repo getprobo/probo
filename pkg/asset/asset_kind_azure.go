@@ -43,6 +43,9 @@ const (
 	NetworkInterfaceKind          = "azure.network.network_interface"
 	NetworkInterfaceSchemaVersion = 1
 
+	PrivateEndpointKind          = "azure.network.private_endpoint"
+	PrivateEndpointSchemaVersion = 1
+
 	ManagedDiskKind          = "azure.compute.disk"
 	ManagedDiskSchemaVersion = 1
 
@@ -63,9 +66,37 @@ const (
 
 	BackendAddressPoolKind          = "azure.network.backend_address_pool"
 	BackendAddressPoolSchemaVersion = 1
+
+	PostgreSQLFlexibleServerKind          = "azure.dbforpostgresql.flexible_server"
+	PostgreSQLFlexibleServerSchemaVersion = 1
+
+	KeyVaultKind          = "azure.keyvault.vault"
+	KeyVaultSchemaVersion = 1
+
+	RedisCacheKind          = "azure.cache.redis"
+	RedisCacheSchemaVersion = 1
+
+	RedisEnterpriseClusterKind          = "azure.cache.redis_enterprise"
+	RedisEnterpriseClusterSchemaVersion = 1
 )
 
 type (
+	// PrivateEndpointConfiguration is schema version 1. Connection state
+	// is useful for inventory, but request and approval messages are not.
+	PrivateEndpointConfiguration struct {
+		ProvisioningState string                      `json:"provisioning_state"`
+		SubnetID          string                      `json:"subnet_id"`
+		Connections       []PrivateEndpointConnection `json:"connections"`
+		ResourceGroup     string                      `json:"resource_group"`
+	}
+
+	PrivateEndpointConnection struct {
+		ServiceID string   `json:"service_id"`
+		GroupIDs  []string `json:"group_ids"`
+		Status    string   `json:"status"`
+		Manual    bool     `json:"manual"`
+	}
+
 	// VirtualMachineConfiguration is schema version 1. encoding/json
 	// ignores unknown fields and zero-fills missing ones.
 	VirtualMachineConfiguration struct {
@@ -190,6 +221,61 @@ type (
 		BackendAddressCount int    `json:"backend_address_count"`
 		ResourceGroup       string `json:"resource_group"`
 	}
+
+	// PostgreSQLFlexibleServerConfiguration is schema version 1. Administrator
+	// credentials and connection details beyond the server name stay out.
+	PostgreSQLFlexibleServerConfiguration struct {
+		Version                  string `json:"version"`
+		State                    string `json:"state"`
+		SKU                      string `json:"sku"`
+		FullyQualifiedDomainName string `json:"fully_qualified_domain_name"`
+		StorageSizeGB            int64  `json:"storage_size_gb"`
+		PublicNetworkAccess      string `json:"public_network_access"`
+		BackupRetentionDays      int64  `json:"backup_retention_days"`
+		HighAvailabilityMode     string `json:"high_availability_mode"`
+		ResourceGroup            string `json:"resource_group"`
+	}
+
+	// KeyVaultConfiguration is schema version 1. An omitted protection flag
+	// remains unknown so it can be distinguished from an explicit false.
+	KeyVaultConfiguration struct {
+		SKU                      string `json:"sku"`
+		ProvisioningState        string `json:"provisioning_state"`
+		PublicNetworkAccess      string `json:"public_network_access"`
+		RBACAuthorizationEnabled *bool  `json:"rbac_authorization_enabled"`
+		SoftDeleteEnabled        *bool  `json:"soft_delete_enabled"`
+		PurgeProtectionEnabled   *bool  `json:"purge_protection_enabled"`
+		ResourceGroup            string `json:"resource_group"`
+	}
+
+	// RedisCacheConfiguration is schema version 1. Access keys and Redis
+	// configuration, which can include storage connection strings, stay out.
+	RedisCacheConfiguration struct {
+		SKU                 string `json:"sku"`
+		SKUFamily           string `json:"sku_family"`
+		SKUCapacity         int64  `json:"sku_capacity"`
+		RedisVersion        string `json:"redis_version"`
+		HostName            string `json:"host_name"`
+		MinimumTLSVersion   string `json:"minimum_tls_version"`
+		PublicNetworkAccess string `json:"public_network_access"`
+		ProvisioningState   string `json:"provisioning_state"`
+		ResourceGroup       string `json:"resource_group"`
+	}
+
+	// RedisEnterpriseClusterConfiguration is schema version 1. Managed Redis
+	// SKUs encode size in the SKU name and omit capacity.
+	RedisEnterpriseClusterConfiguration struct {
+		Kind                string `json:"kind"`
+		SKU                 string `json:"sku"`
+		SKUCapacity         int64  `json:"sku_capacity"`
+		RedisVersion        string `json:"redis_version"`
+		HostName            string `json:"host_name"`
+		HighAvailability    string `json:"high_availability"`
+		MinimumTLSVersion   string `json:"minimum_tls_version"`
+		PublicNetworkAccess string `json:"public_network_access"`
+		ProvisioningState   string `json:"provisioning_state"`
+		ResourceGroup       string `json:"resource_group"`
+	}
 )
 
 var azureAssetKinds = []assetKind{
@@ -222,6 +308,11 @@ var azureAssetKinds = []assetKind{
 		key:      NetworkInterfaceKind,
 		provider: coredata.ConnectorProviderAzure,
 		list:     azureAssetLister(ListNetworkInterfaces),
+	},
+	{
+		key:      PrivateEndpointKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListPrivateEndpoints),
 	},
 	{
 		key:      ManagedDiskKind,
@@ -257,5 +348,25 @@ var azureAssetKinds = []assetKind{
 		key:      BackendAddressPoolKind,
 		provider: coredata.ConnectorProviderAzure,
 		list:     azureAssetLister(ListBackendAddressPools),
+	},
+	{
+		key:      PostgreSQLFlexibleServerKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListPostgreSQLFlexibleServers),
+	},
+	{
+		key:      KeyVaultKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListKeyVaults),
+	},
+	{
+		key:      RedisCacheKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListRedisCaches),
+	},
+	{
+		key:      RedisEnterpriseClusterKind,
+		provider: coredata.ConnectorProviderAzure,
+		list:     azureAssetLister(ListRedisEnterpriseClusters),
 	},
 }

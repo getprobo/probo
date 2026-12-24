@@ -596,3 +596,88 @@ func TestListBackendAddressPools_RejectsMissingSubscription(t *testing.T) {
 	_, err = ListBackendAddressPools(t.Context(), azure.NewSessionFromToken("", "token"))
 	require.ErrorContains(t, err, "cannot list backend address pools: missing subscription")
 }
+
+func TestMapPrivateEndpoint_TracksAutomaticAndManualConnections(t *testing.T) {
+	t.Parallel()
+
+	id := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/privateEndpoints/storage"
+	observed, err := mapPrivateEndpoint(&armnetwork.PrivateEndpoint{
+		ID:       &id,
+		Location: new("westeurope"),
+		Tags:     map[string]*string{"env": new("dev")},
+		Properties: &armnetwork.PrivateEndpointProperties{
+			ProvisioningState: new(armnetwork.ProvisioningStateSucceeded),
+			Subnet:            &armnetwork.Subnet{ID: new("subnet-id")},
+			PrivateLinkServiceConnections: []*armnetwork.PrivateLinkServiceConnection{
+				nil,
+				{Properties: &armnetwork.PrivateLinkServiceConnectionProperties{
+					PrivateLinkServiceID: new("storage-id"),
+					GroupIDs:             []*string{nil, new("blob")},
+					PrivateLinkServiceConnectionState: &armnetwork.PrivateLinkServiceConnectionState{
+						Status:      new("Approved"),
+						Description: new("omit this approval message"),
+					},
+				}},
+			},
+			ManualPrivateLinkServiceConnections: []*armnetwork.PrivateLinkServiceConnection{
+				{},
+				{Properties: &armnetwork.PrivateLinkServiceConnectionProperties{
+					PrivateLinkServiceID: new("other-id"),
+					RequestMessage:       new("omit this request"),
+				}},
+			},
+		},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, id, observed.ExternalID)
+	assert.Equal(t, "storage", observed.Name)
+	assert.Equal(t, new("westeurope"), observed.Region)
+	assert.Equal(t, PrivateEndpointSchemaVersion, observed.SchemaVersion)
+	assert.Len(t, observed.Tags, 1)
+
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"provisioning_state": "Succeeded",
+		"subnet_id": "subnet-id",
+		"connections": [
+			{"service_id": "storage-id", "group_ids": ["blob"], "status": "Approved", "manual": false},
+			{"service_id": "other-id", "group_ids": [], "status": "", "manual": true}
+		],
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapPrivateEndpoint_FillsAbsentProperties(t *testing.T) {
+	t.Parallel()
+
+	id := "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/app/providers/Microsoft.Network/privateEndpoints/storage"
+	observed, err := mapPrivateEndpoint(&armnetwork.PrivateEndpoint{ID: &id})
+	require.NoError(t, err)
+	raw, err := json.Marshal(observed.Configuration)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"provisioning_state": "",
+		"subnet_id": "",
+		"connections": [],
+		"resource_group": "app"
+	}`, string(raw))
+}
+
+func TestMapPrivateEndpoint_RejectsMissingID(t *testing.T) {
+	t.Parallel()
+
+	_, err := mapPrivateEndpoint(nil)
+	require.ErrorContains(t, err, "missing resource id")
+	_, err = mapPrivateEndpoint(&armnetwork.PrivateEndpoint{})
+	require.ErrorContains(t, err, "missing resource id")
+}
+
+func TestListPrivateEndpoints_RejectsMissingSubscription(t *testing.T) {
+	t.Parallel()
+
+	_, err := ListPrivateEndpoints(t.Context(), nil)
+	require.ErrorContains(t, err, "cannot list private endpoints: missing subscription")
+	_, err = ListPrivateEndpoints(t.Context(), azure.NewSessionFromToken("", "token"))
+	require.ErrorContains(t, err, "cannot list private endpoints: missing subscription")
+}
