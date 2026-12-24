@@ -129,20 +129,14 @@ No scenarios recorded.
 
 ### Likelihood
 
-- **1 — Improbable:** Highly unlikely to occur under normal circumstances.
-- **2 — Remote:** Unlikely but possible.
-- **3 — Occasional:** Could occur from time to time.
-- **4 — Probable:** Likely to occur in most circumstances.
-- **5 — Frequent:** Expected to occur regularly.
-
+{{ range .Likelihoods -}}
+- **{{ .Value }} — {{ .Label }}:**{{ if .Description }} {{ .Description }}{{ end }}
+{{ end }}
 ### Impact
 
-- **1 — Negligible:** Minimal disruption; absorbed by routine operations.
-- **2 — Low:** Limited disruption; localized impact.
-- **3 — Moderate:** Notable disruption to operations or finances.
-- **4 — Significant:** Major disruption; prolonged recovery effort needed.
-- **5 — Catastrophic:** Severe organization-wide impact threatening continuity.
-
+{{ range .Impacts -}}
+- **{{ .Value }} — {{ .Label }}:**{{ if .Description }} {{ .Description }}{{ end }}
+{{ end }}
 ### Risk Score
 
 Risk Score is the product of Likelihood × Impact (range 1–{{ .MaxScore }}). Initial values
