@@ -18,37 +18,32 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  getObligationStatusLabel,
-  getObligationStatusVariant,
-} from "@probo/helpers";
-import {
-  Badge,
-  Button,
-  Card,
-  IconChevronDown,
-  IconPlusLarge,
-  IconTrashCan,
-  Table,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-  TrButton,
-} from "@probo/ui";
-import { clsx } from "clsx";
-import { useMemo, useState } from "react";
+import { LinkIcon, ScalesIcon } from "@phosphor-icons/react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
-import { useFragment } from "react-relay";
-import { graphql } from "relay-runtime";
+import { graphql, useFragment } from "react-relay";
 
 import type { LinkedObligationsCardFragment$key } from "#/__generated__/core/LinkedObligationsCardFragment.graphql";
+import { LinkedItemsSection } from "#/components/linked-items/LinkedItemsSection";
+import { UnlinkButton } from "#/components/linked-items/UnlinkButton";
+import { type LinkedItemsPagination, type LinkMutation, useLinkedItems } from "#/components/linked-items/useLinkedItems";
+import { linkedItem } from "#/components/linked-items/variants";
+import { TableEmptyRow } from "#/components/table/TableEmptyRow";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
-import { LinkedObligationDialog } from "./LinkedObligationsDialog";
+import { LinkedObligationsDialog } from "./LinkedObligationsDialog";
+import { ObligationStatusBadge } from "./ObligationStatusBadge";
 
-const linkedObligationFragment = graphql`
+const obligationFragment = graphql`
   fragment LinkedObligationsCardFragment on Obligation {
     id
     area
@@ -60,183 +55,137 @@ const linkedObligationFragment = graphql`
   }
 `;
 
-type Mutation<Params> = (p: {
-  variables: {
-    input: {
-      obligationId: string;
-    } & Params;
-    connections: string[];
-  };
-}) => void;
+type LinkedObligationsCardItem = LinkedObligationsCardFragment$key & { id: string };
 
-type Props<Params> = {
-  obligations: (LinkedObligationsCardFragment$key & { id: string })[];
-  connectionId: string;
-  disabled?: boolean;
-  variant?: "card" | "table";
-  readOnly?: boolean;
-
+interface LinkedObligationsCardProps<Params> {
+  obligations: LinkedObligationsCardItem[];
+  pagination: LinkedItemsPagination;
+  // Sent with the obligationId in the attach and detach input.
   params: Params;
+  connectionId: string;
+  canLink: boolean;
+  canUnlink: boolean;
+  // Shows only the first items, with a button for the rest.
+  previewCount?: number;
+  onAttach: LinkMutation<{ obligationId: string } & Params>;
+  onDetach: LinkMutation<{ obligationId: string } & Params>;
+}
 
-  onAttach: Mutation<Params>;
-  onDetach: Mutation<Params>;
-};
-
-export function LinkedObligationsCard<Params>(props: Props<Params>) {
+export function LinkedObligationsCard<Params>(props: LinkedObligationsCardProps<Params>) {
+  const {
+    obligations, pagination, params, connectionId, canLink, canUnlink, previewCount, onAttach, onDetach,
+  } = props;
   const { t } = useTranslation();
-  const [limit, setLimit] = useState<number | null>(
-    props.variant === "card" ? 4 : null,
-  );
-
-  const onAttach = (obligationId: string) => {
-    props.onAttach({
-      variables: {
-        input: {
-          obligationId,
-          ...props.params,
-        },
-        connections: [props.connectionId],
-      },
-    });
-  };
-
-  const onDetach = (obligationId: string) => {
-    props.onDetach({
-      variables: {
-        input: {
-          obligationId,
-          ...props.params,
-        },
-        connections: [props.connectionId],
-      },
-    });
-  };
-
-  const obligations = useMemo(() => {
-    return limit ? props.obligations.slice(0, limit) : props.obligations;
-  }, [props.obligations, limit]);
-
-  const showMoreButton = limit !== null && props.obligations.length > limit;
-  const variant = props.variant ?? "table";
-
-  const Wrapper = variant === "card" ? Card : "div";
+  const {
+    sectionRef, totalCount, pages, isEmpty, visibleItems, hiddenCount, showAll,
+    dialogOpen, setDialogOpen, pendingIds, link, unlink,
+  } = useLinkedItems({
+    items: obligations,
+    pagination,
+    previewCount,
+    connectionId,
+    toInput: obligationId => ({ obligationId, ...params }),
+    onAttach,
+    onDetach,
+  });
 
   return (
-    <Wrapper padded className="space-y-[10px]">
-      {variant === "card" && (
-        <div className="flex justify-between">
-          <div className="text-lg font-semibold">
-            {t("linkedObligationsCard.title")}
-          </div>
-          {!props.readOnly && (
-            <LinkedObligationDialog
-              connectionId={props.connectionId}
-              disabled={props.disabled}
-              linkedObligations={props.obligations}
-              onLink={onAttach}
-              onUnlink={onDetach}
+    <LinkedItemsSection
+      ref={sectionRef}
+      title={t("linkedObligationsCard.title")}
+      count={totalCount}
+      hiddenCount={hiddenCount}
+      pages={pages}
+      linkLabel={t("linkedObligationsCard.actions.link")}
+      onLink={canLink && !isEmpty ? () => setDialogOpen(true) : undefined}
+      onShowMore={showAll}
+    >
+      <Table size={2} variant="surface">
+        <TableHeader>
+          <TableRow align="center">
+            <TableColumnHeaderCell>{t("linkedObligationsCard.columns.area")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("linkedObligationsCard.columns.source")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("linkedObligationsCard.columns.status")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("linkedObligationsCard.columns.owner")}</TableColumnHeaderCell>
+            {canUnlink && <TableColumnHeaderCell aria-label={t("linkedItems.columns.actions")} />}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isEmpty && (
+            <TableEmptyRow
+              colSpan={canUnlink ? 5 : 4}
+              icon={<ScalesIcon weight="duotone" />}
+              title={t("linkedObligationsCard.empty")}
+              description={canLink ? t("linkedObligationsCard.emptyDescription") : undefined}
             >
-              <Button variant="tertiary" icon={IconPlusLarge}>
-                {t("linkedObligationsCard.actions.link")}
-              </Button>
-            </LinkedObligationDialog>
+              {canLink && (
+                <Button variant="solid" iconStart={<LinkIcon />} onClick={() => setDialogOpen(true)}>
+                  {t("linkedObligationsCard.actions.link")}
+                </Button>
+              )}
+            </TableEmptyRow>
           )}
-        </div>
-      )}
-      <Table className={clsx(variant === "card" && "bg-invert")}>
-        <Thead>
-          <Tr>
-            <Th>{t("linkedObligationsCard.columns.area")}</Th>
-            <Th>{t("linkedObligationsCard.columns.source")}</Th>
-            <Th>{t("linkedObligationsCard.columns.status")}</Th>
-            <Th>{t("linkedObligationsCard.columns.owner")}</Th>
-            {!props.readOnly && <Th></Th>}
-          </Tr>
-        </Thead>
-        <Tbody>
-          {obligations.length === 0 && (
-            <Tr>
-              <Td
-                colSpan={props.readOnly ? 4 : 5}
-                className="text-center text-txt-secondary"
-              >
-                {t("linkedObligationsCard.empty")}
-              </Td>
-            </Tr>
-          )}
-          {obligations.map(obligation => (
-            <ObligationRow
+          {visibleItems.map(obligation => (
+            <LinkedObligationsCardRow
               key={obligation.id}
-              obligation={obligation}
-              onClick={onDetach}
-              readOnly={props.readOnly}
+              obligationKey={obligation}
+              canUnlink={canUnlink}
+              pending={pendingIds.has(obligation.id)}
+              onUnlink={name => unlink(obligation.id, name)}
             />
           ))}
-          {variant === "table" && !props.readOnly && (
-            <LinkedObligationDialog
-              connectionId={props.connectionId}
-              disabled={props.disabled}
-              linkedObligations={props.obligations}
-              onLink={onAttach}
-              onUnlink={onDetach}
-            >
-              <TrButton colspan={5} icon={IconPlusLarge}>
-                {t("linkedObligationsCard.actions.link")}
-              </TrButton>
-            </LinkedObligationDialog>
-          )}
-        </Tbody>
+        </TableBody>
       </Table>
-      {showMoreButton && (
-        <Button
-          variant="tertiary"
-          onClick={() => setLimit(null)}
-          className="mt-3 mx-auto"
-          icon={IconChevronDown}
-        >
-          {t("linkedObligationsCard.actions.showMore", {
-            count: props.obligations.length - limit,
-          })}
-        </Button>
+      {canLink && (
+        <LinkedObligationsDialog
+          open={dialogOpen}
+          linkedObligations={obligations}
+          pendingIds={pendingIds}
+          canUnlink={canUnlink}
+          onOpenChange={setDialogOpen}
+          onLink={link}
+          onUnlink={id => unlink(id)}
+        />
       )}
-    </Wrapper>
+    </LinkedItemsSection>
   );
 }
 
-function ObligationRow(props: {
-  obligation: LinkedObligationsCardFragment$key & { id: string };
-  onClick: (obligationId: string) => void;
-  readOnly?: boolean;
-}) {
+interface LinkedObligationsCardRowProps {
+  obligationKey: LinkedObligationsCardItem;
+  canUnlink: boolean;
+  pending: boolean;
+  onUnlink: (name: string) => void;
+}
+
+function LinkedObligationsCardRow({ obligationKey, canUnlink, pending, onUnlink }: LinkedObligationsCardRowProps) {
   const { t } = useTranslation();
-  const obligation = useFragment(linkedObligationFragment, props.obligation);
+  const obligation = useFragment(obligationFragment, obligationKey);
   const organizationId = useOrganizationId();
-
-  const onDetach = () => {
-    props.onClick(obligation.id);
-  };
-
-  const detailsUrl = `/organizations/${organizationId}/registries/obligations/${obligation.id}`;
+  const { nameCell, name } = linkedItem();
+  const area = obligation.area || t("linkedObligationsCard.noArea");
 
   return (
-    <Tr to={detailsUrl}>
-      <Td>{obligation.area || t("linkedObligationsCard.noArea")}</Td>
-      <Td>{obligation.source || t("linkedObligationsCard.noSource")}</Td>
-      <Td>
-        <Badge variant={getObligationStatusVariant(obligation.status)}>
-          {getObligationStatusLabel(obligation.status)}
-        </Badge>
-      </Td>
-      <Td>
-        {obligation.owner?.fullName || t("linkedObligationsCard.unassigned")}
-      </Td>
-      {!props.readOnly && (
-        <Td noLink width={50} className="text-end">
-          <Button variant="secondary" icon={IconTrashCan} onClick={onDetach}>
-            {t("linkedObligationsCard.actions.unlink")}
-          </Button>
-        </Td>
+    <TableRow align="center" interactive>
+      <TableRowHeaderCell className={nameCell()}>
+        <TableLink to={`/organizations/${organizationId}/registries/obligations/${obligation.id}`} className={name()}>
+          {area}
+        </TableLink>
+      </TableRowHeaderCell>
+      <TableCell>
+        <Text size={2}>{obligation.source || t("linkedObligationsCard.noSource")}</Text>
+      </TableCell>
+      <TableCell>
+        <ObligationStatusBadge status={obligation.status} />
+      </TableCell>
+      <TableCell>
+        <Text size={2}>{obligation.owner?.fullName || t("linkedObligationsCard.unassigned")}</Text>
+      </TableCell>
+      {canUnlink && (
+        <TableCell interactive justify="end">
+          <UnlinkButton name={area} loading={pending} onClick={() => onUnlink(area)} />
+        </TableCell>
       )}
-    </Tr>
+    </TableRow>
   );
 }

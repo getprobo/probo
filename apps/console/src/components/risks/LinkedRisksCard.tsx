@@ -18,27 +18,31 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  Button,
-  IconTrashCan,
-  Table,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-  TrButton,
-} from "@probo/ui";
+import { LinkIcon, WarningIcon } from "@phosphor-icons/react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
-import { useFragment } from "react-relay";
-import { graphql } from "relay-runtime";
+import { graphql, useFragment } from "react-relay";
 
 import type { LinkedRisksCardFragment$key } from "#/__generated__/core/LinkedRisksCardFragment.graphql";
+import { LinkedItemsSection } from "#/components/linked-items/LinkedItemsSection";
+import { UnlinkButton } from "#/components/linked-items/UnlinkButton";
+import { type LinkedItemsPagination, type LinkMutation, useLinkedItems } from "#/components/linked-items/useLinkedItems";
+import { linkedItem } from "#/components/linked-items/variants";
+import { TableEmptyRow } from "#/components/table/TableEmptyRow";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
 import { LinkedRisksDialog } from "./LinkedRisksDialog";
 
-const linkedRiskFragment = graphql`
+const riskFragment = graphql`
   fragment LinkedRisksCardFragment on Risk {
     id
     referenceId
@@ -46,135 +50,127 @@ const linkedRiskFragment = graphql`
   }
 `;
 
-type Mutation<Params> = (p: {
-  variables: {
-    input: {
-      riskId: string;
-    } & Params;
-    connections: string[];
-  };
-}) => void;
+type LinkedRisksCardItem = LinkedRisksCardFragment$key & { id: string };
 
-type Props<Params> = {
-  // Risks linked to the element
-  risks: (LinkedRisksCardFragment$key & { id: string })[];
-  // Extra params to send to the mutation
+interface LinkedRisksCardProps<Params> {
+  risks: LinkedRisksCardItem[];
+  pagination: LinkedItemsPagination;
+  // Sent with the riskId in the attach and detach input.
   params: Params;
-  // Disable (action when loading for instance)
-  disabled?: boolean;
-  // ID of the connection to update
   connectionId: string;
-  // Mutation to attach a risk (will receive {riskId, ...params})
-  onAttach: Mutation<Params>;
-  // Mutation to detach a risk (will receive {riskId, ...params})
-  onDetach: Mutation<Params>;
-  readOnly?: boolean;
-};
+  canLink: boolean;
+  canUnlink: boolean;
+  // Shows only the first items, with a button for the rest.
+  previewCount?: number;
+  onAttach: LinkMutation<{ riskId: string } & Params>;
+  onDetach: LinkMutation<{ riskId: string } & Params>;
+}
 
-/**
- * Reusable component that displays a list of linked risks
- */
-export function LinkedRisksCard<Params>(props: Props<Params>) {
+export function LinkedRisksCard<Params>(props: LinkedRisksCardProps<Params>) {
+  const {
+    risks, pagination, params, connectionId, canLink, canUnlink, previewCount, onAttach, onDetach,
+  } = props;
   const { t } = useTranslation();
-
-  const onAttach = (riskId: string) => {
-    props.onAttach({
-      variables: {
-        input: {
-          riskId,
-          ...props.params,
-        },
-        connections: [props.connectionId],
-      },
-    });
-  };
-
-  const onDetach = (riskId: string) => {
-    props.onDetach({
-      variables: {
-        input: {
-          riskId,
-          ...props.params,
-        },
-        connections: [props.connectionId],
-      },
-    });
-  };
+  const {
+    sectionRef, totalCount, pages, isEmpty, visibleItems, hiddenCount, showAll,
+    dialogOpen, setDialogOpen, pendingIds, link, unlink,
+  } = useLinkedItems({
+    items: risks,
+    pagination,
+    previewCount,
+    connectionId,
+    toInput: riskId => ({ riskId, ...params }),
+    onAttach,
+    onDetach,
+  });
 
   return (
-    <div className="space-y-4 relative">
-      <Table>
-        <Thead>
-          <Tr>
-            <Th>{t("linkedRisksCard.columns.referenceId")}</Th>
-            <Th>{t("linkedRisksCard.columns.name")}</Th>
-            {!props.readOnly && <Th></Th>}
-          </Tr>
-        </Thead>
-        <Tbody>
-          {props.risks.length === 0 && (
-            <Tr>
-              <Td
-                colSpan={props.readOnly ? 2 : 3}
-                className="text-center text-txt-secondary"
-              >
-                {t("linkedRisksCard.empty")}
-              </Td>
-            </Tr>
+    <LinkedItemsSection
+      ref={sectionRef}
+      title={t("linkedRisksCard.title")}
+      count={totalCount}
+      hiddenCount={hiddenCount}
+      pages={pages}
+      linkLabel={t("linkedRisksCard.actions.link")}
+      onLink={canLink && !isEmpty ? () => setDialogOpen(true) : undefined}
+      onShowMore={showAll}
+    >
+      <Table size={2} variant="surface">
+        <TableHeader>
+          <TableRow align="center">
+            <TableColumnHeaderCell>{t("linkedRisksCard.columns.referenceId")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("linkedRisksCard.columns.name")}</TableColumnHeaderCell>
+            {canUnlink && <TableColumnHeaderCell aria-label={t("linkedItems.columns.actions")} />}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isEmpty && (
+            <TableEmptyRow
+              colSpan={canUnlink ? 3 : 2}
+              icon={<WarningIcon weight="duotone" />}
+              title={t("linkedRisksCard.empty")}
+              description={canLink ? t("linkedRisksCard.emptyDescription") : undefined}
+            >
+              {canLink && (
+                <Button variant="solid" iconStart={<LinkIcon />} onClick={() => setDialogOpen(true)}>
+                  {t("linkedRisksCard.actions.link")}
+                </Button>
+              )}
+            </TableEmptyRow>
           )}
-          {props.risks.map(risk => (
-            <RiskRow
+          {visibleItems.map(risk => (
+            <LinkedRisksCardRow
               key={risk.id}
-              risk={risk}
-              onClick={onDetach}
-              readOnly={props.readOnly}
+              riskKey={risk}
+              canUnlink={canUnlink}
+              pending={pendingIds.has(risk.id)}
+              onUnlink={name => unlink(risk.id, name)}
             />
           ))}
-          {!props.readOnly && (
-            <LinkedRisksDialog
-              connectionId={props.connectionId}
-              disabled={props.disabled}
-              linkedRisks={props.risks}
-              onLink={onAttach}
-              onUnlink={onDetach}
-            >
-              <TrButton colspan={3}>
-                {t("linkedRisksCard.actions.link")}
-              </TrButton>
-            </LinkedRisksDialog>
-          )}
-        </Tbody>
+        </TableBody>
       </Table>
-    </div>
+      {canLink && (
+        <LinkedRisksDialog
+          open={dialogOpen}
+          linkedRisks={risks}
+          pendingIds={pendingIds}
+          canUnlink={canUnlink}
+          onOpenChange={setDialogOpen}
+          onLink={link}
+          onUnlink={id => unlink(id)}
+        />
+      )}
+    </LinkedItemsSection>
   );
 }
 
-function RiskRow(props: {
-  risk: LinkedRisksCardFragment$key & { id: string };
-  onClick: (riskId: string) => void;
-  readOnly?: boolean;
-}) {
-  const risk = useFragment(linkedRiskFragment, props.risk);
+interface LinkedRisksCardRowProps {
+  riskKey: LinkedRisksCardItem;
+  canUnlink: boolean;
+  pending: boolean;
+  onUnlink: (name: string) => void;
+}
+
+function LinkedRisksCardRow({ riskKey, canUnlink, pending, onUnlink }: LinkedRisksCardRowProps) {
+  const risk = useFragment(riskFragment, riskKey);
   const organizationId = useOrganizationId();
-  const { t } = useTranslation();
+  const { nameCell, name, reference } = linkedItem();
 
   return (
-    <Tr to={`/organizations/${organizationId}/risk-management/risks/${risk.id}`}>
-      <Td>
-        <span className="font-mono text-sm">{risk.referenceId}</span>
-      </Td>
-      <Td>{risk.name}</Td>
-      {!props.readOnly && (
-        <Td noLink width={50} className="text-end">
-          <Button
-            variant="secondary"
-            onClick={() => props.onClick(risk.id)}
-            icon={IconTrashCan}
-          >
-            {t("linkedRisksCard.actions.unlink")}
-          </Button>
-        </Td>
+    <TableRow align="center" interactive>
+      <TableCell>
+        <Text size={2} className={reference()}>{risk.referenceId}</Text>
+      </TableCell>
+      <TableRowHeaderCell className={nameCell()}>
+        <TableLink to={`/organizations/${organizationId}/risk-management/risks/${risk.id}`} className={name()}>
+          {risk.name}
+        </TableLink>
+      </TableRowHeaderCell>
+      {canUnlink && (
+        <TableCell interactive justify="end">
+          <UnlinkButton name={risk.name} loading={pending} onClick={() => onUnlink(risk.name)} />
+        </TableCell>
       )}
-    </Tr>
+    </TableRow>
   );
 }

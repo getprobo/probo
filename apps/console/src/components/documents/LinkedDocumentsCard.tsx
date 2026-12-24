@@ -18,34 +18,31 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  Button,
-  Card,
-  DocumentTypeBadge,
-  DocumentVersionBadge,
-  IconChevronDown,
-  IconPlusLarge,
-  IconTrashCan,
-  Table,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-  TrButton,
-} from "@probo/ui";
-import { clsx } from "clsx";
-import { useMemo, useState } from "react";
+import { FileTextIcon, LinkIcon } from "@phosphor-icons/react";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
 import { useTranslation } from "react-i18next";
-import { useFragment } from "react-relay";
-import { graphql } from "relay-runtime";
+import { graphql, useFragment } from "react-relay";
 
 import type { LinkedDocumentsCardFragment$key } from "#/__generated__/core/LinkedDocumentsCardFragment.graphql";
+import { LinkedItemsSection } from "#/components/linked-items/LinkedItemsSection";
+import { UnlinkButton } from "#/components/linked-items/UnlinkButton";
+import { type LinkedItemsPagination, type LinkMutation, useLinkedItems } from "#/components/linked-items/useLinkedItems";
+import { linkedItem } from "#/components/linked-items/variants";
+import { TableEmptyRow } from "#/components/table/TableEmptyRow";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
-import { LinkedDocumentDialog } from "./LinkedDocumentsDialog";
+import { LinkedDocumentsDialog } from "./LinkedDocumentsDialog";
 
-const linkedDocumentFragment = graphql`
+const documentFragment = graphql`
   fragment LinkedDocumentsCardFragment on Document {
     id
     title
@@ -57,197 +54,137 @@ const linkedDocumentFragment = graphql`
   }
 `;
 
-type Mutation<Params> = (p: {
-  variables: {
-    input: {
-      documentId: string;
-    } & Params;
-    connections: string[];
-  };
-}) => void;
+type LinkedDocumentsCardItem = LinkedDocumentsCardFragment$key & { id: string };
 
-type Props<Params> = {
-  // Documents linked to the element
-  documents: (LinkedDocumentsCardFragment$key & { id: string })[];
-  // Extra params to send to the mutation
+interface LinkedDocumentsCardProps<Params> {
+  documents: LinkedDocumentsCardItem[];
+  pagination: LinkedItemsPagination;
+  // Sent with the documentId in the attach and detach input.
   params: Params;
-  // Disable (action when loading for instance)
-  disabled?: boolean;
-  // ID of the connection to update
   connectionId: string;
-  // Mutation to attach a document (will receive {documentId, ...params})
-  onAttach: Mutation<Params>;
-  // Mutation to detach a document (will receive {documentId, ...params})
-  onDetach: Mutation<Params>;
-  variant?: "card" | "table";
-  readOnly?: boolean;
-};
+  canLink: boolean;
+  canUnlink: boolean;
+  // Shows only the first items, with a button for the rest.
+  previewCount?: number;
+  onAttach: LinkMutation<{ documentId: string } & Params>;
+  onDetach: LinkMutation<{ documentId: string } & Params>;
+}
 
-/**
- * Reusable component that displays a list of linked documents
- */
-export function LinkedDocumentsCard<Params>(props: Props<Params>) {
+export function LinkedDocumentsCard<Params>(props: LinkedDocumentsCardProps<Params>) {
+  const {
+    documents, pagination, params, connectionId, canLink, canUnlink, previewCount, onAttach, onDetach,
+  } = props;
   const { t } = useTranslation();
-  const [limit, setLimit] = useState<number | null>(4);
-  const documents = useMemo(() => {
-    return limit ? props.documents.slice(0, limit) : props.documents;
-  }, [props.documents, limit]);
-  const showMoreButton = limit !== null && props.documents.length > limit;
-  const variant = props.variant ?? "table";
-
-  const onAttach = (documentId: string) => {
-    props.onAttach({
-      variables: {
-        input: {
-          documentId,
-          ...props.params,
-        },
-        connections: [props.connectionId],
-      },
-    });
-  };
-
-  const onDetach = (documentId: string) => {
-    props.onDetach({
-      variables: {
-        input: {
-          documentId,
-          ...props.params,
-        },
-        connections: [props.connectionId],
-      },
-    });
-  };
-
-  const Wrapper = variant === "card" ? Card : "div";
+  const {
+    sectionRef, totalCount, pages, isEmpty, visibleItems, hiddenCount, showAll,
+    dialogOpen, setDialogOpen, pendingIds, link, unlink,
+  } = useLinkedItems({
+    items: documents,
+    pagination,
+    previewCount,
+    connectionId,
+    toInput: documentId => ({ documentId, ...params }),
+    onAttach,
+    onDetach,
+  });
 
   return (
-    <Wrapper padded className="space-y-[10px]">
-      {variant === "card" && (
-        <div className="flex justify-between">
-          <div className="text-lg font-semibold">{t("linkedDocumentsCard.title")}</div>
-          {!props.readOnly && (
-            <LinkedDocumentDialog
-              connectionId={props.connectionId}
-              disabled={props.disabled}
-              linkedDocuments={props.documents}
-              onLink={onAttach}
-              onUnlink={onDetach}
+    <LinkedItemsSection
+      ref={sectionRef}
+      title={t("linkedDocumentsCard.title")}
+      count={totalCount}
+      hiddenCount={hiddenCount}
+      pages={pages}
+      linkLabel={t("linkedDocumentsCard.actions.link")}
+      onLink={canLink && !isEmpty ? () => setDialogOpen(true) : undefined}
+      onShowMore={showAll}
+    >
+      <Table size={2} variant="surface">
+        <TableHeader>
+          <TableRow align="center">
+            <TableColumnHeaderCell>{t("linkedDocumentsCard.columns.name")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("linkedDocumentsCard.columns.type")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("linkedDocumentsCard.columns.state")}</TableColumnHeaderCell>
+            {canUnlink && <TableColumnHeaderCell aria-label={t("linkedItems.columns.actions")} />}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isEmpty && (
+            <TableEmptyRow
+              colSpan={canUnlink ? 4 : 3}
+              icon={<FileTextIcon weight="duotone" />}
+              title={t("linkedDocumentsCard.empty")}
+              description={canLink ? t("linkedDocumentsCard.emptyDescription") : undefined}
             >
-              <Button variant="tertiary" icon={IconPlusLarge}>
-                {t("linkedDocumentsCard.actions.link")}
-              </Button>
-            </LinkedDocumentDialog>
+              {canLink && (
+                <Button variant="solid" iconStart={<LinkIcon />} onClick={() => setDialogOpen(true)}>
+                  {t("linkedDocumentsCard.actions.link")}
+                </Button>
+              )}
+            </TableEmptyRow>
           )}
-        </div>
-      )}
-      <Table className={clsx(variant === "card" && "bg-invert")}>
-        <Thead>
-          <Tr>
-            <Th>{t("linkedDocumentsCard.columns.name")}</Th>
-            <Th>{t("linkedDocumentsCard.columns.type")}</Th>
-            <Th>{t("linkedDocumentsCard.columns.state")}</Th>
-            {!props.readOnly && <Th></Th>}
-          </Tr>
-        </Thead>
-        <Tbody>
-          {documents.length === 0 && (
-            <Tr>
-              <Td
-                colSpan={props.readOnly ? 3 : 4}
-                className="text-center text-txt-secondary"
-              >
-                {t("linkedDocumentsCard.empty")}
-              </Td>
-            </Tr>
-          )}
-          {documents.map(document => (
-            <DocumentRow
+          {visibleItems.map(document => (
+            <LinkedDocumentsCardRow
               key={document.id}
-              document={document}
-              onClick={onDetach}
-              readOnly={props.readOnly}
+              documentKey={document}
+              canUnlink={canUnlink}
+              pending={pendingIds.has(document.id)}
+              onUnlink={name => unlink(document.id, name)}
             />
           ))}
-          {variant === "table" && !props.readOnly && (
-            <LinkedDocumentDialog
-              connectionId={props.connectionId}
-              disabled={props.disabled}
-              linkedDocuments={props.documents}
-              onLink={onAttach}
-              onUnlink={onDetach}
-            >
-              <TrButton colspan={4} icon={IconPlusLarge}>
-                {t("linkedDocumentsCard.actions.link")}
-              </TrButton>
-            </LinkedDocumentDialog>
-          )}
-        </Tbody>
+        </TableBody>
       </Table>
-      {showMoreButton && (
-        <Button
-          variant="tertiary"
-          onClick={() => setLimit(null)}
-          className="mt-3 mx-auto"
-          icon={IconChevronDown}
-        >
-          {t("linkedDocumentsCard.actions.showMore", {
-            count: props.documents.length - limit,
-          })}
-        </Button>
+      {canLink && (
+        <LinkedDocumentsDialog
+          open={dialogOpen}
+          linkedDocuments={documents}
+          pendingIds={pendingIds}
+          canUnlink={canUnlink}
+          onOpenChange={setDialogOpen}
+          onLink={link}
+          onUnlink={id => unlink(id)}
+        />
       )}
-    </Wrapper>
+    </LinkedItemsSection>
   );
 }
 
-function DocumentRow(props: {
-  document: LinkedDocumentsCardFragment$key & { id: string };
-  onClick: (documentId: string) => void;
-  readOnly?: boolean;
-}) {
-  const document = useFragment(linkedDocumentFragment, props.document);
-  const organizationId = useOrganizationId();
+interface LinkedDocumentsCardRowProps {
+  documentKey: LinkedDocumentsCardItem;
+  canUnlink: boolean;
+  pending: boolean;
+  onUnlink: (name: string) => void;
+}
+
+function LinkedDocumentsCardRow({ documentKey, canUnlink, pending, onUnlink }: LinkedDocumentsCardRowProps) {
   const { t } = useTranslation();
+  const document = useFragment(documentFragment, documentKey);
+  const organizationId = useOrganizationId();
+  const { nameCell, name } = linkedItem();
+  const state = document.pendingApprovalVersion
+    ? { color: "amber", labelKey: "ui.documentVersionBadge.pendingApproval" } as const
+    : document.currentPublishedMajor != null
+      ? { color: "green", labelKey: "ui.documentVersionBadge.published" } as const
+      : { color: "neutral", labelKey: "ui.documentVersionBadge.draft" } as const;
 
   return (
-    <Tr to={`/organizations/${organizationId}/governance/documents/${document.id}`}>
-      <Td>
-        <div className="flex gap-4 items-center">
-          <img
-            src="/document.png"
-            alt=""
-            width={28}
-            height={36}
-            className="border-4 border-highlight rounded box-content"
-          />
+    <TableRow align="center" interactive>
+      <TableRowHeaderCell className={nameCell()}>
+        <TableLink to={`/organizations/${organizationId}/governance/documents/${document.id}`} className={name()}>
           {document.title}
-        </div>
-      </Td>
-      <Td>
-        <DocumentTypeBadge type={document.documentType} />
-      </Td>
-      <Td>
-        <DocumentVersionBadge
-          state={
-            document.pendingApprovalVersion
-              ? "PENDING_APPROVAL"
-              : document.currentPublishedMajor != null
-                ? "PUBLISHED"
-                : "DRAFT"
-          }
-        />
-      </Td>
-      {!props.readOnly && (
-        <Td noLink width={50} className="text-end">
-          <Button
-            variant="secondary"
-            onClick={() => props.onClick(document.id)}
-            icon={IconTrashCan}
-          >
-            {t("linkedDocumentsCard.actions.unlink")}
-          </Button>
-        </Td>
+        </TableLink>
+      </TableRowHeaderCell>
+      <TableCell>
+        <Badge>{t(`ui.documentType.${document.documentType.toLowerCase()}`)}</Badge>
+      </TableCell>
+      <TableCell>
+        <Badge color={state.color}>{t(state.labelKey)}</Badge>
+      </TableCell>
+      {canUnlink && (
+        <TableCell interactive justify="end">
+          <UnlinkButton name={document.title} loading={pending} onClick={() => onUnlink(document.title)} />
+        </TableCell>
       )}
-    </Tr>
+    </TableRow>
   );
 }

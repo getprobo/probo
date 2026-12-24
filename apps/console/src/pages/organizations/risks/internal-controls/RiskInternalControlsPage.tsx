@@ -18,9 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { graphql, type PreloadedQuery, usePaginationFragment, usePreloadedQuery } from "react-relay";
 
+import type { RiskInternalControlsPage_risk$key } from "#/__generated__/core/RiskInternalControlsPage_risk.graphql";
 import type { RiskInternalControlsPageQuery } from "#/__generated__/core/RiskInternalControlsPageQuery.graphql";
+import type { RiskInternalControlsPageRefetchQuery } from "#/__generated__/core/RiskInternalControlsPageRefetchQuery.graphql";
 import { LinkedInternalControlsCard } from "#/components/internal-controls/LinkedInternalControlsCard";
 import { useMutationWithIncrement } from "#/hooks/useMutationWithIncrement";
 
@@ -29,21 +31,34 @@ export const riskInternalControlsPageQuery = graphql`
     node(id: $riskId) {
       __typename
       ... on Risk {
-        id
-        canCreateInternalControlMapping: permission(
-          action: "risk-management:risk:create-internal-control-mapping"
-        )
-        canDeleteInternalControlMapping: permission(
-          action: "risk-management:risk:delete-internal-control-mapping"
-        )
-        internalControls(first: 100) @connection(key: "RiskInternalControlsPage_internalControls") @required(action: THROW) {
-          __id
-          edges {
-            node {
-              id
-              ...LinkedInternalControlsCardFragment
-            }
-          }
+        ...RiskInternalControlsPage_risk
+      }
+    }
+  }
+`;
+
+const riskFragment = graphql`
+  fragment RiskInternalControlsPage_risk on Risk
+  @refetchable(queryName: "RiskInternalControlsPageRefetchQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 50 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
+    id
+    canCreateInternalControlMapping: permission(
+      action: "risk-management:risk:create-internal-control-mapping"
+    )
+    canDeleteInternalControlMapping: permission(
+      action: "risk-management:risk:delete-internal-control-mapping"
+    )
+    internalControls(first: $first, after: $after)
+      @connection(key: "RiskInternalControlsPage_internalControls") @required(action: THROW) {
+      __id
+      totalCount
+      edges {
+        node {
+          id
+          ...LinkedInternalControlsCardFragment
         }
       }
     }
@@ -86,41 +101,42 @@ export default function RiskInternalControlsPage(props: RiskInternalControlsPage
   if (data.node?.__typename !== "Risk") {
     throw new Error("Risk not found");
   }
-  const risk = data.node;
+  const { data: risk, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+    RiskInternalControlsPageRefetchQuery,
+    RiskInternalControlsPage_risk$key
+  >(riskFragment, data.node);
   const connectionId = risk.internalControls.__id;
   const internalControls = risk.internalControls.edges.map(edge => edge.node);
-
-  const readOnly = !risk.canCreateInternalControlMapping && !risk.canDeleteInternalControlMapping;
 
   const incrementOptions = {
     id: risk.id,
     node: "internalControls(first:0)",
   };
-  const [detachInternalControl, isDetaching] = useMutationWithIncrement(
+  const [detachInternalControl] = useMutationWithIncrement(
     detachInternalControlMutation,
     {
       ...incrementOptions,
       value: -1,
     },
   );
-  const [attachInternalControl, isAttaching] = useMutationWithIncrement(
+  const [attachInternalControl] = useMutationWithIncrement(
     attachInternalControlMutation,
     {
       ...incrementOptions,
       value: 1,
     },
   );
-  const isLoading = isDetaching || isAttaching;
 
   return (
     <LinkedInternalControlsCard
-      disabled={isLoading}
       internalControls={internalControls}
+      pagination={{ totalCount: risk.internalControls.totalCount, hasNext, isLoadingNext, loadNext }}
       onAttach={attachInternalControl}
       onDetach={detachInternalControl}
       params={{ riskId: risk.id }}
       connectionId={connectionId}
-      readOnly={readOnly}
+      canLink={risk.canCreateInternalControlMapping}
+      canUnlink={risk.canDeleteInternalControlMapping}
     />
   );
 }

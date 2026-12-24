@@ -18,26 +18,22 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  Badge,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  IconMagnifyingGlass,
-  IconPlusLarge,
-  IconTrashCan,
-  Input,
-  Option,
-  Select,
-  Spinner,
-} from "@probo/ui";
-import { type ReactNode, Suspense, useMemo, useState } from "react";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLazyLoadQuery } from "react-relay";
-import { graphql } from "relay-runtime";
+import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay";
 
+import type { LinkedRisksDialogFragment$key } from "#/__generated__/core/LinkedRisksDialogFragment.graphql";
 import type { LinkedRisksDialogQuery } from "#/__generated__/core/LinkedRisksDialogQuery.graphql";
+import type { LinkedRisksDialogQuery_fragment } from "#/__generated__/core/LinkedRisksDialogQuery_fragment.graphql";
+import { LinkDialog } from "#/components/linked-items/LinkDialog";
+import { LinkDialogCategoryFilter } from "#/components/linked-items/LinkDialogCategoryFilter";
+import { LinkDialogList } from "#/components/linked-items/LinkDialogList";
+import { LinkDialogListItem } from "#/components/linked-items/LinkDialogListItem";
+import { matchesSearch } from "#/components/linked-items/matchesSearch";
+import { useLinkPages } from "#/components/linked-items/useLinkPages";
+import { linkedItem } from "#/components/linked-items/variants";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
 const risksQuery = graphql`
@@ -45,161 +41,123 @@ const risksQuery = graphql`
     organization: node(id: $organizationId) {
       id
       ... on Organization {
-        risks(first: 100) @required(action: THROW) {
-          edges {
-            node {
-              id
-              referenceId
-              name
-              category
-              description
-            }
-          }
+        ...LinkedRisksDialogFragment
+      }
+    }
+  }
+`;
+
+const risksFragment = graphql`
+  fragment LinkedRisksDialogFragment on Organization
+  @refetchable(queryName: "LinkedRisksDialogQuery_fragment")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 20 }
+    order: { type: "RiskOrder", defaultValue: null }
+    after: { type: "CursorKey", defaultValue: null }
+    before: { type: "CursorKey", defaultValue: null }
+    last: { type: "Int", defaultValue: null }
+  ) {
+    risks(
+      first: $first
+      after: $after
+      last: $last
+      before: $before
+      orderBy: $order
+    ) @connection(key: "LinkedRisksDialogQuery_risks") @required(action: THROW) {
+      edges {
+        node {
+          id
+          referenceId
+          name
+          category
+          description
         }
       }
     }
   }
 `;
 
-type Props = {
-  children: ReactNode;
-  connectionId: string;
-  disabled?: boolean;
-  linkedRisks?: { id: string }[];
-  onLink: (riskId: string) => void;
-  onUnlink: (riskId: string) => void;
-};
-
-export function LinkedRisksDialog({ children, ...props }: Props) {
-  const { t } = useTranslation();
-
-  return (
-    <Dialog trigger={children} title={t("linkedRisksDialog.title")}>
-      <DialogContent>
-        <Suspense fallback={<Spinner centered />}>
-          <LinkedRisksDialogContent {...props} />
-        </Suspense>
-      </DialogContent>
-      <DialogFooter exitLabel={t("linkedRisksDialog.actions.close")} />
-    </Dialog>
-  );
+interface LinkedRisksDialogResultsProps {
+  linkedRisks: readonly { id: string }[];
+  // Items with a link or unlink request in flight.
+  pendingIds?: ReadonlySet<string>;
+  canUnlink?: boolean;
+  onLink: (id: string) => void;
+  onUnlink: (id: string) => void;
 }
 
-function LinkedRisksDialogContent(props: Omit<Props, "children">) {
-  const organizationId = useOrganizationId();
-  const data = useLazyLoadQuery<LinkedRisksDialogQuery>(risksQuery, {
-    organizationId,
-  });
-  const { t } = useTranslation();
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<string | null>(null);
-  const risks = useMemo(
-    () => data.organization?.risks?.edges?.map(edge => edge.node) ?? [],
-    [data.organization?.risks],
-  );
-  const linkedIds = useMemo(() => {
-    return new Set(props.linkedRisks?.map(r => r.id) ?? []);
-  }, [props.linkedRisks]);
-
-  const filteredRisks = useMemo(() => {
-    return risks.filter(
-      risk =>
-        (category === null || risk.category === category)
-        && (risk.referenceId.toLowerCase().includes(search.toLowerCase())
-          || risk.name.toLowerCase().includes(search.toLowerCase())
-          || risk.description?.toLowerCase().includes(search.toLowerCase())),
-    );
-  }, [risks, search, category]);
-
-  const categories = useMemo(
-    () => Array.from(new Set(risks.map(r => r.category))),
-    [risks],
-  );
-
-  return (
-    <>
-      <div className="flex items-center gap-2 sticky top-0 relative py-4 bg-linear-to-b from-50% from-level-2 to-level-2/0 px-6">
-        <Input
-          icon={IconMagnifyingGlass}
-          placeholder={t("linkedRisksDialog.searchPlaceholder")}
-          onValueChange={setSearch}
-        />
-        <Select
-          value={category ?? ""}
-          placeholder={t("linkedRisksDialog.allCategories")}
-          onValueChange={setCategory}
-          className="max-w-[180px]"
-        >
-          {categories.map(category => (
-            <Option key={category} value={category}>
-              {category}
-            </Option>
-          ))}
-        </Select>
-      </div>
-      <div className="divide-y divide-border-low">
-        {filteredRisks.map(risk => (
-          <RiskRow
-            key={risk.id}
-            risk={risk}
-            linkedRisks={linkedIds}
-            onLink={props.onLink}
-            onUnlink={props.onUnlink}
-            disabled={props.disabled}
-          />
-        ))}
-      </div>
-    </>
-  );
+interface LinkedRisksDialogProps extends LinkedRisksDialogResultsProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-type RowProps = {
-  risk: {
-    name: string;
-    referenceId: string;
-    category: string;
-    id: string;
-    description?: string | null;
-  };
-  linkedRisks: Set<string>;
-  disabled?: boolean;
-  onLink: (riskId: string) => void;
-  onUnlink: (riskId: string) => void;
-};
-
-function RiskRow(props: RowProps) {
+export function LinkedRisksDialog({ open, onOpenChange, ...results }: LinkedRisksDialogProps) {
   const { t } = useTranslation();
 
-  const isLinked = props.linkedRisks.has(props.risk.id);
-  const onClick = isLinked ? props.onUnlink : props.onLink;
-  const IconComponent = isLinked ? IconTrashCan : IconPlusLarge;
-
   return (
-    <button
-      className="py-4 flex items-center gap-4 hover:bg-subtle cursor-pointer px-6 w-full"
-      onClick={() => onClick(props.risk.id)}
+    <LinkDialog
+      open={open}
+      title={t("linkedRisksDialog.title")}
+      searchPlaceholder={t("linkedRisksDialog.searchPlaceholder")}
+      linkedCount={results.linkedRisks.length}
+      onOpenChange={onOpenChange}
     >
-      <div className="text-left">
-        <span className="font-mono text-sm text-txt-secondary mr-2">
-          {props.risk.referenceId}
-        </span>
-        {props.risk.name}
-      </div>
-      <Badge variant="neutral">{props.risk.category}</Badge>
-      <Button
-        disabled={props.disabled}
-        className="ml-auto"
-        variant={isLinked ? "secondary" : "primary"}
-        asChild
-      >
-        <span>
-          <IconComponent size={16} />
-          {" "}
-          {isLinked
-            ? t("linkedRisksDialog.actions.unlink")
-            : t("linkedRisksDialog.actions.link")}
-        </span>
-      </Button>
-    </button>
+      {(search, fetchKey) => (
+        <LinkedRisksDialogResults search={search} fetchKey={fetchKey} {...results} />
+      )}
+    </LinkDialog>
+  );
+}
+
+function LinkedRisksDialogResults(
+  props: LinkedRisksDialogResultsProps & { search: string; fetchKey: number },
+) {
+  const { search, fetchKey, linkedRisks, pendingIds, canUnlink = true, onLink, onUnlink } = props;
+  const organizationId = useOrganizationId();
+  const [category, setCategory] = useState<string | null>(null);
+  const query = useLazyLoadQuery<LinkedRisksDialogQuery>(
+    risksQuery,
+    { organizationId },
+    { fetchPolicy: "network-only", fetchKey },
+  );
+  const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
+    LinkedRisksDialogQuery_fragment,
+    LinkedRisksDialogFragment$key
+  >(risksFragment, query.organization as LinkedRisksDialogFragment$key);
+  const filtered = search.trim() !== "" || category != null;
+  const pages = useLinkPages({ filtered, hasNext, isLoadingNext, loadNext });
+  const linkedIds = new Set(linkedRisks.map(risk => risk.id));
+  const risks = data.risks.edges.map(edge => edge.node);
+  const categories = Array.from(new Set(risks.map(risk => risk.category)));
+  const matches = risks.filter(risk =>
+    (category == null || risk.category === category)
+    && matchesSearch(search, risk.referenceId, risk.name, risk.description),
+  );
+  const { reference } = linkedItem();
+
+  return (
+    <LinkDialogList
+      filtered={filtered}
+      filters={<LinkDialogCategoryFilter categories={categories} value={category} onValueChange={setCategory} />}
+      pages={pages}
+    >
+      {matches.map(risk => (
+        <LinkDialogListItem
+          key={risk.id}
+          name={risk.name}
+          meta={(
+            <>
+              <Text size={1} className={reference()}>{risk.referenceId}</Text>
+              <Badge>{risk.category}</Badge>
+            </>
+          )}
+          linked={linkedIds.has(risk.id)}
+          pending={pendingIds?.has(risk.id) ?? false}
+          canUnlink={canUnlink}
+          onLink={() => onLink(risk.id)}
+          onUnlink={() => onUnlink(risk.id)}
+        />
+      ))}
+    </LinkDialogList>
   );
 }

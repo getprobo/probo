@@ -18,23 +18,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  Button,
-  IconChevronDown,
-  IconCrossLargeX,
-  IconWarning,
-  Spinner,
-  Table,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-} from "@probo/ui";
+import { ClockCounterClockwiseIcon, FunnelXIcon, TreeStructureIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
+import { Callout } from "@probo/ui/src/v2/Callout/Callout";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableColumnHeaderCell, type TableColumnHeaderCellProps } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
-import { graphql, usePaginationFragment, useRefetchableFragment } from "react-relay";
+import { fetchQuery, graphql, usePaginationFragment, useRefetchableFragment, useRelayEnvironment } from "react-relay";
 
+import type { RiskAnalysisMatricesQuery } from "#/__generated__/core/RiskAnalysisMatricesQuery.graphql";
 import type {
   RiskAnalysisPlansSection_analysis$data,
   RiskAnalysisPlansSection_analysis$key,
@@ -44,22 +41,25 @@ import type {
   RiskAnalysisPlansSection_unplanned$data,
   RiskAnalysisPlansSection_unplanned$key,
 } from "#/__generated__/core/RiskAnalysisPlansSection_unplanned.graphql";
-import type { RiskAnalysisPlansSectionPlansQuery } from "#/__generated__/core/RiskAnalysisPlansSectionPlansQuery.graphql";
+import type { MitigationFilter, RiskAnalysisPlansSectionPlansQuery } from "#/__generated__/core/RiskAnalysisPlansSectionPlansQuery.graphql";
 import type { RiskAnalysisPlansSectionRefetchQuery } from "#/__generated__/core/RiskAnalysisPlansSectionRefetchQuery.graphql";
 import type { RiskAnalysisPlansSectionUnplannedQuery } from "#/__generated__/core/RiskAnalysisPlansSectionUnplannedQuery.graphql";
-import { LinkCardSkeleton } from "#/components/skeletons/LinkCardSkeleton";
-import { type Order, SortableContext, SortableTh } from "#/components/SortableTable";
+import { TableEmptyRow } from "#/components/table/TableEmptyRow";
+import { type TableSortOrder, useTableSort } from "#/components/table/useTableSort";
+import { useOrganizationId } from "#/hooks/useOrganizationId";
 
+import { RiskTabSkeleton } from "../../RiskTabSkeleton";
 import { asOfDateBounds, clampDateInput, matrixAsOf } from "../_lib/matrixAsOf";
-import { treatmentPlanFilterFromCell } from "../_lib/matrixCell";
+import { sameTreatmentPlanFilter, treatmentPlanFilterFromCell } from "../_lib/matrixCell";
 import { useMatrixAsOf } from "../_lib/useMatrixAsOf";
 import { useMatrixCellFilter } from "../_lib/useMatrixCellFilter";
 import { LinkedRiskListItem } from "../treatment-plans/_components/LinkedRiskListItem";
 import { TreatmentPlanListItem } from "../treatment-plans/_components/TreatmentPlanListItem";
 import { TREATMENT_PLAN_PAGE_SIZE } from "../treatment-plans/_lib/treatmentPlanPageSize";
+import { treatmentPlansSection } from "../treatment-plans/variants";
 
 import { AnalysisSectionError } from "./AnalysisSectionError";
-import { RiskAnalysisMatrices } from "./RiskAnalysisMatrices";
+import { RiskAnalysisMatrices, riskAnalysisMatricesQuery } from "./RiskAnalysisMatrices";
 
 const riskAnalysisPlansSectionPlansFragment = graphql`
   fragment RiskAnalysisPlansSection_plans on RiskAnalysis
@@ -149,6 +149,16 @@ export const riskAnalysisPlansSectionFragment = graphql`
   }
 `;
 
+type CategoryOrder = TableSortOrder<"CATEGORY">;
+
+// What the rows on screen were loaded with. It trails the URL while the rows
+// for a new cell, date or order load.
+type AppliedPlansQuery = {
+  filter: MitigationFilter | null;
+  asOf: string | null;
+  orderBy: CategoryOrder | null;
+};
+
 type UnplannedPlans = {
   risks: ReadonlyArray<
     RiskAnalysisPlansSection_unplanned$data["scenarioRisks"]["edges"][number]["node"]
@@ -162,22 +172,29 @@ type UnplannedPlans = {
 
 interface RiskAnalysisPlansSectionProps {
   analysisKey: RiskAnalysisPlansSection_analysis$key;
+  loadedFilter: MitigationFilter | null;
+  loadedAsOf: string | null;
 }
 
-export function RiskAnalysisPlansSection({ analysisKey }: RiskAnalysisPlansSectionProps) {
+export function RiskAnalysisPlansSection(props: RiskAnalysisPlansSectionProps) {
   return (
     <AnalysisSectionError>
-      <RiskAnalysisPlansSectionContent analysisKey={analysisKey} />
+      <RiskAnalysisPlansSectionContent {...props} />
     </AnalysisSectionError>
   );
 }
 
-function RiskAnalysisPlansSectionContent({ analysisKey }: RiskAnalysisPlansSectionProps) {
-  const { t } = useTranslation();
+function RiskAnalysisPlansSectionContent({
+  analysisKey,
+  loadedFilter,
+  loadedAsOf,
+}: RiskAnalysisPlansSectionProps) {
+  const { i18n, t } = useTranslation();
   const { cell, clear } = useMatrixCellFilter();
   const { asOfDate, setAsOfDate } = useMatrixAsOf();
   const [isPending, startTransition] = useTransition();
-  const [order, setOrder] = useState<Order>({ direction: "DESC", field: "" });
+  const [orderBy, setOrderBy] = useState<CategoryOrder | null>(null);
+  const { sortProps } = useTableSort<"CATEGORY">(null, setOrderBy);
   const [analysis, refetch] = useRefetchableFragment<
     RiskAnalysisPlansSectionRefetchQuery,
     RiskAnalysisPlansSection_analysis$key
@@ -185,18 +202,16 @@ function RiskAnalysisPlansSectionContent({ analysisKey }: RiskAnalysisPlansSecti
   const { minDate, maxDate } = asOfDateBounds(analysis.createdAt);
   const clampedAsOfDate = clampDateInput(asOfDate, minDate, maxDate);
   const asOfNeedsClamp = clampedAsOfDate !== asOfDate;
-  const skipInitialAsOfRefetch = useRef(!asOfNeedsClamp);
   const asOfPending = isPending || asOfNeedsClamp;
-  const wantUnplanned = matrixAsOf(clampedAsOfDate) == null;
-  const orderBy = useMemo(() => categoryOrder(order), [order]);
-  const orderByRef = useRef(orderBy);
-  const [unplannedReady, setUnplannedReady] = useState(!asOfNeedsClamp && wantUnplanned);
-  if (!wantUnplanned && unplannedReady) {
-    setUnplannedReady(false);
-  }
-
-  useEffect(() => {
-    orderByRef.current = orderBy;
+  const asOf = matrixAsOf(clampedAsOfDate);
+  const wanted = useMemo(
+    () => ({ filter: treatmentPlanFilterFromCell(cell), asOf, orderBy }),
+    [cell, asOf, orderBy],
+  );
+  const [applied, setApplied] = useState<AppliedPlansQuery>({
+    filter: loadedFilter,
+    asOf: loadedAsOf,
+    orderBy: null,
   });
 
   useEffect(() => {
@@ -206,43 +221,37 @@ function RiskAnalysisPlansSectionContent({ analysisKey }: RiskAnalysisPlansSecti
   }, [asOfNeedsClamp, clampedAsOfDate, setAsOfDate]);
 
   useEffect(() => {
-    if (skipInitialAsOfRefetch.current) {
-      skipInitialAsOfRefetch.current = false;
+    if (wanted.asOf === applied.asOf) {
       return;
     }
 
-    let cancelled = false;
     startTransition(() => {
-      refetch(
-        {
-          asOf: matrixAsOf(clampedAsOfDate),
-          filter: treatmentPlanFilterFromCell(cell),
-          includeUnplanned: wantUnplanned,
-          orderBy: orderByRef.current,
-        },
-        {
-          onComplete: (error) => {
-            if (cancelled || error) {
-              return;
-            }
-
-            setUnplannedReady(wantUnplanned);
-          },
-        },
-      );
+      setApplied(wanted);
+      refetch({ ...wanted, includeUnplanned: wanted.asOf == null });
     });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [clampedAsOfDate, cell, refetch, wantUnplanned]);
+  }, [applied.asOf, refetch, wanted]);
 
   if (!analysis.id || !analysis.matrixSize) {
     return null;
   }
 
+  const { root, filter, history } = treatmentPlansSection();
+
   return (
-    <div className="space-y-4">
+    <div className={root()}>
+      {asOf != null && (
+        <Callout icon={<ClockCounterClockwiseIcon />}>
+          <div className={history()}>
+            {t("riskAnalysisMitigationsPage.history", {
+              date: new Intl.DateTimeFormat(i18n.language, { dateStyle: "long", timeZone: "UTC" })
+                .format(new Date(clampedAsOfDate)),
+            })}
+            <Button variant="soft" color="neutral" onClick={() => setAsOfDate(maxDate)}>
+              {t("riskAnalysisMitigationsPage.actions.backToToday")}
+            </Button>
+          </div>
+        </Callout>
+      )}
       <RiskAnalysisMatrices
         analysisKey={analysis}
         asOfDate={clampedAsOfDate}
@@ -250,25 +259,28 @@ function RiskAnalysisPlansSectionContent({ analysisKey }: RiskAnalysisPlansSecti
         onAsOfDateChange={setAsOfDate}
       />
       {cell && (
-        <div className="flex justify-end">
-          <Button variant="secondary" icon={IconCrossLargeX} onClick={clear}>
-            {t("riskAnalysisMitigationsPage.filter", {
-              state: t(`riskAnalysisMitigationsPage.states.${cell.type}`),
-              likelihood: cell.likelihood,
-              impact: cell.impact,
-            })}
-          </Button>
-        </div>
+        <Button
+          variant="soft"
+          color="neutral"
+          className={filter()}
+          iconEnd={<XIcon />}
+          title={t("riskAnalysisMitigationsPage.actions.clearFilter")}
+          onClick={clear}
+        >
+          {t("riskAnalysisMitigationsPage.filter", {
+            state: t(`ui.risk.${cell.type}`),
+            position: t("ui.risk.position", { likelihood: cell.likelihood, impact: cell.impact }),
+          })}
+        </Button>
       )}
-      <Suspense fallback={<LinkCardSkeleton />}>
+      <Suspense fallback={<RiskTabSkeleton />}>
         <RiskAnalysisPlansTable
           analysis={analysis}
-          asOfDate={clampedAsOfDate}
-          isPending={asOfPending}
-          unplannedReady={unplannedReady}
-          order={order}
-          orderBy={orderBy}
-          onOrderChange={setOrder}
+          wanted={wanted}
+          applied={applied}
+          isAsOfPending={asOfPending}
+          onApplied={setApplied}
+          categorySort={sortProps("CATEGORY")}
         />
       </Suspense>
     </div>
@@ -277,25 +289,27 @@ function RiskAnalysisPlansSectionContent({ analysisKey }: RiskAnalysisPlansSecti
 
 function RiskAnalysisPlansTable({
   analysis,
-  asOfDate,
-  isPending,
-  unplannedReady,
-  order,
-  orderBy,
-  onOrderChange,
+  wanted,
+  applied,
+  isAsOfPending,
+  categorySort,
+  onApplied,
 }: {
   analysis: RiskAnalysisPlansSection_analysis$data;
-  asOfDate: string;
-  isPending: boolean;
-  unplannedReady: boolean;
-  order: Order;
-  orderBy: ReturnType<typeof categoryOrder>;
-  onOrderChange: (order: Order) => void;
+  wanted: AppliedPlansQuery;
+  applied: AppliedPlansQuery;
+  isAsOfPending: boolean;
+  categorySort: Pick<TableColumnHeaderCellProps, "sort" | "onSort">;
+  onApplied: (query: AppliedPlansQuery) => void;
 }) {
   const { t } = useTranslation();
-  const { cell } = useMatrixCellFilter();
-  const [, startTransition] = useTransition();
-  const asOf = matrixAsOf(asOfDate);
+  const environment = useRelayEnvironment();
+  const organizationId = useOrganizationId();
+  const { clear } = useMatrixCellFilter();
+  const [isRowsPending, startRowsTransition] = useTransition();
+  const [, startReloadTransition] = useTransition();
+  const isPending = isAsOfPending || isRowsPending;
+  const { filter, asOf, orderBy } = applied;
   const hasAsOf = asOf != null;
   const {
     data: plansData,
@@ -307,133 +321,169 @@ function RiskAnalysisPlansTable({
     RiskAnalysisPlansSectionPlansQuery,
     RiskAnalysisPlansSection_plans$key
   >(riskAnalysisPlansSectionPlansFragment, analysis);
-  const filter = useMemo(
-    () => treatmentPlanFilterFromCell(cell),
-    [cell],
-  );
-  const plansQueryRef = useRef({ asOf, filter });
-  const skipFirstPlansRefetch = useRef(true);
+  const listRef = useRef<HTMLElement>(null);
+  const shownRef = useRef({ filter, asOf });
 
   useEffect(() => {
-    plansQueryRef.current = { asOf, filter };
-  });
-
-  useEffect(() => {
-    if (skipFirstPlansRefetch.current) {
-      skipFirstPlansRefetch.current = false;
+    // A new date reloads the whole section, these rows included.
+    if (wanted.asOf !== applied.asOf) {
       return;
     }
-    startTransition(() => {
-      refetchPlans({
-        asOf: plansQueryRef.current.asOf,
-        filter: plansQueryRef.current.filter,
-        orderBy,
-      });
+    if (wanted.orderBy === applied.orderBy && sameTreatmentPlanFilter(wanted.filter, applied.filter)) {
+      return;
+    }
+
+    startRowsTransition(() => {
+      onApplied(wanted);
+      refetchPlans({ ...wanted });
     });
-  }, [orderBy, refetchPlans]);
+  }, [applied, onApplied, refetchPlans, wanted]);
+
+  // The controls that clear the cell or the date go away once used. Without
+  // this, keyboard focus would fall back to the page body.
+  useEffect(() => {
+    const shown = shownRef.current;
+    if (shown.filter === filter && shown.asOf === asOf) {
+      return;
+    }
+    shownRef.current = { filter, asOf };
+    if (document.activeElement === document.body) {
+      listRef.current?.focus({ preventScroll: true });
+    }
+  }, [filter, asOf]);
 
   if (!analysis.matrixSize) {
     return null;
   }
 
-  const matrixSize = { rows: analysis.matrixSize.rows, cols: analysis.matrixSize.cols };
-  const scoreLevels = analysis.scoreLevels.map(level => ({
-    level: level.level,
-    minScore: level.minScore,
-  }));
+  const { matrixSize } = analysis;
   const plans = plansData.mitigations?.edges.map(edge => edge.node) ?? [];
   const connectionId = plansData.mitigations?.__id ?? "";
 
   const renderTable = (unplanned: UnplannedPlans | null) => {
-    const visibleUnplannedRisks = hasAsOf || cell ? [] : (unplanned?.risks ?? []);
+    const visibleUnplannedRisks = hasAsOf || filter ? [] : (unplanned?.risks ?? []);
     const unplannedTotal = unplanned?.totalCount ?? 0;
-    const showMore = hasAsOf || cell
+    const showMore = hasAsOf || filter
       ? plansHasNext
       : plansHasNext || (unplanned?.hasNext ?? false);
     const loadingMore = plansLoadingNext || (unplanned?.isLoadingNext ?? false);
     const reload = () => {
-      startTransition(() => {
+      startReloadTransition(() => {
         refetchPlans({ filter, orderBy, asOf }, { fetchPolicy: "network-only" });
         unplanned?.refetch();
       });
+      fetchQuery<RiskAnalysisMatricesQuery>(
+        environment,
+        riskAnalysisMatricesQuery,
+        { riskAnalysisId: analysis.id, asOf },
+      ).subscribe({});
     };
     const isEmpty = plans.length === 0 && visibleUnplannedRisks.length === 0;
-    const rows = [
-      ...plans.map(plan => ({ kind: "plan" as const, plan })),
-      ...visibleUnplannedRisks.map(risk => ({ kind: "unplanned" as const, risk })),
-    ];
+
+    const { list, headerCell, loadMore } = treatmentPlansSection({ pending: isPending });
 
     return (
-      <div
+      <section
+        ref={listRef}
+        tabIndex={-1}
+        aria-label={t("riskAnalysisDetailPage.tabs.mitigations")}
         aria-busy={isPending}
-        className={`space-y-4 transition-opacity ${isPending ? "opacity-60" : ""}`}
+        className={list()}
       >
-        {unplannedTotal > 0 && (
-          <div className="flex items-center gap-3 rounded-lg bg-warning px-4 py-3 text-sm text-txt-warning">
-            <IconWarning size={16} className="shrink-0" />
+        {unplannedTotal > 0 && filter == null && (
+          <Callout color="amber" highContrast icon={<WarningIcon weight="fill" />}>
             {t("riskAnalysisMitigationsPage.unplannedWarning", {
               count: unplannedTotal,
             })}
-          </div>
+          </Callout>
         )}
-        <SortableContext value={{ order, changeOrder: onOrderChange }}>
-          <Table>
-            <Thead>
-              <Tr>
-                <Th>{t("riskAnalysisMitigationsPage.columns.risk")}</Th>
-                <SortableTh field="CATEGORY" className="w-px pr-6">
-                  {t("riskAnalysisMitigationsPage.columns.category")}
-                </SortableTh>
-                <Th className="w-px pr-6">{t("riskAnalysisMitigationsPage.columns.treatment")}</Th>
-                <Th className="w-px pr-6">{t("riskAnalysisMitigationsPage.columns.owner")}</Th>
-                <Th className="w-px pr-6">{t("riskAnalysisMitigationsPage.columns.scores")}</Th>
-                <Th className="w-px pr-6">{t("riskAnalysisMitigationsPage.columns.progress")}</Th>
-                <Th width={48} className="w-px" />
-              </Tr>
-            </Thead>
-            <Tbody>
-              {isEmpty && (
-                <Tr>
-                  <Td
-                    colSpan={7}
-                    className="text-center text-txt-secondary"
-                  >
-                    {cell
-                      ? t("riskAnalysisMitigationsPage.emptyFilter")
-                      : t("riskAnalysisMitigationsPage.empty")}
-                  </Td>
-                </Tr>
-              )}
-              {rows.map(row =>
-                row.kind === "plan"
+        <Table size={2} variant="surface">
+          <TableHeader>
+            <TableRow align="center">
+              <TableColumnHeaderCell>{t("riskAnalysisMitigationsPage.columns.risk")}</TableColumnHeaderCell>
+              <TableColumnHeaderCell {...categorySort}>
+                {t("riskAnalysisMitigationsPage.columns.category")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell>{t("riskAnalysisMitigationsPage.columns.treatment")}</TableColumnHeaderCell>
+              <TableColumnHeaderCell>{t("riskAnalysisMitigationsPage.columns.owner")}</TableColumnHeaderCell>
+              <TableColumnHeaderCell className={headerCell()}>{t("ui.risk.inherent")}</TableColumnHeaderCell>
+              <TableColumnHeaderCell className={headerCell()}>{t("ui.risk.residual")}</TableColumnHeaderCell>
+              <TableColumnHeaderCell>{t("riskAnalysisMitigationsPage.columns.progress")}</TableColumnHeaderCell>
+              <TableColumnHeaderCell aria-label={t("common.actions.moreActions")} />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isEmpty && (
+              filter
+                ? (
+                    <TableEmptyRow
+                      colSpan={8}
+                      icon={<FunnelXIcon weight="duotone" />}
+                      title={t("riskAnalysisMitigationsPage.emptyFilter.title")}
+                      description={t("riskAnalysisMitigationsPage.emptyFilter.description")}
+                    >
+                      <Button variant="soft" color="neutral" onClick={clear}>
+                        {t("riskAnalysisMitigationsPage.actions.clearFilter")}
+                      </Button>
+                    </TableEmptyRow>
+                  )
+                : hasAsOf
                   ? (
-                      <TreatmentPlanListItem
-                        key={row.plan.id}
-                        treatmentPlanKey={row.plan}
-                        connectionId={connectionId}
-                        matrixSize={matrixSize}
-                        scoreLevels={scoreLevels}
-                        readOnly={hasAsOf}
-                        onChanged={reload}
+                      <TableEmptyRow
+                        colSpan={8}
+                        icon={<WarningIcon weight="duotone" />}
+                        title={t("riskAnalysisMitigationsPage.emptyAsOf.title")}
+                        description={t("riskAnalysisMitigationsPage.emptyAsOf.description")}
                       />
                     )
                   : (
-                      <LinkedRiskListItem
-                        key={row.risk.id}
-                        riskKey={row.risk}
-                        analysisKey={analysis}
-                        connectionId={connectionId}
-                        matrixSize={matrixSize}
-                        onCreated={reload}
-                      />
-                    ),
-              )}
-            </Tbody>
-          </Table>
-        </SortableContext>
+                      <TableEmptyRow
+                        colSpan={8}
+                        icon={<WarningIcon weight="duotone" />}
+                        title={t("riskAnalysisMitigationsPage.empty.title")}
+                        description={t("riskAnalysisMitigationsPage.empty.description")}
+                      >
+                        <ButtonLink
+                          to={`/organizations/${organizationId}/risk-management/risk-analyses/${analysis.id}/diagrams`}
+                          variant="soft"
+                          color="neutral"
+                          iconStart={<TreeStructureIcon />}
+                        >
+                          {t("riskAnalysisMitigationsPage.actions.openDiagrams")}
+                        </ButtonLink>
+                      </TableEmptyRow>
+                    )
+            )}
+            {plans.map(plan => (
+              <TreatmentPlanListItem
+                key={plan.id}
+                treatmentPlanKey={plan}
+                connectionId={connectionId}
+                matrixSize={matrixSize}
+                scoreLevels={analysis.scoreLevels}
+                readOnly={hasAsOf}
+                onChanged={reload}
+              />
+            ))}
+            {visibleUnplannedRisks.map(risk => (
+              <LinkedRiskListItem
+                key={risk.id}
+                riskKey={risk}
+                analysisKey={analysis}
+                connectionId={connectionId}
+                matrixSize={matrixSize}
+                scoreLevels={analysis.scoreLevels}
+                onCreated={reload}
+              />
+            ))}
+          </TableBody>
+        </Table>
         {showMore && (
           <Button
-            variant="tertiary"
+            variant="ghost"
+            color="neutral"
+            className={loadMore()}
+            loading={loadingMore}
             onClick={() => {
               if (plansHasNext) {
                 loadNextPlans(TREATMENT_PLAN_PAGE_SIZE);
@@ -441,18 +491,15 @@ function RiskAnalysisPlansTable({
               }
               unplanned?.loadNext(TREATMENT_PLAN_PAGE_SIZE);
             }}
-            className="mx-auto"
-            disabled={loadingMore}
-            icon={loadingMore ? Spinner : IconChevronDown}
           >
-            {t("sortableTable.actions.showMore")}
+            {t("common.actions.loadMore")}
           </Button>
         )}
-      </div>
+      </section>
     );
   };
 
-  if (hasAsOf || !unplannedReady) {
+  if (hasAsOf) {
     return renderTable(null);
   }
 
@@ -472,7 +519,7 @@ function RiskAnalysisUnplannedPlans({
   children,
 }: {
   analysisKey: RiskAnalysisPlansSection_unplanned$key;
-  orderBy: ReturnType<typeof categoryOrder>;
+  orderBy: CategoryOrder | null;
   children: (unplanned: UnplannedPlans) => ReactNode;
 }) {
   const [, startTransition] = useTransition();
@@ -510,15 +557,4 @@ function RiskAnalysisUnplannedPlans({
       refetch({ orderBy }, { fetchPolicy: "network-only" });
     },
   });
-}
-
-function categoryOrder(order: Order) {
-  if (order.field !== "CATEGORY") {
-    return null;
-  }
-
-  return {
-    field: "CATEGORY" as const,
-    direction: order.direction,
-  };
 }

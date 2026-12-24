@@ -393,6 +393,27 @@
       "exporting": "Exporting..."
     }
   },
+  "linkedItems": {
+    "search": "Search",
+    "category": "Category",
+    "allCategories": "All categories",
+    "linked": "Linked",
+    "linkedCount_one": "{{count}} linked",
+    "linkedCount_other": "{{count}} linked",
+    "loading": "Loading",
+    "loadError": "Could not load this list.",
+    "nothingToLink": "Nothing to link yet",
+    "noResults": { "title": "No matches", "description": "Try another search or category." },
+    "columns": { "actions": "Actions" },
+    "actions": {
+      "link": "Link",
+      "linkNamed": "Link {{name}}",
+      "unlink": "Unlink",
+      "unlinkNamed": "Unlink {{name}}",
+      "showMore": "Show {{count}} more"
+    },
+    "messages": { "unlinked": "{{name}} unlinked" }
+  },
   "linkedDocumentsCard": {
     "title": "Documents",
     "columns": {
@@ -401,20 +422,12 @@
       "state": "State"
     },
     "empty": "No documents linked",
-    "actions": {
-      "link": "Link document",
-      "unlink": "Unlink",
-      "showMore": "Show {{count}} more"
-    }
+    "emptyDescription": "Link the documents that support this record.",
+    "actions": { "link": "Link document" }
   },
   "linkedDocumentsDialog": {
     "title": "Link documents",
-    "searchPlaceholder": "Search documents...",
-    "actions": {
-      "close": "Close",
-      "link": "Link",
-      "unlink": "Unlink"
-    }
+    "searchPlaceholder": "Search documents..."
   },
   "controlMaturityLevelOptions": {
     "levels": {
@@ -477,10 +490,6 @@
     "placeholder": "Select an owner",
     "none": "None"
   },
-  "riskSelectField": {
-    "placeholder": "Select a risk",
-    "none": "None"
-  },
   "processingActivityEnumOptions": {
     "specialOrCriminalData": {
       "yes": "Yes",
@@ -535,17 +544,12 @@
     "title": "Internal controls",
     "columns": { "name": "Name", "state": "Status" },
     "empty": "No internal controls linked",
-    "actions": {
-      "link": "Link internal control",
-      "unlink": "Unlink",
-      "showMore": "Show {{count}} more"
-    }
+    "emptyDescription": "Link the internal controls that relate to this record.",
+    "actions": { "link": "Link internal control" }
   },
   "linkedInternalControlsDialog": {
     "title": "Link internal controls",
-    "searchPlaceholder": "Search internal controls...",
-    "allCategories": "All categories",
-    "actions": { "close": "Close", "link": "Link", "unlink": "Unlink" }
+    "searchPlaceholder": "Search internal controls..."
   },
   "linkedObligationsCard": {
     "title": "Obligations",
@@ -556,45 +560,35 @@
       "owner": "Owner"
     },
     "empty": "No obligations linked",
+    "emptyDescription": "Link the obligations that relate to this record.",
     "noArea": "No area specified",
     "noSource": "No source specified",
     "unassigned": "Unassigned",
-    "actions": {
-      "link": "Link obligation",
-      "unlink": "Unlink",
-      "showMore": "Show {{count}} more"
-    }
+    "actions": { "link": "Link obligation" }
   },
   "linkedObligationsDialog": {
     "title": "Link obligations",
     "searchPlaceholder": "Search obligations...",
     "noArea": "No area specified",
     "noSource": "No source specified",
-    "unassigned": "Unassigned",
-    "actions": { "close": "Close", "link": "Link", "unlink": "Unlink" }
+    "unassigned": "Unassigned"
   },
   "linkedRisksCard": {
+    "title": "Risks",
     "columns": {
       "referenceId": "Reference ID",
-      "name": "Name",
-      "initialRisk": "Initial Risk",
-      "residualRisk": "Residual Risk"
+      "name": "Name"
     },
     "empty": "No risks linked",
-    "actions": { "link": "Link risk", "unlink": "Unlink" }
+    "emptyDescription": "Link the risks this internal control reduces.",
+    "actions": { "link": "Link risk" }
   },
   "linkedRisksDialog": {
     "title": "Link risks",
-    "searchPlaceholder": "Search risks...",
-    "allCategories": "All categories",
-    "actions": { "close": "Close", "link": "Link", "unlink": "Unlink" }
+    "searchPlaceholder": "Search risks..."
   },
   "controlSkeleton": {
     "actions": { "edit": "Edit control" }
-  },
-  "risksPageSkeleton": {
-    "title": "Risks",
-    "actions": { "create": "New Risk" }
   },
   "graphQLCell": { "searchPlaceholder": "Search" },
   "sortableDataTable": {
@@ -725,7 +719,9 @@
     }
   },
   "helpers": {
-    "common": { "unknown": "Unknown" },
+    "common": {
+      "unknown": "Unknown"
+    },
     "auditState": {
       "toBook": "To book",
       "auditBooked": "Audit booked",
@@ -789,7 +785,10 @@
       "template": "Template",
       "statementOfApplicability": "Statement of Applicability"
     },
-    "documentWriteMode": { "authored": "Authored", "generated": "Generated" },
+    "documentWriteMode": {
+      "authored": "Authored",
+      "generated": "Generated"
+    },
     "documentClassification": {
       "public": "Public",
       "internal": "Internal",
@@ -815,7 +814,10 @@
       "partiallyCompliant": "Partially compliant",
       "compliant": "Compliant"
     },
-    "obligationType": { "legal": "Legal", "contractual": "Contractual" },
+    "obligationType": {
+      "legal": "Legal",
+      "contractual": "Contractual"
+    },
     "peopleRole": {
       "employee": "Employee",
       "contractor": "Contractor",
@@ -859,12 +861,6 @@
       "significant": "Significant",
       "catastrophic": "Catastrophic"
     },
-    "riskTreatment": {
-      "mitigate": "Mitigate",
-      "accept": "Accept",
-      "transfer": "Transfer",
-      "avoid": "Avoid"
-    },
     "riskLikelihood": {
       "improbable": "Improbable",
       "remote": "Remote",
@@ -874,17 +870,40 @@
     },
     "riskScales": {
       "impact": {
-        "2": { "1": "Low", "2": "High" },
-        "3": { "1": "Low", "2": "Medium", "3": "High" },
-        "4": { "1": "Low", "2": "Medium", "3": "High", "4": "Critical" }
+        "2": {
+          "1": "Low",
+          "2": "High"
+        },
+        "3": {
+          "1": "Low",
+          "2": "Medium",
+          "3": "High"
+        },
+        "4": {
+          "1": "Low",
+          "2": "Medium",
+          "3": "High",
+          "4": "Critical"
+        }
       },
       "likelihood": {
-        "2": { "1": "Unlikely", "2": "Likely" },
-        "3": { "1": "Unlikely", "2": "Possible", "3": "Likely" },
-        "4": { "1": "Unlikely", "2": "Possible", "3": "Likely", "4": "Almost certain" }
+        "2": {
+          "1": "Unlikely",
+          "2": "Likely"
+        },
+        "3": {
+          "1": "Unlikely",
+          "2": "Possible",
+          "3": "Likely"
+        },
+        "4": {
+          "1": "Unlikely",
+          "2": "Possible",
+          "3": "Likely",
+          "4": "Almost certain"
+        }
       }
     },
-    "riskSeverity": { "critical": "Critical", "high": "High", "medium": "Medium", "low": "Low" },
     "trackerType": {
       "cookie": "Cookie",
       "localStorage": "localStorage",
@@ -1033,12 +1052,10 @@
       "critical": "Regulated/PII/financial data"
     },
     "risk": {
-      "initial": "Initial Risk",
-      "net": "Net Risk",
-      "residual": "Residual Risk",
-      "score": "Score",
-      "numberOfRisks": "Number of risks",
-      "linkedRisks": "Linked Risks",
+      "inherent": "Inherent risk",
+      "net": "Net risk",
+      "residual": "Residual risk",
+      "position": "L{{likelihood}} × I{{impact}}",
       "severity": {
         "none": "None",
         "low": "Low",
@@ -2450,43 +2467,130 @@
     "actions": { "creating": "Creating...", "create": "Create Request" }
   },
   "riskDetailLayout": {
-    "deleteConfirmation": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This action cannot be undone.",
-    "deleteConfirmationWithHistory_one": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analysis. Deleting it will remove that history.",
-    "deleteConfirmationWithHistory_other": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analyses. Deleting it will remove that history.",
-    "actions": { "edit": "Edit", "delete": "Delete" },
-    "tabs": { "overview": "Overview", "internalControls": "Internal Controls", "documents": "Documents", "controls": "Controls", "obligations": "Obligations", "scenarios": "Scenarios", "mitigations": "Mitigations" }
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "internalControls": "Internal controls",
+      "documents": "Documents",
+      "controls": "Controls",
+      "obligations": "Obligations",
+      "scenarios": "Scenarios",
+      "mitigations": "Mitigations",
+      "label": "Risk sections"
+    }
   },
   "risksPage": {
     "description": "Risks are potential threats to your organization. Manage them by identifying, assessing, and implementing mitigation measures.",
-    "actions": { "document": "Document", "publish": "Publish", "newRisk": "New Risk" },
-    "columns": { "referenceId": "Reference ID", "name": "Risk name", "category": "Category", "treatment": "Treatment", "initialRisk": "Initial Risk", "residualRisk": "Residual Risk", "owner": "Owner" }
+    "actions": {
+      "document": "Document",
+      "publish": "Publish",
+      "newRisk": "New risk"
+    },
+    "columns": {
+      "referenceId": "Reference ID",
+      "name": "Risk name",
+      "category": "Category"
+    },
+    "empty": {
+      "title": "No risks yet",
+      "description": "Add the risks your organization faces, then assess them in a risk analysis."
+    }
   },
   "riskOverviewPage": {
-    "emptyScores": "Scores are set on a mitigation in a risk analysis.",
-    "fields": { "owner": "Owner", "treatment": "Treatment", "initialRiskScore": "Initial score", "residualRiskScore": "Residual score", "note": "Note" },
-    "treatments": { "mitigated": "Mitigate", "accepted": "Accept", "transferred": "Transfer", "avoided": "Avoid", "unknown": "Unknown" }
+    "emptyScores": "Not scored yet. Add this risk to a risk analysis to score it.",
+    "fields": {
+      "owner": "Owner",
+      "treatment": "Treatment",
+      "note": "Note",
+      "inherentRisk": "Inherent risk",
+      "residualRisk": "Residual risk",
+      "source": "Latest risk analysis"
+    },
+    "treatments": {
+      "mitigated": "Mitigate",
+      "accepted": "Accept",
+      "transferred": "Transfer",
+      "avoided": "Avoid",
+      "unknown": "Unknown"
+    }
   },
   "formRiskDialog": {
-    "breadcrumb": { "risks": "Risks", "edit": "Edit Risk", "new": "New Risk" },
-    "messages": { "success": "Success", "error": "Error", "updated": "Risk updated successfully.", "created": "Risk created successfully." },
-    "errors": { "update": "Failed to update risk", "create": "Failed to create risk" },
-    "fields": { "name": "Risk name", "description": "Description", "initialRisk": "Initial Risk", "residualRisk": "Residual Risk", "owner": "Owner", "treatment": "Treatment strategy", "note": "Note", "impact": "Impact", "likelihood": "Likelihood", "category": "Risk category" },
-    "properties": "Properties",
-    "placeholders": { "name": "Service Outage", "description": "Type your description here", "treatment": "Select a treatment strategy", "note": "Add any additional notes about this risk", "impact": "Select impact level", "likelihood": "Select likelihood level", "category": "Select a category", "template": "Select template" },
-    "treatments": { "avoided": "Avoid", "mitigated": "Mitigate", "transferred": "Transfer", "accepted": "Accept" },
+    "messages": {
+      "updated": "Risk updated successfully.",
+      "created": "Risk created successfully."
+    },
+    "errors": {
+      "update": "Failed to update risk",
+      "create": "Failed to create risk"
+    },
+    "fields": {
+      "name": "Risk name",
+      "description": "Description",
+      "initialRisk": "Initial Risk",
+      "residualRisk": "Residual Risk",
+      "owner": "Owner",
+      "treatment": "Treatment strategy",
+      "note": "Note",
+      "impact": "Impact",
+      "likelihood": "Likelihood",
+      "category": "Risk category",
+      "template": "Template"
+    },
+    "placeholders": {
+      "name": "Service Outage",
+      "description": "Type your description here",
+      "treatment": "Select a treatment strategy",
+      "note": "Add any additional notes about this risk",
+      "impact": "Select impact level",
+      "likelihood": "Select likelihood level",
+      "category": "Select a category",
+      "template": "Select a template",
+      "templateNeedsCategory": "Select a category first"
+    },
+    "treatments": {
+      "avoided": "Avoid",
+      "mitigated": "Mitigate",
+      "transferred": "Transfer",
+      "accepted": "Accept"
+    },
     "scoreOption": "{{value}} - {{label}}",
-    "impacts": { "1": "Negligible", "2": "Low", "3": "Moderate", "4": "Significant", "5": "Catastrophic" },
-    "likelihoods": { "1": "Improbable", "2": "Remote", "3": "Occasional", "4": "Probable", "5": "Frequent" },
-    "actions": { "create": "Create risk", "update": "Update risk" }
+    "impacts": {
+      "1": "Negligible",
+      "2": "Low",
+      "3": "Moderate",
+      "4": "Significant",
+      "5": "Catastrophic"
+    },
+    "likelihoods": {
+      "1": "Improbable",
+      "2": "Remote",
+      "3": "Occasional",
+      "4": "Probable",
+      "5": "Frequent"
+    },
+    "actions": {
+      "create": "Create risk",
+      "update": "Update risk"
+    },
+    "title": {
+      "new": "New risk",
+      "edit": "Edit risk"
+    },
+    "validation": {
+      "categoryRequired": "Category is required",
+      "nameRequired": "Name is required"
+    }
   },
   "linkScenarioDialog": {
     "title": "Link scenarios",
-    "searchPlaceholder": "Search scenarios...",
-    "noDescription": "No description",
-    "actions": { "close": "Close", "link": "Link", "unlink": "Unlink" }
+    "searchPlaceholder": "Search scenarios",
+    "noDescription": "No description"
   },
   "publishRiskListDialog": {
-    "title": "Publish Risks",
+    "title": "Publish risks",
     "errors": {
       "publish": "Failed to publish risks"
     },
@@ -2500,316 +2604,358 @@
     "messages": { "published": "Risk analysis published successfully." },
     "errors": { "publish": "Failed to publish risk analysis" }
   },
-  "riskRow": {
-    "messages": { "error": "Error" },
-    "errors": { "delete": "Failed to delete risk" },
-    "deleteConfirmation": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This action cannot be undone.",
-    "deleteConfirmationWithHistory_one": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analysis. Deleting it will remove that history.",
-    "deleteConfirmationWithHistory_other": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analyses. Deleting it will remove that history.",
-    "treatments": { "mitigated": "Mitigate", "accepted": "Accept", "transferred": "Transfer", "avoided": "Avoid", "unknown": "Unknown" },
-    "unassigned": "Unassigned",
-    "actions": { "edit": "Edit", "delete": "Delete" }
-  },
   "riskControlsPage": {
-    "columns": { "reference": "Reference", "name": "Name" },
-    "empty": "No controls linked"
+    "title": "Controls",
+    "columns": { "reference": "Reference", "name": "Name", "framework": "Framework" },
+    "empty": "No controls linked",
+    "emptyDescription": "Framework controls appear here when they share an internal control or a document with this risk."
   },
   "riskAnalysisDetailPage": {
-    "title": "Risk Analysis",
-    "messages": { "error": "Error" },
-    "errors": { "delete": "Failed to delete risk analysis", "update": "Failed to update risk analysis", "content": "Could not display this description" },
-    "deleteConfirmation": "This will permanently delete this risk analysis and all its diagrams, nodes, processes, and threats. This action cannot be undone.",
-    "actions": { "fork": "Fork", "edit": "Edit", "delete": "Delete", "showMore": "Show more", "publish": "Publish", "document": "Document" },
-    "details": "Details",
-    "noDescription": "No description",
-    "fields": { "period": "Period", "matrixSize": "Matrix size", "createdAt": "Created at", "description": "Description" },
+    "title": "Risk analysis",
+    "errors": {
+      "delete": "Failed to delete risk analysis",
+      "update": "Failed to update risk analysis",
+      "content": "Could not display this description",
+      "section": "This section could not be loaded."
+    },
+    "deleteConfirmation": "This will permanently delete this risk analysis and all its diagrams, nodes, processes, threats, scenarios, and mitigations. This action cannot be undone.",
+    "actions": {
+      "fork": "Fork",
+      "edit": "Edit",
+      "delete": "Delete",
+      "publish": "Publish",
+      "document": "Document",
+      "menu": "Actions for {{name}}"
+    },
+    "fields": {
+      "period": "Period",
+      "matrixSize": "Matrix size",
+      "createdAt": "Created at",
+      "description": "Description"
+    },
     "diagrams": "Diagrams",
     "mitigations": "Risks and Mitigations",
-    "emptyDiagrams": "No diagrams yet. Create a diagram to start defining nodes, processes, and threats.",
-    "tabs": { "diagrams": "Diagrams", "mitigations": "Risks and Mitigations" }
+    "tabs": {
+      "diagrams": "Diagrams",
+      "mitigations": "Risks and mitigations",
+      "label": "Risk analysis sections"
+    },
+    "deleteTitle": "Delete {{name}}?",
+    "messages": {
+      "deleted": "Risk analysis deleted."
+    }
   },
   "riskAnalysesPage": {
-    "title": "Risk Analyses",
+    "title": "Risk analyses",
     "description": "Manage risk analyses with diagrams, nodes, processes, threats, and scenarios.",
-    "columns": { "name": "Name", "description": "Description", "period": "Period", "matrixSize": "Matrix", "created": "Created" },
-    "empty": "No risk analyses yet.",
-    "actions": { "fork": "Fork" }
+    "columns": {
+      "name": "Name",
+      "description": "Description",
+      "period": "Period",
+      "matrixSize": "Matrix",
+      "created": "Created"
+    },
+    "actions": {
+      "create": "New risk analysis"
+    },
+    "empty": {
+      "title": "No risk analyses yet",
+      "description": "Create an analysis to map threats and score your risks."
+    }
   },
-  "riskAnalysisBoundaryActions": {
-    "breadcrumb": { "boundaries": "Boundaries" },
-    "deleteConfirmation": "Delete this boundary? Nodes and nested boundaries inside it will be moved to the top level.",
-    "fields": { "name": "Name", "parentBoundary": "Parent boundary" },
-    "validation": { "nameRequired": "This field is required" },
-    "noneTopLevel": "None (top level)",
-    "actions": { "edit": "Edit", "delete": "Delete", "save": "Save" }
+  "riskAnalysisDiagramsPage": {
+    "empty": { "title": "No diagrams yet", "description": "Add a diagram to map the nodes, processes, and threats of this analysis." }
   },
-  "createRiskAnalysisBoundaryDialog": {
-    "breadcrumb": { "boundaries": "Boundaries", "addBoundary": "Add Boundary" },
-    "fields": { "name": "Name", "parentBoundary": "Parent boundary" },
-    "validation": { "nameRequired": "This field is required" },
-    "noneTopLevel": "None (top level)",
-    "actions": { "add": "Add" }
+  "diagramNodeTypes": {
+    "entity": "Entity",
+    "asset": "Asset",
+    "data": "Data"
   },
-  "createRiskAnalysisNodeDialog": {
-    "breadcrumb": { "nodes": "Nodes", "addNode": "Add Node" },
-    "fields": { "type": "Type", "name": "Name", "boundary": "Boundary" },
-    "types": { "entity": "Entity", "asset": "Asset", "data": "Data" },
-    "validation": { "nameRequired": "This field is required" },
+  "diagramPartMenu": {
+    "label": "Actions for {{name}}",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "diagramPartForm": {
+    "name": "Name",
+    "required": "This field is required",
+    "save": "Save"
+  },
+  "diagramFormDialog": {
+    "title": { "new": "Add diagram", "edit": "Edit diagram" },
+    "placeholders": { "name": "e.g. API layer" },
+    "messages": { "created": "Diagram added", "updated": "Diagram updated" },
+    "errors": { "create": "Could not add the diagram", "update": "Could not update the diagram" }
+  },
+  "diagramNodeFormDialog": {
+    "title": { "new": "Add node", "edit": "Edit node" },
+    "fields": { "type": "Type", "boundary": "Boundary" },
     "none": "None",
-    "actions": { "add": "Add" }
+    "messages": { "created": "Node added", "updated": "Node updated" },
+    "errors": { "create": "Could not add the node", "update": "Could not update the node" }
   },
-  "createRiskAnalysisProcessDialog": {
-    "breadcrumb": { "processes": "Processes", "addProcess": "Add Process" },
-    "fields": { "source": "Source", "target": "Target", "name": "Name" },
-    "validation": { "required": "This field is required" },
-    "placeholders": { "sourceNode": "Select source node", "targetNode": "Select target node", "name": "e.g. User → API" },
-    "actions": { "add": "Add" }
+  "diagramNodeListItem": {
+    "delete": { "title": "Delete node", "description": "“{{name}}” will be deleted, along with the processes connected to it and their threats. This cannot be undone." },
+    "messages": { "deleted": "Node deleted" },
+    "errors": { "delete": "Could not delete the node" }
+  },
+  "diagramProcessFormDialog": {
+    "title": { "new": "Add process", "edit": "Edit process" },
+    "fields": { "source": "Source", "target": "Target" },
+    "placeholders": { "name": "e.g. User → API", "source": "Select source node", "target": "Select target node" },
+    "messages": { "created": "Process added", "updated": "Process updated" },
+    "errors": { "create": "Could not add the process", "update": "Could not update the process" }
+  },
+  "diagramProcessListItem": {
+    "delete": { "title": "Delete process", "description": "“{{name}}” will be deleted, along with its threats. This cannot be undone." },
+    "messages": { "deleted": "Process deleted" },
+    "errors": { "delete": "Could not delete the process" }
+  },
+  "diagramBoundaryFormDialog": {
+    "title": { "new": "Add boundary", "edit": "Edit boundary" },
+    "fields": { "parent": "Parent boundary" },
+    "none": "None (top level)",
+    "messages": { "created": "Boundary added", "updated": "Boundary updated" },
+    "errors": { "create": "Could not add the boundary", "update": "Could not update the boundary" }
+  },
+  "diagramBoundaryListItem": {
+    "delete": { "title": "Delete boundary", "description": "“{{name}}” will be deleted. The nodes and boundaries inside it move to the top level. This cannot be undone." },
+    "messages": { "deleted": "Boundary deleted" },
+    "errors": { "delete": "Could not delete the boundary" }
+  },
+  "diagramThreatFormDialog": {
+    "title": { "new": "Add threat", "edit": "Edit threat" },
+    "fields": { "process": "Process", "category": "Category" },
+    "placeholders": { "name": "e.g. SQL injection", "process": "Select process", "category": "e.g. Confidentiality" },
+    "messages": { "created": "Threat added", "updated": "Threat updated" },
+    "errors": { "create": "Could not add the threat", "update": "Could not update the threat" }
+  },
+  "diagramThreatListItem": {
+    "delete": { "title": "Delete threat", "description": "“{{name}}” will be deleted and removed from the scenarios that use it. This cannot be undone." },
+    "messages": { "deleted": "Threat deleted" },
+    "errors": { "delete": "Could not delete the threat" }
+  },
+  "diagramScenarioFormDialog": {
+    "title": { "new": "Add scenario", "edit": "Edit scenario" },
+    "fields": { "description": "Description", "threats": "Threats", "risks": "Risks" },
+    "placeholders": { "name": "e.g. Data breach via compromised API", "threat": "Search threats to link", "risk": "Search risks to link" },
+    "actions": { "removeLink": "Remove {{name}}" },
+    "threats": { "empty": "No threats to link" },
+    "risks": { "empty": "No risks to link", "error": "Could not load risks" },
+    "messages": { "created": "Scenario added", "updated": "Scenario updated" },
+    "errors": { "create": "Could not add the scenario", "update": "Could not update the scenario", "createLinks": "Scenario added, but some links were not saved", "updateLinks": "Some links were not saved", "createLinksDetail": "Not saved: {{names}}. Edit the scenario to try again.", "updateLinksDetail": "Not saved: {{names}}. Save again to retry." }
+  },
+  "diagramScenarioListItem": {
+    "delete": { "title": "Delete scenario", "description": "“{{name}}” and its links to risks and threats will be deleted. The risks and threats are kept. This cannot be undone." },
+    "messages": { "deleted": "Scenario deleted" },
+    "errors": { "delete": "Could not delete the scenario" },
+    "links": { "showMore_one": "+{{count}} more", "showMore_other": "+{{count}} more", "showLess": "Show less", "notShown_one": "{{count}} more not shown", "notShown_other": "{{count}} more not shown" }
   },
   "scoreLevels": {
-    "field": "Levels",
-    "minimum": "Minimum",
+    "field": "Severity levels",
     "minScore": "{{level}} minimum score",
     "validation": {
       "atLeastTwo": "Include at least two levels",
       "startAtOne": "The first included level must start at 1",
       "increasing": "Each level must start above the previous one",
       "withinMatrix": "Each minimum score must be between 1 and the matrix maximum"
-    }
+    },
+    "hint": "Tick the levels to use and set the lowest score of each. Scores go up to {{max}}."
   },
   "createRiskAnalysisDialog": {
-    "title": "New Risk Analysis",
-    "breadcrumb": { "riskAnalyses": "Risk Analyses" },
-    "fields": { "name": "Name", "description": "Description", "matrixSize": "Matrix size", "periodStart": "Period start", "periodEnd": "Period end" },
-    "matrixSizes": { "3x3": "3×3", "4x4": "4×4", "5x5": "5×5" },
-    "validation": {
-      "nameRequired": "This field is required",
-      "periodEndBeforeStart": "Period end must be on or after period start",
-      "matrixSizeRequired": "Matrix size is required"
+    "title": "New risk analysis",
+    "actions": {
+      "create": "Create"
     },
-    "placeholders": { "name": "e.g. Platform Threat Model 2026", "description": "Describe the scope and purpose of this assessment..." },
-    "actions": { "create": "Create" }
+    "messages": {
+      "created": "Risk analysis created."
+    },
+    "errors": {
+      "create": "Failed to create risk analysis"
+    }
   },
   "forkRiskAnalysisDialog": {
-    "title": "Fork Risk Analysis",
-    "breadcrumb": { "riskAnalyses": "Risk Analyses" },
-    "fields": { "name": "Name", "description": "Description", "matrixSize": "Matrix size", "periodStart": "Period start", "periodEnd": "Period end" },
-    "validation": {
-      "nameRequired": "This field is required",
-      "periodEndBeforeStart": "Period end must be on or after period start"
+    "title": "Fork risk analysis",
+    "actions": {
+      "fork": "Fork"
     },
-    "placeholders": { "name": "e.g. Platform Threat Model 2026", "description": "Describe the scope and purpose of this assessment..." },
-    "actions": { "fork": "Fork" }
+    "messages": {
+      "forked": "Risk analysis forked."
+    },
+    "errors": {
+      "fork": "Failed to fork risk analysis"
+    }
   },
   "updateRiskAnalysisDialog": {
-    "title": "Edit Risk Analysis",
-    "breadcrumb": { "riskAnalyses": "Risk Analyses" },
-    "fields": { "name": "Name", "description": "Description", "matrixSize": "Matrix size", "periodStart": "Period start", "periodEnd": "Period end" },
-    "matrixSizes": { "3x3": "3×3", "4x4": "4×4", "5x5": "5×5" },
-    "validation": {
-      "nameRequired": "This field is required",
-      "periodEndBeforeStart": "Period end must be on or after period start"
+    "title": "Edit risk analysis",
+    "actions": {
+      "save": "Save"
     },
-    "placeholders": { "name": "e.g. Platform Threat Model 2026", "description": "Describe the scope and purpose of this assessment..." },
-    "actions": { "save": "Save" }
-  },
-  "createScenarioInDiagramDialog": {
-    "breadcrumb": { "scenarios": "Scenarios", "addScenario": "Add Scenario" },
-    "fields": { "name": "Name", "description": "Description", "threats": "Threats", "risks": "Risks" },
-    "validation": { "nameRequired": "This field is required" },
-    "placeholders": { "name": "e.g. Data breach via compromised API", "threatToLink": "Select a threat to link...", "riskToLink": "Select a risk to link..." },
-    "noMoreRisks": "No more risks available.",
-    "loadingRisks": "Loading risks...",
-    "actions": { "add": "Add" }
-  },
-  "createRiskAnalysisDiagramDialog": {
-    "breadcrumb": { "diagrams": "Diagrams", "newDiagram": "New Diagram" },
-    "fields": { "name": "Name" },
-    "validation": { "nameRequired": "This field is required" },
-    "placeholders": { "name": "e.g. API layer" },
-    "actions": { "addDiagram": "Add Diagram", "create": "Create" }
-  },
-  "createRiskAnalysisThreatDialog": {
-    "breadcrumb": { "threats": "Threats", "addThreat": "Add Threat" },
-    "fields": { "process": "Process", "name": "Name", "category": "Category" },
-    "validation": { "required": "This field is required" },
-    "placeholders": { "process": "Select process", "name": "e.g. SQL injection", "category": "e.g. Confidentiality" },
-    "actions": { "add": "Add" }
+    "messages": {
+      "updated": "Risk analysis updated."
+    }
   },
   "createMitigationDialog": {
-    "breadcrumb": { "mitigations": "Risks and Mitigations", "new": "New Mitigation" },
-    "fields": {
-      "risk": "Risk",
-      "treatment": "Treatment",
-      "owner": "Owner",
-      "inherentRisk": "Inherent risk",
-      "residualRisk": "Residual risk",
-      "inherentLikelihood": "Inherent likelihood",
-      "inherentImpact": "Inherent impact",
-      "residualLikelihood": "Residual likelihood",
-      "residualImpact": "Residual impact"
+    "title": "New mitigation",
+    "residualHint": "Follows inherent risk until you change it.",
+    "messages": {
+      "created": "Mitigation created."
     },
-    "placeholders": { "treatment": "Select a treatment", "risk": "Select a risk" },
-    "validation": { "riskRequired": "Select a risk", "ownerRequired": "Select an owner" },
-    "properties": "Properties",
-    "hint": "Only risks linked to a scenario on this analysis.",
-    "emptyEligible": "Link a risk to a scenario on a diagram first.",
-    "actions": { "add": "Add mitigation", "create": "Create mitigation" }
+    "errors": {
+      "create": "Failed to create mitigation"
+    },
+    "actions": {
+      "create": "Create mitigation"
+    }
   },
   "updateMitigationDialog": {
-    "breadcrumb": { "mitigations": "Risks and Mitigations", "edit": "Edit Mitigation" },
-    "fields": {
-      "risk": "Risk",
-      "treatment": "Treatment",
-      "owner": "Owner",
-      "inherentRisk": "Inherent risk",
-      "residualRisk": "Residual risk",
-      "inherentLikelihood": "Inherent likelihood",
-      "inherentImpact": "Inherent impact",
-      "residualLikelihood": "Residual likelihood",
-      "residualImpact": "Residual impact"
+    "title": "Edit mitigation",
+    "messages": {
+      "updated": "Mitigation updated."
     },
-    "placeholders": { "treatment": "Select a treatment" },
-    "validation": { "ownerRequired": "Select an owner" },
-    "properties": "Properties",
-    "actions": { "update": "Update mitigation" }
+    "errors": {
+      "update": "Failed to update mitigation"
+    },
+    "actions": {
+      "update": "Update mitigation"
+    }
   },
   "riskAnalysisMitigationsPage": {
-    "columns": { "risk": "Risk", "category": "Category", "treatment": "Treatment", "owner": "Owner", "scores": "Inherent / Residual", "progress": "Progress" },
-    "empty": "No risks are linked to a scenario on this analysis yet.",
-    "emptyFilter": "No linked risks match this matrix cell.",
+    "columns": {
+      "risk": "Risk",
+      "category": "Category",
+      "treatment": "Treatment",
+      "owner": "Owner",
+      "progress": "Progress"
+    },
     "unplannedWarning_one": "{{count}} linked risk has no mitigation yet.",
     "unplannedWarning_other": "{{count}} linked risks have no mitigation yet.",
-    "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
+    "filter": "{{state}} · {{position}}",
     "asOf": "As of",
-    "search": "Search risks",
-    "states": { "inherent": "Inherent", "net": "Net", "residual": "Residual" },
-    "axes": { "likelihood": "Likelihood", "impact": "Impact" },
     "legend": {
       "impact": "Impact: {{levels}}",
       "likelihood": "Likelihood: {{levels}}",
       "level": "{{value}} {{label}}"
     },
-    "cell": "{{count}} at likelihood {{likelihood}}, impact {{impact}}"
+    "netRiskHint": "Net risk equals inherent risk until every linked internal control is implemented. It then equals residual risk.",
+    "today": "Today",
+    "history": "Viewing {{date}}. Past dates are read-only.",
+    "empty": {
+      "title": "No linked risks yet",
+      "description": "Create a diagram, add a scenario to it, then link the scenario to a risk. The risk then appears here to be scored."
+    },
+    "emptyFilter": {
+      "title": "No matching risks",
+      "description": "No linked risks match this matrix cell."
+    },
+    "emptyAsOf": {
+      "title": "No mitigations on this date",
+      "description": "This analysis had no mitigations yet."
+    },
+    "actions": {
+      "clearFilter": "Clear filter",
+      "openDiagrams": "Go to diagrams",
+      "backToToday": "Back to today"
+    }
   },
   "linkedRiskListItem": {
     "empty": "No mitigation yet",
-    "actions": { "create": "Add mitigation" }
+    "actions": {
+      "create": "Add mitigation",
+      "createFor": "Add mitigation for {{referenceId}}"
+    }
   },
   "mitigationListItem": {
-    "deleteConfirmation": "This will permanently delete the mitigation for \"{{name}}\". This action cannot be undone.",
-    "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
-    "progress": "{{done}}/{{total}}",
     "progressEmpty": "No internal controls",
     "actions": {
-      "tasks": "Tasks",
       "edit": "Edit",
       "delete": "Delete",
-      "expand": "Show internal controls",
-      "collapse": "Hide internal controls"
+      "expand": "Show internal controls for {{referenceId}}",
+      "collapse": "Hide internal controls for {{referenceId}}",
+      "menu": "Actions for {{referenceId}}"
+    },
+    "progress": {
+      "done": "{{count}} done",
+      "inProgress": "{{count}} in progress",
+      "notImplemented": "{{count}} to do"
     }
   },
   "riskMitigationsPage": {
-    "columns": { "analysis": "Risk analysis", "treatment": "Treatment", "owner": "Owner", "scores": "Inherent / Residual" },
-    "empty": "This risk has no mitigations yet."
+    "columns": {
+      "analysis": "Risk analysis",
+      "treatment": "Treatment",
+      "owner": "Owner"
+    },
+    "empty": {
+      "title": "No mitigations yet",
+      "description": "Mitigations are added in a risk analysis, once a scenario is linked to this risk."
+    }
   },
   "riskMitigationListItem": {
-    "deleteConfirmation": "This will permanently delete the mitigation for \"{{name}}\". This action cannot be undone.",
-    "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
-    "actions": { "internalControls": "Internal controls", "edit": "Edit", "delete": "Delete" }
+    "actions": {
+      "internalControls": "Internal controls",
+      "edit": "Edit",
+      "delete": "Delete",
+      "menu": "Actions for {{name}}"
+    }
   },
   "mitigationInternalControlList": {
     "title": "Internal controls",
     "empty": "No internal controls linked yet.",
     "deleted": "Deleted internal control",
     "acceptedEmpty": "Accepted risks cannot have linked internal controls.",
-    "actions": { "create": "New internal control", "link": "Link internal control", "unlink": "Unlink", "showMore": "Show more" }
+    "actions": {
+      "create": "New internal control",
+      "link": "Link internal control",
+      "unlink": "Unlink {{name}}"
+    },
+    "errors": {
+      "link": "Failed to link internal control",
+      "unlink": "Failed to unlink internal control"
+    }
   },
   "mitigationInternalControlsDialog": {
-    "title": "Mitigation internal controls",
-    "loading": "Loading internal controls…",
-    "netScore": "Net {{score}} ({{likelihood}} × {{impact}})"
-  },
-  "riskAnalysisNodeActions": {
-    "breadcrumb": { "nodes": "Nodes" },
-    "deleteConfirmation": "Delete this node?",
-    "fields": { "type": "Type", "name": "Name", "boundary": "Boundary" },
-    "types": { "entity": "Entity", "asset": "Asset", "data": "Data" },
-    "validation": { "nameRequired": "This field is required" },
-    "none": "None",
-    "actions": { "edit": "Edit", "delete": "Delete", "save": "Save" }
-  },
-  "riskAnalysisProcessActions": {
-    "breadcrumb": { "processes": "Processes" },
-    "deleteConfirmation": "Delete this process?",
-    "fields": { "source": "Source", "target": "Target", "name": "Name" },
-    "validation": { "nameRequired": "This field is required" },
-    "placeholders": { "sourceNode": "Select source node", "targetNode": "Select target node" },
-    "actions": { "edit": "Edit", "delete": "Delete", "save": "Save" }
-  },
-  "riskAnalysisScenarioActions": {
-    "breadcrumb": { "scenarios": "Scenarios" },
-    "deleteConfirmation": "Delete this scenario?",
-    "fields": { "name": "Name", "description": "Description", "threats": "Threats", "risks": "Risks" },
-    "validation": { "nameRequired": "This field is required" },
-    "placeholders": { "threatToLink": "Select a threat to link...", "riskToLink": "Select a risk to link..." },
-    "noMoreRisks": "No more risks available.",
-    "loadingRisks": "Loading risks...",
-    "actions": { "edit": "Edit", "delete": "Delete", "save": "Save" }
-  },
-  "riskAnalysisDiagramActions": {
-    "breadcrumb": { "diagrams": "Diagrams", "editDiagram": "Edit Diagram" },
-    "deleteConfirmation": "Delete this diagram and all its nodes, processes, and threats?",
-    "fields": { "name": "Name" },
-    "validation": { "nameRequired": "This field is required" },
-    "actions": { "edit": "Edit", "delete": "Delete", "save": "Save" }
+    "title": "Internal controls",
+    "loading": "Loading internal controls…"
   },
   "diagramCard": {
     "summary": "{{nodes}} nodes · {{processes}} processes · {{threats}} threats · {{scenarios}} scenarios",
-    "sectionTitle": {
-      "nodes_one": "Nodes ({{count}})",
-      "nodes_other": "Nodes ({{count}})",
-      "processes_one": "Processes ({{count}})",
-      "processes_other": "Processes ({{count}})",
-      "boundaries_one": "Boundaries ({{count}})",
-      "boundaries_other": "Boundaries ({{count}})",
-      "threats_one": "Threats ({{count}})",
-      "threats_other": "Threats ({{count}})",
-      "scenarios_one": "Scenarios ({{count}})",
-      "scenarios_other": "Scenarios ({{count}})"
-    },
-    "hints": {
-      "nodes": "Entities, boundaries, assets, and data involved in this diagram.",
-      "processes": "Data flows and interactions between nodes.",
-      "boundaries": "Groupings that contain nodes and can be nested inside other boundaries.",
-      "threats": "Potential threats targeting a process. Link threats to risks via scenarios.",
-      "scenarios": "Risk scenarios linking threats to risks."
-    },
+    "sectionTitle": { "nodes_one": "Nodes ({{count}})", "nodes_other": "Nodes ({{count}})", "processes_one": "Processes ({{count}})", "processes_other": "Processes ({{count}})", "boundaries_one": "Boundaries ({{count}})", "boundaries_other": "Boundaries ({{count}})", "threats_one": "Threats ({{count}})", "threats_other": "Threats ({{count}})", "scenarios_one": "Scenarios ({{count}})", "scenarios_other": "Scenarios ({{count}})" },
+    "hints": { "nodes": "Entities, boundaries, assets, and data involved in this diagram.", "processes": "Data flows and interactions between nodes.", "boundaries": "Groupings that contain nodes and can be nested inside other boundaries.", "threats": "Potential threats targeting a process. Link threats to risks via scenarios.", "scenarios": "Risk scenarios linking threats to risks." },
     "columns": { "name": "Name", "type": "Type", "boundary": "Boundary", "from": "From", "to": "To", "parent": "Parent", "threat": "Threat", "category": "Category", "process": "Process", "scenario": "Scenario", "risks": "Risks", "threats": "Threats" },
-    "empty": { "nodes": "No nodes", "processes": "No processes", "boundaries": "No boundaries", "threats": "No threats", "scenarios": "No scenarios" },
-    "schema": {
-      "title": "Diagram structure",
-      "hint": "Nodes, processes, boundaries, and threats used to update the diagram."
-    }
+    "empty": { "nodes": "No nodes", "processes": "No processes", "boundaries": "No boundaries", "threats": "No threats", "scenarios": "No scenarios", "nodesDescription": "Add the entities, assets, and data stores involved.", "processesDescription": "Add a process to show how data moves between two nodes.", "processesPrerequisite": "Add at least two nodes first. A process connects them.", "boundariesDescription": "Add a boundary to group nodes that share a trust zone.", "threatsDescription": "Add a threat that targets one of the processes.", "threatsPrerequisite": "Add a process first. Each threat targets a process.", "scenariosDescription": "Add a scenario to link threats to the risks they create." },
+    "schema": { "title": "Diagram structure", "hint": "Nodes, processes, boundaries, and threats used to update the diagram." },
+    "messages": { "deleted": "Diagram deleted" },
+    "errors": { "delete": "Could not delete the diagram" },
+    "delete": { "title": "Delete diagram", "description": "“{{name}}” will be deleted, along with its nodes, processes, boundaries, threats, and scenarios. This cannot be undone." }
   },
   "diagramChart": {
     "empty": "Add nodes and processes to see the diagram.",
     "errorTitle": "Error",
     "copyError": "Failed to copy to clipboard",
     "copyMermaidSource": "Copy mermaid source",
-    "legend": { "entity": "Entity", "boundary": "Boundary", "asset": "Asset", "data": "Data", "threat": "Threat" }
-  },
-  "riskAnalysisThreatActions": {
-    "breadcrumb": { "threats": "Threats" },
-    "deleteConfirmation": "Delete this threat?",
-    "fields": { "name": "Name", "category": "Category" },
-    "validation": { "required": "This field is required" },
-    "placeholders": { "category": "e.g. Confidentiality" },
-    "actions": { "edit": "Edit", "delete": "Delete", "save": "Save" }
+    "legend": { "entity": "Entity", "boundary": "Boundary", "asset": "Asset", "data": "Data", "threat": "Threat" },
+    "label": "Diagram of {{name}}. Its nodes, processes, boundaries, and threats are listed under Diagram structure.",
+    "copied": "Copied",
+    "refreshError": { "title": "Could not refresh the diagram", "description": "Your changes are saved. Reload the page to see them in the diagram." }
   },
   "riskScenariosPage": {
-    "columns": { "scenario": "Scenario", "description": "Description" },
-    "empty": "No scenarios linked to this risk yet.",
-    "actions": { "unlink": "Unlink", "linkScenario": "Link Scenario" }
+    "columns": {
+      "scenario": "Scenario",
+      "description": "Description"
+    },
+    "actions": {
+      "linkScenario": "Link scenarios"
+    },
+    "title": "Scenarios",
+    "empty": {
+      "title": "No linked scenarios",
+      "description": "Link the threat scenarios that could cause this risk."
+    },
+    "errors": {
+      "link": "Failed to link scenario",
+      "unlink": "Failed to unlink scenario"
+    }
   },
   "webhooksSettingsPage": {
     "description": "Configure webhooks to receive notifications when events occur in your organization.",
@@ -2946,11 +3092,19 @@
     "actions": { "save": "Save" }
   },
   "createThirdPartyRiskAssessmentDialog": {
-    "breadcrumb": { "riskAssessments": "Risk Assessments", "newRiskAssessment": "New Risk Assessment" },
-    "fields": { "dataSensitivity": "Data Sensitivity", "businessImpact": "Business Impact", "notes": "Notes" },
+    "title": "New risk assessment",
+    "fields": { "dataSensitivity": "Data sensitivity", "businessImpact": "Business impact", "expiresOn": "Expires on", "notes": "Notes" },
+    "placeholders": { "level": "Select a level" },
+    "validation": {
+      "dataSensitivityRequired": "Data sensitivity is required",
+      "businessImpactRequired": "Business impact is required",
+      "expiresOnRequired": "Expiry date is required",
+      "expiresOnPast": "Choose a date in the future"
+    },
     "notesHelp": "Add any context or details about this risk assessment that might be helpful for future reference.",
-    "messages": { "success": "Success", "error": "Error", "created": "Risk Assessment created successfully." },
-    "errors": { "create": "Failed to create Risk Assessment" },
+    "levelOption": "{{level}}: {{description}}",
+    "messages": { "created": "Risk assessment created successfully." },
+    "errors": { "create": "Failed to create risk assessment" },
     "actions": { "create": "Create" }
   },
   "createThirdPartyServiceDialog": {
@@ -3163,9 +3317,11 @@
   },
   "thirdPartyRiskAssessmentPage": {
     "pageTitle": "{{name}} - Risk Assessments",
+    "title": "Risk assessments",
     "empty": "No risk assessments found",
-    "columns": { "createdAt": "Created At", "expires": "Expires", "dataSensitivity": "Data sensitivity", "businessImpact": "Business impact" },
-    "actions": { "add": "Add Risk Assessment" }
+    "emptyDescription": "Assess this third party to record its data sensitivity and business impact.",
+    "columns": { "createdAt": "Created at", "expires": "Expires", "dataSensitivity": "Data sensitivity", "businessImpact": "Business impact" },
+    "actions": { "add": "Add risk assessment" }
   },
   "thirdPartyServicesPage": {
     "pageTitle": "{{name}} - Services",
@@ -3230,9 +3386,10 @@
     "magicLinkRateLimited": { "title": "Too many attempts", "description": "Too many sign-in attempts. Please try again later." },
     "default": { "title": "Authentication failed", "description": "We could not complete your sign-in. Please try again." }
   },
-  "thirdPartyRiskAssessmentRow": {
+  "thirdPartyRiskAssessmentListItem": {
     "expired": "Expired",
-    "notes": "Notes"
+    "notes": "Notes",
+    "noNotes": "No notes"
   },
   "reactivateSCIMBridge": {
     "actions": { "reactivate": "Reactivate" },
@@ -3240,5 +3397,65 @@
     "messages": { "success": "SCIM bridge was reactivated. The next run is scheduled for now." },
     "errors": { "reactivate": "Failed to reactivate the SCIM bridge" }
   },
-  "country": { "GLOBAL": "Global", "AD": "Andorra", "AE": "United Arab Emirates", "AF": "Afghanistan", "AG": "Antigua and Barbuda", "AI": "Anguilla", "AL": "Albania", "AM": "Armenia", "AO": "Angola", "AQ": "Antarctica", "AR": "Argentina", "AS": "American Samoa", "AT": "Austria", "AU": "Australia", "AW": "Aruba", "AX": "Åland Islands", "AZ": "Azerbaijan", "BA": "Bosnia and Herzegovina", "BB": "Barbados", "BD": "Bangladesh", "BE": "Belgium", "BF": "Burkina Faso", "BG": "Bulgaria", "BH": "Bahrain", "BI": "Burundi", "BJ": "Benin", "BL": "Saint Barthélemy", "BM": "Bermuda", "BN": "Brunei", "BO": "Bolivia", "BQ": "Bonaire, Sint Eustatius and Saba", "BR": "Brazil", "BS": "Bahamas", "BT": "Bhutan", "BV": "Bouvet Island", "BW": "Botswana", "BY": "Belarus", "BZ": "Belize", "CA": "Canada", "CC": "Cocos (Keeling) Islands", "CD": "Congo (DRC)", "CF": "Central African Republic", "CG": "Congo (Republic)", "CH": "Switzerland", "CI": "Côte d'Ivoire", "CK": "Cook Islands", "CL": "Chile", "CM": "Cameroon", "CN": "China", "CO": "Colombia", "CR": "Costa Rica", "CU": "Cuba", "CV": "Cape Verde", "CW": "Curaçao", "CX": "Christmas Island", "CY": "Cyprus", "CZ": "Czechia", "DE": "Germany", "DJ": "Djibouti", "DK": "Denmark", "DM": "Dominica", "DO": "Dominican Republic", "DZ": "Algeria", "EC": "Ecuador", "EE": "Estonia", "EG": "Egypt", "EH": "Western Sahara", "ER": "Eritrea", "ES": "Spain", "ET": "Ethiopia", "EU": "EU", "FI": "Finland", "FJ": "Fiji", "FK": "Falkland Islands", "FM": "Micronesia", "FO": "Faroe Islands", "FR": "France", "GA": "Gabon", "GB": "United Kingdom", "GD": "Grenada", "GE": "Georgia", "GF": "French Guiana", "GG": "Guernsey", "GH": "Ghana", "GI": "Gibraltar", "GL": "Greenland", "GM": "Gambia", "GN": "Guinea", "GP": "Guadeloupe", "GQ": "Equatorial Guinea", "GR": "Greece", "GT": "Guatemala", "GU": "Guam", "GW": "Guinea-Bissau", "GY": "Guyana", "HK": "Hong Kong", "HM": "Heard Island and McDonald Islands", "HN": "Honduras", "HR": "Croatia", "HT": "Haiti", "HU": "Hungary", "ID": "Indonesia", "IE": "Ireland", "IL": "Israel", "IM": "Isle of Man", "IN": "India", "IO": "British Indian Ocean Territory", "IQ": "Iraq", "IR": "Iran", "IS": "Iceland", "IT": "Italy", "JE": "Jersey", "JM": "Jamaica", "JO": "Jordan", "JP": "Japan", "KE": "Kenya", "KG": "Kyrgyzstan", "KH": "Cambodia", "KI": "Kiribati", "KM": "Comoros", "KN": "Saint Kitts and Nevis", "KP": "North Korea", "KR": "South Korea", "KW": "Kuwait", "KY": "Cayman Islands", "KZ": "Kazakhstan", "LA": "Laos", "LB": "Lebanon", "LC": "Saint Lucia", "LI": "Liechtenstein", "LK": "Sri Lanka", "LR": "Liberia", "LS": "Lesotho", "LT": "Lithuania", "LU": "Luxembourg", "LV": "Latvia", "LY": "Libya", "MA": "Morocco", "MC": "Monaco", "MD": "Moldova", "ME": "Montenegro", "MF": "Saint Martin", "MG": "Madagascar", "MH": "Marshall Islands", "MK": "North Macedonia", "ML": "Mali", "MM": "Myanmar", "MN": "Mongolia", "MO": "Macau", "MP": "Northern Mariana Islands", "MQ": "Martinique", "MR": "Mauritania", "MS": "Montserrat", "MT": "Malta", "MU": "Mauritius", "MV": "Maldives", "MW": "Malawi", "MX": "Mexico", "MY": "Malaysia", "MZ": "Mozambique", "NA": "Namibia", "NC": "New Caledonia", "NE": "Niger", "NF": "Norfolk Island", "NG": "Nigeria", "NI": "Nicaragua", "NL": "Netherlands", "NO": "Norway", "NP": "Nepal", "NR": "Nauru", "NU": "Niue", "NZ": "New Zealand", "OM": "Oman", "PA": "Panama", "PE": "Peru", "PF": "French Polynesia", "PG": "Papua New Guinea", "PH": "Philippines", "PK": "Pakistan", "PL": "Poland", "PM": "Saint Pierre and Miquelon", "PN": "Pitcairn", "PR": "Puerto Rico", "PS": "Palestine", "PT": "Portugal", "PW": "Palau", "PY": "Paraguay", "QA": "Qatar", "RE": "Réunion", "RO": "Romania", "RS": "Serbia", "RU": "Russia", "RW": "Rwanda", "SA": "Saudi Arabia", "SB": "Solomon Islands", "SC": "Seychelles", "SD": "Sudan", "SE": "Sweden", "SG": "Singapore", "SH": "Saint Helena", "SI": "Slovenia", "SJ": "Svalbard and Jan Mayen", "SK": "Slovakia", "SL": "Sierra Leone", "SM": "San Marino", "SN": "Senegal", "SO": "Somalia", "SR": "Suriname", "SS": "South Sudan", "ST": "São Tomé and Príncipe", "SV": "El Salvador", "SX": "Sint Maarten", "SY": "Syria", "SZ": "Eswatini", "TC": "Turks and Caicos Islands", "TD": "Chad", "TF": "French Southern Territories", "TG": "Togo", "TH": "Thailand", "TJ": "Tajikistan", "TK": "Tokelau", "TL": "Timor-Leste", "TM": "Turkmenistan", "TN": "Tunisia", "TO": "Tonga", "TR": "Turkey", "TT": "Trinidad and Tobago", "TV": "Tuvalu", "TW": "Taiwan", "TZ": "Tanzania", "UA": "Ukraine", "UG": "Uganda", "UM": "United States Minor Outlying Islands", "US": "USA", "UY": "Uruguay", "UZ": "Uzbekistan", "VA": "Vatican City", "VC": "Saint Vincent and the Grenadines", "VE": "Venezuela", "VG": "Virgin Islands (British)", "VI": "Virgin Islands (U.S.)", "VN": "Vietnam", "VU": "Vanuatu", "WF": "Wallis and Futuna", "WS": "Samoa", "YE": "Yemen", "YT": "Mayotte", "ZA": "South Africa", "ZM": "Zambia", "ZW": "Zimbabwe" }
+  "country": { "GLOBAL": "Global", "AD": "Andorra", "AE": "United Arab Emirates", "AF": "Afghanistan", "AG": "Antigua and Barbuda", "AI": "Anguilla", "AL": "Albania", "AM": "Armenia", "AO": "Angola", "AQ": "Antarctica", "AR": "Argentina", "AS": "American Samoa", "AT": "Austria", "AU": "Australia", "AW": "Aruba", "AX": "Åland Islands", "AZ": "Azerbaijan", "BA": "Bosnia and Herzegovina", "BB": "Barbados", "BD": "Bangladesh", "BE": "Belgium", "BF": "Burkina Faso", "BG": "Bulgaria", "BH": "Bahrain", "BI": "Burundi", "BJ": "Benin", "BL": "Saint Barthélemy", "BM": "Bermuda", "BN": "Brunei", "BO": "Bolivia", "BQ": "Bonaire, Sint Eustatius and Saba", "BR": "Brazil", "BS": "Bahamas", "BT": "Bhutan", "BV": "Bouvet Island", "BW": "Botswana", "BY": "Belarus", "BZ": "Belize", "CA": "Canada", "CC": "Cocos (Keeling) Islands", "CD": "Congo (DRC)", "CF": "Central African Republic", "CG": "Congo (Republic)", "CH": "Switzerland", "CI": "Côte d'Ivoire", "CK": "Cook Islands", "CL": "Chile", "CM": "Cameroon", "CN": "China", "CO": "Colombia", "CR": "Costa Rica", "CU": "Cuba", "CV": "Cape Verde", "CW": "Curaçao", "CX": "Christmas Island", "CY": "Cyprus", "CZ": "Czechia", "DE": "Germany", "DJ": "Djibouti", "DK": "Denmark", "DM": "Dominica", "DO": "Dominican Republic", "DZ": "Algeria", "EC": "Ecuador", "EE": "Estonia", "EG": "Egypt", "EH": "Western Sahara", "ER": "Eritrea", "ES": "Spain", "ET": "Ethiopia", "EU": "EU", "FI": "Finland", "FJ": "Fiji", "FK": "Falkland Islands", "FM": "Micronesia", "FO": "Faroe Islands", "FR": "France", "GA": "Gabon", "GB": "United Kingdom", "GD": "Grenada", "GE": "Georgia", "GF": "French Guiana", "GG": "Guernsey", "GH": "Ghana", "GI": "Gibraltar", "GL": "Greenland", "GM": "Gambia", "GN": "Guinea", "GP": "Guadeloupe", "GQ": "Equatorial Guinea", "GR": "Greece", "GT": "Guatemala", "GU": "Guam", "GW": "Guinea-Bissau", "GY": "Guyana", "HK": "Hong Kong", "HM": "Heard Island and McDonald Islands", "HN": "Honduras", "HR": "Croatia", "HT": "Haiti", "HU": "Hungary", "ID": "Indonesia", "IE": "Ireland", "IL": "Israel", "IM": "Isle of Man", "IN": "India", "IO": "British Indian Ocean Territory", "IQ": "Iraq", "IR": "Iran", "IS": "Iceland", "IT": "Italy", "JE": "Jersey", "JM": "Jamaica", "JO": "Jordan", "JP": "Japan", "KE": "Kenya", "KG": "Kyrgyzstan", "KH": "Cambodia", "KI": "Kiribati", "KM": "Comoros", "KN": "Saint Kitts and Nevis", "KP": "North Korea", "KR": "South Korea", "KW": "Kuwait", "KY": "Cayman Islands", "KZ": "Kazakhstan", "LA": "Laos", "LB": "Lebanon", "LC": "Saint Lucia", "LI": "Liechtenstein", "LK": "Sri Lanka", "LR": "Liberia", "LS": "Lesotho", "LT": "Lithuania", "LU": "Luxembourg", "LV": "Latvia", "LY": "Libya", "MA": "Morocco", "MC": "Monaco", "MD": "Moldova", "ME": "Montenegro", "MF": "Saint Martin", "MG": "Madagascar", "MH": "Marshall Islands", "MK": "North Macedonia", "ML": "Mali", "MM": "Myanmar", "MN": "Mongolia", "MO": "Macau", "MP": "Northern Mariana Islands", "MQ": "Martinique", "MR": "Mauritania", "MS": "Montserrat", "MT": "Malta", "MU": "Mauritius", "MV": "Maldives", "MW": "Malawi", "MX": "Mexico", "MY": "Malaysia", "MZ": "Mozambique", "NA": "Namibia", "NC": "New Caledonia", "NE": "Niger", "NF": "Norfolk Island", "NG": "Nigeria", "NI": "Nicaragua", "NL": "Netherlands", "NO": "Norway", "NP": "Nepal", "NR": "Nauru", "NU": "Niue", "NZ": "New Zealand", "OM": "Oman", "PA": "Panama", "PE": "Peru", "PF": "French Polynesia", "PG": "Papua New Guinea", "PH": "Philippines", "PK": "Pakistan", "PL": "Poland", "PM": "Saint Pierre and Miquelon", "PN": "Pitcairn", "PR": "Puerto Rico", "PS": "Palestine", "PT": "Portugal", "PW": "Palau", "PY": "Paraguay", "QA": "Qatar", "RE": "Réunion", "RO": "Romania", "RS": "Serbia", "RU": "Russia", "RW": "Rwanda", "SA": "Saudi Arabia", "SB": "Solomon Islands", "SC": "Seychelles", "SD": "Sudan", "SE": "Sweden", "SG": "Singapore", "SH": "Saint Helena", "SI": "Slovenia", "SJ": "Svalbard and Jan Mayen", "SK": "Slovakia", "SL": "Sierra Leone", "SM": "San Marino", "SN": "Senegal", "SO": "Somalia", "SR": "Suriname", "SS": "South Sudan", "ST": "São Tomé and Príncipe", "SV": "El Salvador", "SX": "Sint Maarten", "SY": "Syria", "SZ": "Eswatini", "TC": "Turks and Caicos Islands", "TD": "Chad", "TF": "French Southern Territories", "TG": "Togo", "TH": "Thailand", "TJ": "Tajikistan", "TK": "Tokelau", "TL": "Timor-Leste", "TM": "Turkmenistan", "TN": "Tunisia", "TO": "Tonga", "TR": "Turkey", "TT": "Trinidad and Tobago", "TV": "Tuvalu", "TW": "Taiwan", "TZ": "Tanzania", "UA": "Ukraine", "UG": "Uganda", "UM": "United States Minor Outlying Islands", "US": "USA", "UY": "Uruguay", "UZ": "Uzbekistan", "VA": "Vatican City", "VC": "Saint Vincent and the Grenadines", "VE": "Venezuela", "VG": "Virgin Islands (British)", "VI": "Virgin Islands (U.S.)", "VN": "Vietnam", "VU": "Vanuatu", "WF": "Wallis and Futuna", "WS": "Samoa", "YE": "Yemen", "YT": "Mayotte", "ZA": "South Africa", "ZM": "Zambia", "ZW": "Zimbabwe" },
+  "riskDeleteDialog": {
+    "title": "Delete risk",
+    "messages": {
+      "deleted": "Risk deleted."
+    },
+    "errors": {
+      "delete": "Failed to delete risk"
+    },
+    "actions": {
+      "delete": "Delete risk"
+    },
+    "confirmation": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This action cannot be undone. Unlink its scenarios, documents, internal controls and findings first: a risk that is still linked to them can't be deleted.",
+    "confirmationWithHistory_one": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analysis. Deleting it will remove that history. Unlink its scenarios, documents, internal controls and findings first: a risk that is still linked to them can't be deleted.",
+    "confirmationWithHistory_other": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analyses. Deleting it will remove that history. Unlink its scenarios, documents, internal controls and findings first: a risk that is still linked to them can't be deleted."
+  },
+  "riskListItem": {
+    "actions": {
+      "menu": "Actions for {{referenceId}}",
+      "edit": "Edit",
+      "delete": "Delete"
+    }
+  },
+  "riskAnalysisFields": {
+    "name": "Name",
+    "description": "Description",
+    "matrixSize": "Matrix size",
+    "periodStart": "Period start",
+    "periodEnd": "Period end",
+    "placeholders": {
+      "name": "e.g. Platform threat model 2026",
+      "description": "Describe the scope and purpose of this analysis"
+    },
+    "validation": {
+      "nameRequired": "Name is required",
+      "periodEndBeforeStart": "Period end must be on or after period start"
+    }
+  },
+  "mitigationDialogFields": {
+    "risk": "{{referenceId}} · {{name}}",
+    "treatment": "Treatment",
+    "owner": "Owner",
+    "ownerRequired": "Select an owner",
+    "likelihoodRequired": "Select a likelihood",
+    "impactRequired": "Select an impact",
+    "scoreOption": "{{value}} - {{label}}",
+    "residualAboveInherent": "Residual risk is higher than inherent risk. Check the scores, or save if this is intended."
+  },
+  "mitigationDeleteDialog": {
+    "title": "Delete mitigation",
+    "confirmation": "This will permanently delete the mitigation for “{{risk}}” in “{{analysis}}”. This action cannot be undone.",
+    "messages": {
+      "deleted": "Mitigation deleted."
+    },
+    "errors": {
+      "delete": "Failed to delete mitigation"
+    },
+    "actions": {
+      "delete": "Delete mitigation"
+    }
+  }
 }

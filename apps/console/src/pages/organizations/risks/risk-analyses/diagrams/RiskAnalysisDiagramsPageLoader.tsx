@@ -23,11 +23,11 @@ import { useQueryLoader } from "react-relay";
 import { useParams } from "react-router";
 
 import type { RiskAnalysisDiagramsPageQuery } from "#/__generated__/core/RiskAnalysisDiagramsPageQuery.graphql";
-import { LinkCardSkeleton } from "#/components/skeletons/LinkCardSkeleton";
 
 import RiskAnalysisDiagramsPage, {
   riskAnalysisDiagramsPageQuery,
 } from "./RiskAnalysisDiagramsPage";
+import { RiskAnalysisDiagramsPageSkeleton } from "./RiskAnalysisDiagramsPageSkeleton";
 
 export default function RiskAnalysisDiagramsPageLoader() {
   const { riskAnalysisId } = useParams<{ riskAnalysisId: string }>();
@@ -46,11 +46,11 @@ export default function RiskAnalysisDiagramsPageLoader() {
     : null;
 
   if (currentQueryRef == null) {
-    return <LinkCardSkeleton />;
+    return <RiskAnalysisDiagramsPageSkeleton />;
   }
 
   return (
-    <Suspense key={riskAnalysisId} fallback={<LinkCardSkeleton />}>
+    <Suspense key={riskAnalysisId} fallback={<RiskAnalysisDiagramsPageSkeleton />}>
       <RiskAnalysisDiagramsPage queryRef={currentQueryRef} />
     </Suspense>
   );

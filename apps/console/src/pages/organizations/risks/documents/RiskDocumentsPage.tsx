@@ -18,9 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { graphql, type PreloadedQuery, usePaginationFragment, usePreloadedQuery } from "react-relay";
 
+import type { RiskDocumentsPage_risk$key } from "#/__generated__/core/RiskDocumentsPage_risk.graphql";
 import type { RiskDocumentsPageQuery } from "#/__generated__/core/RiskDocumentsPageQuery.graphql";
+import type { RiskDocumentsPageRefetchQuery } from "#/__generated__/core/RiskDocumentsPageRefetchQuery.graphql";
 import { LinkedDocumentsCard } from "#/components/documents/LinkedDocumentsCard";
 import { useMutationWithIncrement } from "#/hooks/useMutationWithIncrement";
 
@@ -29,21 +31,34 @@ export const riskDocumentsPageQuery = graphql`
     node(id: $riskId) {
       __typename
       ... on Risk {
-        id
-        canCreateDocumentMapping: permission(
-          action: "risk-management:risk:create-document-mapping"
-        )
-        canDeleteDocumentMapping: permission(
-          action: "risk-management:risk:delete-document-mapping"
-        )
-        documents(first: 100) @connection(key: "RiskDocumentsPage_documents") @required(action: THROW) {
-          __id
-          edges {
-            node {
-              id
-              ...LinkedDocumentsCardFragment
-            }
-          }
+        ...RiskDocumentsPage_risk
+      }
+    }
+  }
+`;
+
+const riskFragment = graphql`
+  fragment RiskDocumentsPage_risk on Risk
+  @refetchable(queryName: "RiskDocumentsPageRefetchQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 50 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
+    id
+    canCreateDocumentMapping: permission(
+      action: "risk-management:risk:create-document-mapping"
+    )
+    canDeleteDocumentMapping: permission(
+      action: "risk-management:risk:delete-document-mapping"
+    )
+    documents(first: $first, after: $after)
+      @connection(key: "RiskDocumentsPage_documents") @required(action: THROW) {
+      __id
+      totalCount
+      edges {
+        node {
+          id
+          ...LinkedDocumentsCardFragment
         }
       }
     }
@@ -86,41 +101,42 @@ export default function RiskDocumentsPage(props: RiskDocumentsPageProps) {
   if (data.node?.__typename !== "Risk") {
     throw new Error("Risk not found");
   }
-  const risk = data.node;
+  const { data: risk, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+    RiskDocumentsPageRefetchQuery,
+    RiskDocumentsPage_risk$key
+  >(riskFragment, data.node);
   const connectionId = risk.documents.__id;
   const documents = risk.documents.edges.map(edge => edge.node);
-
-  const readOnly = !risk.canCreateDocumentMapping && !risk.canDeleteDocumentMapping;
 
   const incrementOptions = {
     id: risk.id,
     node: "documents(first:0)",
   };
-  const [detachDocument, isDetaching] = useMutationWithIncrement(
+  const [detachDocument] = useMutationWithIncrement(
     detachDocumentMutation,
     {
       ...incrementOptions,
       value: -1,
     },
   );
-  const [attachDocument, isAttaching] = useMutationWithIncrement(
+  const [attachDocument] = useMutationWithIncrement(
     attachDocumentMutation,
     {
       ...incrementOptions,
       value: 1,
     },
   );
-  const isLoading = isDetaching || isAttaching;
 
   return (
     <LinkedDocumentsCard
-      disabled={isLoading}
       documents={documents}
+      pagination={{ totalCount: risk.documents.totalCount, hasNext, isLoadingNext, loadNext }}
       onAttach={attachDocument}
       onDetach={detachDocument}
       params={{ riskId: risk.id }}
       connectionId={connectionId}
-      readOnly={readOnly}
+      canLink={risk.canCreateDocumentMapping}
+      canUnlink={risk.canDeleteDocumentMapping}
     />
   );
 }

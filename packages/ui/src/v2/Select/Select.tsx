@@ -19,15 +19,35 @@
 // SOFTWARE.
 
 import { Select as BaseSelect } from "@base-ui/react/select";
+import { useMemo } from "react";
+
+import { SelectFieldProvider, type SelectFieldState } from "./context";
 
 // Root of the select (Radix "Select"). Controlled the same way as Base UI's
 // Select: `value` / `onValueChange`, or left uncontrolled. Generic over the
 // option value type. See contrib/claude/ui.md.
 export type SelectProps<Value = string, Multiple extends boolean | undefined = false>
-  = BaseSelect.Root.Props<Value, Multiple>;
+  = BaseSelect.Root.Props<Value, Multiple> & SelectFieldState;
 
 export function Select<Value = string, Multiple extends boolean | undefined = false>(
   props: SelectProps<Value, Multiple>,
 ) {
-  return <BaseSelect.Root {...props} />;
+  const {
+    "aria-invalid": invalid,
+    "aria-describedby": describedBy,
+    ...rest
+  } = props;
+  const fieldState = useMemo<SelectFieldState>(
+    () => ({
+      ...(invalid ? { "aria-invalid": true } : {}),
+      ...(describedBy ? { "aria-describedby": describedBy } : {}),
+    }),
+    [describedBy, invalid],
+  );
+
+  return (
+    <SelectFieldProvider value={fieldState}>
+      <BaseSelect.Root {...rest} />
+    </SelectFieldProvider>
+  );
 }

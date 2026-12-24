@@ -18,11 +18,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, IconChevronDown, IconPlusLarge, IconTrashCan, InternalControlBadge, Spinner } from "@probo/ui";
-import { useRef } from "react";
+import { LinkBreakIcon, LinkIcon, PlusIcon } from "@phosphor-icons/react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { Link } from "@probo/ui/src/v2/Link/Link";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment, usePaginationFragment } from "react-relay";
-import { Link } from "react-router";
 
 import type { TreatmentPlanInternalControlList_internalControl$key } from "#/__generated__/core/TreatmentPlanInternalControlList_internalControl.graphql";
 import type { TreatmentPlanInternalControlList_meta$key } from "#/__generated__/core/TreatmentPlanInternalControlList_meta.graphql";
@@ -30,10 +34,13 @@ import type { TreatmentPlanInternalControlList_treatmentPlan$key } from "#/__gen
 import type { TreatmentPlanInternalControlListCreateMutation } from "#/__generated__/core/TreatmentPlanInternalControlListCreateMutation.graphql";
 import type { TreatmentPlanInternalControlListDetachMutation } from "#/__generated__/core/TreatmentPlanInternalControlListDetachMutation.graphql";
 import type { TreatmentPlanInternalControlListPaginationQuery } from "#/__generated__/core/TreatmentPlanInternalControlListPaginationQuery.graphql";
-import { LinkedInternalControlDialog } from "#/components/internal-controls/LinkedInternalControlsDialog";
+import { InternalControlStatusBadge } from "#/components/internal-controls/InternalControlStatusBadge";
+import { LinkedInternalControlsDialog } from "#/components/internal-controls/LinkedInternalControlsDialog";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { useMutation } from "#/lib/relay/useMutation";
 import InternalControlFormDialog from "#/pages/organizations/internal-controls/dialog/InternalControlFormDialog";
+
+import { treatmentPlanInternalControls } from "../variants";
 
 const PAGE_SIZE = 50;
 
@@ -181,158 +188,128 @@ export function TreatmentPlanInternalControlList({
     );
   const internalControls = treatmentPlan.internalControls?.edges?.map(edge => edge.node) ?? [];
   const connectionId = treatmentPlan.internalControls?.__id ?? "";
-  const [attachInternalControl, isAttaching] = useMutation<TreatmentPlanInternalControlListCreateMutation>(
+  const [attachInternalControl] = useMutation<TreatmentPlanInternalControlListCreateMutation>(
     attachInternalControlMutation,
+    { errorToast: t("mitigationInternalControlList.errors.link") },
   );
-  const [detachInternalControl, isDetaching] = useMutation<TreatmentPlanInternalControlListDetachMutation>(
+  const [detachInternalControl] = useMutation<TreatmentPlanInternalControlListDetachMutation>(
     detachInternalControlMutation,
+    { errorToast: t("mitigationInternalControlList.errors.unlink") },
   );
-  const isLoading = isAttaching || isDetaching;
-  const inFlightRef = useRef(false);
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
+  const [linkOpen, setLinkOpen] = useState(false);
   const accepted = meta.treatment === "ACCEPTED";
   const hasAsOf = treatmentPlan.internalControls?.asOf != null;
   const readOnly = !meta.canUpdate || accepted || hasAsOf;
   const canCreateInternalControl = meta.organization.canCreateInternalControl;
 
-  const onAttach = async (internalControlId: string) => {
-    if (inFlightRef.current || isLoading) {
+  async function change(internalControlId: string, mutate: () => Promise<unknown>) {
+    if (pendingIds.has(internalControlId)) {
       return;
     }
 
-    inFlightRef.current = true;
+    setPendingIds(ids => new Set(ids).add(internalControlId));
     try {
-      await attachInternalControl({
-        variables: {
-          input: {
-            internalControlId,
-            mitigationId: treatmentPlan.id,
-          },
-          connections: [connectionId],
-        },
-      });
+      await mutate();
       onChanged?.();
+    } catch {
+      // useMutation shows the error.
     } finally {
-      inFlightRef.current = false;
+      setPendingIds(ids => new Set([...ids].filter(id => id !== internalControlId)));
     }
-  };
+  }
 
-  const onDetach = async (internalControlId: string) => {
-    if (inFlightRef.current || isLoading) {
-      return;
-    }
+  function variables(internalControlId: string) {
+    return {
+      input: { internalControlId, mitigationId: treatmentPlan.id },
+      connections: [connectionId],
+    };
+  }
 
-    inFlightRef.current = true;
-    try {
-      await detachInternalControl({
-        variables: {
-          input: {
-            internalControlId,
-            mitigationId: treatmentPlan.id,
-          },
-          connections: [connectionId],
-        },
-      });
-      onChanged?.();
-    } finally {
-      inFlightRef.current = false;
-    }
-  };
+  function handleLink(internalControlId: string) {
+    return change(internalControlId, () => attachInternalControl({ variables: variables(internalControlId) }));
+  }
+
+  function handleUnlink(internalControlId: string) {
+    return change(internalControlId, () => detachInternalControl({ variables: variables(internalControlId) }));
+  }
+
+  const { root, header, actions, list, loadMore } = treatmentPlanInternalControls();
 
   return (
-    <div className="space-y-2" onClick={event => event.stopPropagation()}>
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium text-txt-primary">
+    <div className={root()}>
+      <div className={header()}>
+        <Heading level={3} size={2} weight="medium" highContrast>
           {t("mitigationInternalControlList.title")}
-        </h3>
+        </Heading>
         {!readOnly && (
-          <div className="flex items-center gap-3">
+          <div className={actions()}>
             {canCreateInternalControl && (
-              <InternalControlFormDialog onCreated={onAttach}>
-                <button
-                  type="button"
-                  disabled={isLoading}
-                  className="flex cursor-pointer items-center gap-1 text-sm text-txt-secondary hover:text-txt-primary disabled:opacity-60"
-                >
-                  <IconPlusLarge size={16} />
+              <InternalControlFormDialog onCreated={handleLink}>
+                <Button variant="soft" color="neutral" iconStart={<PlusIcon />}>
                   {t("mitigationInternalControlList.actions.create")}
-                </button>
+                </Button>
               </InternalControlFormDialog>
             )}
-            <LinkedInternalControlDialog
-              connectionId={connectionId}
-              disabled={isLoading}
+            <Button variant="soft" color="neutral" iconStart={<LinkIcon />} onClick={() => setLinkOpen(true)}>
+              {t("mitigationInternalControlList.actions.link")}
+            </Button>
+            <LinkedInternalControlsDialog
+              open={linkOpen}
+              onOpenChange={setLinkOpen}
               linkedInternalControls={internalControls}
-              onLink={(internalControlId) => {
-                void onAttach(internalControlId);
-              }}
-              onUnlink={(internalControlId) => {
-                void onDetach(internalControlId);
-              }}
-            >
-              <button
-                type="button"
-                disabled={isLoading}
-                className="flex cursor-pointer items-center gap-1 text-sm text-txt-secondary hover:text-txt-primary disabled:opacity-60"
-              >
-                <IconPlusLarge size={16} />
-                {t("mitigationInternalControlList.actions.link")}
-              </button>
-            </LinkedInternalControlDialog>
+              pendingIds={pendingIds}
+              onLink={id => void handleLink(id)}
+              onUnlink={id => void handleUnlink(id)}
+            />
           </div>
         )}
       </div>
-      {internalControls.length === 0 && (
-        <p className="text-sm text-txt-secondary">
-          {accepted
-            ? t("mitigationInternalControlList.acceptedEmpty")
-            : t("mitigationInternalControlList.empty")}
-        </p>
-      )}
-      {internalControls.length > 0 && (
-        <ul
-          className={
-            readOnly
-              ? "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 divide-y divide-border-low"
-              : "grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-8 divide-y divide-border-low"
-          }
-        >
-          {internalControls.map(internalControl => (
-            <InternalControlRow
-              key={internalControl.id}
-              internalControlKey={internalControl}
-              readOnly={readOnly}
-              hasAsOf={hasAsOf}
-              disabled={isLoading}
-              onDetach={(internalControlId) => {
-                void onDetach(internalControlId);
-              }}
-            />
-          ))}
-        </ul>
-      )}
+      {internalControls.length === 0
+        ? (
+            <Text size={2}>
+              {accepted
+                ? t("mitigationInternalControlList.acceptedEmpty")
+                : t("mitigationInternalControlList.empty")}
+            </Text>
+          )
+        : (
+            <ul className={list()}>
+              {internalControls.map(internalControl => (
+                <TreatmentPlanInternalControlListItem
+                  key={internalControl.id}
+                  internalControlKey={internalControl}
+                  readOnly={readOnly}
+                  hasAsOf={hasAsOf}
+                  disabled={pendingIds.has(internalControl.id)}
+                  onDetach={id => void handleUnlink(id)}
+                />
+              ))}
+            </ul>
+          )}
       {hasNext && (
         <Button
-          variant="tertiary"
-          className="mx-auto"
-          disabled={isLoadingNext}
-          icon={isLoadingNext ? Spinner : IconChevronDown}
+          variant="ghost"
+          color="neutral"
+          className={loadMore()}
+          loading={isLoadingNext}
           onClick={() => loadNext(PAGE_SIZE)}
         >
-          {t("mitigationInternalControlList.actions.showMore")}
+          {t("common.actions.loadMore")}
         </Button>
       )}
     </div>
   );
 }
 
-function InternalControlRow({
+function TreatmentPlanInternalControlListItem({
   internalControlKey,
   readOnly,
   hasAsOf,
   disabled,
   onDetach,
 }: {
-  internalControlKey: TreatmentPlanInternalControlList_internalControl$key & { id: string };
+  internalControlKey: TreatmentPlanInternalControlList_internalControl$key;
   readOnly: boolean;
   hasAsOf: boolean;
   disabled: boolean;
@@ -342,41 +319,37 @@ function InternalControlRow({
   const organizationId = useOrganizationId();
   const internalControl = useFragment(internalControlFragment, internalControlKey);
   const deleted = internalControl.name === "";
+  const label = deleted ? t("mitigationInternalControlList.deleted") : internalControl.name;
+  const { item, name, status } = treatmentPlanInternalControls();
 
   return (
-    <li className="col-span-full grid grid-cols-subgrid items-center py-2.5">
-      {deleted
-        ? (
-            <span className="min-w-0 truncate text-sm text-txt-secondary">
-              {t("mitigationInternalControlList.deleted")}
-            </span>
-          )
-        : hasAsOf
-          ? (
-              <span className="min-w-0 truncate text-sm text-txt-primary">
-                {internalControl.name}
-              </span>
-            )
-          : (
-              <Link
-                to={`/organizations/${organizationId}/governance/internal-controls/${internalControl.id}`}
-                className="min-w-0 truncate text-sm text-txt-primary hover:underline"
-              >
-                {internalControl.name}
-              </Link>
-            )}
-      <InternalControlBadge state={internalControl.implementationStatus} />
-      {!readOnly && (
-        <button
-          type="button"
-          disabled={disabled}
-          className="cursor-pointer justify-self-end p-0.5 text-txt-tertiary hover:text-txt-primary disabled:pointer-events-none disabled:opacity-60"
-          aria-label={t("mitigationInternalControlList.actions.unlink")}
-          onClick={() => onDetach(internalControl.id)}
-        >
-          <IconTrashCan size={16} />
-        </button>
-      )}
+    <li className={item()}>
+      {deleted || hasAsOf
+        ? <Text size={2} highContrast={!deleted} className={name()}>{label}</Text>
+        : (
+            <Link
+              highContrast
+              underline={false}
+              to={`/organizations/${organizationId}/governance/internal-controls/${internalControl.id}`}
+              className={name()}
+            >
+              {label}
+            </Link>
+          )}
+      <div className={status()}>
+        <InternalControlStatusBadge status={internalControl.implementationStatus} />
+        {!readOnly && (
+          <IconButton
+            variant="ghost"
+            color="neutral"
+            disabled={disabled}
+            aria-label={t("mitigationInternalControlList.actions.unlink", { name: label })}
+            onClick={() => onDetach(internalControl.id)}
+          >
+            <LinkBreakIcon />
+          </IconButton>
+        )}
+      </div>
     </li>
   );
 }

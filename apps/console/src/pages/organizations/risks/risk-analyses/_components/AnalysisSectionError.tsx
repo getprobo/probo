@@ -18,9 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, Card } from "@probo/ui";
-import { type ReactNode } from "react";
-import { ErrorBoundary } from "react-error-boundary";
+import { Card } from "@probo/ui/src/v2/Card/Card";
+import { ErrorBoundary } from "@probo/ui/src/v2/ErrorBoundary/ErrorBoundary";
+import { InlineError } from "@probo/ui/src/v2/InlineError/InlineError";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 interface AnalysisSectionErrorProps {
@@ -32,14 +33,13 @@ export function AnalysisSectionError({ children }: AnalysisSectionErrorProps) {
 
   return (
     <ErrorBoundary
-      fallbackRender={({ resetErrorBoundary }) => (
-        <Card padded>
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-txt-secondary">{t("common.error")}</p>
-            <Button variant="secondary" onClick={resetErrorBoundary}>
-              {t("common.actions.tryAgain")}
-            </Button>
-          </div>
+      fallback={(_, reset) => (
+        <Card size={3} variant="soft">
+          <InlineError
+            message={t("riskAnalysisDetailPage.errors.section")}
+            onRetry={reset}
+            retryLabel={t("common.actions.tryAgain")}
+          />
         </Card>
       )}
     >

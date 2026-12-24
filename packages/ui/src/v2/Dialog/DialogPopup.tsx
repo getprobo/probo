@@ -65,7 +65,15 @@ export function DialogPopup(props: DialogPopupProps) {
           <BaseDialog.Popup className={slots.popup({ className })} {...popupProps}>
             {children}
           </BaseDialog.Popup>
-          <div ref={setOverlayRoot} className={slots.overlayRoot()} data-dialog-overlay-root="" />
+          {/* A modal dialog sets aria-hidden on everything around its popup
+              except nested Base UI portals. The marker keeps the menus in
+              this host readable by assistive technology. */}
+          <div
+            ref={setOverlayRoot}
+            className={slots.overlayRoot()}
+            data-dialog-overlay-root=""
+            data-base-ui-portal=""
+          />
         </OverlayPortalRootContext.Provider>
       </DialogSlotsProvider>
     </BaseDialog.Portal>
