@@ -166,6 +166,158 @@ export const description: INodeProperties[] = [
 		default: '',
 		description: 'The headquarter address shown on the compliance page',
 	},
+	{
+		displayName: 'Appearance',
+		name: 'appearance',
+		type: 'collection',
+		placeholder: 'Add Appearance Option',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['compliancePortal'],
+				operation: ['update'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Accent Color',
+				name: 'accentColor',
+				type: 'string',
+				placeholder: '#2563eb',
+				default: '',
+				description: 'Brand accent hex color (#RRGGBB). Empty string clears the value.',
+			},
+			{
+				displayName: 'Accent Focus Ring',
+				name: 'accentFocusRing',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to use brand accent color for keyboard focus rings',
+			},
+			{
+				displayName: 'Active Nav Accent',
+				name: 'activeNavAccent',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to highlight the active navigation item with the accent color',
+			},
+			{
+				displayName: 'Corner Radius',
+				name: 'radius',
+				type: 'options',
+				options: [
+					{ name: 'Default', value: 'DEFAULT' },
+					{ name: 'None (Sharp)', value: 'NONE' },
+					{ name: 'Small (Compact)', value: 'SMALL' },
+					{ name: 'Large (Rounded)', value: 'LARGE' },
+				],
+				default: 'DEFAULT',
+				description: 'Corner radius scale for buttons and cards',
+			},
+			{
+				displayName: 'Custom CSS',
+				name: 'customCss',
+				type: 'string',
+				typeOptions: {
+					rows: 6,
+				},
+				default: '',
+				description: 'Custom CSS applied to the public compliance page. Empty string clears the value.',
+			},
+			{
+				displayName: 'Dark Accent Color',
+				name: 'darkAccentColor',
+				type: 'string',
+				placeholder: '#609ffa',
+				default: '',
+				description: 'Dark mode accent hex color (#RRGGBB). Empty string clears the value.',
+			},
+			{
+				displayName: 'Dark Background Color',
+				name: 'darkBackgroundColor',
+				type: 'string',
+				placeholder: '#091323',
+				default: '',
+				description: 'Dark mode page background hex color (#RRGGBB). Empty string clears the value.',
+			},
+			{
+				displayName: 'Dark Surface Color',
+				name: 'darkSurfaceColor',
+				type: 'string',
+				placeholder: '#101c30',
+				default: '',
+				description: 'Dark mode card and header surface hex color (#RRGGBB). Empty string clears the value.',
+			},
+			{
+				displayName: 'Dark Text Color',
+				name: 'darkTextColor',
+				type: 'string',
+				placeholder: '#f1f6ff',
+				default: '',
+				description: 'Dark mode primary text hex color (#RRGGBB). Empty string clears the value.',
+			},
+			{
+				displayName: 'Header Style',
+				name: 'headerStyle',
+				type: 'options',
+				options: [
+					{ name: 'Default', value: 'DEFAULT' },
+					{ name: 'Bordered', value: 'BORDERED' },
+					{ name: 'Elevated', value: 'ELEVATED' },
+				],
+				default: 'DEFAULT',
+				description: 'Header divider treatment',
+			},
+			{
+				displayName: 'Light Background Color',
+				name: 'lightBackgroundColor',
+				type: 'string',
+				placeholder: '#f6f8fc',
+				default: '',
+				description: 'Light mode page background hex color (#RRGGBB). Empty string clears the value.',
+			},
+			{
+				displayName: 'Light Surface Color',
+				name: 'lightSurfaceColor',
+				type: 'string',
+				placeholder: '#ffffff',
+				default: '',
+				description: 'Light mode card and header surface hex color (#RRGGBB). Empty string clears the value.',
+			},
+			{
+				displayName: 'Light Text Color',
+				name: 'lightTextColor',
+				type: 'string',
+				placeholder: '#101a2b',
+				default: '',
+				description: 'Light mode primary text hex color (#RRGGBB). Empty string clears the value.',
+			},
+			{
+				displayName: 'Neutral Palette',
+				name: 'neutralPalette',
+				type: 'options',
+				options: [
+					{ name: 'Sand (Default)', value: 'SAND' },
+					{ name: 'Slate', value: 'SLATE' },
+					{ name: 'Gray', value: 'GRAY' },
+					{ name: 'Zinc', value: 'ZINC' },
+				],
+				default: 'SAND',
+				description: 'Neutral surface palette for the compliance page',
+			},
+			{
+				displayName: 'Primary Button Style',
+				name: 'primaryButtonStyle',
+				type: 'options',
+				options: [
+					{ name: 'Neutral (Default)', value: 'DEFAULT' },
+					{ name: 'Brand Accent', value: 'ACCENT' },
+				],
+				default: 'DEFAULT',
+				description: 'Style for primary action buttons',
+			},
+		],
+	},
 ];
 
 export async function execute(
@@ -180,6 +332,7 @@ export async function execute(
 	const websiteUrl = this.getNodeParameter('websiteUrl', itemIndex, '') as string;
 	const email = this.getNodeParameter('email', itemIndex, '') as string;
 	const headquarterAddress = this.getNodeParameter('headquarterAddress', itemIndex, '') as string;
+	const appearance = this.getNodeParameter('appearance', itemIndex, {}) as Record<string, unknown>;
 	const entityName = this.getNodeParameter('entityName', itemIndex, '') as string;
 
 	const query = `
@@ -190,11 +343,28 @@ export async function execute(
 					active
 					searchEngineIndexing
 					capabilities { rightsRequests }
+					theme {
+						neutralPalette
+						accentColor
+						darkAccentColor
+						lightBackgroundColor
+						lightSurfaceColor
+						lightTextColor
+						darkBackgroundColor
+						darkSurfaceColor
+						darkTextColor
+						primaryButtonStyle
+						headerStyle
+						activeNavAccent
+						accentFocusRing
+						radius
+					}
 					entityName
 					description
 					websiteUrl
 					email
 					headquarterAddress
+					customCss
 					createdAt
 					updatedAt
 				}
@@ -202,15 +372,45 @@ export async function execute(
 		}
 	`;
 
-	const input: Record<string, unknown> = {
-		compliancePortalId,
-		entityName,
-		description,
-		websiteUrl,
-		email,
-		headquarterAddress,
-	};
+	const input: Record<string, unknown> = { compliancePortalId };
+	if (entityName) input.entityName = entityName;
+	if (description) input.description = description;
+	if (websiteUrl) input.websiteUrl = websiteUrl;
+	if (email) input.email = email;
+	if (headquarterAddress) input.headquarterAddress = headquarterAddress;
 	if (active !== undefined) input.active = active;
+	if ('customCss' in appearance) {
+		const css = String(appearance.customCss ?? '');
+		input.customCss = css.trim().length > 0 ? css : null;
+	}
+	const theme: Record<string, unknown> = {};
+	const clearableColorFields = [
+		'accentColor',
+		'darkAccentColor',
+		'lightBackgroundColor',
+		'lightSurfaceColor',
+		'lightTextColor',
+		'darkBackgroundColor',
+		'darkSurfaceColor',
+		'darkTextColor',
+	] as const;
+	for (const field of clearableColorFields) {
+		if (field in appearance) {
+			const val = String(appearance[field] ?? '').trim();
+			theme[field] = val.length > 0 ? val : null;
+		}
+	}
+	for (const field of ['neutralPalette', 'primaryButtonStyle', 'headerStyle', 'radius'] as const) {
+		if (field in appearance && appearance[field]) {
+			theme[field] = appearance[field];
+		}
+	}
+	for (const field of ['activeNavAccent', 'accentFocusRing'] as const) {
+		if (field in appearance && typeof appearance[field] === 'boolean') {
+			theme[field] = appearance[field];
+		}
+	}
+	if (Object.keys(theme).length > 0) input.theme = theme;
 	if (searchEngineIndexing) input.searchEngineIndexing = searchEngineIndexing;
 	if (rightsRequestsEnabled === 'true') input.capabilities = { rightsRequests: true };
 	if (rightsRequestsEnabled === 'false') input.capabilities = { rightsRequests: false };

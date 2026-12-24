@@ -121,6 +121,7 @@ export const COMPLIANCE_PORTAL_SECTIONS: CompliancePortalSection[] = [
     group: "pages",
     isVisible: permissions =>
       permissions.canListCustomLinks
+      || permissions.canUpdatePortal
       || (
         permissions.canListFrameworks
         && permissions.canListCommitmentGroups

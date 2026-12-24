@@ -147,6 +147,7 @@ func NewMux(cfg MuxConfig) (http.Handler, error) {
 			r.Method(http.MethodGet, complianceportal.CIMDMetadataPath, NewOAuthClientMetadataHandler(cfg.Visitor))
 			r.Method(http.MethodGet, complianceportal.BrandLogoPath, NewBrandLogoHandler(cfg.Logger, cfg.File))
 			r.Method(http.MethodGet, complianceportal.BrandDarkLogoPath, NewBrandDarkLogoHandler(cfg.Logger, cfg.File))
+			r.Method(http.MethodGet, complianceportal.BrandThemeCSSPath, NewThemeCSSHandler())
 			r.Method(http.MethodGet, complianceportal.OAuthInitiatePath, oauthInitiateHandler)
 			r.Method(http.MethodGet, complianceportal.OAuthCallbackPath, oauthCallbackHandler)
 
@@ -198,6 +199,10 @@ func compliancePageHeadData() HeadDataFunc {
 			if err == nil {
 				headData.FaviconURL = faviconURL
 			}
+		}
+
+		if themeCSS := visitor.RenderThemeCSS(tc.Theme, tc.CustomCSS); themeCSS != "" {
+			headData.ThemeCSSURL = themeCSSURL(themeCSS)
 		}
 
 		return headData

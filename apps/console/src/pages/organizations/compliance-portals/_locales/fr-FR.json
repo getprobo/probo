@@ -971,9 +971,125 @@
       "files": "Fichiers"
     }
   },
+  "appearancePage": {
+    "title": "Apparence",
+    "description": "Personnalisez le thème, les couleurs et le style de votre portail de conformité public.",
+    "unsavedChanges": "Vous avez des modifications d’apparence non enregistrées.",
+    "savedHint": "Vos choix de thème sont compilés en une feuille de style servie sur votre portail de conformité.",
+    "messages": {
+      "updated": "Apparence du portail de conformité mise à jour avec succès"
+    },
+    "errors": {
+      "update": "Échec de la mise à jour de l’apparence du portail de conformité"
+    },
+    "actions": {
+      "save": "Enregistrer l’apparence",
+      "saving": "Enregistrement...",
+      "discard": "Annuler",
+      "resetDefault": "Réinitialiser par défaut"
+    },
+    "preview": {
+      "title": "Aperçu en direct",
+      "description": "Prévisualisez le rendu de votre thème en modes clair et sombre.",
+      "light": "Clair",
+      "dark": "Sombre",
+      "tagline": "Portail de conformité",
+      "navDocuments": "Documents",
+      "navSubprocessors": "Sous-traitants",
+      "navUpdates": "Actualités",
+      "getAccess": "Demander l’accès",
+      "heroTitle": "Conformité chez {{entityName}}.",
+      "heroFallbackDescription": "Consultez notre posture de sécurité, nos certifications, nos politiques et nos sous-traitants.",
+      "compliantStatus": "Conforme",
+      "sampleDocument": "Politique de sécurité de l’information",
+      "sampleDocumentMeta": "Politique · Mis à jour récemment",
+      "publicBadge": "Public"
+    },
+    "theme": {
+      "title": "Thème",
+      "description": "Choisissez une palette de thème, puis ajustez si besoin la couleur d’accent ou les surfaces.",
+      "customized": "Personnalisé"
+    },
+    "presets": {
+      "items": {
+        "proboDefault": "Probo par défaut",
+        "slateBlue": "Ardoise bleue",
+        "midnightIndigo": "Indigo nuit",
+        "emeraldTrust": "Émeraude",
+        "monochrome": "Monochrome"
+      }
+    },
+    "colors": {
+      "auto": "Auto",
+      "invalidHex": "Couleur hexadécimale attendue (ex. {{example}})",
+      "accentColor": {
+        "label": "Couleur d’accent",
+        "description": "Utilisée pour les icônes, les mises en avant, les contours de focus et les boutons principaux en mode clair."
+      },
+      "darkAccentColor": {
+        "label": "Couleur d’accent en mode sombre (optionnel)",
+        "description": "Laissez vide pour calculer automatiquement une nuance lisible en mode sombre."
+      }
+    },
+    "surfaces": {
+      "customOverridesTitle": "Surcharges des couleurs de surface",
+      "customOverridesDescription": "Remplacez si besoin des couleurs spécifiques de fond, de carte et de texte en modes clair et sombre.",
+      "showOverrides": "Personnaliser les couleurs",
+      "hideOverrides": "Masquer les surcharges",
+      "background": "Arrière-plan de page",
+      "surface": "Surface des cartes et de l’en-tête",
+      "text": "Texte principal"
+    },
+    "components": {
+      "title": "En-tête, navigation et contrôles",
+      "description": "Configurez l’apparence des éléments interactifs et des surfaces du portail.",
+      "primaryButtonStyle": {
+        "label": "Style du bouton principal",
+        "options": {
+          "DEFAULT": "Neutre",
+          "ACCENT": "Couleur d’accent"
+        }
+      },
+      "headerStyle": {
+        "label": "Séparateur d’en-tête",
+        "options": {
+          "DEFAULT": "Par défaut",
+          "BORDERED": "Bordure nette",
+          "ELEVATED": "Ombre portée"
+        }
+      },
+      "radius": {
+        "label": "Rayon des coins",
+        "options": {
+          "DEFAULT": "Par défaut",
+          "NONE": "Anguleux",
+          "SMALL": "Compact",
+          "LARGE": "Arrondi"
+        }
+      },
+      "activeNavAccent": {
+        "label": "Mettre en avant l’onglet actif avec la couleur d’accent",
+        "description": "Teinte l’élément de navigation actif avec votre palette d’accent."
+      },
+      "accentFocusRing": {
+        "label": "Utiliser la couleur d’accent pour le contour de focus clavier",
+        "description": "Applique votre couleur d’accent aux contours :focus-visible."
+      }
+    },
+    "customCss": {
+      "title": "Avancé : CSS personnalisé",
+      "description": "Ajoutez si besoin des règles CSS brutes après la feuille de style générée.",
+      "fieldLabel": "CSS supplémentaire",
+      "placeholder": "/* Règles CSS supplémentaires optionnelles */\nheader { letter-spacing: -0.01em; }",
+      "hint": "Servi avec vos réglages de thème à l’adresse /brand/theme.css après la feuille de style de base.",
+      "tooLong": "Le CSS personnalisé dépasse la taille maximale de {{max}} octets.",
+      "characterCount": "{{count}} / {{max}} octets"
+    }
+  },
   "landingLayout": {
     "tabs": {
       "branding": "Identité",
+      "appearance": "Apparence",
       "content": "Contenu"
     }
   }

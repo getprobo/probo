@@ -16111,6 +16111,197 @@ components:
             - "null"
           description: Whether visitors can submit rights requests on the compliance portal
 
+    CompliancePortalNeutralPalette:
+      type: string
+      enum:
+        - SAND
+        - SLATE
+        - GRAY
+        - ZINC
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.CompliancePortalNeutralPalette
+
+    CompliancePortalButtonStyle:
+      type: string
+      enum:
+        - DEFAULT
+        - ACCENT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.CompliancePortalButtonStyle
+
+    CompliancePortalHeaderStyle:
+      type: string
+      enum:
+        - DEFAULT
+        - BORDERED
+        - ELEVATED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.CompliancePortalHeaderStyle
+
+    CompliancePortalRadius:
+      type: string
+      enum:
+        - DEFAULT
+        - NONE
+        - SMALL
+        - LARGE
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.CompliancePortalRadius
+
+    CompliancePortalTheme:
+      type: object
+      required:
+        - neutral_palette
+        - primary_button_style
+        - header_style
+        - active_nav_accent
+        - accent_focus_ring
+        - radius
+      properties:
+        neutral_palette:
+          $ref: "#/components/schemas/CompliancePortalNeutralPalette"
+          description: Neutral surface palette for the compliance portal
+        accent_color:
+          type:
+            - string
+            - "null"
+          description: Light-mode brand accent hex color (#RRGGBB)
+        dark_accent_color:
+          type:
+            - string
+            - "null"
+          description: Optional dark-mode brand accent hex color override (#RRGGBB)
+        light_background_color:
+          type:
+            - string
+            - "null"
+          description: Optional light-mode page background hex color (#RRGGBB)
+        light_surface_color:
+          type:
+            - string
+            - "null"
+          description: Optional light-mode card/surface hex color (#RRGGBB)
+        light_text_color:
+          type:
+            - string
+            - "null"
+          description: Optional light-mode primary text hex color (#RRGGBB)
+        dark_background_color:
+          type:
+            - string
+            - "null"
+          description: Optional dark-mode page background hex color (#RRGGBB)
+        dark_surface_color:
+          type:
+            - string
+            - "null"
+          description: Optional dark-mode card/surface hex color (#RRGGBB)
+        dark_text_color:
+          type:
+            - string
+            - "null"
+          description: Optional dark-mode primary text hex color (#RRGGBB)
+        primary_button_style:
+          $ref: "#/components/schemas/CompliancePortalButtonStyle"
+          description: Primary header button styling
+        header_style:
+          $ref: "#/components/schemas/CompliancePortalHeaderStyle"
+          description: Top header bar divider style
+        active_nav_accent:
+          type: boolean
+          description: Highlight active navigation items with the accent color
+        accent_focus_ring:
+          type: boolean
+          description: Use the brand accent color for keyboard focus outlines
+        radius:
+          $ref: "#/components/schemas/CompliancePortalRadius"
+          description: Corner radius scale for cards and controls
+
+    CompliancePortalThemeInput:
+      type: object
+      description: Partial update; omitted theme fields keep their current values
+      properties:
+        neutral_palette:
+          anyOf:
+            - $ref: "#/components/schemas/CompliancePortalNeutralPalette"
+            - type: "null"
+          description: Neutral surface palette for the compliance portal
+          go.probo.inc/mcpgen/omittable: true
+        accent_color:
+          type:
+            - string
+            - "null"
+          description: Light-mode brand accent hex color (#RRGGBB), or null to reset
+          go.probo.inc/mcpgen/omittable: true
+        dark_accent_color:
+          type:
+            - string
+            - "null"
+          description: Optional dark-mode brand accent hex color (#RRGGBB), or null to auto-derive
+          go.probo.inc/mcpgen/omittable: true
+        light_background_color:
+          type:
+            - string
+            - "null"
+          description: Optional light-mode page background hex color (#RRGGBB)
+          go.probo.inc/mcpgen/omittable: true
+        light_surface_color:
+          type:
+            - string
+            - "null"
+          description: Optional light-mode card/surface hex color (#RRGGBB)
+          go.probo.inc/mcpgen/omittable: true
+        light_text_color:
+          type:
+            - string
+            - "null"
+          description: Optional light-mode primary text hex color (#RRGGBB)
+          go.probo.inc/mcpgen/omittable: true
+        dark_background_color:
+          type:
+            - string
+            - "null"
+          description: Optional dark-mode page background hex color (#RRGGBB)
+          go.probo.inc/mcpgen/omittable: true
+        dark_surface_color:
+          type:
+            - string
+            - "null"
+          description: Optional dark-mode card/surface hex color (#RRGGBB)
+          go.probo.inc/mcpgen/omittable: true
+        dark_text_color:
+          type:
+            - string
+            - "null"
+          description: Optional dark-mode primary text hex color (#RRGGBB)
+          go.probo.inc/mcpgen/omittable: true
+        primary_button_style:
+          anyOf:
+            - $ref: "#/components/schemas/CompliancePortalButtonStyle"
+            - type: "null"
+          description: Primary header button styling
+          go.probo.inc/mcpgen/omittable: true
+        header_style:
+          anyOf:
+            - $ref: "#/components/schemas/CompliancePortalHeaderStyle"
+            - type: "null"
+          description: Top header bar divider style
+          go.probo.inc/mcpgen/omittable: true
+        active_nav_accent:
+          type:
+            - boolean
+            - "null"
+          description: Highlight active navigation items with the accent color
+          go.probo.inc/mcpgen/omittable: true
+        accent_focus_ring:
+          type:
+            - boolean
+            - "null"
+          description: Use the brand accent color for keyboard focus outlines
+          go.probo.inc/mcpgen/omittable: true
+        radius:
+          anyOf:
+            - $ref: "#/components/schemas/CompliancePortalRadius"
+            - type: "null"
+          description: Corner radius scale for cards and controls
+          go.probo.inc/mcpgen/omittable: true
+
     CompliancePortal:
       type: object
       required:
@@ -16119,6 +16310,7 @@ components:
         - active
         - search_engine_indexing
         - capabilities
+        - theme
         - entity_name
         - created_at
         - updated_at
@@ -16134,6 +16326,9 @@ components:
         capabilities:
           $ref: "#/components/schemas/CompliancePortalCapabilities"
           description: Capabilities enabled on the compliance portal
+        theme:
+          $ref: "#/components/schemas/CompliancePortalTheme"
+          description: Visual theme configuration for the compliance portal
         logo:
           $ref: "#/components/schemas/File"
         dark_logo:
@@ -16160,6 +16355,11 @@ components:
             - string
             - "null"
           description: Compliance page headquarter address
+        custom_css:
+          type:
+            - string
+            - "null"
+          description: Custom CSS applied to the public compliance page
         entity_name:
           type: string
           description: Entity name shown on the public compliance page
@@ -16602,6 +16802,12 @@ components:
             - type: "null"
           description: Capabilities to change on the compliance portal
           go.probo.inc/mcpgen/omittable: true
+        theme:
+          anyOf:
+            - $ref: "#/components/schemas/CompliancePortalThemeInput"
+            - type: "null"
+          description: Visual theme customization options for the compliance portal
+          go.probo.inc/mcpgen/omittable: true
         description:
           type:
             - string
@@ -16625,6 +16831,12 @@ components:
             - string
             - "null"
           description: Compliance page headquarter address
+          go.probo.inc/mcpgen/omittable: true
+        custom_css:
+          type:
+            - string
+            - "null"
+          description: Custom CSS applied to the public compliance page
           go.probo.inc/mcpgen/omittable: true
         entity_name:
           type:

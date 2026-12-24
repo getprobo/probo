@@ -433,11 +433,108 @@ type CompliancePortalCapabilities
     rightsRequests: Boolean!
 }
 
+enum CompliancePortalNeutralPalette
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.CompliancePortalNeutralPalette"
+    ) {
+    SAND
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalNeutralPaletteSand"
+        )
+    SLATE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalNeutralPaletteSlate"
+        )
+    GRAY
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalNeutralPaletteGray"
+        )
+    ZINC
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalNeutralPaletteZinc"
+        )
+}
+
+enum CompliancePortalButtonStyle
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.CompliancePortalButtonStyle"
+    ) {
+    DEFAULT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalButtonStyleDefault"
+        )
+    ACCENT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalButtonStyleAccent"
+        )
+}
+
+enum CompliancePortalHeaderStyle
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.CompliancePortalHeaderStyle"
+    ) {
+    DEFAULT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalHeaderStyleDefault"
+        )
+    BORDERED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalHeaderStyleBordered"
+        )
+    ELEVATED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalHeaderStyleElevated"
+        )
+}
+
+enum CompliancePortalRadius
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.CompliancePortalRadius"
+    ) {
+    DEFAULT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalRadiusDefault"
+        )
+    NONE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalRadiusNone"
+        )
+    SMALL
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalRadiusSmall"
+        )
+    LARGE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.CompliancePortalRadiusLarge"
+        )
+}
+
+type CompliancePortalTheme
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.CompliancePortalTheme"
+    ) {
+    neutralPalette: CompliancePortalNeutralPalette!
+    accentColor: String
+    darkAccentColor: String
+    lightBackgroundColor: String
+    lightSurfaceColor: String
+    lightTextColor: String
+    darkBackgroundColor: String
+    darkSurfaceColor: String
+    darkTextColor: String
+    primaryButtonStyle: CompliancePortalButtonStyle!
+    headerStyle: CompliancePortalHeaderStyle!
+    activeNavAccent: Boolean!
+    accentFocusRing: Boolean!
+    radius: CompliancePortalRadius!
+}
+
 type CompliancePortal implements Node {
     id: ID!
     active: Boolean!
     searchEngineIndexing: SearchEngineIndexing!
     capabilities: CompliancePortalCapabilities!
+    theme: CompliancePortalTheme!
     logo: File @goField(forceResolver: true)
     darkLogo: File @goField(forceResolver: true)
     nda: File @goField(forceResolver: true)
@@ -445,6 +542,7 @@ type CompliancePortal implements Node {
     websiteUrl: String
     email: String
     headquarterAddress: String
+    customCss: String
     entityName: String!
     slug: String!
     createdAt: Datetime!
@@ -939,16 +1037,35 @@ input CompliancePortalCapabilitiesInput {
     rightsRequests: Boolean
 }
 
+input CompliancePortalThemeInput {
+    neutralPalette: CompliancePortalNeutralPalette
+    accentColor: String @goField(omittable: true)
+    darkAccentColor: String @goField(omittable: true)
+    lightBackgroundColor: String @goField(omittable: true)
+    lightSurfaceColor: String @goField(omittable: true)
+    lightTextColor: String @goField(omittable: true)
+    darkBackgroundColor: String @goField(omittable: true)
+    darkSurfaceColor: String @goField(omittable: true)
+    darkTextColor: String @goField(omittable: true)
+    primaryButtonStyle: CompliancePortalButtonStyle
+    headerStyle: CompliancePortalHeaderStyle
+    activeNavAccent: Boolean
+    accentFocusRing: Boolean
+    radius: CompliancePortalRadius
+}
+
 input UpdateCompliancePortalInput {
     compliancePortalId: ID!
     active: Boolean
     searchEngineIndexing: SearchEngineIndexing
     capabilities: CompliancePortalCapabilitiesInput
+    theme: CompliancePortalThemeInput
     entityName: String
     description: String @goField(omittable: true)
     websiteUrl: String @goField(omittable: true)
     email: String @goField(omittable: true)
     headquarterAddress: String @goField(omittable: true)
+    customCss: String @goField(omittable: true)
 }
 
 input UploadCompliancePortalNDAInput {

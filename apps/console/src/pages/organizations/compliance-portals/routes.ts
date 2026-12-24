@@ -82,6 +82,11 @@ export const compliancePortalRoutes = [
             Component: lazy(() => import("#/pages/organizations/compliance-portals/landing/branding/CompliancePortalBrandingPageLoader")),
           },
           {
+            path: "appearance",
+            Fallback: LinkCardSkeleton,
+            Component: lazy(() => import("#/pages/organizations/compliance-portals/landing/appearance/CompliancePortalAppearancePageLoader")),
+          },
+          {
             path: "content",
             Fallback: LinkCardSkeleton,
             Component: lazy(() => import("#/pages/organizations/compliance-portals/landing/content/CompliancePortalContentPageLoader")),
