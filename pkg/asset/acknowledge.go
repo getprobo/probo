@@ -56,6 +56,7 @@ func (s *Service) Acknowledge(
 		}
 
 		previous := *asset
+
 		actorID, err := actorProfileID(ctx, conn, scope, identityID, asset.OrganizationID)
 		if err != nil {
 			return err
@@ -94,6 +95,7 @@ func (s *Service) AcknowledgeDiscovered(
 	identityID *gid.GID,
 ) (int, error) {
 	now := time.Now()
+
 	var updated coredata.Assets
 
 	err := s.pg.WithTx(ctx, func(ctx context.Context, conn pg.Tx) error {

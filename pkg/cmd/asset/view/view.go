@@ -150,6 +150,7 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			_, _ = fmt.Fprintln(out)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Created:"), cmdutil.FormatTime(a.CreatedAt))
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Updated:"), cmdutil.FormatTime(a.UpdatedAt))
+
 			if a.AcknowledgedAt != nil {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Acknowledged:"), cmdutil.FormatTime(*a.AcknowledgedAt))
 			}

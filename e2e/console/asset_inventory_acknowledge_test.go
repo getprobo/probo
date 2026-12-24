@@ -110,7 +110,7 @@ func TestAsset_AcknowledgeDiscovered_TypedAssetRefused(t *testing.T) {
 	manualID := createManualAsset(t, owner, "Manual laptop")
 	setAssetInventoryEnabled(t, owner.GetOrganizationID(), true)
 
-	owner.ExecuteShouldFail(
+	err := owner.ExecuteShouldFail(
 		`
 		mutation($input: AcknowledgeAssetInput!) {
 			acknowledgeAsset(input: $input) {
@@ -122,6 +122,7 @@ func TestAsset_AcknowledgeDiscovered_TypedAssetRefused(t *testing.T) {
 			"input": map[string]any{"assetId": manualID},
 		},
 	)
+	testutil.RequireErrorCode(t, err, "INVALID")
 }
 
 func TestAsset_AcknowledgeDiscovered_ViewerCannotWrite(t *testing.T) {
@@ -145,7 +146,7 @@ func TestAsset_AcknowledgeDiscovered_ViewerCannotWrite(t *testing.T) {
 	})
 	assert.ElementsMatch(t, []string{assetID}, idsOf(waiting.Node.InventoryAssets.Edges))
 
-	viewer.ExecuteShouldFail(
+	err := viewer.ExecuteShouldFail(
 		`
 		mutation($input: AcknowledgeAssetInput!) {
 			acknowledgeAsset(input: $input) {
@@ -157,6 +158,7 @@ func TestAsset_AcknowledgeDiscovered_ViewerCannotWrite(t *testing.T) {
 			"input": map[string]any{"assetId": assetID},
 		},
 	)
+	testutil.RequireForbiddenError(t, err)
 }
 
 type acknowledgedAsset struct {
