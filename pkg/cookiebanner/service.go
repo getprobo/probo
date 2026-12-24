@@ -2909,15 +2909,15 @@ func (s *Service) ReportDetectedTrackers(
 
 			resources := make([]coredata.TrackerResource, 0, len(req.Resources))
 			for _, dr := range req.Resources {
-				resource, err := trackerResourceFromItem(
+				resource, ok := trackerResourceFromItem(
 					scope,
 					&banner,
 					uncategorised.ID,
 					now,
 					dr,
 				)
-				if err != nil {
-					return err
+				if !ok {
+					continue
 				}
 
 				resources = append(resources, resource)
@@ -3042,6 +3042,8 @@ func (s *Service) persistDetectedTracker(
 	// the upsert for the whole batch. Drop the field and keep the row.
 	info.MaxAgeSeconds = int4OrNil(info.MaxAgeSeconds)
 	info.ValueSize = int4OrNil(info.ValueSize)
+	info.InitiatorURL = canonicalURLOrNil(info.InitiatorURL)
+	info.SetByURL = canonicalURLOrNil(info.SetByURL)
 
 	var matchedPattern coredata.TrackerPattern
 
@@ -3240,19 +3242,36 @@ func int4OrNil(v *int) *int {
 	return v
 }
 
+// canonicalURLOrNil puts an initiator or set-by URL in the form tracker
+// resources are stored with, so the two can be matched. A URL that is not
+// http(s) is dropped.
+func canonicalURLOrNil(raw *string) *string {
+	if raw == nil {
+		return nil
+	}
+
+	clean, ok := uri.CanonicalURL(*raw)
+	if !ok {
+		return nil
+	}
+
+	return &clean
+}
+
+// trackerResourceFromItem builds the resource an SDK report describes.
+// It returns false when the URL is not http(s), so one odd entry cannot
+// fail the batch.
 func trackerResourceFromItem(
 	scope coredata.Scoper,
 	banner *coredata.CookieBanner,
 	uncategorisedID gid.GID,
 	now time.Time,
 	item DetectedResourceItem,
-) (coredata.TrackerResource, error) {
-	parsed, err := url.Parse(item.URL.String())
-	if err != nil {
-		return coredata.TrackerResource{}, fmt.Errorf("cannot parse resource URL: %w", err)
+) (coredata.TrackerResource, bool) {
+	origin, path, ok := uri.CanonicalOriginPath(item.URL.String())
+	if !ok {
+		return coredata.TrackerResource{}, false
 	}
-
-	origin := url.URL{Scheme: parsed.Scheme, Host: parsed.Host}
 
 	return newTrackerResource(
 		scope,
@@ -3260,10 +3279,10 @@ func trackerResourceFromItem(
 		uncategorisedID,
 		now,
 		item.ResourceType,
-		origin.String(),
-		parsed.Path,
+		origin,
+		path,
 		nil,
-	), nil
+	), true
 }
 
 func newTrackerResource(

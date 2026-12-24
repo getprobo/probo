@@ -33,6 +33,7 @@ import (
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/runtime"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/uri"
 )
 
 type (
@@ -858,46 +859,25 @@ func newResource(rawURL, initiator string, kind coredata.TrackerResourceType) (R
 
 func resourceParts(raw string) (string, string, bool) {
 	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" || u.User != nil {
+	if err != nil || u.User != nil {
 		return "", "", false
 	}
 
-	if u.Scheme != "http" && u.Scheme != "https" {
+	origin, path, ok := uri.CanonicalOriginPath(raw)
+	if !ok || len(path) > maxURLBytes {
 		return "", "", false
 	}
 
-	host := strings.ToLower(u.Hostname())
-	if port := normalizedPort(u.Scheme, u.Port()); port != "" {
-		host = net.JoinHostPort(host, port)
-	}
-
-	path := u.EscapedPath()
-	if path == "" {
-		path = "/"
-	}
-
-	if len(path) > maxURLBytes {
-		return "", "", false
-	}
-
-	return u.Scheme + "://" + host, path, true
+	return origin, path, true
 }
 
 func cleanURL(raw string) string {
-	if raw == "" {
+	clean, ok := uri.CanonicalURL(raw)
+	if !ok {
 		return ""
 	}
 
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return ""
-	}
-
-	u.User = nil
-	u.RawQuery = ""
-	u.Fragment = ""
-
-	return limitBytes(u.String(), maxURLBytes)
+	return limitBytes(clean, maxURLBytes)
 }
 
 func limitBytes(s string, n int) string {

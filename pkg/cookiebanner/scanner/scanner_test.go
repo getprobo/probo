@@ -118,6 +118,9 @@ func TestOrigin_FoldsWWWAndPorts(t *testing.T) {
 
 	_, ok = parseOrigin("javascript:alert(1)")
 	assert.False(t, ok)
+
+	_, ok = parseOrigin("https://WWW.")
+	assert.False(t, ok)
 }
 
 func TestChooseStart_UsesWWWWhenApexDoesNotResolve(t *testing.T) {
@@ -509,6 +512,39 @@ func TestRecorder_DeduplicatesAndDropsAPIOrigin(t *testing.T) {
 	again := rec.endPage(nil, nil)
 	assert.Empty(t, again.Resources)
 	assert.Empty(t, again.Cookies)
+}
+
+func TestRecorder_CanonicalisesResourceAndInitiatorURLs(t *testing.T) {
+	t.Parallel()
+
+	site, err := mustOrigin("https://example.com")
+	require.NoError(t, err)
+	api, err := mustOrigin("https://api.example.com/v1")
+	require.NoError(t, err)
+
+	rec := newRecorder(site, api, "banner", "binding", 10)
+	rec.beginPage()
+	rec.handleEvent(network.EventRequestWillBeSent{
+		RequestID: "1",
+		Request:   &network.Request{URL: "https://CDN.Example.com:443/gtag/js?id=G-1"},
+		Type:      network.ResourceTypeScript,
+		FrameID:   "main",
+		Initiator: &network.Initiator{URL: "https://Tags.Example.com:443/loader.js?v=2"},
+	})
+	rec.handleEvent(network.EventRequestWillBeSent{
+		RequestID: "2",
+		Request:   &network.Request{URL: "https://user@cdn.example.com/secret.js"},
+		Type:      network.ResourceTypeScript,
+		FrameID:   "main",
+	})
+
+	page := rec.endPage(nil, nil)
+
+	require.Len(t, page.Resources, 1)
+	assert.Equal(t, "https://cdn.example.com", page.Resources[0].Origin)
+	assert.Equal(t, "/gtag/js", page.Resources[0].Path)
+	require.NotNil(t, page.Resources[0].InitiatorURL)
+	assert.Equal(t, "https://tags.example.com/loader.js", *page.Resources[0].InitiatorURL)
 }
 
 func TestRecorder_DropsAPIHostScriptCookie(t *testing.T) {
