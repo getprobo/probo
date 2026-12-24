@@ -379,6 +379,142 @@
       "create": "Créer"
     }
   },
+  "regions": {
+    "action": "Régions",
+    "title": "Régions",
+    "summary": "Chaque ligne correspond à un compte et une région d'actifs découverts.",
+    "back": "Actifs",
+    "ignoresFilters": "Les filtres en cours sont ignorés.",
+    "emptyTitle": "Pas encore de région",
+    "empty": "Les régions apparaissent quand une synchronisation trouve des ressources cloud rattachées à une région.",
+    "actions": "Actions",
+    "nothingToDeactivate": "Rien à désactiver.",
+    "nothingToRestore": "Rien à restaurer.",
+    "manualStay": "Les actifs saisis à la main restent dans le registre.",
+    "deactivateConfirm_one": "Désactiver {{region}} sur {{account}} ? 1 actif quitte le registre actif et peut être restauré plus tard.",
+    "deactivateConfirm_other": "Désactiver {{region}} sur {{account}} ? {{count}} actifs quittent le registre actif et peuvent être restaurés plus tard.",
+    "restoreConfirm_one": "Restaurer {{region}} sur {{account}} ? 1 actif revient dans le registre actif.",
+    "restoreConfirm_other": "Restaurer {{region}} sur {{account}} ? {{count}} actifs reviennent dans le registre actif.",
+    "deactivatedToast_one": "1 actif désactivé dans {{region}}.",
+    "deactivatedToast_other": "{{count}} actifs désactivés dans {{region}}.",
+    "restoredToast_one": "1 actif restauré dans {{region}}.",
+    "restoredToast_other": "{{count}} actifs restaurés dans {{region}}.",
+    "deactivateFailed": "Impossible de désactiver la région.",
+    "restoreFailed": "Impossible de restaurer la région.",
+    "deactivateName": "Désactiver {{region}} sur {{account}}",
+    "restoreName": "Restaurer {{region}} sur {{account}}",
+    "otherDeactivated_one": "1 actif de cette région est déjà désactivé et le reste.",
+    "otherDeactivated_other": "{{count}} actifs de cette région sont déjà désactivés et le restent.",
+    "otherActive_one": "1 actif de cette région est encore actif et le reste.",
+    "otherActive_other": "{{count}} actifs de cette région sont encore actifs et le restent.",
+    "kindCount_one": "{{count}} {{kind}}",
+    "kindCount_other": "{{count}} {{kind}}",
+    "kindPlurals": {
+      "aws": {
+        "apigateway": {
+          "rest_api": "API Gateway"
+        },
+        "cloudfront": {
+          "distribution": "Distributions CloudFront"
+        },
+        "dynamodb": {
+          "table": "Tables DynamoDB"
+        },
+        "ec2": {
+          "address": "Adresses IP Elastic",
+          "instance": "Instances EC2",
+          "internet_gateway": "Passerelles Internet",
+          "nat_gateway": "Passerelles NAT",
+          "security_group": "Groupes de sécurité",
+          "subnet": "Sous-réseaux",
+          "transit_gateway": "Passerelles de transit",
+          "vpc": "VPC",
+          "vpc_endpoint": "Points de terminaison VPC",
+          "vpc_peering_connection": "Connexions d'appairage VPC",
+          "vpn_connection": "Connexions VPN"
+        },
+        "ecs": {
+          "service": "Services ECS"
+        },
+        "eks": {
+          "cluster": "Clusters EKS"
+        },
+        "elasticloadbalancing": {
+          "load_balancer": "Équilibreurs de charge"
+        },
+        "lambda": {
+          "function": "Fonctions Lambda"
+        },
+        "rds": {
+          "db_automated_backup": "Sauvegardes automatiques RDS",
+          "db_instance": "Bases de données RDS",
+          "db_parameter_group": "Groupes de paramètres RDS",
+          "db_snapshot": "Instantanés RDS",
+          "db_subnet_group": "Groupes de sous-réseaux RDS"
+        },
+        "route53": {
+          "hosted_zone": "Zones hébergées Route 53"
+        },
+        "s3": {
+          "bucket": "Compartiments S3"
+        }
+      },
+      "azure": {
+        "compute": {
+          "disk": "Disques managés",
+          "virtual_machine": "Machines virtuelles"
+        },
+        "containerservice": {
+          "managed_cluster": "Clusters AKS"
+        },
+        "network": {
+          "backend_address_pool": "Pools d'adresses back-end",
+          "dns_zone": "Zones DNS",
+          "load_balancer": "Équilibreurs de charge",
+          "network_interface": "Interfaces réseau",
+          "network_security_group": "Groupes de sécurité réseau",
+          "public_ip_address": "Adresses IP publiques",
+          "subnet": "Sous-réseaux",
+          "virtual_network": "Réseaux virtuels"
+        },
+        "sql": {
+          "server": "Serveurs SQL"
+        },
+        "storage": {
+          "storage_account": "Comptes de stockage"
+        }
+      },
+      "gcp": {
+        "compute": {
+          "instance": "Instances Compute Engine",
+          "network": "Réseaux VPC",
+          "subnetwork": "Sous-réseaux",
+          "firewall": "Règles de pare-feu",
+          "route": "Routes",
+          "disk": "Disques persistants",
+          "address": "Adresses IP statiques",
+          "forwarding_rule": "Règles de transfert",
+          "backend_service": "Services de backend"
+        },
+        "storage": {
+          "bucket": "Compartiments Cloud Storage"
+        },
+        "sql": {
+          "instance": "Instances Cloud SQL"
+        },
+        "container": {
+          "cluster": "Clusters GKE"
+        },
+        "dns": {
+          "managed_zone": "Zones Cloud DNS"
+        }
+      },
+      "github": {
+        "organization": "Organisations",
+        "repository": "Dépôts"
+      }
+    }
+  },
   "publishAssetListDialog": {
     "title": "Publier la liste des actifs",
     "errors": {

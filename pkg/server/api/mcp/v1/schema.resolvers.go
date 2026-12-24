@@ -13958,3 +13958,21 @@ func (r *Resolver) GetAccessInventoryChangeEventTool(ctx context.Context, req *m
 		ChangeEvent: types.NewAccessInventoryChangeEvent(event),
 	}, nil
 }
+
+func (r *Resolver) DeactivateAssetRegionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeactivateAssetRegionInput) (*mcp.CallToolResult, types.DeactivateAssetRegionOutput, error) {
+	updated, err := r.setAssetRegionStatusTool(ctx, input.OrganizationID, input.ConnectorAccountID, input.Region, coredata.AssetStatusDeactivated, probo.ActionAssetDelete)
+	if err != nil {
+		return nil, types.DeactivateAssetRegionOutput{}, err
+	}
+
+	return nil, types.DeactivateAssetRegionOutput{UpdatedCount: updated}, nil
+}
+
+func (r *Resolver) RestoreAssetRegionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RestoreAssetRegionInput) (*mcp.CallToolResult, types.RestoreAssetRegionOutput, error) {
+	updated, err := r.setAssetRegionStatusTool(ctx, input.OrganizationID, input.ConnectorAccountID, input.Region, coredata.AssetStatusActive, probo.ActionAssetUpdate)
+	if err != nil {
+		return nil, types.RestoreAssetRegionOutput{}, err
+	}
+
+	return nil, types.RestoreAssetRegionOutput{UpdatedCount: updated}, nil
+}

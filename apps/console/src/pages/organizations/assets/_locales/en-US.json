@@ -379,6 +379,142 @@
       "create": "Create"
     }
   },
+  "regions": {
+    "action": "Regions",
+    "title": "Regions",
+    "summary": "Each row is one account and one region of discovered assets.",
+    "back": "Assets",
+    "ignoresFilters": "This ignores the current filters.",
+    "emptyTitle": "No regions yet",
+    "empty": "Regions appear when a sync finds cloud resources that belong to a region.",
+    "actions": "Actions",
+    "nothingToDeactivate": "Nothing to deactivate.",
+    "nothingToRestore": "Nothing to restore.",
+    "manualStay": "Manual assets stay in the register.",
+    "deactivateConfirm_one": "Deactivate {{region}} on {{account}}? 1 asset leaves the active register and can be restored later.",
+    "deactivateConfirm_other": "Deactivate {{region}} on {{account}}? {{count}} assets leave the active register and can be restored later.",
+    "restoreConfirm_one": "Restore {{region}} on {{account}}? 1 asset returns to the active register.",
+    "restoreConfirm_other": "Restore {{region}} on {{account}}? {{count}} assets return to the active register.",
+    "deactivatedToast_one": "1 asset deactivated in {{region}}.",
+    "deactivatedToast_other": "{{count}} assets deactivated in {{region}}.",
+    "restoredToast_one": "1 asset restored in {{region}}.",
+    "restoredToast_other": "{{count}} assets restored in {{region}}.",
+    "deactivateFailed": "Couldn't deactivate the region.",
+    "restoreFailed": "Couldn't restore the region.",
+    "deactivateName": "Deactivate {{region}} on {{account}}",
+    "restoreName": "Restore {{region}} on {{account}}",
+    "otherDeactivated_one": "1 asset in this region is already deactivated and stays there.",
+    "otherDeactivated_other": "{{count}} assets in this region are already deactivated and stay there.",
+    "otherActive_one": "1 asset in this region is still active and stays there.",
+    "otherActive_other": "{{count}} assets in this region are still active and stay there.",
+    "kindCount_one": "{{count}} {{kind}}",
+    "kindCount_other": "{{count}} {{kind}}",
+    "kindPlurals": {
+      "aws": {
+        "apigateway": {
+          "rest_api": "API Gateway APIs"
+        },
+        "cloudfront": {
+          "distribution": "CloudFront distributions"
+        },
+        "dynamodb": {
+          "table": "DynamoDB tables"
+        },
+        "ec2": {
+          "address": "Elastic IPs",
+          "instance": "EC2 instances",
+          "internet_gateway": "Internet gateways",
+          "nat_gateway": "NAT gateways",
+          "security_group": "Security groups",
+          "subnet": "Subnets",
+          "transit_gateway": "Transit gateways",
+          "vpc": "VPCs",
+          "vpc_endpoint": "VPC endpoints",
+          "vpc_peering_connection": "VPC peering connections",
+          "vpn_connection": "VPN connections"
+        },
+        "ecs": {
+          "service": "ECS services"
+        },
+        "eks": {
+          "cluster": "EKS clusters"
+        },
+        "elasticloadbalancing": {
+          "load_balancer": "Load balancers"
+        },
+        "lambda": {
+          "function": "Lambda functions"
+        },
+        "rds": {
+          "db_automated_backup": "RDS automated backups",
+          "db_instance": "RDS databases",
+          "db_parameter_group": "RDS parameter groups",
+          "db_snapshot": "RDS snapshots",
+          "db_subnet_group": "RDS subnet groups"
+        },
+        "route53": {
+          "hosted_zone": "Route 53 hosted zones"
+        },
+        "s3": {
+          "bucket": "S3 buckets"
+        }
+      },
+      "azure": {
+        "compute": {
+          "disk": "Managed disks",
+          "virtual_machine": "Virtual machines"
+        },
+        "containerservice": {
+          "managed_cluster": "AKS clusters"
+        },
+        "network": {
+          "backend_address_pool": "Backend address pools",
+          "dns_zone": "DNS zones",
+          "load_balancer": "Load balancers",
+          "network_interface": "Network interfaces",
+          "network_security_group": "Network security groups",
+          "public_ip_address": "Public IP addresses",
+          "subnet": "Subnets",
+          "virtual_network": "Virtual networks"
+        },
+        "sql": {
+          "server": "SQL servers"
+        },
+        "storage": {
+          "storage_account": "Storage accounts"
+        }
+      },
+      "gcp": {
+        "compute": {
+          "instance": "Compute Engine instances",
+          "network": "VPC networks",
+          "subnetwork": "Subnets",
+          "firewall": "Firewall rules",
+          "route": "Routes",
+          "disk": "Persistent disks",
+          "address": "Static IP addresses",
+          "forwarding_rule": "Forwarding rules",
+          "backend_service": "Backend services"
+        },
+        "storage": {
+          "bucket": "Cloud Storage buckets"
+        },
+        "sql": {
+          "instance": "Cloud SQL instances"
+        },
+        "container": {
+          "cluster": "GKE clusters"
+        },
+        "dns": {
+          "managed_zone": "Cloud DNS zones"
+        }
+      },
+      "github": {
+        "organization": "Organizations",
+        "repository": "Repositories"
+      }
+    }
+  },
   "publishAssetListDialog": {
     "title": "Publish Asset List",
     "errors": {

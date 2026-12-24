@@ -429,6 +429,16 @@ func (r *mutationResolver) UpdateAsset(ctx context.Context, input types.UpdateAs
 	}, nil
 }
 
+// DeactivateAssetRegion is the resolver for the deactivateAssetRegion field.
+func (r *mutationResolver) DeactivateAssetRegion(ctx context.Context, input types.SetAssetRegionStatusInput) (*types.SetAssetRegionStatusPayload, error) {
+	return r.setAssetRegionStatus(ctx, input, coredata.AssetStatusDeactivated, probo.ActionAssetDelete)
+}
+
+// RestoreAssetRegion is the resolver for the restoreAssetRegion field.
+func (r *mutationResolver) RestoreAssetRegion(ctx context.Context, input types.SetAssetRegionStatusInput) (*types.SetAssetRegionStatusPayload, error) {
+	return r.setAssetRegionStatus(ctx, input, coredata.AssetStatusActive, probo.ActionAssetUpdate)
+}
+
 // DeleteAsset is the resolver for the deleteAsset field.
 func (r *mutationResolver) DeleteAsset(ctx context.Context, input types.DeleteAssetInput) (*types.DeleteAssetPayload, error) {
 	scope, err := r.authorize(ctx, input.AssetID, probo.ActionAssetDelete)

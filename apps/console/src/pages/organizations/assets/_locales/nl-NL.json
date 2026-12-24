@@ -380,6 +380,142 @@
       "create": "Aanmaken"
     }
   },
+  "regions": {
+    "action": "Regio's",
+    "title": "Regio's",
+    "summary": "Elke rij is één account en één regio met ontdekte assets.",
+    "back": "Assets",
+    "ignoresFilters": "De huidige filters worden genegeerd.",
+    "emptyTitle": "Nog geen regio's",
+    "empty": "Regio's verschijnen wanneer een synchronisatie cloudresources vindt die bij een regio horen.",
+    "actions": "Acties",
+    "nothingToDeactivate": "Niets om te deactiveren.",
+    "nothingToRestore": "Niets om te herstellen.",
+    "manualStay": "Handmatige assets blijven in het register.",
+    "deactivateConfirm_one": "{{region}} op {{account}} deactiveren? 1 asset verlaat het actieve register en kan later worden hersteld.",
+    "deactivateConfirm_other": "{{region}} op {{account}} deactiveren? {{count}} assets verlaten het actieve register en kunnen later worden hersteld.",
+    "restoreConfirm_one": "{{region}} op {{account}} herstellen? 1 asset keert terug naar het actieve register.",
+    "restoreConfirm_other": "{{region}} op {{account}} herstellen? {{count}} assets keren terug naar het actieve register.",
+    "deactivatedToast_one": "1 asset gedeactiveerd in {{region}}.",
+    "deactivatedToast_other": "{{count}} assets gedeactiveerd in {{region}}.",
+    "restoredToast_one": "1 asset hersteld in {{region}}.",
+    "restoredToast_other": "{{count}} assets hersteld in {{region}}.",
+    "deactivateFailed": "De regio kon niet worden gedeactiveerd.",
+    "restoreFailed": "De regio kon niet worden hersteld.",
+    "deactivateName": "{{region}} op {{account}} deactiveren",
+    "restoreName": "{{region}} op {{account}} herstellen",
+    "otherDeactivated_one": "1 asset in deze regio is al gedeactiveerd en blijft dat.",
+    "otherDeactivated_other": "{{count}} assets in deze regio zijn al gedeactiveerd en blijven dat.",
+    "otherActive_one": "1 asset in deze regio is nog actief en blijft dat.",
+    "otherActive_other": "{{count}} assets in deze regio zijn nog actief en blijven dat.",
+    "kindCount_one": "{{count}} {{kind}}",
+    "kindCount_other": "{{count}} {{kind}}",
+    "kindPlurals": {
+      "aws": {
+        "apigateway": {
+          "rest_api": "API Gateway-API's"
+        },
+        "cloudfront": {
+          "distribution": "CloudFront-distributies"
+        },
+        "dynamodb": {
+          "table": "DynamoDB-tabellen"
+        },
+        "ec2": {
+          "address": "Elastic IP-adressen",
+          "instance": "EC2-instanties",
+          "internet_gateway": "Internetgateways",
+          "nat_gateway": "NAT-gateways",
+          "security_group": "Beveiligingsgroepen",
+          "subnet": "Subnetten",
+          "transit_gateway": "Transit-gateways",
+          "vpc": "VPC's",
+          "vpc_endpoint": "VPC-eindpunten",
+          "vpc_peering_connection": "VPC-peeringverbindingen",
+          "vpn_connection": "VPN-verbindingen"
+        },
+        "ecs": {
+          "service": "ECS-services"
+        },
+        "eks": {
+          "cluster": "EKS-clusters"
+        },
+        "elasticloadbalancing": {
+          "load_balancer": "Load balancers"
+        },
+        "lambda": {
+          "function": "Lambda-functies"
+        },
+        "rds": {
+          "db_automated_backup": "Automatische RDS-back-ups",
+          "db_instance": "RDS-databases",
+          "db_parameter_group": "RDS-parametergroepen",
+          "db_snapshot": "RDS-snapshots",
+          "db_subnet_group": "RDS-subnetgroepen"
+        },
+        "route53": {
+          "hosted_zone": "Route 53-gehoste zones"
+        },
+        "s3": {
+          "bucket": "S3-buckets"
+        }
+      },
+      "azure": {
+        "compute": {
+          "disk": "Beheerde schijven",
+          "virtual_machine": "Virtuele machines"
+        },
+        "containerservice": {
+          "managed_cluster": "AKS-clusters"
+        },
+        "network": {
+          "backend_address_pool": "Back-endadresgroepen",
+          "dns_zone": "DNS-zones",
+          "load_balancer": "Load balancers",
+          "network_interface": "Netwerkinterfaces",
+          "network_security_group": "Netwerkbeveiligingsgroepen",
+          "public_ip_address": "Openbare IP-adressen",
+          "subnet": "Subnetten",
+          "virtual_network": "Virtuele netwerken"
+        },
+        "sql": {
+          "server": "SQL-servers"
+        },
+        "storage": {
+          "storage_account": "Opslagaccounts"
+        }
+      },
+      "gcp": {
+        "compute": {
+          "instance": "Compute Engine-instanties",
+          "network": "VPC-netwerken",
+          "subnetwork": "Subnetten",
+          "firewall": "Firewallregels",
+          "route": "Routes",
+          "disk": "Persistente schijven",
+          "address": "Statische IP-adressen",
+          "forwarding_rule": "Forwardingregels",
+          "backend_service": "Backendservices"
+        },
+        "storage": {
+          "bucket": "Cloud Storage-buckets"
+        },
+        "sql": {
+          "instance": "Cloud SQL-instanties"
+        },
+        "container": {
+          "cluster": "GKE-clusters"
+        },
+        "dns": {
+          "managed_zone": "Cloud DNS-zones"
+        }
+      },
+      "github": {
+        "organization": "Organisaties",
+        "repository": "Repository's"
+      }
+    }
+  },
   "publishAssetListDialog": {
     "title": "Assetlijst publiceren",
     "errors": {

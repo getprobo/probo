@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArchiveIcon, DotsThreeVerticalIcon, FileTextIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, DotsThreeVerticalIcon, FileTextIcon, GlobeIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
 import { useList, usePageTitle } from "@probo/hooks";
 import { hasThirdPartyLogo, ThirdPartyLogo } from "@probo/ui";
 import { Button } from "@probo/ui/src/v2/Button/Button";
@@ -62,7 +62,7 @@ import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
 import { assetKindLabel, assetKindProvider } from "./_lib/assetKindLabel";
 import { assetListPaginationFrom } from "./_lib/assetListCursors";
-import { newAssetPath } from "./_lib/assetPath";
+import { assetRegionsPath, assetRegionsSearch, newAssetPath } from "./_lib/assetPath";
 import { InventoryAssetSelectionLimitError, loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
 import {
   ASSET_PAGE_SIZE,
@@ -321,7 +321,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
         onVisibleAssetsChange: handleVisibleAssets,
       }
     : undefined;
-  const showActionsMenu = canCreate || canRefresh;
+  const showRegions = canDelete || canUpdate;
+  const showActionsMenu = canCreate || canRefresh || showRegions;
   const selectLabel = selecting ? t("list.actions.doneSelecting") : t("list.actions.select");
   const kindChoices = kindOptions(organization.inventoryAssetKinds, kinds);
   const knownProviders = organization.inventoryAssetProviders;
@@ -508,6 +509,22 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               />
               <DropdownPopup align="end">
                 {canRefresh && <RefreshAssetInventoryItem onQueued={sync.queue} />}
+                {showRegions && (
+                  <DropdownItem
+                    iconStart={<GlobeIcon />}
+                    render={(
+                      <Link
+                        to={{
+                          pathname: assetRegionsPath(organizationId),
+                          search: assetRegionsSearch(location.search),
+                        }}
+                        state={{ assetsSearch: location.search }}
+                      />
+                    )}
+                  >
+                    {t("regions.action")}
+                  </DropdownItem>
+                )}
                 {canCreate && (
                   <DropdownItem
                     iconStart={<PlusIcon />}

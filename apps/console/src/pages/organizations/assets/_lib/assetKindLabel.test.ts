@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { createInstance, type Resource, type TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 
-import { assetKindLabel, assetKindProvider } from "./assetKindLabel";
+import { assetKindCountLabel, assetKindLabel, assetKindProvider } from "./assetKindLabel";
 
 const assetKinds = [
   "aws.apigateway.rest_api",
@@ -174,6 +174,22 @@ describe("asset kind catalogs", () => {
     expect(assetKindLabel("azure.compute.virtual_machine", t)).toBe("Virtual machine");
     expect(assetKindLabel("azure.network.load_balancer", t)).toBe("Load balancer");
     expect(assetKindLabel("azure.network.backend_address_pool", t)).toBe("Backend address pool");
+    expect(assetKindCountLabel("aws.ec2.instance", 1, t)).toBe("EC2 instance");
+    expect(assetKindCountLabel("aws.ec2.instance", 2, t)).toBe("EC2 instances");
+  });
+
+  it("names a plural label for every discovered kind in each locale", () => {
+    const localesDir = join(dirname(fileURLToPath(import.meta.url)), "../_locales");
+    for (const locale of ["en-US", "fr-FR", "nl-NL"]) {
+      const catalog = readCatalog(join(localesDir, `${locale}.json`));
+      const plurals = new Map<string, string>();
+      collect(record(record(catalog)?.regions)?.kindPlurals, [], plurals);
+      expect([...plurals.keys()].sort(), locale).toEqual([...assetKinds].sort());
+      for (const kind of assetKinds) {
+        const label = plurals.get(kind);
+        expect(label?.trim(), `${locale} ${kind}`).not.toBe("");
+      }
+    }
   });
 });
 

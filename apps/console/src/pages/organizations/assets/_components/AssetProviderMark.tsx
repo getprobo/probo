@@ -28,13 +28,15 @@ import { type AssetType, AssetTypeBadge } from "./AssetTypeBadge";
 import { assetListRow } from "./variants";
 
 interface AssetProviderMarkProps {
-  assetType: AssetType;
+  assetType?: AssetType;
   provider: string | null;
   providerLabel: string | null;
 }
 
 // A discovered asset is one a connector owns. Its mark is that provider's
-// logo in a grey badge. A manual asset has no connector and keeps the type badge.
+// logo in a grey badge. A manual asset has no connector and keeps the type
+// badge. A region row has a provider and no asset type, so a missing logo
+// leaves the mark empty.
 export function AssetProviderMark(props: AssetProviderMarkProps) {
   const { assetType, provider, providerLabel } = props;
   const { badgeTrigger } = assetListRow();
@@ -53,6 +55,10 @@ export function AssetProviderMark(props: AssetProviderMarkProps) {
         <TooltipPopup>{providerLabel}</TooltipPopup>
       </Tooltip>
     );
+  }
+
+  if (assetType == null) {
+    return null;
   }
 
   return <AssetTypeBadge assetType={assetType} />;

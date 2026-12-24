@@ -2013,6 +2013,116 @@ func countAssetSyncs(t *testing.T, seeded seededAWS, status coredata.AssetSyncSt
 	return count
 }
 
+func TestAssetSync_DeactivatedRegionStillFindsNewAssets(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAWSAccount(t)
+	west := "eu-west-3"
+	east := "us-east-1"
+	webID := "arn:aws:ec2:eu-west-3:222222222222:instance/i-web"
+	dbID := "arn:aws:ec2:eu-west-3:222222222222:instance/i-db"
+	edgeID := "arn:aws:ec2:us-east-1:222222222222:instance/i-edge"
+	newID := "arn:aws:ec2:eu-west-3:222222222222:instance/i-new"
+
+	syncAccount(t, seeded, map[string]func(context.Context, *aws.Session) ([]inventory.AssetObservation, error){
+		inventory.EC2InstanceKind: observations(
+			ec2Observation(webID, "web", west),
+			ec2Observation(dbID, "db", west),
+			ec2Observation(edgeID, "edge", east),
+		),
+	})
+
+	now := time.Now().UTC()
+	manualID := gid.New(seeded.scope.GetTenantID(), coredata.AssetEntityType)
+	manual := &coredata.Asset{
+		ID:             manualID,
+		Name:           "Laptop",
+		Amount:         1,
+		OrganizationID: seeded.account.OrganizationID,
+		AssetType:      coredata.AssetTypePhysical,
+		Region:         &west,
+		Status:         coredata.AssetStatusActive,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	require.NoError(t, seeded.pg.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		return manual.Insert(ctx, tx, seeded.scope)
+	}))
+
+	updated, err := inventory.NewService(seeded.pg, nil).SetDiscoveredRegionStatus(
+		t.Context(),
+		seeded.scope,
+		seeded.account.OrganizationID,
+		seeded.account.ID,
+		west,
+		coredata.AssetStatusDeactivated,
+		nil,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, 2, updated)
+
+	web := loadDiscovered(t, seeded, inventory.EC2InstanceKind, webID)
+	db := loadDiscovered(t, seeded, inventory.EC2InstanceKind, dbID)
+	assert.Equal(t, coredata.AssetStatusDeactivated, web.Status)
+	assert.Equal(t, coredata.AssetStatusDeactivated, db.Status)
+	assert.Equal(t, coredata.AssetStatusActive, loadDiscovered(t, seeded, inventory.EC2InstanceKind, edgeID).Status)
+	assert.Equal(t, coredata.AssetStatusActive, loadAsset(t, seeded, manualID).Status)
+
+	deactivated := false
+
+	for _, event := range loadAssetChangeEvents(t, seeded, web.ID) {
+		if event.ChangeType == coredata.AssetChangeTypeDeactivated {
+			deactivated = true
+		}
+	}
+
+	assert.True(t, deactivated)
+
+	makeAccountDue(t, seeded)
+	syncAccount(t, seeded, map[string]func(context.Context, *aws.Session) ([]inventory.AssetObservation, error){
+		inventory.EC2InstanceKind: observations(
+			ec2Observation(webID, "web-renamed", west),
+			ec2Observation(dbID, "db-renamed", west),
+			ec2Observation(edgeID, "edge", east),
+			ec2Observation(newID, "new", west),
+		),
+	})
+
+	web = loadDiscovered(t, seeded, inventory.EC2InstanceKind, webID)
+	db = loadDiscovered(t, seeded, inventory.EC2InstanceKind, dbID)
+	added := loadDiscovered(t, seeded, inventory.EC2InstanceKind, newID)
+	assert.Equal(t, coredata.AssetStatusDeactivated, web.Status)
+	assert.Equal(t, "web-renamed", web.Name)
+	assert.Equal(t, coredata.AssetStatusDeactivated, db.Status)
+	assert.Equal(t, "db-renamed", db.Name)
+	assert.Equal(t, coredata.AssetStatusActive, added.Status)
+	assert.Equal(t, "new", added.Name)
+	assert.Equal(t, coredata.AssetStatusActive, loadDiscovered(t, seeded, inventory.EC2InstanceKind, edgeID).Status)
+	assert.Equal(t, coredata.AssetStatusActive, loadAsset(t, seeded, manualID).Status)
+}
+
+func ec2Observation(externalID string, name string, region string) inventory.AssetObservation {
+	return inventory.AssetObservation{
+		ExternalID:    externalID,
+		Name:          name,
+		Region:        &region,
+		Configuration: inventory.EC2InstanceConfiguration{State: "running"},
+		SchemaVersion: inventory.EC2InstanceSchemaVersion,
+	}
+}
+
+func loadAsset(t *testing.T, seeded seededAWS, assetID gid.GID) *coredata.Asset {
+	t.Helper()
+
+	asset := &coredata.Asset{}
+
+	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		return asset.LoadByID(ctx, conn, seeded.scope, assetID)
+	}))
+
+	return asset
+}
+
 func backdateSync(t *testing.T, seeded seededAWS, id gid.GID, at time.Time) {
 	t.Helper()
 

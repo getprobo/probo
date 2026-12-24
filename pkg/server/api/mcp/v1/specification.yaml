@@ -3798,6 +3798,58 @@ components:
           $ref: "#/components/schemas/GID"
           description: Deactivated asset ID
 
+    DeactivateAssetRegionInput:
+      type: object
+      required:
+        - organization_id
+        - connector_account_id
+        - region
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        connector_account_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector account whose discovered assets change status
+        region:
+          type: string
+          description: Region code stored on the discovered assets
+
+    DeactivateAssetRegionOutput:
+      type: object
+      required:
+        - updated_count
+      properties:
+        updated_count:
+          type: integer
+          description: Number of discovered assets whose status changed
+
+    RestoreAssetRegionInput:
+      type: object
+      required:
+        - organization_id
+        - connector_account_id
+        - region
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        connector_account_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector account whose discovered assets change status
+        region:
+          type: string
+          description: Region code stored on the discovered assets
+
+    RestoreAssetRegionOutput:
+      type: object
+      required:
+        - updated_count
+      properties:
+        updated_count:
+          type: integer
+          description: Number of discovered assets whose status changed
+
     RemoveAssetInput:
       type: object
       required:
@@ -22756,6 +22808,30 @@ tools:
       $ref: "#/components/schemas/DeleteAssetInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteAssetOutput"
+  - name: deactivateAssetRegion
+    title: Deactivate Asset Region
+    description: Deactivate every discovered asset in one region of one connector account. Manual assets stay unchanged. A later sync still inserts a new asset as active.
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DeactivateAssetRegionInput"
+    outputSchema:
+      $ref: "#/components/schemas/DeactivateAssetRegionOutput"
+  - name: restoreAssetRegion
+    title: Restore Asset Region
+    description: Restore every discovered asset in one region of one connector account. Manual assets stay unchanged.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/RestoreAssetRegionInput"
+    outputSchema:
+      $ref: "#/components/schemas/RestoreAssetRegionOutput"
   - name: removeAsset
     title: Remove Asset
     description: Permanently remove an asset a person typed. A discovered asset is refused and stays in the register. Use deleteAsset to deactivate an asset instead.

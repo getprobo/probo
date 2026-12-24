@@ -258,6 +258,12 @@ type Organization implements Node {
         filter: InventoryAssetFilter
     ): AssetConnection @goField(forceResolver: true)
 
+    """
+    Discovered regions that already have an asset, one row per account and region.
+    Manual assets and blank regions are omitted. List filters do not apply.
+    """
+    assetRegions: [AssetRegion!]! @goField(forceResolver: true)
+
     dataListDocument: Document @goField(forceResolver: true)
 
     data(

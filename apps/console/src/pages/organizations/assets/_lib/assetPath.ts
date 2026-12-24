@@ -28,6 +28,23 @@ export function newAssetPath(organizationId: string) {
   return `${assetsPath(organizationId)}/new`;
 }
 
+export function assetRegionsPath(organizationId: string) {
+  return `${assetsPath(organizationId)}/regions`;
+}
+
+// Regions is one table. The list view does not apply there, so the
+// Regions URL drops `view` and the back link restores the list search.
+export function assetRegionsSearch(current: URLSearchParams | string) {
+  const params = new URLSearchParams(current);
+  params.delete("view");
+  const value = params.toString();
+  return value === "" ? "" : `?${value}`;
+}
+
+export interface AssetRegionsLocationState {
+  assetsSearch?: string;
+}
+
 export function deactivatedAssetsPath(organizationId: string) {
   return `${assetsPath(organizationId)}/deactivated`;
 }
