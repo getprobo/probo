@@ -25,6 +25,7 @@ import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as listDocumentsOp from './listDocuments.operation';
 import * as updateOp from './update.operation';
+import * as updateBrandOp from './updateBrand.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -75,12 +76,19 @@ export const description: INodeProperties[] = [
 				description: 'Update employee portal settings',
 				action: 'Update employee portal settings',
 			},
+			{
+				name: 'Update Brand',
+				value: 'updateBrand',
+				description: 'Update logos on an employee portal',
+				action: 'Update an employee portal brand',
+			},
 		],
 		default: 'get',
 	},
 	...getOp.description,
 	...getAllOp.description,
 	...updateOp.description,
+	...updateBrandOp.description,
 	...listDocumentsOp.description,
 	...addDocumentOp.description,
 	...deleteDocumentOp.description,
@@ -90,6 +98,7 @@ export {
 	getOp as get,
 	getAllOp as getAll,
 	updateOp as update,
+	updateBrandOp as updateBrand,
 	listDocumentsOp as listDocuments,
 	addDocumentOp as addDocument,
 	deleteDocumentOp as deleteDocument,

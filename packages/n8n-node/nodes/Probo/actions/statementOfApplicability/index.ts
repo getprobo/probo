@@ -20,10 +20,13 @@
 
 import type { INodeProperties } from 'n8n-workflow';
 import * as createOp from './create.operation';
+import * as createApplicabilityStatementOp from './createApplicabilityStatement.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as updateOp from './update.operation';
+import * as updateApplicabilityStatementOp from './updateApplicabilityStatement.operation';
 import * as deleteOp from './delete.operation';
+import * as deleteApplicabilityStatementOp from './deleteApplicabilityStatement.operation';
 import * as publishOp from './publish.operation';
 
 export const description: INodeProperties[] = [
@@ -45,10 +48,22 @@ export const description: INodeProperties[] = [
 				action: 'Create a statement of applicability',
 			},
 			{
+				name: 'Create Applicability Statement',
+				value: 'createApplicabilityStatement',
+				description: 'Add a control to a statement of applicability',
+				action: 'Create an applicability statement',
+			},
+			{
 				name: 'Delete',
 				value: 'delete',
 				description: 'Delete a statement of applicability',
 				action: 'Delete a statement of applicability',
+			},
+			{
+				name: 'Delete Applicability Statement',
+				value: 'deleteApplicabilityStatement',
+				description: 'Remove a control from a statement of applicability',
+				action: 'Delete an applicability statement',
 			},
 			{
 				name: 'Get',
@@ -74,22 +89,34 @@ export const description: INodeProperties[] = [
 				description: 'Update an existing statement of applicability',
 				action: 'Update a statement of applicability',
 			},
+			{
+				name: 'Update Applicability Statement',
+				value: 'updateApplicabilityStatement',
+				description: 'Update the applicability and justification of a control',
+				action: 'Update an applicability statement',
+			},
 		],
 		default: 'create',
 	},
 	...createOp.description,
+	...createApplicabilityStatementOp.description,
 	...getOp.description,
 	...getAllOp.description,
 	...updateOp.description,
+	...updateApplicabilityStatementOp.description,
 	...deleteOp.description,
+	...deleteApplicabilityStatementOp.description,
 	...publishOp.description,
 ];
 
 export {
 	createOp as create,
+	createApplicabilityStatementOp as createApplicabilityStatement,
 	getOp as get,
 	getAllOp as getAll,
 	updateOp as update,
+	updateApplicabilityStatementOp as updateApplicabilityStatement,
 	deleteOp as delete,
+	deleteApplicabilityStatementOp as deleteApplicabilityStatement,
 	publishOp as publish,
 };
