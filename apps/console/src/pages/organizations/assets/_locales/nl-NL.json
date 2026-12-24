@@ -16,8 +16,7 @@
       "owner": "Eigenaar",
       "thirdParties": "Derde partijen",
       "status": "Status",
-      "lastSeen": "Laatst gezien",
-      "discovered": "Ontdekt"
+      "lastSeen": "Laatst gezien"
     },
     "types": {
       "physical": "Fysiek",
@@ -263,7 +262,7 @@
       "select": "Assets selecteren",
       "doneSelecting": "Klaar met selecteren",
       "updateOwner": "Eigenaar bijwerken",
-      "reviewRecent": "Recente bekijken",
+      "markAsReviewed": "Als beoordeeld markeren",
       "publish": "Publiceren",
       "publishAll": "Alle actieve assets publiceren",
       "publishThese_one": "Dit asset publiceren",
@@ -335,6 +334,8 @@
       "saved": "Asset opgeslagen",
       "ownerUpdated": "Eigenaar bijgewerkt",
       "ownerUpdatedMany": "Eigenaar bijgewerkt voor {{count}} assets",
+      "markedReviewed": "Asset als beoordeeld gemarkeerd",
+      "markedReviewedMany": "{{count}} assets als beoordeeld gemarkeerd",
       "refreshStarted": "Assetsynchronisatie aangevraagd"
     },
     "errors": {
@@ -344,6 +345,8 @@
       "save": "De asset kon niet worden opgeslagen",
       "updateOwner": "De eigenaar kon niet worden bijgewerkt",
       "updateOwnerPartial": "Eigenaar bijgewerkt voor {{updated}} van {{count}} assets. De rest is niet opgeslagen.",
+      "markReviewed": "De asset kon niet als beoordeeld worden gemarkeerd",
+      "markReviewedLimit": "Selecteer maximaal {{count}} assets om als beoordeeld te markeren",
       "refresh": "De assets konden niet worden vernieuwd",
       "selectFiltered": "De gefilterde assets konden niet worden geselecteerd",
       "selectFilteredLimit": "Te veel assets om in één keer te selecteren",
@@ -362,7 +365,6 @@
     "title": "Details",
     "back": "Assets",
     "backDeactivated": "Gedeactiveerde assets",
-    "backDiscovered": "Ontdekt",
     "groups": {
       "record": "Register",
       "discovery": "Ontdekking"
@@ -491,25 +493,6 @@
     "actions": {
       "cancel": "Annuleren",
       "create": "Aanmaken"
-    }
-  },
-  "discovered": {
-    "title": "Ontdekt",
-    "summary": "Deze assets zijn door ontdekking geschreven en nog niet bevestigd. Bevestigen legt vast dat ze zijn gezien.",
-    "back": "Assets",
-    "emptyTitle": "Er wacht niets",
-    "empty": "Bevestigde assets verlaten deze lijst.",
-    "actions": "Acties",
-    "acknowledge": "Als beoordeeld markeren",
-    "acknowledgeName": "{{name}} als beoordeeld markeren",
-    "acknowledgeAll": "Alles als beoordeeld markeren",
-    "messages": {
-      "acknowledged": "Asset bevestigd.",
-      "acknowledgedAll": "Ontdekte assets bevestigd."
-    },
-    "errors": {
-      "acknowledge": "De asset kon niet worden bevestigd.",
-      "acknowledgeAll": "De ontdekte assets konden niet worden bevestigd."
     }
   },
   "regions": {

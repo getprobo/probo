@@ -26,7 +26,6 @@ import { redirect } from "react-router";
 import { AssetDetailsPageSkeleton } from "./AssetDetailsPageSkeleton";
 import { AssetRegionsPageSkeleton } from "./AssetRegionsPageSkeleton";
 import { AssetsPageSkeleton } from "./AssetsPageSkeleton";
-import { DiscoveredAssetsPageSkeleton } from "./DiscoveredAssetsPageSkeleton";
 import { NewAssetPageSkeleton } from "./NewAssetPageSkeleton";
 
 export const assetRoutes = [
@@ -62,13 +61,6 @@ export const assetRoutes = [
     Fallback: AssetRegionsPageSkeleton,
     Component: lazy(
       () => import("#/pages/organizations/assets/AssetRegionsPageLoader"),
-    ),
-  },
-  {
-    path: "assets/discovered",
-    Fallback: DiscoveredAssetsPageSkeleton,
-    Component: lazy(
-      () => import("#/pages/organizations/assets/DiscoveredAssetsPageLoader"),
     ),
   },
   {

@@ -16,8 +16,7 @@
       "owner": "Propriétaire",
       "thirdParties": "Tiers",
       "status": "Statut",
-      "lastSeen": "Vu pour la dernière fois",
-      "discovered": "Découvert"
+      "lastSeen": "Vu pour la dernière fois"
     },
     "types": {
       "physical": "Physique",
@@ -262,7 +261,7 @@
       "select": "Sélectionner les actifs",
       "doneSelecting": "Terminer la sélection",
       "updateOwner": "Modifier le propriétaire",
-      "reviewRecent": "Examiner les récents",
+      "markAsReviewed": "Marquer comme examiné",
       "publish": "Publier",
       "publishAll": "Publier tous les actifs en activité",
       "publishThese_one": "Publier cet actif",
@@ -334,6 +333,8 @@
       "saved": "Actif enregistré",
       "ownerUpdated": "Propriétaire modifié",
       "ownerUpdatedMany": "Propriétaire modifié sur {{count}} actifs",
+      "markedReviewed": "Actif marqué comme examiné",
+      "markedReviewedMany": "{{count}} actifs marqués comme examinés",
       "refreshStarted": "Synchronisation des actifs demandée"
     },
     "errors": {
@@ -343,6 +344,8 @@
       "save": "Impossible d'enregistrer l'actif",
       "updateOwner": "Impossible de modifier le propriétaire",
       "updateOwnerPartial": "Propriétaire modifié sur {{updated}} actifs sur {{count}}. Les autres n'ont pas été enregistrés.",
+      "markReviewed": "Impossible de marquer l'actif comme examiné",
+      "markReviewedLimit": "Sélectionnez au plus {{count}} actifs à marquer comme examinés",
       "refresh": "Impossible d'actualiser les actifs",
       "selectFiltered": "Impossible de sélectionner les actifs filtrés",
       "selectFilteredLimit": "Trop d'actifs à sélectionner en une fois",
@@ -361,7 +364,6 @@
     "title": "Détails",
     "back": "Actifs",
     "backDeactivated": "Actifs désactivés",
-    "backDiscovered": "Découverts",
     "groups": {
       "record": "Registre",
       "discovery": "Découverte"
@@ -490,25 +492,6 @@
     "actions": {
       "cancel": "Annuler",
       "create": "Créer"
-    }
-  },
-  "discovered": {
-    "title": "Découverts",
-    "summary": "Ces actifs ont été écrits par la découverte et n'ont pas été acquittés. L'acquittement enregistre qu'ils ont été vus.",
-    "back": "Actifs",
-    "emptyTitle": "Rien n'attend",
-    "empty": "Les actifs acquittés quittent cette liste.",
-    "actions": "Actions",
-    "acknowledge": "Marquer comme examiné",
-    "acknowledgeName": "Marquer {{name}} comme examiné",
-    "acknowledgeAll": "Tout marquer comme examiné",
-    "messages": {
-      "acknowledged": "Actif acquitté.",
-      "acknowledgedAll": "Actifs découverts acquittés."
-    },
-    "errors": {
-      "acknowledge": "Impossible d'acquitter l'actif.",
-      "acknowledgeAll": "Impossible d'acquitter les actifs découverts."
     }
   },
   "regions": {

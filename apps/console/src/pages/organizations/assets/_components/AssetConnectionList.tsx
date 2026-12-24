@@ -26,6 +26,8 @@ import { graphql } from "relay-runtime";
 import type { AssetConnectionList_connection$key } from "#/__generated__/core/AssetConnectionList_connection.graphql";
 import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination";
 
+import type { InventoryAssetSelection } from "../_lib/loadInventoryAssetIds";
+import { isUnacknowledgedDiscoveredAsset } from "../_lib/unacknowledgedDiscovered";
 import {
   type InventoryAssetListFilter,
   type InventoryAssetListOrder,
@@ -49,6 +51,11 @@ export const assetConnectionListFragment = graphql`
       node {
         id
         displayName
+        kind
+        acknowledgedAt
+        connector {
+          id
+        }
         ...InventoryAssetListItem_asset
       }
     }
@@ -59,7 +66,7 @@ export interface InventoryAssetListSelection {
   selectedIds: readonly string[];
   onSelectedChange: (id: string, checked: boolean) => void;
   onSelectVisible: (ids: readonly string[], checked: boolean) => void;
-  onVisibleAssetsChange: (assets: readonly { id: string; name: string }[]) => void;
+  onVisibleAssetsChange: (assets: readonly InventoryAssetSelection[]) => void;
 }
 
 type AssetConnectionRefetch = (
@@ -139,10 +146,17 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     () => connection.edges.map(edge => ({
       id: edge.node.id,
       name: edge.node.displayName ?? "",
+      unreviewed: isUnacknowledgedDiscoveredAsset(
+        edge.node.kind,
+        edge.node.connector?.id,
+        edge.node.acknowledgedAt,
+      ),
     })),
     [connection.edges],
   );
-  const visibleKey = visibleAssets.map(asset => `${asset.id}\0${asset.name}`).join("\n");
+  const visibleKey = visibleAssets
+    .map(asset => `${asset.id}\0${asset.name}\0${asset.unreviewed ? "1" : "0"}`)
+    .join("\n");
   const onVisibleAssetsChange = selection?.onVisibleAssetsChange;
   useEffect(() => {
     onVisibleAssetsChange?.(visibleAssets);

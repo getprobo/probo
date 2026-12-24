@@ -132,16 +132,6 @@ export const assetRegionList = tv({
   },
 });
 
-export const discoveredAssetList = tv({
-  slots: {
-    empty: "flex flex-col items-center gap-3 px-6 py-12 text-center",
-    name: "flex min-w-0 items-center gap-2 whitespace-nowrap",
-    mark: "relative z-1 shrink-0 pointer-events-auto",
-    contentColumn: "whitespace-nowrap",
-    actionColumn: "sticky right-0 z-1 bg-sand-1 max-sm:border-l max-sm:border-sand-a3",
-  },
-});
-
 export const newAssetPage = tv({
   slots: {
     root: "flex flex-col gap-6",

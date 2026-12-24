@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArchiveIcon, ClockCounterClockwiseIcon, DotsThreeVerticalIcon, FileTextIcon, GlobeIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, CheckIcon, DotsThreeVerticalIcon, FileTextIcon, GlobeIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
 import { useList, usePageTitle } from "@probo/hooks";
 import { hasThirdPartyLogo, ThirdPartyLogo } from "@probo/ui";
 import { Button } from "@probo/ui/src/v2/Button/Button";
@@ -43,12 +43,14 @@ import { type PreloadedQuery, usePreloadedQuery, useRelayEnvironment } from "rea
 import { Link, useLocation, useNavigate } from "react-router";
 import { graphql } from "relay-runtime";
 
+import type { InventoryAssetsPageAcknowledgeMutation } from "#/__generated__/core/InventoryAssetsPageAcknowledgeMutation.graphql";
 import type {
   InventoryAssetFilter,
   InventoryAssetsPageQuery,
 } from "#/__generated__/core/InventoryAssetsPageQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
+import { useMutation } from "#/lib/relay/useMutation";
 
 import { ActivateAssetsDialog } from "./_components/ActivateAssetsDialog";
 import { AssetSyncChip } from "./_components/AssetSyncChip";
@@ -62,8 +64,12 @@ import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
 import { assetKindLabel, assetKindProvider } from "./_lib/assetKindLabel";
 import { assetListPaginationFrom } from "./_lib/assetListCursors";
-import { assetRegionsPath, discoveredAssetsPath, newAssetPath } from "./_lib/assetPath";
-import { InventoryAssetSelectionLimitError, loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
+import { assetRegionsPath, newAssetPath } from "./_lib/assetPath";
+import {
+  type InventoryAssetSelection,
+  InventoryAssetSelectionLimitError,
+  loadInventoryAssetIds,
+} from "./_lib/loadInventoryAssetIds";
 import {
   ASSET_PAGE_SIZE,
   defaultInventoryAssetListOrder,
@@ -135,6 +141,17 @@ export const inventoryAssetsPageQuery = graphql`
   }
 `;
 
+const acknowledgeAssetMutation = graphql`
+  mutation InventoryAssetsPageAcknowledgeMutation($input: AcknowledgeAssetInput!) {
+    acknowledgeAsset(input: $input) {
+      asset {
+        id
+        acknowledgedAt
+      }
+    }
+  }
+`;
+
 interface InventoryAssetsPageProps {
   queryRef: PreloadedQuery<InventoryAssetsPageQuery>;
 }
@@ -148,7 +165,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const location = useLocation();
   const listRefetchRef = useRef<(() => void) | null>(null);
   const { list: selection, toggle, reset } = useList<string>([]);
-  const [visibleAssets, setVisibleAssets] = useState<readonly { id: string; name: string }[]>([]);
+  const [visibleAssets, setVisibleAssets] = useState<readonly InventoryAssetSelection[]>([]);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [activateOpen, setActivateOpen] = useState(false);
   const [ownerOpen, setOwnerOpen] = useState(false);
@@ -157,23 +174,40 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const [selecting, setSelecting] = useState(false);
   const [selectingFiltered, setSelectingFiltered] = useState(false);
   const [selectedNames, setSelectedNames] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [selectedReview, setSelectedReview] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const [pendingSelection, setPendingSelection] = useState<{
     filterKey: string;
-    assets: readonly { id: string; name: string }[];
+    assets: readonly InventoryAssetSelection[];
   } | null>(null);
+  const [markingReviewed, setMarkingReviewed] = useState(false);
   const selectionRequest = useRef(0);
   // Null until the first commit, so mount does not invalidate a request.
   const selectionFilter = useRef<string | null>(null);
   const [reloadOnMount, setReloadOnMount] = useState(false);
-  const handleVisibleAssets = useCallback((assets: readonly { id: string; name: string }[]) => {
+  const handleVisibleAssets = useCallback((assets: readonly InventoryAssetSelection[]) => {
     setVisibleAssets((current) => {
       if (
         current.length === assets.length
-        && current.every((asset, index) => asset.id === assets[index]?.id && asset.name === assets[index]?.name)
+        && current.every((asset, index) => (
+          asset.id === assets[index]?.id
+          && asset.name === assets[index]?.name
+          && asset.unreviewed === assets[index]?.unreviewed
+        ))
       ) {
         return current;
       }
       return assets;
+    });
+    setSelectedReview((current) => {
+      let changed = false;
+      const next = new Map(current);
+      for (const asset of assets) {
+        if (next.get(asset.id) !== asset.unreviewed) {
+          next.set(asset.id, asset.unreviewed);
+          changed = true;
+        }
+      }
+      return changed ? next : current;
     });
   }, []);
   const {
@@ -200,6 +234,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     [props.queryRef],
   );
   const data = usePreloadedQuery<InventoryAssetsPageQuery>(inventoryAssetsPageQuery, props.queryRef);
+  const [acknowledgeAsset] = useMutation<InventoryAssetsPageAcknowledgeMutation>(
+    acknowledgeAssetMutation,
+  );
   const sync = useInventoryAssetSync(
     data.node.__typename === "Organization"
       ? data.node.inventoryAssetSyncStatus
@@ -283,6 +320,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     if (pendingSelection.filterKey === filterKey && selecting) {
       setPendingSelection(null);
       setSelectedNames(new Map(pendingSelection.assets.map(asset => [asset.id, asset.name])));
+      setSelectedReview(new Map(pendingSelection.assets.map(asset => [asset.id, asset.unreviewed])));
       reset(pendingSelection.assets.map(asset => asset.id));
     } else {
       setPendingSelection(null);
@@ -296,6 +334,13 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       ?? t("list.selection.unnamed"),
   }));
   const hasSelection = selectedIds.length > 0;
+  const selectedUnreviewedIds = selectedIds.filter((id) => {
+    const visible = visibleAssets.find(asset => asset.id === id);
+    if (visible != null) {
+      return visible.unreviewed;
+    }
+    return selectedReview.get(id) === true;
+  });
 
   function selectVisible(ids: readonly string[], checked: boolean) {
     if (checked) {
@@ -388,6 +433,44 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     setActivateOpen(true);
   }
 
+  function markSelectedReviewed() {
+    if (selectedUnreviewedIds.length === 0 || markingReviewed) {
+      return;
+    }
+    if (selectedUnreviewedIds.length > deactivateBatchCap) {
+      toast.add({
+        title: t("list.errors.markReviewedLimit", { count: deactivateBatchCap }),
+        type: "error",
+      });
+      return;
+    }
+
+    const ids = selectedUnreviewedIds;
+    setMarkingReviewed(true);
+    void (async () => {
+      try {
+        for (const id of ids) {
+          await acknowledgeAsset(
+            { variables: { input: { assetId: id } } },
+            { errorToast: t("list.errors.markReviewed") },
+          );
+        }
+        toast.add({
+          title: ids.length === 1
+            ? t("list.messages.markedReviewed")
+            : t("list.messages.markedReviewedMany", { count: ids.length }),
+          type: "success",
+        });
+        reset([]);
+        refetchList();
+      } catch {
+        refetchList();
+      } finally {
+        setMarkingReviewed(false);
+      }
+    })();
+  }
+
   function unselectAll() {
     selectionRequest.current += 1;
     setSelectingFiltered(false);
@@ -472,16 +555,6 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               iconStart={<FileTextIcon />}
             >
               {t("list.actions.document")}
-            </ButtonLink>
-          )}
-          {view === "active" && (
-            <ButtonLink
-              to={discoveredAssetsPath(organizationId)}
-              variant="solid"
-              color="neutral"
-              iconStart={<ClockCounterClockwiseIcon />}
-            >
-              {t("list.actions.reviewRecent")}
             </ButtonLink>
           )}
           {showActionsMenu && (
@@ -745,6 +818,18 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 }}
               >
                 {t("list.actions.updateOwner")}
+              </Button>
+            )}
+            {view === "active" && canUpdate && (
+              <Button
+                variant="ghost"
+                color="neutral"
+                iconStart={<CheckIcon />}
+                disabled={selectedUnreviewedIds.length === 0 || markingReviewed}
+                aria-busy={markingReviewed || undefined}
+                onClick={markSelectedReviewed}
+              >
+                {t("list.actions.markAsReviewed")}
               </Button>
             )}
             {view === "active" && canDelete && (

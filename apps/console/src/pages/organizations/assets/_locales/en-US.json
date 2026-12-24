@@ -16,8 +16,7 @@
       "owner": "Owner",
       "thirdParties": "Third parties",
       "status": "Status",
-      "lastSeen": "Last seen",
-      "discovered": "Discovered"
+      "lastSeen": "Last seen"
     },
     "types": {
       "physical": "Physical",
@@ -262,7 +261,7 @@
       "select": "Select assets",
       "doneSelecting": "Done selecting",
       "updateOwner": "Update owner",
-      "reviewRecent": "Review recent",
+      "markAsReviewed": "Mark as reviewed",
       "publish": "Publish",
       "publishAll": "Publish all active assets",
       "publishThese_one": "Publish this asset",
@@ -334,6 +333,8 @@
       "saved": "Asset saved",
       "ownerUpdated": "Owner updated",
       "ownerUpdatedMany": "Owner updated on {{count}} assets",
+      "markedReviewed": "Asset marked as reviewed",
+      "markedReviewedMany": "{{count}} assets marked as reviewed",
       "refreshStarted": "Asset sync queued"
     },
     "errors": {
@@ -343,6 +344,8 @@
       "save": "Couldn't save the asset",
       "updateOwner": "Couldn't update the owner",
       "updateOwnerPartial": "Updated the owner on {{updated}} of {{count}} assets. The rest were not saved.",
+      "markReviewed": "Couldn't mark the asset as reviewed",
+      "markReviewedLimit": "Select at most {{count}} assets to mark as reviewed",
       "refresh": "Couldn't refresh assets",
       "selectFiltered": "Couldn't select the filtered assets",
       "selectFilteredLimit": "Too many assets to select at once",
@@ -361,7 +364,6 @@
     "title": "Details",
     "back": "Assets",
     "backDeactivated": "Deactivated assets",
-    "backDiscovered": "Discovered",
     "groups": {
       "record": "Record",
       "discovery": "Discovery"
@@ -490,25 +492,6 @@
     "actions": {
       "cancel": "Cancel",
       "create": "Create"
-    }
-  },
-  "discovered": {
-    "title": "Discovered",
-    "summary": "These assets were written by discovery and have not been acknowledged. Acknowledgement records that they have been seen.",
-    "back": "Assets",
-    "emptyTitle": "Nothing is waiting",
-    "empty": "Acknowledged assets leave this list.",
-    "actions": "Actions",
-    "acknowledge": "Mark as reviewed",
-    "acknowledgeName": "Mark {{name}} as reviewed",
-    "acknowledgeAll": "Mark all as reviewed",
-    "messages": {
-      "acknowledged": "Asset acknowledged.",
-      "acknowledgedAll": "Discovered assets acknowledged."
-    },
-    "errors": {
-      "acknowledge": "Couldn't acknowledge the asset.",
-      "acknowledgeAll": "Couldn't acknowledge the discovered assets."
     }
   },
   "regions": {
