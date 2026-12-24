@@ -35,6 +35,10 @@ func (r *mutationResolver) AuthorizeDevice(ctx context.Context, input types.Auth
 	identity := authn.IdentityFromContext(ctx)
 	session := authn.SessionFromContext(ctx)
 
+	if err := r.requireMembershipOnPrivateInstance(ctx, identity.ID, "authorize a device"); err != nil {
+		return nil, err
+	}
+
 	userCode := strings.ToUpper(strings.TrimSpace(strings.ReplaceAll(input.UserCode, "-", "")))
 
 	err := r.iam.OAuth2ServerService.AuthorizeDevice(ctx, identity.ID, session.ID, userCode)
@@ -67,6 +71,13 @@ func (r *mutationResolver) AuthorizeDevice(ctx context.Context, input types.Auth
 func (r *mutationResolver) ApproveConsent(ctx context.Context, input types.ApproveConsentInput) (*types.ApproveConsentPayload, error) {
 	identity := authn.IdentityFromContext(ctx)
 	session := authn.SessionFromContext(ctx)
+
+	// Denying stays allowed so a pending request can always be dismissed.
+	if input.Approved {
+		if err := r.requireMembershipOnPrivateInstance(ctx, identity.ID, "approve an authorization request"); err != nil {
+			return nil, err
+		}
+	}
 
 	result, err := r.iam.OAuth2ServerService.ApproveConsent(
 		ctx,

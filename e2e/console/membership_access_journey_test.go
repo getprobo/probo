@@ -32,7 +32,8 @@ import (
 // TestMembershipAccess_DisableSignupJourney covers the private-instance gate:
 // when PROBOD_AUTH_DISABLE_SIGNUP is set, an authenticated identity without an
 // active organization membership must not create organizations or reach the
-// console API. Members who are not owners also cannot create organizations.
+// console API, nor create an access token or authorize a device. Members who
+// are not owners also cannot create organizations.
 // Magic-link identity creation itself stays allowed so the compliance portal
 // keeps working.
 func TestMembershipAccess_DisableSignupJourney(t *testing.T) {
@@ -87,6 +88,31 @@ func TestMembershipAccess_DisableSignupJourney(t *testing.T) {
 		},
 	)
 
+	visitor.Step(
+		"cannot create an access token",
+		func() error {
+			err := createAccessTokenShouldFail(t, visitor.Client())
+			testutil.RequireMembershipRequiredError(t, err)
+
+			return nil
+		},
+	)
+
+	visitor.Step(
+		"cannot authorize a device",
+		func() error {
+			deviceResp, err := startCLIDeviceFlow(t, visitor.Client())
+			if err != nil {
+				return err
+			}
+
+			err = authorizeDeviceShouldFail(t, visitor.Client(), deviceResp.UserCode)
+			testutil.RequireMembershipRequiredError(t, err)
+
+			return requireDeviceFlowPending(t, visitor.Client(), deviceResp.DeviceCode)
+		},
+	)
+
 	aliceOnPrivate := world.NewUnauthenticatedActorFor(
 		"Alice on private instance",
 		env.BaseURL,
@@ -121,6 +147,29 @@ func TestMembershipAccess_DisableSignupJourney(t *testing.T) {
 			}
 
 			return nil
+		},
+	)
+
+	aliceOnPrivate.Step(
+		"creates an access token",
+		func() error {
+			token, err := createAccessTokenAs(t, aliceOnPrivate.Client())
+			if err != nil {
+				return fmt.Errorf("cannot create access token: %w", err)
+			}
+
+			if token == "" {
+				return fmt.Errorf("create access token returned an empty token")
+			}
+
+			return nil
+		},
+	)
+
+	aliceOnPrivate.Step(
+		"authorizes a device",
+		func() error {
+			return completeCLIDeviceFlow(t, aliceOnPrivate.Client())
 		},
 	)
 
@@ -184,6 +233,16 @@ func TestMembershipAccess_DisableSignupJourney(t *testing.T) {
 		"cannot use the console with a deactivated membership",
 		func() error {
 			err := consoleProbeShouldFail(t, bobOnPrivate.Client())
+			testutil.RequireMembershipRequiredError(t, err)
+
+			return nil
+		},
+	)
+
+	bobOnPrivate.Step(
+		"cannot create an access token with a deactivated membership",
+		func() error {
+			err := createAccessTokenShouldFail(t, bobOnPrivate.Client())
 			testutil.RequireMembershipRequiredError(t, err)
 
 			return nil
