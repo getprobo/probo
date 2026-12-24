@@ -1,0 +1,71 @@
+{
+  "title": "Dataskyddsbegäranden",
+  "newRequest": "Ny dataskyddsbegäran",
+  "loadMore": "Visa fler",
+  "empty": {
+    "title": "Inga dataskyddsbegäranden ännu",
+    "description": "Dataskyddsbegäranden som gäller dina personuppgifter visas här så att du kan följa handläggningen."
+  },
+  "types": {
+    "ACCESS": "Tillgång till uppgifter",
+    "DELETION": "Radering av uppgifter",
+    "RECTIFICATION": "Rättelse av uppgifter",
+    "PORTABILITY": "Dataportabilitet",
+    "OBJECTION": "Invändning mot behandling",
+    "COMPLAINT": "Anmälan om missbruk"
+  },
+  "status": {
+    "TODO": "Väntar",
+    "IN_PROGRESS": "Handläggs",
+    "DONE": "Slutförd",
+    "REJECTED": "Avslagen"
+  },
+  "typeOption": {
+    "ACCESS": "Ta del av mina uppgifter",
+    "DELETION": "Radera mina uppgifter",
+    "RECTIFICATION": "Rätta mina uppgifter",
+    "OBJECTION": "Invänd mot behandling",
+    "COMPLAINT": "Rapportera missbruk"
+  },
+  "dialog": {
+    "title": "Ny dataskyddsbegäran",
+    "description": "Skicka in en begäran om dina personuppgifter, till exempel för att ta del av eller radera dem. Välj typ av begäran och fyll i uppgifterna nedan.",
+    "typeLabel": "Typ av begäran",
+    "cancel": "Avbryt",
+    "submit": "Skicka begäran",
+    "success": {
+      "title": "Begäran skickad",
+      "description": "Vi handlägger din begäran och svarar inom den tidsfrist som krävs enligt tillämplig lagstiftning.",
+      "close": "Stäng"
+    }
+  },
+  "form": {
+    "name": "Fullständigt namn",
+    "nameOptional": "Ditt namn (valfritt)",
+    "namePlaceholder": "Anna Andersson",
+    "email": "E-postadress",
+    "deletionWarning": "Radering av uppgifter är permanent och kan inte ångras. Vissa uppgifter kan sparas för att uppfylla rättsliga förpliktelser.",
+    "details": {
+      "ACCESS": {
+        "label": "Detaljer om din begäran",
+        "placeholder": "Jag vill ha en kopia av alla personuppgifter som är kopplade till mitt konto…"
+      },
+      "DELETION": {
+        "label": "Omfattning av raderingsbegäran",
+        "placeholder": "Radera alla personuppgifter, inklusive…"
+      },
+      "RECTIFICATION": {
+        "label": "Vad ska rättas?",
+        "placeholder": "Följande uppgifter är felaktiga…"
+      },
+      "OBJECTION": {
+        "label": "Vad invänder du mot?",
+        "placeholder": "Jag invänder mot behandlingen av mina personuppgifter för…"
+      },
+      "COMPLAINT": {
+        "label": "Beskrivning av ärendet",
+        "placeholder": "Jag har lagt märke till att…"
+      }
+    }
+  }
+}

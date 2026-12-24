@@ -1,0 +1,54 @@
+{
+  "title": "Dokument",
+  "tabs": {
+    "all": "Alla",
+    "public": "Offentliga",
+    "restricted": "Begränsade"
+  },
+  "sections": {
+    "reports": "Efterlevnadsrapporter"
+  },
+  "types": {
+    "OTHER": "Övrigt",
+    "GOVERNANCE": "Styrning",
+    "POLICY": "Policyer",
+    "PROCEDURE": "Rutiner",
+    "PLAN": "Planer",
+    "REGISTER": "Register",
+    "RECORD": "Redovisande dokument",
+    "REPORT": "Rapporter",
+    "TEMPLATE": "Mallar",
+    "STATEMENT_OF_APPLICABILITY": "Uttalande om tillämplighet"
+  },
+  "actions": {
+    "view": "Visa",
+    "getAccess": "Begär åtkomst",
+    "requested": "Åtkomst begärd"
+  },
+  "selection": {
+    "count": "Markerade: {{count}}",
+    "clear": "Rensa markering",
+    "selectAll": "Markera alla",
+    "requestAccess": "Begär åtkomst ({{count}})",
+    "selectRow": "Markera {{title}}"
+  },
+  "empty": {
+    "title": "Inga dokument tillgängliga",
+    "description": "Den här efterlevnadsportalen har inte publicerat några dokument ännu.",
+    "filteredTitle": "Inga dokument matchar det här filtret",
+    "filteredDescription": "Prova en annan flik för att se tillgängliga dokument."
+  },
+  "viewer": {
+    "back": "Dokument",
+    "copyLink": "Kopiera länk",
+    "linkCopied": "Länk kopierad till urklipp",
+    "download": "Ladda ner",
+    "previewUnavailable": "Förhandsgranskning inte tillgänglig",
+    "downloadToView": "Den här filtypen kan inte förhandsgranskas här. Ladda ner filen för att visa den.",
+    "locked": {
+      "title": "Åtkomst krävs",
+      "description": "Du har inte åtkomst till det här dokumentet ännu.",
+      "signNda": "Granska och signera sekretessavtalet"
+    }
+  }
+}
