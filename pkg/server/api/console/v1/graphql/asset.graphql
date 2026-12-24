@@ -99,11 +99,10 @@ input InventoryAssetFilter {
     kinds: [String!]
     ownerId: ID
     """
-    When true, keep discovered rows whose createdAt is at or after the
-    start of the organization's last successful sync. Manual rows stay
-    out. No successful sync matches no rows.
+    When true, keep discovered rows that still have no acknowledgement.
+    Manual rows stay out.
     """
-    recentlyDiscovered: Boolean
+    unacknowledged: Boolean
 }
 
 """
@@ -185,6 +184,16 @@ type Asset implements Node & Taggable {
     and null when that account is gone.
     """
     connectorAccount: ConnectorAccount @goField(forceResolver: true)
+    """
+    When a person acknowledged this discovered row. Null while it is
+    still waiting, and null on a row a person typed.
+    """
+    acknowledgedAt: Datetime
+    """
+    Membership profile that acknowledged this discovered row. Null
+    while it is still waiting, and null when that profile is gone.
+    """
+    acknowledgedBy: Profile @goField(forceResolver: true)
     organization: Organization @goField(forceResolver: true)
     changeEvents(
         first: Int
@@ -318,6 +327,17 @@ extend type Mutation {
     refreshAssetInventory(
         input: RefreshAssetInventoryInput!
     ): RefreshAssetInventoryPayload!
+    """
+    Record that a person has seen a discovered asset. A typed asset is
+    refused. A row that is already acknowledged stays as it is.
+    """
+    acknowledgeAsset(input: AcknowledgeAssetInput!): AcknowledgeAssetPayload!
+    """
+    Acknowledge every active discovered asset that still has no mark.
+    """
+    acknowledgeDiscoveredAssets(
+        input: AcknowledgeDiscoveredAssetsInput!
+    ): AcknowledgeDiscoveredAssetsPayload!
 }
 
 input CreateAssetInput {
@@ -426,6 +446,22 @@ type PublishAssetListPayload {
 
 input RefreshAssetInventoryInput {
     organizationId: ID!
+}
+
+input AcknowledgeAssetInput {
+    assetId: ID!
+}
+
+type AcknowledgeAssetPayload {
+    asset: Asset!
+}
+
+input AcknowledgeDiscoveredAssetsInput {
+    organizationId: ID!
+}
+
+type AcknowledgeDiscoveredAssetsPayload {
+    acknowledgedCount: Int!
 }
 
 type RefreshAssetInventoryPayload {

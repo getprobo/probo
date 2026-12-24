@@ -21,6 +21,8 @@
 import type { INodeProperties } from 'n8n-workflow';
 import * as createOp from './create.operation';
 import * as updateOp from './update.operation';
+import * as acknowledgeOp from './acknowledge.operation';
+import * as acknowledgeAllOp from './acknowledgeAll.operation';
 import * as deleteOp from './delete.operation';
 import * as deactivateRegionOp from './deactivateRegion.operation';
 import * as restoreRegionOp from './restoreRegion.operation';
@@ -41,6 +43,18 @@ export const description: INodeProperties[] = [
 			},
 		},
 		options: [
+			{
+				name: 'Acknowledge',
+				value: 'acknowledge',
+				description: 'Record that a person has seen a discovered asset',
+				action: 'Acknowledge an asset',
+			},
+			{
+				name: 'Acknowledge All',
+				value: 'acknowledgeAll',
+				description: 'Acknowledge every active discovered asset that still has no mark',
+				action: 'Acknowledge discovered assets',
+			},
 			{
 				name: 'Create',
 				value: 'create',
@@ -99,6 +113,8 @@ export const description: INodeProperties[] = [
 		default: 'create',
 	},
 	...createOp.description,
+	...acknowledgeOp.description,
+	...acknowledgeAllOp.description,
 	...updateOp.description,
 	...deleteOp.description,
 	...deactivateRegionOp.description,
@@ -111,6 +127,8 @@ export const description: INodeProperties[] = [
 
 export {
 	createOp as create,
+	acknowledgeOp as acknowledge,
+	acknowledgeAllOp as acknowledgeAll,
 	updateOp as update,
 	deleteOp as delete,
 	deactivateRegionOp as deactivateRegion,

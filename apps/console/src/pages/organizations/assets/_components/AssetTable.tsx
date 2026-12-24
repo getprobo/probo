@@ -54,7 +54,6 @@ interface AssetTableProps {
   emptyLabel: string;
   isEmpty: boolean;
   selection?: AssetTableSelection;
-  showDiscovered?: boolean;
   onPrevious: () => void;
   onNext: () => void;
   children: ReactNode;
@@ -67,7 +66,6 @@ export function AssetTable(props: AssetTableProps) {
     emptyLabel,
     isEmpty,
     selection,
-    showDiscovered = false,
     onPrevious,
     onNext,
     children,
@@ -122,10 +120,10 @@ export function AssetTable(props: AssetTableProps) {
             <TableColumnHeaderCell
               className={contentColumn()}
               width={assetColumnWidth.content}
-              sort={showDiscovered ? undefined : inventoryAssetListHeaderSort(order)}
-              onSort={showDiscovered ? undefined : setOrder}
+              sort={inventoryAssetListHeaderSort(order)}
+              onSort={setOrder}
             >
-              {t(showDiscovered ? "list.columns.discovered" : "list.columns.lastSeen")}
+              {t("list.columns.lastSeen")}
             </TableColumnHeaderCell>
           </TableRow>
         </TableHeader>

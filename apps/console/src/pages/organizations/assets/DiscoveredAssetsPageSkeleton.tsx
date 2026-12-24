@@ -18,20 +18,28 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-export function isRecentlyDiscoveredAsset(
-  createdAt: string,
-  kind: string | null | undefined,
-  since: string | null | undefined,
-): boolean {
-  if (kind == null || kind === "" || since == null || since === "") {
-    return false;
-  }
+import { HeadingSkeleton } from "@probo/ui/src/v2/typography/HeadingSkeleton";
+import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 
-  const created = Date.parse(createdAt);
-  const bound = Date.parse(since);
-  if (Number.isNaN(created) || Number.isNaN(bound)) {
-    return false;
-  }
+import { inventoryAssetsPage } from "./_components/variants";
 
-  return created >= bound;
+export function DiscoveredAssetsPageSkeleton() {
+  const { root, header, intro, back, results, skeletonTitle, skeletonBack, skeletonIntro } = inventoryAssetsPage();
+
+  return (
+    <div className={root()}>
+      <TextSkeleton size={2} className={back({ className: skeletonBack() })} />
+      <div className={header()}>
+        <div className={intro()}>
+          <HeadingSkeleton size={6} className={skeletonTitle()} />
+          <TextSkeleton size={2} className={skeletonIntro()} />
+        </div>
+      </div>
+      <div className={results()}>
+        <TextSkeleton size={2} />
+        <TextSkeleton size={2} />
+        <TextSkeleton size={2} />
+      </div>
+    </div>
+  );
 }

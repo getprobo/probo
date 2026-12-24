@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/accessreview"
@@ -578,23 +577,6 @@ func (r *organizationResolver) InventoryAssetSyncStatus(ctx context.Context, obj
 		Status: sync.Status,
 		At:     sync.ShownAt(),
 	}, nil
-}
-
-// RecentlyDiscoveredSince is the resolver for the recentlyDiscoveredSince field.
-func (r *organizationResolver) RecentlyDiscoveredSince(ctx context.Context, obj *types.Organization) (*time.Time, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
-	if err != nil {
-		return nil, err
-	}
-
-	startedAt, err := r.probo.Assets.LastSuccessfulAssetSyncStartedAt(ctx, scope, obj.ID)
-	if err != nil {
-		r.logger.ErrorCtx(ctx, "cannot load last successful asset sync", log.Error(err))
-
-		return nil, gqlx.Internal(ctx)
-	}
-
-	return startedAt, nil
 }
 
 // InventoryAssets is the resolver for the inventoryAssets field.

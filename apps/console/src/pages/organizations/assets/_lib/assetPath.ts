@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 const deactivatedOrigin = "deactivated";
+const discoveredOrigin = "discovered";
 
 export function assetsPath(organizationId: string) {
   return `/organizations/${organizationId}/registries/assets`;
@@ -30,6 +31,10 @@ export function newAssetPath(organizationId: string) {
 
 export function assetRegionsPath(organizationId: string) {
   return `${assetsPath(organizationId)}/regions`;
+}
+
+export function discoveredAssetsPath(organizationId: string) {
+  return `${assetsPath(organizationId)}/discovered`;
 }
 
 export function deactivatedAssetsPath(organizationId: string) {
@@ -47,10 +52,14 @@ export function assetPath(organizationId: string, assetId: string) {
 export function assetDetailSearch(
   fromDeactivated: boolean,
   current: URLSearchParams,
+  fromDiscovered = false,
 ) {
   const params = new URLSearchParams(current);
   params.delete("from");
-  if (fromDeactivated) {
+  if (fromDiscovered) {
+    params.set("from", discoveredOrigin);
+    params.delete("view");
+  } else if (fromDeactivated) {
     params.set("view", "deactivated");
   } else {
     params.delete("view");
@@ -66,4 +75,8 @@ export function assetListSearch(current: URLSearchParams, fromDeactivated: boole
 
 export function isDeactivatedOrigin(from: string | null) {
   return from === deactivatedOrigin;
+}
+
+export function isDiscoveredOrigin(from: string | null) {
+  return from === discoveredOrigin;
 }

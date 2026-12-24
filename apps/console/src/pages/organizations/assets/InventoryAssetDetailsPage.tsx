@@ -40,7 +40,13 @@ import { DeleteAssetDialog } from "./_components/DeleteAssetDialog";
 import { InventoryAssetConfiguration } from "./_components/InventoryAssetConfiguration";
 import { InventoryAssetDetailsCard } from "./_components/InventoryAssetDetailsCard";
 import { inventoryAssetsPage } from "./_components/variants";
-import { assetListSearch, assetsPath, isDeactivatedOrigin } from "./_lib/assetPath";
+import {
+  assetListSearch,
+  assetsPath,
+  discoveredAssetsPath,
+  isDeactivatedOrigin,
+  isDiscoveredOrigin,
+} from "./_lib/assetPath";
 import { AssetChangeHistory } from "./AssetChangeHistory";
 
 export const inventoryAssetDetailsPageQuery = graphql`
@@ -133,6 +139,7 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
 
   const fromDeactivated = isDeactivatedOrigin(searchParams.get("view"))
     || isDeactivatedOrigin(searchParams.get("from"));
+  const fromDiscovered = isDiscoveredOrigin(searchParams.get("from"));
   const organizationId = asset.organization.id;
   const { root, back, header, intro, title, sections } = inventoryAssetsPage();
   function leaveWithoutPrompt(action: () => void) {
@@ -143,10 +150,12 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
     });
   }
 
-  const listTarget = {
-    pathname: assetsPath(organizationId),
-    search: assetListSearch(searchParams, fromDeactivated),
-  };
+  const listTarget = fromDiscovered
+    ? { pathname: discoveredAssetsPath(organizationId) }
+    : {
+        pathname: assetsPath(organizationId),
+        search: assetListSearch(searchParams, fromDeactivated),
+      };
 
   return (
     <div className={root()}>
@@ -158,7 +167,11 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
         iconStart={<CaretLeftIcon />}
         className={back()}
       >
-        {fromDeactivated ? t("details.backDeactivated") : t("details.back")}
+        {fromDiscovered
+          ? t("details.backDiscovered")
+          : fromDeactivated
+            ? t("details.backDeactivated")
+            : t("details.back")}
       </Link>
       <div className={header()}>
         <div className={intro()}>

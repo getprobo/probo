@@ -35,7 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-func TestAsset_InventoryRecentlyDiscoveredFilter(t *testing.T) {
+func TestAsset_AcknowledgeDiscovered(t *testing.T) {
 	t.Parallel()
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
@@ -63,7 +63,15 @@ func TestAsset_InventoryRecentlyDiscoveredFilter(t *testing.T) {
 		"New instance",
 		syncStarted.Add(time.Minute),
 	)
+	laterSync := syncStarted.Add(2 * time.Hour)
+	insertAssetSyncAt(t, orgID, accountGID, coredata.AssetSyncStatusSucceeded, laterSync)
 	setAssetInventoryEnabled(t, orgID, true)
+
+	waiting := loadInventoryListsWithFilter(t, owner, inventoryListFilter{
+		Unacknowledged: true,
+	})
+	assert.ElementsMatch(t, []string{oldID, newID}, idsOf(waiting.Node.InventoryAssets.Edges))
+	assert.Equal(t, 2, waiting.Node.InventoryAssets.TotalCount)
 
 	unfiltered := loadInventoryLists(t, owner)
 	assert.ElementsMatch(
@@ -72,25 +80,57 @@ func TestAsset_InventoryRecentlyDiscoveredFilter(t *testing.T) {
 		idsOf(unfiltered.Node.InventoryAssets.Edges),
 	)
 
-	recent := loadInventoryListsWithFilter(t, owner, inventoryListFilter{
-		RecentlyDiscovered: true,
-	})
-	assert.ElementsMatch(t, []string{newID}, idsOf(recent.Node.InventoryAssets.Edges))
-	assert.Equal(t, 1, recent.Node.InventoryAssets.TotalCount)
-	assert.Empty(t, recent.Node.DeactivatedAssets.Edges)
+	acknowledged := acknowledgeAsset(t, owner, newID)
+	require.NotNil(t, acknowledged.AcknowledgedAt)
+	assert.NotEmpty(t, acknowledged.ID)
 
-	since := loadRecentlyDiscoveredSince(t, owner)
-	require.NotNil(t, since)
-	assert.WithinDuration(t, syncStarted, *since, time.Second)
+	waiting = loadInventoryListsWithFilter(t, owner, inventoryListFilter{
+		Unacknowledged: true,
+	})
+	assert.ElementsMatch(t, []string{oldID}, idsOf(waiting.Node.InventoryAssets.Edges))
+
+	again := acknowledgeAsset(t, owner, newID)
+	require.NotNil(t, again.AcknowledgedAt)
+	assert.Equal(t, acknowledged.AcknowledgedAt.UTC(), again.AcknowledgedAt.UTC())
+
+	count := acknowledgeDiscoveredAssets(t, owner)
+	assert.Equal(t, 1, count)
+
+	waiting = loadInventoryListsWithFilter(t, owner, inventoryListFilter{
+		Unacknowledged: true,
+	})
+	assert.Empty(t, waiting.Node.InventoryAssets.Edges)
+	assert.Equal(t, 0, waiting.Node.InventoryAssets.TotalCount)
 }
 
-func TestAsset_InventoryRecentlyDiscoveredFilter_NoSuccessfulSync(t *testing.T) {
+func TestAsset_AcknowledgeDiscovered_TypedAssetRefused(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	manualID := createManualAsset(t, owner, "Manual laptop")
+	setAssetInventoryEnabled(t, owner.GetOrganizationID(), true)
+
+	owner.ExecuteShouldFail(
+		`
+		mutation($input: AcknowledgeAssetInput!) {
+			acknowledgeAsset(input: $input) {
+				asset { id }
+			}
+		}
+		`,
+		map[string]any{
+			"input": map[string]any{"assetId": manualID},
+		},
+	)
+}
+
+func TestAsset_AcknowledgeDiscovered_ViewerCannotWrite(t *testing.T) {
 	t.Parallel()
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	orgID := owner.GetOrganizationID()
 	connectorID := factory.CreateConnector(owner)
-	insertInventoryAsset(
+	assetID := insertInventoryAsset(
 		t,
 		orgID,
 		gid.MustParseGID(connectorID),
@@ -99,12 +139,84 @@ func TestAsset_InventoryRecentlyDiscoveredFilter_NoSuccessfulSync(t *testing.T) 
 	)
 	setAssetInventoryEnabled(t, orgID, true)
 
-	recent := loadInventoryListsWithFilter(t, owner, inventoryListFilter{
-		RecentlyDiscovered: true,
+	viewer := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
+	waiting := loadInventoryListsWithFilter(t, viewer, inventoryListFilter{
+		Unacknowledged: true,
 	})
-	assert.Empty(t, recent.Node.InventoryAssets.Edges)
-	assert.Equal(t, 0, recent.Node.InventoryAssets.TotalCount)
-	assert.Nil(t, loadRecentlyDiscoveredSince(t, owner))
+	assert.ElementsMatch(t, []string{assetID}, idsOf(waiting.Node.InventoryAssets.Edges))
+
+	viewer.ExecuteShouldFail(
+		`
+		mutation($input: AcknowledgeAssetInput!) {
+			acknowledgeAsset(input: $input) {
+				asset { id }
+			}
+		}
+		`,
+		map[string]any{
+			"input": map[string]any{"assetId": assetID},
+		},
+	)
+}
+
+type acknowledgedAsset struct {
+	ID             string     `json:"id"`
+	AcknowledgedAt *time.Time `json:"acknowledgedAt"`
+}
+
+func acknowledgeAsset(t *testing.T, client *testutil.Client, assetID string) acknowledgedAsset {
+	t.Helper()
+
+	const operation = `
+		mutation($input: AcknowledgeAssetInput!) {
+			acknowledgeAsset(input: $input) {
+				asset {
+					id
+					acknowledgedAt
+				}
+			}
+		}
+	`
+
+	var result struct {
+		AcknowledgeAsset struct {
+			Asset acknowledgedAsset `json:"asset"`
+		} `json:"acknowledgeAsset"`
+	}
+
+	err := client.Execute(operation, map[string]any{
+		"input": map[string]any{"assetId": assetID},
+	}, &result)
+	require.NoError(t, err)
+
+	return result.AcknowledgeAsset.Asset
+}
+
+func acknowledgeDiscoveredAssets(t *testing.T, client *testutil.Client) int {
+	t.Helper()
+
+	const operation = `
+		mutation($input: AcknowledgeDiscoveredAssetsInput!) {
+			acknowledgeDiscoveredAssets(input: $input) {
+				acknowledgedCount
+			}
+		}
+	`
+
+	var result struct {
+		AcknowledgeDiscoveredAssets struct {
+			AcknowledgedCount int `json:"acknowledgedCount"`
+		} `json:"acknowledgeDiscoveredAssets"`
+	}
+
+	err := client.Execute(operation, map[string]any{
+		"input": map[string]any{
+			"organizationId": client.GetOrganizationID().String(),
+		},
+	}, &result)
+	require.NoError(t, err)
+
+	return result.AcknowledgeDiscoveredAssets.AcknowledgedCount
 }
 
 func insertInventoryAssetCreatedAt(
@@ -180,31 +292,4 @@ INSERT INTO asset_syncs (
 		return err
 	})
 	require.NoError(t, err)
-}
-
-func loadRecentlyDiscoveredSince(t *testing.T, client *testutil.Client) *time.Time {
-	t.Helper()
-
-	const operation = `
-		query($id: ID!) {
-			node(id: $id) {
-				... on Organization {
-					recentlyDiscoveredSince
-				}
-			}
-		}
-	`
-
-	var result struct {
-		Node struct {
-			RecentlyDiscoveredSince *time.Time `json:"recentlyDiscoveredSince"`
-		} `json:"node"`
-	}
-
-	err := client.Execute(operation, map[string]any{
-		"id": client.GetOrganizationID().String(),
-	}, &result)
-	require.NoError(t, err)
-
-	return result.Node.RecentlyDiscoveredSince
 }

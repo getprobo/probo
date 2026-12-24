@@ -107,6 +107,7 @@ export async function execute(
 					${thirdPartiesFragment}
 					createdAt
 					updatedAt
+					acknowledgedAt
 				}
 			}
 		}

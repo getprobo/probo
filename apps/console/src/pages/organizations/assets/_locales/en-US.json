@@ -251,12 +251,10 @@
       "selectedKindCount": "{{count}} kinds",
       "allOwners": "All owners",
       "allAssets": "All assets",
-      "recentlyDiscovered": "Recently discovered",
       "empty": "No assets match these filters."
     },
-    "recentCount_one": "{{count}} asset discovered since the last successful sync.",
-    "recentCount_other": "{{count}} assets discovered since the last successful sync.",
-    "recentEmpty": "No assets were discovered since the last successful sync.",
+    "unacknowledgedCount_one": "{{count}} discovered asset has not been acknowledged.",
+    "unacknowledgedCount_other": "{{count}} discovered assets have not been acknowledged.",
     "new": "New",
     "placeholders": {
       "noPeople": "No people"
@@ -364,6 +362,7 @@
     "title": "Details",
     "back": "Assets",
     "backDeactivated": "Deactivated assets",
+    "backDiscovered": "Discovered",
     "groups": {
       "record": "Record",
       "discovery": "Discovery"
@@ -449,7 +448,9 @@
         "configuration": "Configuration",
         "schema_version": "Schema version",
         "connector_id": "Connector",
-        "connector_account_id": "Account"
+        "connector_account_id": "Account",
+        "acknowledged_at": "Acknowledged",
+        "acknowledged_by_profile_id": "Acknowledged by"
       },
       "sync": "Sync",
       "columns": {
@@ -490,6 +491,22 @@
     "actions": {
       "cancel": "Cancel",
       "create": "Create"
+    }
+  },
+  "discovered": {
+    "title": "Discovered",
+    "summary": "These assets were written by discovery and have not been acknowledged. Acknowledgement records that they have been seen.",
+    "back": "Assets",
+    "empty": "Nothing is waiting.",
+    "acknowledge": "Acknowledge",
+    "acknowledgeAll": "Acknowledge all",
+    "messages": {
+      "acknowledged": "Asset acknowledged.",
+      "acknowledgedAll": "Discovered assets acknowledged."
+    },
+    "errors": {
+      "acknowledge": "Couldn't acknowledge the asset.",
+      "acknowledgeAll": "Couldn't acknowledge the discovered assets."
     }
   },
   "regions": {

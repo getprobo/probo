@@ -478,11 +478,11 @@ type inventoryListsResult struct {
 }
 
 type inventoryListFilter struct {
-	Query              string
-	Providers          []string
-	Kinds              []string
-	OwnerID            string
-	RecentlyDiscovered bool
+	Query          string
+	Providers      []string
+	Kinds          []string
+	OwnerID        string
+	Unacknowledged bool
 }
 
 type inventoryEdge struct {
@@ -557,8 +557,8 @@ func loadInventoryListsWithFilter(
 		filter["ownerId"] = listFilter.OwnerID
 	}
 
-	if listFilter.RecentlyDiscovered {
-		filter["recentlyDiscovered"] = true
+	if listFilter.Unacknowledged {
+		filter["unacknowledged"] = true
 	}
 
 	var result inventoryListsResult

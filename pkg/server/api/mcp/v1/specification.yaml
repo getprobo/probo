@@ -3647,6 +3647,13 @@ components:
           type: string
           format: date-time
           description: Update timestamp
+        acknowledged_at:
+          type: string
+          format: date-time
+          description: When a person acknowledged this discovered row. Absent while it is still waiting, and absent on a row a person typed.
+        acknowledged_by_profile_id:
+          $ref: "#/components/schemas/GID"
+          description: Membership profile that acknowledged this discovered row.
 
     ListAssetsInput:
       type: object
@@ -3849,6 +3856,41 @@ components:
         updated_count:
           type: integer
           description: Number of discovered assets whose status changed
+
+    AcknowledgeAssetInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Discovered asset ID
+
+    AcknowledgeAssetOutput:
+      type: object
+      required:
+        - asset
+      properties:
+        asset:
+          $ref: "#/components/schemas/Asset"
+
+    AcknowledgeDiscoveredAssetsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+
+    AcknowledgeDiscoveredAssetsOutput:
+      type: object
+      required:
+        - acknowledged_count
+      properties:
+        acknowledged_count:
+          type: integer
+          description: Number of discovered assets that received an acknowledgement
 
     RemoveAssetInput:
       type: object
@@ -22832,6 +22874,30 @@ tools:
       $ref: "#/components/schemas/RestoreAssetRegionInput"
     outputSchema:
       $ref: "#/components/schemas/RestoreAssetRegionOutput"
+  - name: acknowledgeAsset
+    title: Acknowledge Asset
+    description: Record that a person has seen a discovered asset. A typed asset is refused. A row that is already acknowledged stays as it is.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/AcknowledgeAssetInput"
+    outputSchema:
+      $ref: "#/components/schemas/AcknowledgeAssetOutput"
+  - name: acknowledgeDiscoveredAssets
+    title: Acknowledge Discovered Assets
+    description: Acknowledge every active discovered asset that still has no mark.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/AcknowledgeDiscoveredAssetsInput"
+    outputSchema:
+      $ref: "#/components/schemas/AcknowledgeDiscoveredAssetsOutput"
   - name: removeAsset
     title: Remove Asset
     description: Permanently remove an asset a person typed. A discovered asset is refused and stays in the register. Use deleteAsset to deactivate an asset instead.

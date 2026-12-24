@@ -14002,3 +14002,45 @@ func (r *Resolver) RestoreAssetRegionTool(ctx context.Context, req *mcp.CallTool
 
 	return nil, types.RestoreAssetRegionOutput{UpdatedCount: updated}, nil
 }
+
+func (r *Resolver) AcknowledgeAssetTool(ctx context.Context, req *mcp.CallToolRequest, input *types.AcknowledgeAssetInput) (*mcp.CallToolResult, types.AcknowledgeAssetOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionAssetUpdate)
+	if err != nil {
+		return nil, types.AcknowledgeAssetOutput{}, err
+	}
+
+	acknowledged, err := r.proboSvc.Assets.Acknowledge(
+		ctx,
+		scope,
+		input.ID,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		if errors.Is(err, asset.ErrAssetNotDiscovered) {
+			return nil, types.AcknowledgeAssetOutput{}, asset.ErrAssetNotDiscovered
+		}
+
+		return nil, types.AcknowledgeAssetOutput{}, mcpx.MapError(ctx, r.logger, "cannot acknowledge asset", err)
+	}
+
+	return nil, types.AcknowledgeAssetOutput{Asset: types.NewAsset(acknowledged)}, nil
+}
+
+func (r *Resolver) AcknowledgeDiscoveredAssetsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.AcknowledgeDiscoveredAssetsInput) (*mcp.CallToolResult, types.AcknowledgeDiscoveredAssetsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAssetUpdate)
+	if err != nil {
+		return nil, types.AcknowledgeDiscoveredAssetsOutput{}, err
+	}
+
+	count, err := r.proboSvc.Assets.AcknowledgeDiscovered(
+		ctx,
+		scope,
+		input.OrganizationID,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, types.AcknowledgeDiscoveredAssetsOutput{}, mcpx.MapError(ctx, r.logger, "cannot acknowledge discovered assets", err)
+	}
+
+	return nil, types.AcknowledgeDiscoveredAssetsOutput{AcknowledgedCount: count}, nil
+}

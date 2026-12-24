@@ -251,12 +251,10 @@
       "selectedKindCount": "{{count}} natures",
       "allOwners": "Tous les propriétaires",
       "allAssets": "Tous les actifs",
-      "recentlyDiscovered": "Découverts récemment",
       "empty": "Aucun actif ne correspond à ces filtres."
     },
-    "recentCount_one": "{{count}} actif découvert depuis la dernière synchronisation réussie.",
-    "recentCount_other": "{{count}} actifs découverts depuis la dernière synchronisation réussie.",
-    "recentEmpty": "Aucun actif n'a été découvert depuis la dernière synchronisation réussie.",
+    "unacknowledgedCount_one": "{{count}} actif découvert n'a pas été acquitté.",
+    "unacknowledgedCount_other": "{{count}} actifs découverts n'ont pas été acquittés.",
     "new": "Nouveau",
     "placeholders": {
       "noPeople": "Aucune personne"
@@ -364,6 +362,7 @@
     "title": "Détails",
     "back": "Actifs",
     "backDeactivated": "Actifs désactivés",
+    "backDiscovered": "Découverts",
     "groups": {
       "record": "Registre",
       "discovery": "Découverte"
@@ -449,7 +448,9 @@
         "configuration": "Configuration",
         "schema_version": "Version du schéma",
         "connector_id": "Connecteur",
-        "connector_account_id": "Compte"
+        "connector_account_id": "Compte",
+        "acknowledged_at": "Acquitté",
+        "acknowledged_by_profile_id": "Acquitté par"
       },
       "sync": "Synchronisation",
       "columns": {
@@ -490,6 +491,22 @@
     "actions": {
       "cancel": "Annuler",
       "create": "Créer"
+    }
+  },
+  "discovered": {
+    "title": "Découverts",
+    "summary": "Ces actifs ont été écrits par la découverte et n'ont pas été acquittés. L'acquittement enregistre qu'ils ont été vus.",
+    "back": "Actifs",
+    "empty": "Rien n'attend.",
+    "acknowledge": "Acquitter",
+    "acknowledgeAll": "Tout acquitter",
+    "messages": {
+      "acknowledged": "Actif acquitté.",
+      "acknowledgedAll": "Actifs découverts acquittés."
+    },
+    "errors": {
+      "acknowledge": "Impossible d'acquitter l'actif.",
+      "acknowledgeAll": "Impossible d'acquitter les actifs découverts."
     }
   },
   "regions": {

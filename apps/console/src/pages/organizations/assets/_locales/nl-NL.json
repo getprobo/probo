@@ -252,12 +252,10 @@
       "selectedKindCount_other": "{{count}} soorten",
       "allOwners": "Alle eigenaren",
       "allAssets": "Alle assets",
-      "recentlyDiscovered": "Recent ontdekt",
       "empty": "Geen assets komen overeen met deze filters."
     },
-    "recentCount_one": "{{count}} asset ontdekt sinds de laatste geslaagde synchronisatie.",
-    "recentCount_other": "{{count}} assets ontdekt sinds de laatste geslaagde synchronisatie.",
-    "recentEmpty": "Er zijn geen assets ontdekt sinds de laatste geslaagde synchronisatie.",
+    "unacknowledgedCount_one": "{{count}} ontdekte asset is nog niet bevestigd.",
+    "unacknowledgedCount_other": "{{count}} ontdekte assets zijn nog niet bevestigd.",
     "new": "Nieuw",
     "placeholders": {
       "noPeople": "Geen personen"
@@ -365,6 +363,7 @@
     "title": "Details",
     "back": "Assets",
     "backDeactivated": "Gedeactiveerde assets",
+    "backDiscovered": "Ontdekt",
     "groups": {
       "record": "Register",
       "discovery": "Ontdekking"
@@ -450,7 +449,9 @@
         "configuration": "Configuratie",
         "schema_version": "Schemaversie",
         "connector_id": "Connector",
-        "connector_account_id": "Account"
+        "connector_account_id": "Account",
+        "acknowledged_at": "Bevestigd",
+        "acknowledged_by_profile_id": "Bevestigd door"
       },
       "sync": "Synchronisatie",
       "columns": {
@@ -491,6 +492,22 @@
     "actions": {
       "cancel": "Annuleren",
       "create": "Aanmaken"
+    }
+  },
+  "discovered": {
+    "title": "Ontdekt",
+    "summary": "Deze assets zijn door ontdekking geschreven en nog niet bevestigd. Bevestigen legt vast dat ze zijn gezien.",
+    "back": "Assets",
+    "empty": "Er wacht niets.",
+    "acknowledge": "Bevestigen",
+    "acknowledgeAll": "Alles bevestigen",
+    "messages": {
+      "acknowledged": "Asset bevestigd.",
+      "acknowledgedAll": "Ontdekte assets bevestigd."
+    },
+    "errors": {
+      "acknowledge": "De asset kon niet worden bevestigd.",
+      "acknowledgeAll": "De ontdekte assets konden niet worden bevestigd."
     }
   },
   "regions": {

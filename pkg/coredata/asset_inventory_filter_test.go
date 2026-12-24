@@ -42,22 +42,20 @@ func TestInventoryAssetFilter_SQLFragment_CastsProvidersAsConnectorProvider(t *t
 	assert.Contains(t, fragment, "FROM unnest(@filter_tag_names::text[]) AS n")
 	assert.NotContains(t, fragment, "COUNT(DISTINCT tag_id) = @filter_tag_count")
 	assert.Contains(t, fragment, "@filter_exclude::boolean")
-	assert.Contains(t, fragment, "@filter_recently_discovered::boolean IS NOT TRUE")
-	assert.Contains(t, fragment, "created_at >= @filter_recently_discovered_since::timestamptz")
+	assert.Contains(t, fragment, "@filter_unacknowledged::boolean IS NOT TRUE")
+	assert.Contains(t, fragment, "acknowledged_at IS NULL")
 }
 
-func TestInventoryAssetFilter_SQLArguments_IncludesRecentlyDiscovered(t *testing.T) {
+func TestInventoryAssetFilter_SQLArguments_IncludesUnacknowledged(t *testing.T) {
 	t.Parallel()
 
 	plain := coredata.NewInventoryAssetFilter(nil, nil, nil, nil).SQLArguments()
-	assert.Equal(t, false, plain["filter_recently_discovered"])
-	assert.Nil(t, plain["filter_recently_discovered_since"])
+	assert.Equal(t, false, plain["filter_unacknowledged"])
 
-	recent := coredata.NewInventoryAssetFilter(nil, nil, nil, nil).
-		WithRecentlyDiscovered(nil).
+	waiting := coredata.NewInventoryAssetFilter(nil, nil, nil, nil).
+		WithUnacknowledged().
 		SQLArguments()
-	assert.Equal(t, true, recent["filter_recently_discovered"])
-	assert.Nil(t, recent["filter_recently_discovered_since"])
+	assert.Equal(t, true, waiting["filter_unacknowledged"])
 }
 
 func TestInventoryAssetFilter_SQLArguments_IncludesTagQuery(t *testing.T) {

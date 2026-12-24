@@ -40,7 +40,7 @@ import { assetKindLabel } from "../_lib/assetKindLabel";
 import { assetDetailSearch, assetPath } from "../_lib/assetPath";
 import { assetTagListLabels } from "../_lib/assetTagListLabels";
 import { connectorAccountLabel } from "../_lib/connectorAccountLabel";
-import { isRecentlyDiscoveredAsset } from "../_lib/recentlyDiscovered";
+import { isUnacknowledgedDiscoveredAsset } from "../_lib/unacknowledgedDiscovered";
 
 import { AssetProviderMark } from "./AssetProviderMark";
 import { TruncatedText } from "./TruncatedText";
@@ -52,7 +52,7 @@ const inventoryAssetListItemFragment = graphql`
     displayName
     assetType
     kind
-    createdAt
+    acknowledgedAt
     lastSeenAt
     owner {
       id
@@ -63,6 +63,7 @@ const inventoryAssetListItemFragment = graphql`
       }
     }
     connector {
+      id
       provider
       displayName
     }
@@ -77,8 +78,6 @@ const inventoryAssetListItemFragment = graphql`
 interface InventoryAssetListItemProps {
   assetKey: InventoryAssetListItem_asset$key;
   deactivated: boolean;
-  recentlyDiscoveredSince?: string | null;
-  showDiscovered?: boolean;
   selected?: boolean;
   onSelectedChange?: (checked: boolean) => void;
 }
@@ -87,8 +86,6 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
   const {
     assetKey,
     deactivated,
-    recentlyDiscoveredSince = null,
-    showDiscovered = false,
     selected,
     onSelectedChange,
   } = props;
@@ -97,23 +94,17 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
   const organizationId = useOrganizationId();
   const [searchParams] = useSearchParams();
   const empty = t("list.emptyValue");
-  const seenAt = showDiscovered
-    ? dateFormat(i18n.language, asset.createdAt, {
+  const seenAt = asset.lastSeenAt == null
+    ? empty
+    : dateFormat(i18n.language, asset.lastSeenAt, {
         month: "short",
         day: "numeric",
         year: "numeric",
-      })
-    : asset.lastSeenAt == null
-      ? empty
-      : dateFormat(i18n.language, asset.lastSeenAt, {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        });
-  const showNew = !deactivated && isRecentlyDiscoveredAsset(
-    asset.createdAt,
+      });
+  const showNew = !deactivated && isUnacknowledgedDiscoveredAsset(
     asset.kind,
-    recentlyDiscoveredSince,
+    asset.connector?.id,
+    asset.acknowledgedAt,
   );
   const { name, mark, link, owner, seen, nameColumn, tagsColumn, contentColumn } = assetListRow();
   const label = asset.displayName ?? "";

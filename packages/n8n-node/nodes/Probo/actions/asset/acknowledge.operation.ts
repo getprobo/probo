@@ -18,32 +18,47 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { describe, expect, it } from "vitest";
+import type { IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
+import { proboApiRequest } from '../../GenericFunctions';
+import { assetLocator, organizationLocator } from '../../locators';
 
-import { isRecentlyDiscoveredAsset } from "./recentlyDiscovered";
+export const description: INodeProperties[] = [
+	organizationLocator({
+		resource: ['asset'],
+		operation: ['acknowledge'],
+		required: false,
+		description: 'Organization to search in. Leave this empty when entering an ID.',
+	}),
+	assetLocator({
+		resource: ['asset'],
+		operation: ['acknowledge'],
+	}),
+];
 
-describe("isRecentlyDiscoveredAsset", () => {
-  it("marks a discovered row written at the last successful sync", () => {
-    expect(isRecentlyDiscoveredAsset(
-      "2026-12-24T10:00:00Z",
-      "aws.ec2.instance",
-      "2026-12-24T10:00:00Z",
-    )).toBe(true);
-  });
+export async function execute(
+	this: IExecuteFunctions,
+	itemIndex: number,
+): Promise<INodeExecutionData> {
+	const assetId = this.getNodeParameter('assetId', itemIndex, '', { extractValue: true }) as string;
 
-  it("leaves a typed row unmarked", () => {
-    expect(isRecentlyDiscoveredAsset(
-      "2026-12-24T10:01:00Z",
-      null,
-      "2026-12-24T10:00:00Z",
-    )).toBe(false);
-  });
+	const query = `
+		mutation AcknowledgeAsset($input: AcknowledgeAssetInput!) {
+			acknowledgeAsset(input: $input) {
+				asset {
+					id
+					displayName
+					acknowledgedAt
+				}
+			}
+		}
+	`;
 
-  it("leaves a discovered row written before the sync unmarked", () => {
-    expect(isRecentlyDiscoveredAsset(
-      "2026-12-24T09:00:00Z",
-      "aws.ec2.instance",
-      "2026-12-24T10:00:00Z",
-    )).toBe(false);
-  });
-});
+	const responseData = await proboApiRequest.call(this, query, {
+		input: { assetId },
+	});
+
+	return {
+		json: responseData,
+		pairedItem: { item: itemIndex },
+	};
+}
