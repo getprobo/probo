@@ -45,8 +45,3 @@ FROM
     audits
 WHERE
     report_file_id IS NOT NULL;
-
--- Deferred: drop the legacy column in a follow-up migration once no deployed
--- instance reads or writes audits.report_file_id. Dropping it now would
--- break instances still running the previous release during rollout.
--- ALTER TABLE audits DROP COLUMN report_file_id;
