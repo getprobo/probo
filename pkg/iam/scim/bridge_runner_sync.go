@@ -48,9 +48,8 @@ func (r *BridgeRunner) executeSync(
 	start := time.Now()
 
 	var (
-		idp       provider.Provider
-		token     string
-		photoSync bool
+		idp   provider.Provider
+		token string
 	)
 
 	err = r.pg.WithTx(
@@ -68,13 +67,6 @@ func (r *BridgeRunner) executeSync(
 			if err != nil {
 				return fmt.Errorf("cannot prepare sync: %w", err)
 			}
-
-			organization := &coredata.Organization{}
-			if err := organization.LoadByID(ctx, tx, scope, scimBridge.OrganizationID); err != nil {
-				return fmt.Errorf("cannot load organization: %w", err)
-			}
-
-			photoSync = organization.SCIMAvatarSyncEnabled
 
 			return nil
 		},
@@ -101,7 +93,7 @@ func (r *BridgeRunner) executeSync(
 		idp,
 		scimClient,
 		bridge.WithExcludedUserNames(scimBridge.ExcludedUserNames),
-		bridge.WithPhotoSync(photoSync),
+		bridge.WithPhotoSync(true),
 		bridge.WithLogger(logger),
 	)
 
