@@ -222,8 +222,18 @@ export const assetListRow = tv({
     unmarked: {
       true: {
         // Paint the wash on the cells. A row background covers the
-        // collapsed sand-a3 separators, so those lines disappear.
-        row: "[&_td]:bg-indigo-2 [&_th]:bg-indigo-2 hover:[&_td]:bg-indigo-3 hover:[&_th]:bg-indigo-3",
+        // collapsed sand-a3 separators. Those collapsed borders sit on
+        // the page canvas, so the same sand-a3 line reads fainter on
+        // indigo-2 than on sand-1. Fill the border with the wash and
+        // redraw the separator on the cell so the contrast matches.
+        row: [
+          "[&_td]:bg-indigo-2 [&_th]:bg-indigo-2",
+          "hover:[&_td]:bg-indigo-3 hover:[&_th]:bg-indigo-3",
+          "[&_td]:border-b-indigo-2 [&_th]:border-b-indigo-2",
+          "hover:[&_td]:border-b-indigo-3 hover:[&_th]:border-b-indigo-3",
+          "[&:not(:last-child)_td]:shadow-[inset_0_-1px_0_0_var(--sand-a3)]",
+          "[&:not(:last-child)_th]:shadow-[inset_0_-1px_0_0_var(--sand-a3)]",
+        ],
       },
     },
   },
