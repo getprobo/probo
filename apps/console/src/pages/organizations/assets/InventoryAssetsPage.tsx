@@ -478,6 +478,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
             <ButtonLink
               to={discoveredAssetsPath(organizationId)}
               variant="solid"
+              color="neutral"
               iconStart={<ClockCounterClockwiseIcon />}
             >
               {t("list.actions.reviewRecent")}
