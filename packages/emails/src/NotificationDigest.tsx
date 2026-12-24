@@ -53,7 +53,7 @@ export const NotificationDigest = () => {
       <div
         dangerouslySetInnerHTML={{
           __html:
-            `{{range .Organizations}}{{with .Signatures}}<p style="${headingStyle}">Signatures</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Approvals}}<p style="${headingStyle}">Approvals</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Tasks}}<p style="${headingStyle}">Tasks</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}</ul>{{end}}{{end}}`,
+            `{{range .Organizations}}{{with .Signatures}}<p style="${headingStyle}">Signatures</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Approvals}}<p style="${headingStyle}">Approvals</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Tasks}}<p style="${headingStyle}">Tasks</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}</ul>{{end}}{{with .DueTasks}}<p style="${headingStyle}">Tasks due this week</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a>{{with .DueDate}} (due {{.}}){{end}}</li>{{end}}</ul>{{end}}{{end}}`,
         }}
       />
 

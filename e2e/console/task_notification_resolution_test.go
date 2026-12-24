@@ -244,7 +244,7 @@ func taskNotificationStatuses(
 			viewer {
 				notifications(
 					organizationId: $organizationId
-					filter: { types: [TASK_ASSIGNED, TASK_MENTIONED] }
+					filter: { types: [TASK_ASSIGNED, TASK_MENTIONED, TASK_DUE] }
 					first: 20
 				) {
 					edges {

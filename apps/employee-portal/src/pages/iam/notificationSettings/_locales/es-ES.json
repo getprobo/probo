@@ -29,6 +29,10 @@
     "TASK_MENTIONED": {
       "label": "Menciones en una tarea",
       "description": "Cuando se le menciona en una tarea."
+    },
+    "TASK_DUE": {
+      "label": "Vencimiento de tareas",
+      "description": "24 horas antes de que venza una tarea que tiene asignada. La opción semanal enumera las tareas que vencen hasta el correo del lunes siguiente."
     }
   },
   "emailOptions": {

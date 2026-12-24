@@ -29,6 +29,10 @@
     "TASK_MENTIONED": {
       "label": "Mentions dans une tâche",
       "description": "Lorsque vous êtes mentionné dans une tâche."
+    },
+    "TASK_DUE": {
+      "label": "Échéances de tâches",
+      "description": "24 heures avant l’échéance d’une tâche qui vous est attribuée. L’option hebdomadaire liste les tâches à échéance jusqu’à l’e-mail du lundi suivant."
     }
   },
   "emailOptions": {
