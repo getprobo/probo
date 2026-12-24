@@ -111,18 +111,19 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
     link,
     owner,
     seen,
+    seenDate,
     unreviewed,
-    unreviewedSlot,
     nameColumn,
     tagsColumn,
     contentColumn,
-  } = assetListRow();
+    row,
+  } = assetListRow({ unmarked: showUnreviewed });
   const label = asset.displayName ?? "";
   const accountName = connectorAccountLabel(asset.connectorAccount);
   const kindName = assetKindLabel(asset.kind, t);
 
   return (
-    <TableRow align="center" interactive>
+    <TableRow align="center" interactive className={row()}>
       {onSelectedChange != null && (
         <TableCell interactive width={assetColumnWidth.select}>
           <Checkbox
@@ -190,17 +191,15 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
       </TableCell>
       <TableCell className={contentColumn()} width={assetColumnWidth.content}>
         <span className={seen()}>
-          <Text size={2}>{seenAt}</Text>
-          {showUnreviewed
-            ? (
-                <>
-                  <span className={unreviewed()} aria-hidden="true" />
-                  <span className="sr-only">{t("list.unreviewed")}</span>
-                </>
-              )
-            : (
-                <span className={unreviewedSlot()} aria-hidden="true" />
-              )}
+          <span className={seenDate()}>
+            <Text size={2}>{seenAt}</Text>
+            {showUnreviewed && (
+              <>
+                <span className={unreviewed()} aria-hidden="true" />
+                <span className="sr-only">{t("list.unreviewed")}</span>
+              </>
+            )}
+          </span>
         </span>
       </TableCell>
     </TableRow>

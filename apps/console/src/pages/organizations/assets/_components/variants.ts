@@ -213,8 +213,16 @@ export const assetListRow = tv({
     nameColumn: "min-w-0 max-w-0 overflow-hidden",
     tagsColumn: "max-w-0 overflow-hidden",
     contentColumn: "whitespace-nowrap",
-    seen: "inline-flex items-center gap-1 whitespace-nowrap",
-    unreviewed: "size-2 shrink-0 rounded-full bg-indigo-9",
-    unreviewedSlot: "size-2 shrink-0",
+    row: "",
+    seen: "inline-flex whitespace-nowrap",
+    seenDate: "relative inline-flex",
+    unreviewed: "absolute top-0 right-0 size-2 translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-9",
+  },
+  variants: {
+    unmarked: {
+      true: {
+        row: "bg-indigo-2 hover:bg-indigo-3",
+      },
+    },
   },
 });

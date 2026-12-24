@@ -259,7 +259,7 @@
     },
     "actions": {
       "add": "Asset toevoegen",
-      "select": "Assets selecteren",
+      "select": "Meer acties",
       "doneSelecting": "Klaar met selecteren",
       "updateOwner": "Eigenaar bijwerken",
       "markAsReviewed": "Als beoordeeld markeren",

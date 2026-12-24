@@ -258,7 +258,7 @@
     },
     "actions": {
       "add": "Ajouter un actif",
-      "select": "Sélectionner les actifs",
+      "select": "Autres actions",
       "doneSelecting": "Terminer la sélection",
       "updateOwner": "Modifier le propriétaire",
       "markAsReviewed": "Marquer comme examiné",

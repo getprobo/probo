@@ -258,7 +258,7 @@
     },
     "actions": {
       "add": "Add asset",
-      "select": "Select assets",
+      "select": "More actions",
       "doneSelecting": "Done selecting",
       "updateOwner": "Update owner",
       "markAsReviewed": "Mark as reviewed",
