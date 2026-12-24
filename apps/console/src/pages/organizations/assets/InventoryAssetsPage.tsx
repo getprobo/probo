@@ -62,7 +62,7 @@ import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
 import { assetKindLabel, assetKindProvider } from "./_lib/assetKindLabel";
 import { assetListPaginationFrom } from "./_lib/assetListCursors";
-import { assetRegionsPath, assetRegionsSearch, newAssetPath } from "./_lib/assetPath";
+import { assetRegionsPath, newAssetPath } from "./_lib/assetPath";
 import { InventoryAssetSelectionLimitError, loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
 import {
   ASSET_PAGE_SIZE,
@@ -516,9 +516,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                       <Link
                         to={{
                           pathname: assetRegionsPath(organizationId),
-                          search: assetRegionsSearch(location.search),
+                          search: location.search,
                         }}
-                        state={{ assetsSearch: location.search }}
                       />
                     )}
                   >

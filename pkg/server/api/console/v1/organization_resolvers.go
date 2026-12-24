@@ -604,13 +604,30 @@ func (r *organizationResolver) AssetRegions(ctx context.Context, obj *types.Orga
 	result := make([]*types.AssetRegion, len(regions))
 	for i, region := range regions {
 		stored := region.Account
+
+		activeKinds := make([]*types.AssetRegionKindCount, len(region.ActiveKinds))
+		for j, kind := range region.ActiveKinds {
+			activeKinds[j] = &types.AssetRegionKindCount{
+				Kind:  kind.Kind,
+				Count: kind.Count,
+			}
+		}
+
+		deactivatedKinds := make([]*types.AssetRegionKindCount, len(region.DeactivatedKinds))
+		for j, kind := range region.DeactivatedKinds {
+			deactivatedKinds[j] = &types.AssetRegionKindCount{
+				Kind:  kind.Kind,
+				Count: kind.Count,
+			}
+		}
+
 		result[i] = &types.AssetRegion{
 			Region:           region.Region,
 			ConnectorAccount: types.NewConnectorAccount(&stored),
 			ActiveCount:      region.ActiveCount,
 			DeactivatedCount: region.DeactivatedCount,
-			ActiveKinds:      assetRegionKinds(region.ActiveKinds),
-			DeactivatedKinds: assetRegionKinds(region.DeactivatedKinds),
+			ActiveKinds:      activeKinds,
+			DeactivatedKinds: deactivatedKinds,
 		}
 	}
 

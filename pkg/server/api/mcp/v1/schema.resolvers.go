@@ -13960,18 +13960,44 @@ func (r *Resolver) GetAccessInventoryChangeEventTool(ctx context.Context, req *m
 }
 
 func (r *Resolver) DeactivateAssetRegionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeactivateAssetRegionInput) (*mcp.CallToolResult, types.DeactivateAssetRegionOutput, error) {
-	updated, err := r.setAssetRegionStatusTool(ctx, input.OrganizationID, input.ConnectorAccountID, input.Region, coredata.AssetStatusDeactivated, probo.ActionAssetDelete)
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAssetDelete)
 	if err != nil {
 		return nil, types.DeactivateAssetRegionOutput{}, err
+	}
+
+	updated, err := r.proboSvc.Assets.SetDiscoveredRegionStatus(
+		ctx,
+		scope,
+		input.OrganizationID,
+		input.ConnectorAccountID,
+		input.Region,
+		coredata.AssetStatusDeactivated,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, types.DeactivateAssetRegionOutput{}, mcpx.MapError(ctx, r.logger, "cannot update asset region", err)
 	}
 
 	return nil, types.DeactivateAssetRegionOutput{UpdatedCount: updated}, nil
 }
 
 func (r *Resolver) RestoreAssetRegionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RestoreAssetRegionInput) (*mcp.CallToolResult, types.RestoreAssetRegionOutput, error) {
-	updated, err := r.setAssetRegionStatusTool(ctx, input.OrganizationID, input.ConnectorAccountID, input.Region, coredata.AssetStatusActive, probo.ActionAssetUpdate)
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAssetUpdate)
 	if err != nil {
 		return nil, types.RestoreAssetRegionOutput{}, err
+	}
+
+	updated, err := r.proboSvc.Assets.SetDiscoveredRegionStatus(
+		ctx,
+		scope,
+		input.OrganizationID,
+		input.ConnectorAccountID,
+		input.Region,
+		coredata.AssetStatusActive,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, types.RestoreAssetRegionOutput{}, mcpx.MapError(ctx, r.logger, "cannot update asset region", err)
 	}
 
 	return nil, types.RestoreAssetRegionOutput{UpdatedCount: updated}, nil

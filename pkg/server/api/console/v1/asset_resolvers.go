@@ -431,12 +431,48 @@ func (r *mutationResolver) UpdateAsset(ctx context.Context, input types.UpdateAs
 
 // DeactivateAssetRegion is the resolver for the deactivateAssetRegion field.
 func (r *mutationResolver) DeactivateAssetRegion(ctx context.Context, input types.SetAssetRegionStatusInput) (*types.SetAssetRegionStatusPayload, error) {
-	return r.setAssetRegionStatus(ctx, input, coredata.AssetStatusDeactivated, probo.ActionAssetDelete)
+	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionAssetDelete)
+	if err != nil {
+		return nil, err
+	}
+
+	updated, err := r.probo.Assets.SetDiscoveredRegionStatus(
+		ctx,
+		scope,
+		input.OrganizationID,
+		input.ConnectorAccountID,
+		input.Region,
+		coredata.AssetStatusDeactivated,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot update asset region", err)
+	}
+
+	return &types.SetAssetRegionStatusPayload{UpdatedCount: updated}, nil
 }
 
 // RestoreAssetRegion is the resolver for the restoreAssetRegion field.
 func (r *mutationResolver) RestoreAssetRegion(ctx context.Context, input types.SetAssetRegionStatusInput) (*types.SetAssetRegionStatusPayload, error) {
-	return r.setAssetRegionStatus(ctx, input, coredata.AssetStatusActive, probo.ActionAssetUpdate)
+	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionAssetUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	updated, err := r.probo.Assets.SetDiscoveredRegionStatus(
+		ctx,
+		scope,
+		input.OrganizationID,
+		input.ConnectorAccountID,
+		input.Region,
+		coredata.AssetStatusActive,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot update asset region", err)
+	}
+
+	return &types.SetAssetRegionStatusPayload{UpdatedCount: updated}, nil
 }
 
 // DeleteAsset is the resolver for the deleteAsset field.
