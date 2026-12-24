@@ -255,7 +255,7 @@
     },
     "unacknowledgedCount_one": "{{count}} discovered asset has not been acknowledged.",
     "unacknowledgedCount_other": "{{count}} discovered assets have not been acknowledged.",
-    "new": "New",
+    "unreviewed": "Not reviewed",
     "placeholders": {
       "noPeople": "No people"
     },
@@ -264,6 +264,7 @@
       "select": "Select assets",
       "doneSelecting": "Done selecting",
       "updateOwner": "Update owner",
+      "reviewRecent": "Review recent",
       "publish": "Publish",
       "publishAll": "Publish all active assets",
       "publishThese_one": "Publish this asset",
@@ -500,9 +501,9 @@
     "emptyTitle": "Nothing is waiting",
     "empty": "Acknowledged assets leave this list.",
     "actions": "Actions",
-    "acknowledge": "Acknowledge",
-    "acknowledgeName": "Acknowledge {{name}}",
-    "acknowledgeAll": "Acknowledge all",
+    "acknowledge": "Mark as reviewed",
+    "acknowledgeName": "Mark {{name}} as reviewed",
+    "acknowledgeAll": "Mark all as reviewed",
     "messages": {
       "acknowledged": "Asset acknowledged.",
       "acknowledgedAll": "Discovered assets acknowledged."

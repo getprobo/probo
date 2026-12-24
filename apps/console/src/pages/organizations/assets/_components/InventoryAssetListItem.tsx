@@ -20,7 +20,6 @@
 
 import { dateFormat } from "@probo/i18n";
 import { Avatar } from "@probo/ui/src/v2/Avatar/Avatar";
-import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Checkbox } from "@probo/ui/src/v2/Checkbox/Checkbox";
 import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
 import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
@@ -101,12 +100,22 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
         day: "numeric",
         year: "numeric",
       });
-  const showNew = !deactivated && isUnacknowledgedDiscoveredAsset(
+  const showUnreviewed = !deactivated && isUnacknowledgedDiscoveredAsset(
     asset.kind,
     asset.connector?.id,
     asset.acknowledgedAt,
   );
-  const { name, mark, link, owner, seen, nameColumn, tagsColumn, contentColumn } = assetListRow();
+  const {
+    name,
+    mark,
+    link,
+    owner,
+    seen,
+    unreviewed,
+    nameColumn,
+    tagsColumn,
+    contentColumn,
+  } = assetListRow();
   const label = asset.displayName ?? "";
   const accountName = connectorAccountLabel(asset.connectorAccount);
   const kindName = assetKindLabel(asset.kind, t);
@@ -144,11 +153,6 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           >
             <TruncatedText value={label} color="current" focusable={false} />
           </TableLink>
-          {showNew && (
-            <Badge variant="soft" color="neutral">
-              {t("list.new")}
-            </Badge>
-          )}
         </span>
       </TableRowHeaderCell>
       <TableCell
@@ -183,8 +187,16 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           />
         </span>
       </TableCell>
-      <TableCell className={contentColumn({ className: seen() })} width={assetColumnWidth.content}>
-        <Text size={2}>{seenAt}</Text>
+      <TableCell className={contentColumn()} width={assetColumnWidth.content}>
+        <span className={seen()}>
+          {showUnreviewed && (
+            <>
+              <span className={unreviewed()} aria-hidden="true" />
+              <span className="sr-only">{t("list.unreviewed")}</span>
+            </>
+          )}
+          <Text size={2}>{seenAt}</Text>
+        </span>
       </TableCell>
     </TableRow>
   );

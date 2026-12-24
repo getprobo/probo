@@ -255,7 +255,7 @@
     },
     "unacknowledgedCount_one": "{{count}} actif découvert n'a pas été acquitté.",
     "unacknowledgedCount_other": "{{count}} actifs découverts n'ont pas été acquittés.",
-    "new": "Nouveau",
+    "unreviewed": "Non examiné",
     "placeholders": {
       "noPeople": "Aucune personne"
     },
@@ -264,6 +264,7 @@
       "select": "Sélectionner les actifs",
       "doneSelecting": "Terminer la sélection",
       "updateOwner": "Modifier le propriétaire",
+      "reviewRecent": "Examiner les récents",
       "publish": "Publier",
       "publishAll": "Publier tous les actifs en activité",
       "publishThese_one": "Publier cet actif",
@@ -500,9 +501,9 @@
     "emptyTitle": "Rien n'attend",
     "empty": "Les actifs acquittés quittent cette liste.",
     "actions": "Actions",
-    "acknowledge": "Acquitter",
-    "acknowledgeName": "Acquitter {{name}}",
-    "acknowledgeAll": "Tout acquitter",
+    "acknowledge": "Marquer comme examiné",
+    "acknowledgeName": "Marquer {{name}} comme examiné",
+    "acknowledgeAll": "Tout marquer comme examiné",
     "messages": {
       "acknowledged": "Actif acquitté.",
       "acknowledgedAll": "Actifs découverts acquittés."

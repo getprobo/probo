@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { CheckIcon } from "@phosphor-icons/react";
 import { dateFormat } from "@probo/i18n";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { Link } from "@probo/ui/src/v2/Link/Link";
@@ -147,8 +148,9 @@ export function DiscoveredAssetListItem(props: DiscoveredAssetListItemProps) {
       {canUpdate && (
         <TableCell className={actionColumn({ className: contentColumn() })} justify="end">
           <Button
-            variant="ghost"
-            color="neutral"
+            variant="solid"
+            color="indigo"
+            iconStart={<CheckIcon />}
             disabled={isAcknowledging}
             aria-label={t("discovered.acknowledgeName", { name })}
             onClick={() => {

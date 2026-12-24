@@ -223,6 +223,7 @@ export const assetListRow = tv({
     nameColumn: "min-w-0 max-w-0 overflow-hidden",
     tagsColumn: "max-w-0 overflow-hidden",
     contentColumn: "whitespace-nowrap",
-    seen: "whitespace-nowrap",
+    seen: "inline-flex items-center gap-2 whitespace-nowrap",
+    unreviewed: "size-2 shrink-0 rounded-full bg-indigo-9",
   },
 });

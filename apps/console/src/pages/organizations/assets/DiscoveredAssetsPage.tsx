@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { CaretLeftIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CheckIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { Link } from "@probo/ui/src/v2/Link/Link";
@@ -146,7 +146,8 @@ export function DiscoveredAssetsPage(props: DiscoveredAssetsPageProps) {
           <div className={actions()}>
             <Button
               variant="solid"
-              color="neutral"
+              color="indigo"
+              iconStart={<CheckIcon />}
               disabled={isAcknowledgingAll}
               onClick={() => {
                 void acknowledgeAll({

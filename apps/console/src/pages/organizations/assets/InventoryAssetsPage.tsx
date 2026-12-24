@@ -159,6 +159,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [activateOpen, setActivateOpen] = useState(false);
   const [ownerOpen, setOwnerOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
   const [ownerAssetIds, setOwnerAssetIds] = useState<readonly string[]>([]);
   const [selecting, setSelecting] = useState(false);
   const [selectingFiltered, setSelectingFiltered] = useState(false);
@@ -329,7 +330,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       }
     : undefined;
   const showRegions = canDelete || canUpdate;
-  const showActionsMenu = canCreate || canRefresh || showRegions;
+  const showPublish = view === "active" && canPublish;
+  const showActionsMenu = canCreate || canRefresh || showRegions || showPublish;
   const selectLabel = selecting ? t("list.actions.doneSelecting") : t("list.actions.select");
   const kindChoices = kindOptions(organization.inventoryAssetKinds, kinds);
   const knownProviders = organization.inventoryAssetProviders;
@@ -489,28 +491,15 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               {t("list.actions.document")}
             </ButtonLink>
           )}
-          {view === "active" && canPublish && (publishBlocked
-            ? (
-                <Button variant="outline" color="neutral" iconStart={<UploadSimpleIcon />} disabled>
-                  {publishLabel}
-                </Button>
-              )
-            : (
-                <PublishAssetListDialog
-                  organizationKey={organization}
-                  title={publishLabel}
-                  assetIds={view === "active" && selectedIds.length > 0 ? selectedIds : undefined}
-                  onPublished={(publishedDocumentId) => {
-                    void navigate(
-                      `/organizations/${organizationId}/governance/documents/${publishedDocumentId}`,
-                    );
-                  }}
-                >
-                  <Button variant="outline" color="neutral" iconStart={<UploadSimpleIcon />}>
-                    {publishLabel}
-                  </Button>
-                </PublishAssetListDialog>
-              ))}
+          {view === "active" && (
+            <ButtonLink
+              to={discoveredAssetsPath(organizationId)}
+              variant="solid"
+              color="neutral"
+            >
+              {t("list.actions.reviewRecent")}
+            </ButtonLink>
+          )}
           {showActionsMenu && (
             <Dropdown>
               <DropdownTrigger
@@ -556,11 +545,38 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                     {t("list.actions.add")}
                   </DropdownItem>
                 )}
+                {showPublish && (
+                  <DropdownItem
+                    iconStart={<UploadSimpleIcon />}
+                    disabled={publishBlocked}
+                    onClick={() => {
+                      if (!publishBlocked) {
+                        setPublishOpen(true);
+                      }
+                    }}
+                  >
+                    {publishLabel}
+                  </DropdownItem>
+                )}
               </DropdownPopup>
             </Dropdown>
           )}
         </div>
       </div>
+      {showPublish && !publishBlocked && (
+        <PublishAssetListDialog
+          open={publishOpen}
+          onOpenChange={setPublishOpen}
+          organizationKey={organization}
+          title={publishLabel}
+          assetIds={selectedIds.length > 0 ? selectedIds : undefined}
+          onPublished={(publishedDocumentId) => {
+            void navigate(
+              `/organizations/${organizationId}/governance/documents/${publishedDocumentId}`,
+            );
+          }}
+        />
+      )}
       <UpdateAssetOwnersDialog
         open={ownerOpen}
         organizationId={organizationId}
