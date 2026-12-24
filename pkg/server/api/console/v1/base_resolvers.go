@@ -36,6 +36,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/sign"
 	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
 	"go.probo.inc/probo/pkg/validator"
@@ -459,6 +460,56 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			}
 
 			return types.NewTreatmentPlan(plan), nil
+		}
+	case coredata.AgreementEntityType:
+		action = sign.ActionAgreementGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			cfg, err := r.sign.GetAgreement(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAgreement(cfg), nil
+		}
+	case coredata.AgreementAcceptanceEntityType:
+		action = sign.ActionAgreementAcceptanceGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			acceptance, err := r.sign.GetAcceptance(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAgreementAcceptance(acceptance), nil
+		}
+	case coredata.OrganizationSigningSecretEntityType:
+		action = sign.ActionOrganizationSigningSecretGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			secret, err := r.sign.GetOrganizationSigningSecret(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewOrganizationSigningSecret(secret), nil
+		}
+	case coredata.SignRequestLogEntityType:
+		action = sign.ActionRequestLogGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			entry, err := r.sign.GetSignRequestLog(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewSignRequestLogEntry(entry), nil
+		}
+	case coredata.AgreementSubjectEntityType:
+		action = sign.ActionAgreementSubjectGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			subject, err := r.sign.GetSubject(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAgreementSubject(subject), nil
 		}
 	case coredata.FindingEntityType:
 		action = probo.ActionFindingList

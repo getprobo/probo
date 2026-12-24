@@ -43,6 +43,7 @@ import (
 	"go.probo.inc/probo/pkg/awsconfig"
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/hash"
 	"go.probo.inc/probo/pkg/docgen"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/filemanager"
@@ -4085,6 +4086,53 @@ func (s *Service) moveRequestedSignaturesToVersionInTx(
 	return nil
 }
 
+func fireDocumentReacceptanceRequired(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	version *coredata.DocumentVersion,
+) error {
+	var configs coredata.Agreements
+	if err := configs.LoadByDocumentID(ctx, tx, scope, version.DocumentID); err != nil {
+		return fmt.Errorf("cannot load agreements for reacceptance: %w", err)
+	}
+
+	for _, cfg := range configs {
+		if cfg.State != coredata.AgreementStateActive {
+			continue
+		}
+
+		switch cfg.ReacceptancePolicy {
+		case coredata.AgreementReacceptancePolicyNever:
+			continue
+		case coredata.AgreementReacceptancePolicyOnMajor:
+			if version.Minor != 0 {
+				continue
+			}
+		}
+
+		if err := webhook.InsertData(
+			ctx,
+			tx,
+			scope,
+			cfg.OrganizationID,
+			coredata.WebhookEventTypeAgreementReacceptanceRequired,
+			map[string]any{
+				"agreement_id":        cfg.ID.String(),
+				"document_id":         cfg.DocumentID.String(),
+				"new_version_id":      version.ID.String(),
+				"new_version_major":   version.Major,
+				"new_version_minor":   version.Minor,
+				"reacceptance_policy": cfg.ReacceptancePolicy.String(),
+			},
+		); err != nil {
+			return fmt.Errorf("cannot fire reacceptance webhook: %w", err)
+		}
+	}
+
+	return nil
+}
+
 func (s *Service) generateAndUploadPublicationPDF(
 	ctx context.Context, scope coredata.Scoper,
 	documentVersion *coredata.DocumentVersion,
@@ -4148,10 +4196,17 @@ func (s *Service) generateAndUploadPublicationPDF(
 			}
 
 			documentVersion.FileID = &fileRecord.ID
+			contentHash := hash.SHA256Hex(pdfData)
+			documentVersion.ContentSha256 = &contentHash
+			documentVersion.PresentableAt = &now
 
 			documentVersion.UpdatedAt = now
 			if err := documentVersion.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot update document version with file ID: %w", err)
+			}
+
+			if err := fireDocumentReacceptanceRequired(ctx, tx, scope, documentVersion); err != nil {
+				return err
 			}
 
 			return nil

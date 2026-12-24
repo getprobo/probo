@@ -1,0 +1,235 @@
+enum AgreementState
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.AgreementState"
+    ) {
+    DRAFT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementStateDraft"
+        )
+    ACTIVE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementStateActive"
+        )
+    ARCHIVED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementStateArchived"
+        )
+}
+
+enum AgreementKind
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.AgreementKind"
+    ) {
+    TERMS_OF_SERVICE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementKindTermsOfService"
+        )
+    ACCEPTABLE_USE_POLICY
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementKindAcceptableUsePolicy"
+        )
+    OTHER
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementKindOther"
+        )
+}
+
+enum AgreementReacceptancePolicy
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.AgreementReacceptancePolicy"
+    ) {
+    ON_MAJOR
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementReacceptancePolicyOnMajor"
+        )
+    ON_ANY
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementReacceptancePolicyOnAny"
+        )
+    NEVER
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementReacceptancePolicyNever"
+        )
+}
+
+enum AgreementOrderField
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.AgreementOrderField"
+    ) {
+    CREATED_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AgreementOrderFieldCreatedAt"
+        )
+}
+
+input AgreementOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AgreementOrderBy"
+    ) {
+    direction: OrderDirection!
+    field: AgreementOrderField!
+}
+
+type Agreement implements Node {
+    id: ID!
+    name: String!
+    document: Document @goField(forceResolver: true)
+    publishableKey: String!
+    state: AgreementState!
+    kind: AgreementKind!
+    reacceptancePolicy: AgreementReacceptancePolicy!
+    allowedOrigins: [String!]!
+    acceptances(first: Int, after: CursorKey, last: Int, before: CursorKey): AgreementAcceptanceConnection @goField(forceResolver: true)
+    integrationHealth: AgreementIntegrationHealth @goField(forceResolver: true)
+    createdAt: Datetime!
+    updatedAt: Datetime!
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+type AgreementConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AgreementConnection"
+    ) {
+    totalCount: Int @goField(forceResolver: true)
+    edges: [AgreementEdge!]!
+    pageInfo: PageInfo!
+}
+
+type AgreementEdge {
+    cursor: CursorKey!
+    node: Agreement!
+}
+
+type AgreementIntegrationHealth {
+    lastRejectedRequests: [SignRequestLogEntry!]!
+    lastAcceptanceAt: Datetime
+}
+
+type SignRequestLogEntry implements Node {
+    id: ID!
+    requestPath: String!
+    method: String!
+    statusCode: Int!
+    errorCode: String!
+    requestId: String!
+    occurredAt: Datetime!
+}
+
+type AgreementAcceptance implements Node {
+    id: ID!
+    agreement: Agreement @goField(forceResolver: true)
+    documentVersion: DocumentVersion @goField(forceResolver: true)
+    subject: AgreementSubject @goField(forceResolver: true)
+    acceptedEmail: String!
+    acceptedFullName: String
+    consentText: String!
+    contentSha256: String!
+    ipAddress: String!
+    sealed: Boolean!
+    revokedAt: Datetime
+    acceptedAt: Datetime!
+    createdAt: Datetime!
+    updatedAt: Datetime!
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+type AgreementAcceptanceConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AgreementAcceptanceConnection"
+    ) {
+    edges: [AgreementAcceptanceEdge!]!
+    pageInfo: PageInfo!
+    totalCount: Int @goField(forceResolver: true)
+}
+
+type AgreementAcceptanceEdge {
+    node: AgreementAcceptance!
+    cursor: CursorKey!
+}
+
+type AgreementSubject implements Node {
+    id: ID!
+    organization: Organization @goField(forceResolver: true)
+    externalUserId: String!
+    email: String!
+    fullName: String
+    externalAccountId: String
+    acceptances(first: Int, after: CursorKey, last: Int, before: CursorKey): AgreementAcceptanceConnection @goField(forceResolver: true)
+    updatedAt: Datetime!
+    createdAt: Datetime!
+}
+
+type AgreementSubjectConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AgreementSubjectConnection"
+    ) {
+    edges: [AgreementSubjectEdge!]!
+    pageInfo: PageInfo!
+    totalCount: Int @goField(forceResolver: true)
+}
+
+type AgreementSubjectEdge {
+    node: AgreementSubject!
+    cursor: CursorKey!
+}
+
+input CreateAgreementInput {
+    documentId: ID!
+    name: String!
+    kind: AgreementKind!
+    reacceptancePolicy: AgreementReacceptancePolicy!
+    allowedOrigins: [String!]
+}
+
+input UpdateAgreementInput {
+    id: ID!
+    name: String
+    kind: AgreementKind
+    reacceptancePolicy: AgreementReacceptancePolicy
+    allowedOrigins: [String!]
+}
+
+type CreateAgreementPayload {
+    agreement: Agreement!
+    agreementEdge: AgreementEdge!
+}
+
+type UpdateAgreementPayload {
+    agreement: Agreement!
+}
+
+type ActivateAgreementPayload {
+    agreement: Agreement!
+}
+
+type ArchiveAgreementPayload {
+    agreement: Agreement!
+}
+
+type RotateOrganizationSigningSecretPayload {
+    secretKeyPlaintext: String!
+}
+
+type RevokeAgreementAcceptancePayload {
+    acceptance: AgreementAcceptance!
+}
+
+type OrganizationSigningSecret implements Node {
+    id: ID!
+    createdAt: Datetime!
+    updatedAt: Datetime!
+}
+
+type OrganizationSigningSecretInfo {
+    exists: Boolean!
+    lastRotatedAt: Datetime
+}
+
+extend type Mutation {
+    createAgreement(input: CreateAgreementInput!): CreateAgreementPayload!
+    updateAgreement(input: UpdateAgreementInput!): UpdateAgreementPayload!
+    activateAgreement(id: ID!): ActivateAgreementPayload!
+    archiveAgreement(id: ID!): ArchiveAgreementPayload!
+    rotateOrganizationSigningSecret(organizationId: ID!): RotateOrganizationSigningSecretPayload!
+    revokeAgreementAcceptance(id: ID!, reason: String): RevokeAgreementAcceptancePayload!
+}

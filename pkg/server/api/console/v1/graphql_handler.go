@@ -53,6 +53,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/sign"
 	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
 	"go.probo.inc/probo/pkg/thirdparty"
@@ -64,6 +65,7 @@ func NewGraphQLHandler(
 	resourceAliasSvc *resourcealias.Service,
 	tagSvc *tag.Service,
 	esignSvc *esign.Service,
+	signSvc *sign.Service,
 	managementSvc *management.Service,
 	certManagerSvc *certmanager.Service,
 	accessReviewSvc *accessreview.Service,
@@ -102,6 +104,7 @@ func NewGraphQLHandler(
 			tag:                     tagSvc,
 			iam:                     iamSvc,
 			esign:                   esignSvc,
+			sign:                    signSvc,
 			management:              managementSvc,
 			certManager:             certManagerSvc,
 			accessReview:            accessReviewSvc,

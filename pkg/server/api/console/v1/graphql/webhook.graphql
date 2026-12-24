@@ -60,6 +60,12 @@ enum WebhookEventType
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.WebhookEventTypeDocumentVersionApprovalQuorumRejected")
     DOCUMENT_VERSION_APPROVAL_QUORUM_VOIDED
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.WebhookEventTypeDocumentVersionApprovalQuorumVoided")
+    AGREEMENT_ACCEPTANCE_CREATED
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.WebhookEventTypeAgreementAcceptanceCreated")
+    AGREEMENT_ACCEPTANCE_REVOKED
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.WebhookEventTypeAgreementAcceptanceRevoked")
+    AGREEMENT_REACCEPTANCE_REQUIRED
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.WebhookEventTypeAgreementReacceptanceRequired")
     TASK_CREATED
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.WebhookEventTypeTaskCreated")
     TASK_UPDATED
