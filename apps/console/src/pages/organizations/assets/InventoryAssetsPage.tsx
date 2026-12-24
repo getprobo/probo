@@ -28,6 +28,7 @@ import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
 import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
 import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
 import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { Link as TextLink } from "@probo/ui/src/v2/Link/Link";
 import { SegmentedControl } from "@probo/ui/src/v2/SegmentedControl/SegmentedControl";
 import { SegmentedControlItem } from "@probo/ui/src/v2/SegmentedControl/SegmentedControlItem";
 import { Select } from "@probo/ui/src/v2/Select/Select";
@@ -57,6 +58,7 @@ import { DeactivatedAssetList } from "./_components/DeactivatedAssetList";
 import { InventoryAssetList } from "./_components/InventoryAssetList";
 import { InventoryAssetListSearch } from "./_components/InventoryAssetListSearch";
 import { InventoryAssetOwnerFilter } from "./_components/InventoryAssetOwnerFilter";
+import { InventoryAssetRecentFilter } from "./_components/InventoryAssetRecentFilter";
 import { RefreshAssetInventoryItem } from "./_components/RefreshAssetInventoryItem";
 import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
@@ -96,6 +98,13 @@ export const inventoryAssetsPageQuery = graphql`
         inventoryAssetSyncStatus {
           status
           at
+        }
+        recentlyDiscoveredSince
+        recentlyDiscoveredAssets: inventoryAssets(
+          first: 0
+          filter: { recentlyDiscovered: true }
+        ) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
         assetListDocument {
           id
@@ -179,6 +188,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     view,
     providers,
     kinds,
+    recentlyDiscovered,
     filter,
     hasFilter,
     setView,
@@ -231,6 +241,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     filter.providers?.join("\0") ?? "",
     filter.kinds?.join("\0") ?? "",
     filter.ownerId ?? "",
+    filter.recentlyDiscovered === true ? "1" : "",
   ].join("\n");
   const [seenFilter, setSeenFilter] = useState(filterKey);
   // A filter change drops an in-flight select. The counter cannot move
@@ -407,6 +418,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
         providers: filter.providers,
         kinds: filter.kinds,
         ownerId: filter.ownerId,
+        recentlyDiscovered: filter.recentlyDiscovered,
       },
       view === "active",
     ).then((assets) => {
@@ -443,6 +455,19 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
             <AssetSyncChip status={sync.status} at={sync.at} />
           </div>
           <Text size={2} color="faint">{t("list.description")}</Text>
+          {view === "active" && organization.recentlyDiscoveredAssets.totalCount > 0 && (
+            <TextLink
+              to={{
+                pathname: location.pathname,
+                search: recentAssetsSearch(location.search),
+              }}
+              size={2}
+              color="neutral"
+              underline={false}
+            >
+              {t("list.recentCount", { count: organization.recentlyDiscoveredAssets.totalCount })}
+            </TextLink>
+          )}
         </div>
         <div className={actions()}>
           {canOfferSelection && (
@@ -673,6 +698,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               </Select>
             </div>
             <InventoryAssetOwnerFilter />
+            {view === "active" && <InventoryAssetRecentFilter />}
           </div>
         </div>
         {canSelect && (
@@ -766,6 +792,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 loadedPagination={loadedPagination}
                 loadOnMount={reloadOnMount}
                 hasFilter={hasFilter}
+                recentlyDiscoveredSince={organization.recentlyDiscoveredSince ?? null}
+                showDiscovered={recentlyDiscovered}
                 selection={listSelection}
                 onTotalCount={handleTotalCount}
               />
@@ -802,6 +830,15 @@ function inventoryOrderFromVariables(
   return defaultInventoryAssetListOrder;
 }
 
+function recentAssetsSearch(search: string) {
+  const params = new URLSearchParams(search);
+  params.set("recent", "1");
+  params.delete("after");
+  params.delete("before");
+  const value = params.toString();
+  return value === "" ? "" : `?${value}`;
+}
+
 function inventoryFilterFromVariables(
   filter: InventoryAssetFilter | null | undefined,
 ): InventoryAssetListFilter {
@@ -812,6 +849,7 @@ function inventoryFilterFromVariables(
     providers: providers == null || providers.length === 0 ? null : [...providers],
     kinds: kinds == null || kinds.length === 0 ? null : [...kinds],
     ownerId: filter?.ownerId ?? null,
+    recentlyDiscovered: filter?.recentlyDiscovered === true ? true : null,
   };
 }
 

@@ -98,6 +98,12 @@ input InventoryAssetFilter {
     providers: [ConnectorProvider!]
     kinds: [String!]
     ownerId: ID
+    """
+    When true, keep discovered rows whose createdAt is at or after the
+    start of the organization's last successful sync. Manual rows stay
+    out. No successful sync matches no rows.
+    """
+    recentlyDiscovered: Boolean
 }
 
 """

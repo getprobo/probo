@@ -16,7 +16,8 @@
       "owner": "Eigenaar",
       "thirdParties": "Derde partijen",
       "status": "Status",
-      "lastSeen": "Laatst gezien"
+      "lastSeen": "Laatst gezien",
+      "discovered": "Ontdekt"
     },
     "types": {
       "physical": "Fysiek",
@@ -250,8 +251,14 @@
       "selectedKindCount_one": "{{count}} soort",
       "selectedKindCount_other": "{{count}} soorten",
       "allOwners": "Alle eigenaren",
+      "allAssets": "Alle assets",
+      "recentlyDiscovered": "Recent ontdekt",
       "empty": "Geen assets komen overeen met deze filters."
     },
+    "recentCount_one": "{{count}} asset ontdekt sinds de laatste geslaagde synchronisatie.",
+    "recentCount_other": "{{count}} assets ontdekt sinds de laatste geslaagde synchronisatie.",
+    "recentEmpty": "Er zijn geen assets ontdekt sinds de laatste geslaagde synchronisatie.",
+    "new": "Nieuw",
     "placeholders": {
       "noPeople": "Geen personen"
     },

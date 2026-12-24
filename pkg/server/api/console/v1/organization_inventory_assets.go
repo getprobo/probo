@@ -26,6 +26,7 @@ import (
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
@@ -68,7 +69,12 @@ func (r *organizationResolver) listInventoryAssets(
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	inventoryFilter := inventoryAssetFilter(filter)
+	inventoryFilter, err := r.inventoryAssetFilter(ctx, scope, obj.ID, filter)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot build inventory asset filter", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
 
 	assets, err := r.probo.Assets.ListInventoryForOrganizationID(
 		ctx,
@@ -93,6 +99,25 @@ func (r *organizationResolver) listInventoryAssets(
 		organization.AssetInventoryEnabled,
 		inventoryFilter,
 	), nil
+}
+
+func (r *organizationResolver) inventoryAssetFilter(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	filter *types.InventoryAssetFilter,
+) (*coredata.InventoryAssetFilter, error) {
+	built := inventoryAssetFilter(filter)
+	if filter == nil || filter.RecentlyDiscovered == nil || !*filter.RecentlyDiscovered {
+		return built, nil
+	}
+
+	since, err := r.probo.Assets.LastSuccessfulAssetSyncStartedAt(ctx, scope, organizationID)
+	if err != nil {
+		return nil, err
+	}
+
+	return built.WithRecentlyDiscovered(since), nil
 }
 
 func inventoryAssetFilter(filter *types.InventoryAssetFilter) *coredata.InventoryAssetFilter {

@@ -16,7 +16,8 @@
       "owner": "Owner",
       "thirdParties": "Third parties",
       "status": "Status",
-      "lastSeen": "Last seen"
+      "lastSeen": "Last seen",
+      "discovered": "Discovered"
     },
     "types": {
       "physical": "Physical",
@@ -249,8 +250,14 @@
       "allKinds": "All kinds",
       "selectedKindCount": "{{count}} kinds",
       "allOwners": "All owners",
+      "allAssets": "All assets",
+      "recentlyDiscovered": "Recently discovered",
       "empty": "No assets match these filters."
     },
+    "recentCount_one": "{{count}} asset discovered since the last successful sync.",
+    "recentCount_other": "{{count}} assets discovered since the last successful sync.",
+    "recentEmpty": "No assets were discovered since the last successful sync.",
+    "new": "New",
     "placeholders": {
       "noPeople": "No people"
     },

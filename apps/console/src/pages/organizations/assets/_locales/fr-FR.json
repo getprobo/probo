@@ -16,7 +16,8 @@
       "owner": "Propriétaire",
       "thirdParties": "Tiers",
       "status": "Statut",
-      "lastSeen": "Vu pour la dernière fois"
+      "lastSeen": "Vu pour la dernière fois",
+      "discovered": "Découvert"
     },
     "types": {
       "physical": "Physique",
@@ -249,8 +250,14 @@
       "allKinds": "Toutes les natures",
       "selectedKindCount": "{{count}} natures",
       "allOwners": "Tous les propriétaires",
+      "allAssets": "Tous les actifs",
+      "recentlyDiscovered": "Découverts récemment",
       "empty": "Aucun actif ne correspond à ces filtres."
     },
+    "recentCount_one": "{{count}} actif découvert depuis la dernière synchronisation réussie.",
+    "recentCount_other": "{{count}} actifs découverts depuis la dernière synchronisation réussie.",
+    "recentEmpty": "Aucun actif n'a été découvert depuis la dernière synchronisation réussie.",
+    "new": "Nouveau",
     "placeholders": {
       "noPeople": "Aucune personne"
     },

@@ -42,6 +42,22 @@ func TestInventoryAssetFilter_SQLFragment_CastsProvidersAsConnectorProvider(t *t
 	assert.Contains(t, fragment, "FROM unnest(@filter_tag_names::text[]) AS n")
 	assert.NotContains(t, fragment, "COUNT(DISTINCT tag_id) = @filter_tag_count")
 	assert.Contains(t, fragment, "@filter_exclude::boolean")
+	assert.Contains(t, fragment, "@filter_recently_discovered::boolean IS NOT TRUE")
+	assert.Contains(t, fragment, "created_at >= @filter_recently_discovered_since::timestamptz")
+}
+
+func TestInventoryAssetFilter_SQLArguments_IncludesRecentlyDiscovered(t *testing.T) {
+	t.Parallel()
+
+	plain := coredata.NewInventoryAssetFilter(nil, nil, nil, nil).SQLArguments()
+	assert.Equal(t, false, plain["filter_recently_discovered"])
+	assert.Nil(t, plain["filter_recently_discovered_since"])
+
+	recent := coredata.NewInventoryAssetFilter(nil, nil, nil, nil).
+		WithRecentlyDiscovered(nil).
+		SQLArguments()
+	assert.Equal(t, true, recent["filter_recently_discovered"])
+	assert.Nil(t, recent["filter_recently_discovered_since"])
 }
 
 func TestInventoryAssetFilter_SQLArguments_IncludesTagQuery(t *testing.T) {

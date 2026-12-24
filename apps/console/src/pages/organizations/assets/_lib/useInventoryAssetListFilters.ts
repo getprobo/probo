@@ -63,6 +63,7 @@ export type InventoryAssetListFilter = {
   providers: ConnectorProvider[] | null;
   kinds: string[] | null;
   ownerId: string | null;
+  recentlyDiscovered: boolean | null;
 };
 
 export const inventoryAssetListSort = "lastSeen";
@@ -114,6 +115,7 @@ type ComparableInventoryAssetListFilter = {
   providers?: readonly string[] | null;
   kinds?: readonly string[] | null;
   ownerId?: string | null;
+  recentlyDiscovered?: boolean | null;
 };
 
 export function isInventoryAssetListView(value: string): value is InventoryAssetListView {
@@ -135,6 +137,9 @@ export function sameInventoryAssetListFilter(
     return false;
   }
   if ((left?.ownerId?.trim() || null) !== (right?.ownerId?.trim() || null)) {
+    return false;
+  }
+  if ((left?.recentlyDiscovered === true) !== (right?.recentlyDiscovered === true)) {
     return false;
   }
   return sameStringList(left?.providers, right?.providers)
@@ -187,6 +192,7 @@ export function useInventoryAssetListFilters() {
   const providerKey = searchParams.getAll("provider").join("\0");
   const kindKey = searchParams.getAll("kind").join("\0");
   const ownerId = searchParams.get("owner")?.trim() || null;
+  const recentlyDiscovered = view === "active" && searchParams.get("recent") === "1";
   const sortParam = searchParams.get("sort");
   const directionParam = searchParams.get("dir");
   const order = useMemo(
@@ -205,8 +211,9 @@ export function useInventoryAssetListFilters() {
       providers: providers.length === 0 ? null : providers,
       kinds: kinds.length === 0 ? null : kinds,
       ownerId,
+      recentlyDiscovered: recentlyDiscovered ? true : null,
     };
-  }, [assetQuery, kindKey, knownProviders, ownerId, providerKey]);
+  }, [assetQuery, kindKey, knownProviders, ownerId, providerKey, recentlyDiscovered]);
   const providers = filter.providers ?? noProviders;
   const kinds = filter.kinds ?? noKinds;
 
@@ -255,6 +262,19 @@ export function useInventoryAssetListFilters() {
     setParam("owner", value?.trim() || null);
   }, [setParam]);
 
+  const setRecentlyDiscovered = useCallback((value: boolean) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (value) {
+        next.set("recent", "1");
+      } else {
+        next.delete("recent");
+      }
+      clearAssetListPagination(next);
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
   const setOrder = useCallback(() => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -272,14 +292,20 @@ export function useInventoryAssetListFilters() {
     providers,
     kinds,
     ownerId,
+    recentlyDiscovered,
     filter,
     order,
-    hasFilter: assetQuery != null || providers.length > 0 || kinds.length > 0 || ownerId != null,
+    hasFilter: assetQuery != null
+      || providers.length > 0
+      || kinds.length > 0
+      || ownerId != null
+      || recentlyDiscovered,
     setQuery,
     setView,
     setProviders,
     setKinds,
     setOwnerId,
+    setRecentlyDiscovered,
     setOrder,
     graphqlPagination,
     setAfter,

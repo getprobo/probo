@@ -87,6 +87,8 @@ interface AssetConnectionListProps {
   loadedPagination: CursorPaginationVariables;
   loadOnMount: boolean;
   hasFilter: boolean;
+  recentlyDiscoveredSince?: string | null;
+  showDiscovered?: boolean;
   onTotalCount: (count: number) => void;
   selection?: InventoryAssetListSelection;
   // Active rows and deactivated rows share this list. The flag chooses the
@@ -106,6 +108,8 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     loadedPagination,
     loadOnMount,
     hasFilter,
+    recentlyDiscoveredSince = null,
+    showDiscovered = false,
     onTotalCount,
     selection,
     deactivated,
@@ -150,9 +154,16 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
   const visibleIds = visibleAssets.map(asset => asset.id);
   const selectedIdSet = new Set(selection?.selectedIds ?? []);
   const selectedVisibleCount = visibleIds.filter(id => selectedIdSet.has(id)).length;
-  const emptyLabel = hasFilter
-    ? t("list.filters.empty")
-    : t(deactivated ? "list.deactivatedEmpty" : "list.empty");
+  const recentOnly = filter.recentlyDiscovered === true
+    && filter.query == null
+    && (filter.providers == null || filter.providers.length === 0)
+    && (filter.kinds == null || filter.kinds.length === 0)
+    && filter.ownerId == null;
+  const emptyLabel = recentOnly
+    ? t("list.recentEmpty")
+    : hasFilter
+      ? t("list.filters.empty")
+      : t(deactivated ? "list.deactivatedEmpty" : "list.empty");
 
   return (
     <AssetTable
@@ -160,6 +171,7 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
       pageInfo={connection.pageInfo}
       emptyLabel={emptyLabel}
       isEmpty={connection.edges.length === 0}
+      showDiscovered={showDiscovered}
       selection={selection == null
         ? undefined
         : {
@@ -184,6 +196,8 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
           key={edge.node.id}
           assetKey={edge.node}
           deactivated={deactivated}
+          recentlyDiscoveredSince={recentlyDiscoveredSince}
+          showDiscovered={showDiscovered}
           selected={selectedIdSet.has(edge.node.id)}
           onSelectedChange={selection == null
             ? undefined

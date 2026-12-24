@@ -230,6 +230,13 @@ type Organization implements Node {
     inventoryAssetSyncStatus: InventoryAssetSync @goField(forceResolver: true)
 
     """
+    Start of the organization's last successful asset sync. Recently
+    discovered rows are those written at or after this instant. Null
+    when no sync has succeeded.
+    """
+    recentlyDiscoveredSince: Datetime @goField(forceResolver: true)
+
+    """
     Active manual and, when assetInventoryEnabled is true, discovered rows.
     Discovered rows stay out of this list while the flag is false.
     Omitted orderBy sorts by last seen, newest first.

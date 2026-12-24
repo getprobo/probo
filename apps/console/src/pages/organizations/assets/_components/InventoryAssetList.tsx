@@ -71,6 +71,8 @@ interface InventoryAssetListProps {
   loadedPagination: CursorPaginationVariables;
   loadOnMount: boolean;
   hasFilter: boolean;
+  recentlyDiscoveredSince: string | null;
+  showDiscovered: boolean;
   onTotalCount: (count: number) => void;
   selection?: InventoryAssetListSelection;
 }

@@ -21,6 +21,8 @@
 package coredata
 
 import (
+	"time"
+
 	"github.com/jackc/pgx/v5"
 
 	"go.probo.inc/probo/pkg/gid"
@@ -28,12 +30,14 @@ import (
 
 type (
 	InventoryAssetFilter struct {
-		query     *string
-		tagNames  []string
-		providers []ConnectorProvider
-		kinds     []string
-		ownerID   *gid.GID
-		exclude   bool
+		query                *string
+		tagNames             []string
+		providers            []ConnectorProvider
+		kinds                []string
+		ownerID              *gid.GID
+		exclude              bool
+		recentlyDiscovered   bool
+		recentlyDiscoveredAt *time.Time
 	}
 )
 
@@ -57,14 +61,30 @@ func (f *InventoryAssetFilter) SQLArguments() pgx.StrictNamedArgs {
 	}
 
 	return pgx.StrictNamedArgs{
-		"filter_query":     f.query,
-		"filter_tag_names": filterStrings(f.tagNames),
-		"filter_tag_count": len(f.tagNames),
-		"filter_exclude":   f.exclude,
-		"filter_providers": filterStrings(f.providers),
-		"filter_kinds":     filterStrings(f.kinds),
-		"filter_owner_id":  f.ownerID,
+		"filter_query":                     f.query,
+		"filter_tag_names":                 filterStrings(f.tagNames),
+		"filter_tag_count":                 len(f.tagNames),
+		"filter_exclude":                   f.exclude,
+		"filter_providers":                 filterStrings(f.providers),
+		"filter_kinds":                     filterStrings(f.kinds),
+		"filter_owner_id":                  f.ownerID,
+		"filter_recently_discovered":       f.recentlyDiscovered,
+		"filter_recently_discovered_since": f.recentlyDiscoveredAt,
 	}
+}
+
+// WithRecentlyDiscovered keeps discovered rows whose created_at is at or
+// after since. A nil since matches no rows: there is no successful sync
+// to measure from. Manual rows never match.
+func (f *InventoryAssetFilter) WithRecentlyDiscovered(since *time.Time) *InventoryAssetFilter {
+	if f == nil {
+		f = NewInventoryAssetFilter(nil, nil, nil, nil)
+	}
+
+	f.recentlyDiscovered = true
+	f.recentlyDiscoveredAt = since
+
+	return f
 }
 
 // WithTagQuery keeps rows that carry every tag name. exclude matches no rows.
@@ -155,6 +175,17 @@ AND
 	CASE
 		WHEN @filter_owner_id::text IS NULL THEN TRUE
 		ELSE owner_profile_id = @filter_owner_id::text
+	END
+)
+AND
+(
+	CASE
+		WHEN @filter_recently_discovered::boolean IS NOT TRUE THEN TRUE
+		WHEN @filter_recently_discovered_since::timestamptz IS NULL THEN FALSE
+		ELSE connector_id IS NOT NULL
+			AND kind IS NOT NULL
+			AND external_id IS NOT NULL
+			AND created_at >= @filter_recently_discovered_since::timestamptz
 	END
 )`
 }

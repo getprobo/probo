@@ -20,6 +20,7 @@
 
 import { dateFormat } from "@probo/i18n";
 import { Avatar } from "@probo/ui/src/v2/Avatar/Avatar";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Checkbox } from "@probo/ui/src/v2/Checkbox/Checkbox";
 import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
 import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
@@ -39,6 +40,7 @@ import { assetKindLabel } from "../_lib/assetKindLabel";
 import { assetDetailSearch, assetPath } from "../_lib/assetPath";
 import { assetTagListLabels } from "../_lib/assetTagListLabels";
 import { connectorAccountLabel } from "../_lib/connectorAccountLabel";
+import { isRecentlyDiscoveredAsset } from "../_lib/recentlyDiscovered";
 
 import { AssetProviderMark } from "./AssetProviderMark";
 import { TruncatedText } from "./TruncatedText";
@@ -50,6 +52,7 @@ const inventoryAssetListItemFragment = graphql`
     displayName
     assetType
     kind
+    createdAt
     lastSeenAt
     owner {
       id
@@ -74,24 +77,44 @@ const inventoryAssetListItemFragment = graphql`
 interface InventoryAssetListItemProps {
   assetKey: InventoryAssetListItem_asset$key;
   deactivated: boolean;
+  recentlyDiscoveredSince?: string | null;
+  showDiscovered?: boolean;
   selected?: boolean;
   onSelectedChange?: (checked: boolean) => void;
 }
 
 export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
-  const { assetKey, deactivated, selected, onSelectedChange } = props;
+  const {
+    assetKey,
+    deactivated,
+    recentlyDiscoveredSince = null,
+    showDiscovered = false,
+    selected,
+    onSelectedChange,
+  } = props;
   const asset = useFragment(inventoryAssetListItemFragment, assetKey);
   const { i18n, t } = useTranslation("organizations/assets");
   const organizationId = useOrganizationId();
   const [searchParams] = useSearchParams();
   const empty = t("list.emptyValue");
-  const seenAt = asset.lastSeenAt == null
-    ? empty
-    : dateFormat(i18n.language, asset.lastSeenAt, {
+  const seenAt = showDiscovered
+    ? dateFormat(i18n.language, asset.createdAt, {
         month: "short",
         day: "numeric",
         year: "numeric",
-      });
+      })
+    : asset.lastSeenAt == null
+      ? empty
+      : dateFormat(i18n.language, asset.lastSeenAt, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        });
+  const showNew = !deactivated && isRecentlyDiscoveredAsset(
+    asset.createdAt,
+    asset.kind,
+    recentlyDiscoveredSince,
+  );
   const { name, mark, link, owner, seen, nameColumn, tagsColumn, contentColumn } = assetListRow();
   const label = asset.displayName ?? "";
   const accountName = connectorAccountLabel(asset.connectorAccount);
@@ -130,6 +153,11 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           >
             <TruncatedText value={label} color="current" focusable={false} />
           </TableLink>
+          {showNew && (
+            <Badge variant="soft" color="neutral">
+              {t("list.new")}
+            </Badge>
+          )}
         </span>
       </TableRowHeaderCell>
       <TableCell
