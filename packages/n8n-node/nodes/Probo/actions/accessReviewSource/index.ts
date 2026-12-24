@@ -19,12 +19,15 @@
 // SOFTWARE.
 
 import type { INodeProperties } from 'n8n-workflow';
+import * as configureOp from './configure.operation';
 import * as createOp from './create.operation';
+import * as deleteOp from './delete.operation';
 import * as getAllOp from './getAll.operation';
 import * as setupAwsOp from './setupAws.operation';
 import * as setupAzureOp from './setupAzure.operation';
 import * as setupGcpOp from './setupGcp.operation';
 import * as syncOp from './sync.operation';
+import * as updateOp from './update.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -39,11 +42,23 @@ export const description: INodeProperties[] = [
 		},
 		options: [
 			{
+				name: 'Configure',
+				value: 'configure',
+				description: 'Select the provider organization for an access review source',
+				action: 'Configure an access review source',
+			},
+			{
 				name: 'Create',
 				value: 'create',
 				description:
 					'Connect the provider first, then create an access source from that connector. A CSV source is the path with no provider.',
 				action: 'Create an access source',
+			},
+			{
+				name: 'Delete',
+				value: 'delete',
+				description: 'Delete an access review source',
+				action: 'Delete an access review source',
 			},
 			{
 				name: 'Get Many',
@@ -75,22 +90,34 @@ export const description: INodeProperties[] = [
 				description: 'Enqueue an inventory sync for an access review source',
 				action: 'Sync access inventory',
 			},
+			{
+				name: 'Update',
+				value: 'update',
+				description: 'Update an access review source',
+				action: 'Update an access review source',
+			},
 		],
 		default: 'getAll',
 	},
+	...configureOp.description,
 	...createOp.description,
+	...deleteOp.description,
 	...getAllOp.description,
 	...setupAwsOp.description,
 	...setupAzureOp.description,
 	...setupGcpOp.description,
 	...syncOp.description,
+	...updateOp.description,
 ];
 
 export {
+	configureOp as configure,
 	createOp as create,
+	deleteOp as delete,
 	getAllOp as getAll,
 	setupAwsOp as setupAws,
 	setupAzureOp as setupAzure,
 	setupGcpOp as setupGcp,
 	syncOp as sync,
+	updateOp as update,
 };

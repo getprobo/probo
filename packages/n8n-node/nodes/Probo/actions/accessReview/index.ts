@@ -19,8 +19,10 @@
 // SOFTWARE.
 
 import type { INodeProperties } from 'n8n-workflow';
+import * as addSourceOp from './addSource.operation';
 import * as createOp from './create.operation';
 import * as deleteOp from './delete.operation';
+import * as flagEntryOp from './flagEntry.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as updateOp from './update.operation';
@@ -28,6 +30,9 @@ import * as startOp from './start.operation';
 import * as closeOp from './close.operation';
 import * as cancelOp from './cancel.operation';
 import * as readEntriesOp from './readEntries.operation';
+import * as recordDecisionOp from './recordDecision.operation';
+import * as recordDecisionsOp from './recordDecisions.operation';
+import * as removeSourceOp from './removeSource.operation';
 import * as retryFetchOp from './retryFetch.operation';
 
 export const description: INodeProperties[] = [
@@ -42,6 +47,12 @@ export const description: INodeProperties[] = [
 			},
 		},
 		options: [
+			{
+				name: 'Add Source',
+				value: 'addSource',
+				description: 'Add an access review source to a campaign',
+				action: 'Add an access review source to a campaign',
+			},
 			{
 				name: 'Cancel',
 				value: 'cancel',
@@ -67,6 +78,12 @@ export const description: INodeProperties[] = [
 				action: 'Delete an access review campaign',
 			},
 			{
+				name: 'Flag Entry',
+				value: 'flagEntry',
+				description: 'Set flags on an access review entry',
+				action: 'Flag an access review entry',
+			},
+			{
 				name: 'Get',
 				value: 'get',
 				description: 'Get an access review campaign',
@@ -83,6 +100,24 @@ export const description: INodeProperties[] = [
 				value: 'readEntries',
 				description: 'Read the access entries for an access review campaign',
 				action: 'Read campaign access entries',
+			},
+			{
+				name: 'Record Decision',
+				value: 'recordDecision',
+				description: 'Record a review decision on an access review entry',
+				action: 'Record an access review entry decision',
+			},
+			{
+				name: 'Record Decisions',
+				value: 'recordDecisions',
+				description: 'Record review decisions on multiple access review entries',
+				action: 'Record multiple access review entry decisions',
+			},
+			{
+				name: 'Remove Source',
+				value: 'removeSource',
+				description: 'Remove an access review source from a campaign',
+				action: 'Remove an access review source from a campaign',
 			},
 			{
 				name: 'Retry Source Fetch',
@@ -105,8 +140,10 @@ export const description: INodeProperties[] = [
 		],
 		default: 'create',
 	},
+	...addSourceOp.description,
 	...createOp.description,
 	...deleteOp.description,
+	...flagEntryOp.description,
 	...getOp.description,
 	...getAllOp.description,
 	...updateOp.description,
@@ -114,12 +151,17 @@ export const description: INodeProperties[] = [
 	...closeOp.description,
 	...cancelOp.description,
 	...readEntriesOp.description,
+	...recordDecisionOp.description,
+	...recordDecisionsOp.description,
+	...removeSourceOp.description,
 	...retryFetchOp.description,
 ];
 
 export {
+	addSourceOp as addSource,
 	createOp as create,
 	deleteOp as delete,
+	flagEntryOp as flagEntry,
 	getOp as get,
 	getAllOp as getAll,
 	updateOp as update,
@@ -127,5 +169,8 @@ export {
 	closeOp as close,
 	cancelOp as cancel,
 	readEntriesOp as readEntries,
+	recordDecisionOp as recordDecision,
+	recordDecisionsOp as recordDecisions,
+	removeSourceOp as removeSource,
 	retryFetchOp as retryFetch,
 };

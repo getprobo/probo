@@ -269,6 +269,11 @@ export class Probo implements INodeType {
 						description: 'Manage internal controls',
 					},
 					{
+						name: 'Mailing List',
+						value: 'mailingList',
+						description: 'Manage mailing lists',
+					},
+					{
 						name: 'Mitigation',
 						value: 'mitigation',
 						description: 'Manage mitigations',

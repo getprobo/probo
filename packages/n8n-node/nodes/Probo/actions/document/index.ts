@@ -42,6 +42,18 @@ import * as getApprovalDecisionOp from './getApprovalDecision.operation';
 import * as getAllApprovalDecisionsOp from './getAllApprovalDecisions.operation';
 import * as getPendingApprovalsOp from './getPendingApprovals.operation';
 import * as getPendingSignaturesOp from './getPendingSignatures.operation';
+import * as approveVersionOp from './approveVersion.operation';
+import * as rejectVersionOp from './rejectVersion.operation';
+import * as signOp from './sign.operation';
+import * as restoreHistoryOp from './restoreHistory.operation';
+import * as bulkArchiveOp from './bulkArchive.operation';
+import * as bulkUnarchiveOp from './bulkUnarchive.operation';
+import * as bulkDeleteOp from './bulkDelete.operation';
+import * as bulkPublishOp from './bulkPublish.operation';
+import * as bulkRequestSignaturesOp from './bulkRequestSignatures.operation';
+import * as exportVersionPdfOp from './exportVersionPdf.operation';
+import * as exportEmployeeVersionPdfOp from './exportEmployeeVersionPdf.operation';
+import * as bulkExportOp from './bulkExport.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -56,10 +68,52 @@ export const description: INodeProperties[] = [
 		},
 		options: [
 			{
+				name: 'Approve Version',
+				value: 'approveVersion',
+				description: 'Approve a document version pending approval',
+				action: 'Approve a document version',
+			},
+			{
 				name: 'Archive',
 				value: 'archive',
 				description: 'Archive a document',
 				action: 'Archive a document',
+			},
+			{
+				name: 'Bulk Archive',
+				value: 'bulkArchive',
+				description: 'Archive multiple documents',
+				action: 'Archive multiple documents',
+			},
+			{
+				name: 'Bulk Delete',
+				value: 'bulkDelete',
+				description: 'Delete multiple documents',
+				action: 'Delete multiple documents',
+			},
+			{
+				name: 'Bulk Export',
+				value: 'bulkExport',
+				description: 'Request an asynchronous export of multiple documents as PDFs',
+				action: 'Export multiple documents',
+			},
+			{
+				name: 'Bulk Publish',
+				value: 'bulkPublish',
+				description: 'Publish multiple documents',
+				action: 'Publish multiple documents',
+			},
+			{
+				name: 'Bulk Request Signatures',
+				value: 'bulkRequestSignatures',
+				description: 'Request signatures for multiple documents',
+				action: 'Request signatures for multiple documents',
+			},
+			{
+				name: 'Bulk Unarchive',
+				value: 'bulkUnarchive',
+				description: 'Unarchive multiple documents',
+				action: 'Unarchive multiple documents',
 			},
 			{
 				name: 'Cancel Signature',
@@ -80,10 +134,22 @@ export const description: INodeProperties[] = [
 				action: 'Delete a document',
 			},
 			{
+				name: 'Export Employee Version PDF',
+				value: 'exportEmployeeVersionPdf',
+				description: 'Export an employee document version as a watermarked PDF',
+				action: 'Export an employee document version as a PDF',
+			},
+			{
 				name: 'Export PDF',
 				value: 'exportPdf',
 				description: 'Export a document as a PDF',
 				action: 'Export a document as a PDF',
+			},
+			{
+				name: 'Export Version PDF',
+				value: 'exportVersionPdf',
+				description: 'Export a document version as a PDF',
+				action: 'Export a document version as a PDF',
 			},
 			{
 				name: 'Get',
@@ -170,10 +236,28 @@ export const description: INodeProperties[] = [
 				action: 'Publish a document',
 			},
 			{
+				name: 'Reject Version',
+				value: 'rejectVersion',
+				description: 'Reject a document version pending approval',
+				action: 'Reject a document version',
+			},
+			{
 				name: 'Request Signature',
 				value: 'requestSignature',
 				description: 'Request a signature for a document version',
 				action: 'Request a document version signature',
+			},
+			{
+				name: 'Restore History',
+				value: 'restoreHistory',
+				description: 'Restore a document to a previous revision from its history',
+				action: 'Restore document history',
+			},
+			{
+				name: 'Sign',
+				value: 'sign',
+				description: 'Sign a published document version',
+				action: 'Sign a document version',
 			},
 			{
 				name: 'Unarchive',
@@ -202,17 +286,29 @@ export const description: INodeProperties[] = [
 	...updateOp.description,
 	...deleteOp.description,
 	...exportPdfOp.description,
+	...exportVersionPdfOp.description,
+	...exportEmployeeVersionPdfOp.description,
+	...bulkExportOp.description,
 	...archiveOp.description,
 	...unarchiveOp.description,
+	...bulkArchiveOp.description,
+	...bulkUnarchiveOp.description,
+	...bulkDeleteOp.description,
 	...getVersionOp.description,
 	...getLatestPublishedVersionIdOp.description,
 	...getHistoryOp.description,
+	...restoreHistoryOp.description,
 	...publishOp.description,
+	...bulkPublishOp.description,
+	...approveVersionOp.description,
+	...rejectVersionOp.description,
 	...voidApprovalOp.description,
 	...getSignatureOp.description,
 	...getAllSignaturesOp.description,
 	...requestSignatureOp.description,
+	...bulkRequestSignaturesOp.description,
 	...cancelSignatureOp.description,
+	...signOp.description,
 	...getApprovalQuorumOp.description,
 	...getAllApprovalQuorumsOp.description,
 	...getApprovalDecisionOp.description,
@@ -228,17 +324,29 @@ export {
 	updateOp as update,
 	deleteOp as delete,
 	exportPdfOp as exportPdf,
+	exportVersionPdfOp as exportVersionPdf,
+	exportEmployeeVersionPdfOp as exportEmployeeVersionPdf,
+	bulkExportOp as bulkExport,
 	archiveOp as archive,
 	unarchiveOp as unarchive,
+	bulkArchiveOp as bulkArchive,
+	bulkUnarchiveOp as bulkUnarchive,
+	bulkDeleteOp as bulkDelete,
 	getVersionOp as getVersion,
 	getLatestPublishedVersionIdOp as getLatestPublishedVersionId,
 	getHistoryOp as getHistory,
+	restoreHistoryOp as restoreHistory,
 	publishOp as publish,
+	bulkPublishOp as bulkPublish,
+	approveVersionOp as approveVersion,
+	rejectVersionOp as rejectVersion,
 	voidApprovalOp as voidApproval,
 	getSignatureOp as getSignature,
 	getAllSignaturesOp as getAllSignatures,
 	requestSignatureOp as requestSignature,
+	bulkRequestSignaturesOp as bulkRequestSignatures,
 	cancelSignatureOp as cancelSignature,
+	signOp as sign,
 	getApprovalQuorumOp as getApprovalQuorum,
 	getAllApprovalQuorumsOp as getAllApprovalQuorums,
 	getApprovalDecisionOp as getApprovalDecision,

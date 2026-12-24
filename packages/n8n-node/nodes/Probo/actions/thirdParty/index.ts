@@ -38,6 +38,7 @@ import * as createRiskAssessmentOp from './createRiskAssessment.operation';
 import * as getRiskAssessmentOp from './getRiskAssessment.operation';
 import * as getAllRiskAssessmentsOp from './getAllRiskAssessments.operation';
 import * as getAllComplianceReportsOp from './getAllComplianceReports.operation';
+import * as uploadComplianceReportOp from './uploadComplianceReport.operation';
 import * as deleteComplianceReportOp from './deleteComplianceReport.operation';
 import * as uploadAgreementOp from './uploadAgreement.operation';
 import * as getAgreementOp from './getAgreement.operation';
@@ -47,6 +48,7 @@ import * as deleteAgreementOp from './deleteAgreement.operation';
 import * as linkThirdPartyOp from './linkThirdParty.operation';
 import * as unlinkThirdPartyOp from './unlinkThirdParty.operation';
 import * as listChildThirdPartiesOp from './listChildThirdParties.operation';
+import * as importFromCommonOp from './importFromCommon.operation';
 import * as publishOp from './publish.operation';
 import * as vetOp from './vet.operation';
 
@@ -189,6 +191,12 @@ export const description: INodeProperties[] = [
 				action: 'Get a third party service',
 			},
 			{
+				name: 'Import From Common',
+				value: 'importFromCommon',
+				description: 'Import a third party from the common catalog into an organization',
+				action: 'Import a third party from common',
+			},
+			{
 				name: 'Link Third Party',
 				value: 'linkThirdParty',
 				description: 'Link a child third party to a parent third party',
@@ -237,6 +245,12 @@ export const description: INodeProperties[] = [
 				action: 'Upload a third party agreement',
 			},
 			{
+				name: 'Upload Compliance Report',
+				value: 'uploadComplianceReport',
+				description: 'Upload a compliance report for a third party',
+				action: 'Upload a third party compliance report',
+			},
+			{
 				name: 'Vet',
 				value: 'vet',
 				description: 'Start AI-powered vetting of a third party from its website',
@@ -264,6 +278,7 @@ export const description: INodeProperties[] = [
 	...getRiskAssessmentOp.description,
 	...getAllRiskAssessmentsOp.description,
 	...getAllComplianceReportsOp.description,
+	...uploadComplianceReportOp.description,
 	...deleteComplianceReportOp.description,
 	...uploadAgreementOp.description,
 	...getAgreementOp.description,
@@ -275,6 +290,7 @@ export const description: INodeProperties[] = [
 	...listChildThirdPartiesOp.description,
 	...publishOp.description,
 	...vetOp.description,
+	...importFromCommonOp.description,
 ];
 
 export {
@@ -297,6 +313,7 @@ export {
 	getRiskAssessmentOp as getRiskAssessment,
 	getAllRiskAssessmentsOp as getAllRiskAssessments,
 	getAllComplianceReportsOp as getAllComplianceReports,
+	uploadComplianceReportOp as uploadComplianceReport,
 	deleteComplianceReportOp as deleteComplianceReport,
 	uploadAgreementOp as uploadAgreement,
 	getAgreementOp as getAgreement,
@@ -308,4 +325,5 @@ export {
 	listChildThirdPartiesOp as listChildThirdParties,
 	publishOp as publish,
 	vetOp as vet,
+	importFromCommonOp as importFromCommon,
 };

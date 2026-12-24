@@ -14733,6 +14733,126 @@ components:
           $ref: "#/components/schemas/GID"
           description: Deleted access source ID
 
+    ConfigureAccessReviewSourceMCPInput:
+      type: object
+      required:
+        - access_review_source_id
+        - organization_slug
+      properties:
+        access_review_source_id:
+          $ref: "#/components/schemas/GID"
+          description: Access review source ID
+        organization_slug:
+          type: string
+          description: Provider organization slug to select for this source
+
+    ConfigureAccessReviewSourceMCPOutput:
+      type: object
+      required:
+        - access_review_source
+      properties:
+        access_review_source:
+          $ref: "#/components/schemas/AccessReviewSource"
+
+    ConfigureConnectorOrganizationMCPInput:
+      type: object
+      required:
+        - connector_id
+        - organization_slug
+      properties:
+        connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector ID
+        organization_slug:
+          type: string
+          description: Provider organization slug to configure on this connector
+
+    ConfigureConnectorOrganizationMCPOutput:
+      type: object
+      required:
+        - connector
+      properties:
+        connector:
+          $ref: "#/components/schemas/Connector"
+
+    DisableConnectorAccountMCPInput:
+      type: object
+      required:
+        - connector_account_id
+      properties:
+        connector_account_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector account ID to disable
+
+    DisableConnectorAccountMCPOutput:
+      type: object
+      required:
+        - disabled_connector_account_id
+      properties:
+        disabled_connector_account_id:
+          $ref: "#/components/schemas/GID"
+          description: Disabled connector account ID
+
+    DeleteConnectorMCPInput:
+      type: object
+      required:
+        - connector_id
+      properties:
+        connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector ID to delete
+
+    DeleteConnectorMCPOutput:
+      type: object
+      required:
+        - deleted_connector_id
+      properties:
+        deleted_connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Deleted connector ID
+
+    RefreshAssetInventoryMCPInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+
+    RefreshAssetInventoryMCPOutput:
+      type: object
+      required:
+        - organization
+      properties:
+        organization:
+          $ref: "#/components/schemas/Organization"
+
+    ImportThirdPartyFromCommonMCPInput:
+      type: object
+      required:
+        - organization_id
+        - common_third_party_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        common_third_party_id:
+          $ref: "#/components/schemas/GID"
+          description: Common third party catalog ID to import
+
+    ImportThirdPartyFromCommonMCPOutput:
+      type: object
+      required:
+        - third_party
+        - created
+      properties:
+        third_party:
+          $ref: "#/components/schemas/ThirdParty"
+        created:
+          type: boolean
+          description: True when a new third party was created, false when it already existed
+
     ConnectorConnectionStatus:
       type: string
       enum:
@@ -25392,6 +25512,78 @@ tools:
       $ref: "#/components/schemas/DeleteAccessReviewSourceMCPInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteAccessReviewSourceMCPOutput"
+  - name: configureAccessReviewSource
+    title: Configure Access Review Source
+    description: Select the provider organization for an access review source
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: true
+    inputSchema:
+      $ref: "#/components/schemas/ConfigureAccessReviewSourceMCPInput"
+    outputSchema:
+      $ref: "#/components/schemas/ConfigureAccessReviewSourceMCPOutput"
+  - name: configureConnectorOrganization
+    title: Configure Connector Organization
+    description: Select the provider organization for a connector
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: true
+    inputSchema:
+      $ref: "#/components/schemas/ConfigureConnectorOrganizationMCPInput"
+    outputSchema:
+      $ref: "#/components/schemas/ConfigureConnectorOrganizationMCPOutput"
+  - name: disableConnectorAccount
+    title: Disable Connector Account
+    description: Disable a connector account
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DisableConnectorAccountMCPInput"
+    outputSchema:
+      $ref: "#/components/schemas/DisableConnectorAccountMCPOutput"
+  - name: deleteConnector
+    title: Delete Connector
+    description: Delete a connector
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DeleteConnectorMCPInput"
+    outputSchema:
+      $ref: "#/components/schemas/DeleteConnectorMCPOutput"
+  - name: refreshAssetInventory
+    title: Refresh Asset Inventory
+    description: Trigger an asset inventory refresh for an organization
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: true
+    inputSchema:
+      $ref: "#/components/schemas/RefreshAssetInventoryMCPInput"
+    outputSchema:
+      $ref: "#/components/schemas/RefreshAssetInventoryMCPOutput"
+  - name: importThirdPartyFromCommon
+    title: Import Third Party From Common
+    description: Import a third party from the common catalog into an organization
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ImportThirdPartyFromCommonMCPInput"
+    outputSchema:
+      $ref: "#/components/schemas/ImportThirdPartyFromCommonMCPOutput"
   - name: syncAccessInventory
     title: Sync Access Inventory
     description: Enqueue an inventory sync for an access review source. Returns the existing in-flight run when one is already queued or running.

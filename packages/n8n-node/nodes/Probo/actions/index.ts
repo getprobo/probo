@@ -47,6 +47,7 @@ import * as execute from './execute';
 import * as finding from './finding';
 import * as framework from './framework';
 import * as measure from './internalControl';
+import * as mailingList from './mailingList';
 import * as obligation from './obligation';
 import * as organization from './organization';
 import * as organizationContext from './organizationContext';
@@ -115,6 +116,7 @@ export const resources: Record<string, ResourceModule> = {
 	finding: finding as ResourceModule,
 	framework: framework as ResourceModule,
 	internalControl: measure as ResourceModule,
+	mailingList: mailingList as ResourceModule,
 	obligation: obligation as ResourceModule,
 	organization: organization as ResourceModule,
 	organizationContext: organizationContext as ResourceModule,
