@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArchiveIcon, DotsThreeVerticalIcon, FileTextIcon, GlobeIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, ClockCounterClockwiseIcon, DotsThreeVerticalIcon, FileTextIcon, GlobeIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
 import { useList, usePageTitle } from "@probo/hooks";
 import { hasThirdPartyLogo, ThirdPartyLogo } from "@probo/ui";
 import { Button } from "@probo/ui/src/v2/Button/Button";
@@ -28,7 +28,6 @@ import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
 import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
 import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
 import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
-import { Link as TextLink } from "@probo/ui/src/v2/Link/Link";
 import { SegmentedControl } from "@probo/ui/src/v2/SegmentedControl/SegmentedControl";
 import { SegmentedControlItem } from "@probo/ui/src/v2/SegmentedControl/SegmentedControlItem";
 import { Select } from "@probo/ui/src/v2/Select/Select";
@@ -97,12 +96,6 @@ export const inventoryAssetsPageQuery = graphql`
         inventoryAssetSyncStatus {
           status
           at
-        }
-        unacknowledgedDiscoveredAssets: inventoryAssets(
-          first: 0
-          filter: { unacknowledged: true }
-        ) @required(action: THROW) {
-          totalCount @required(action: THROW)
         }
         assetListDocument {
           id
@@ -452,16 +445,6 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
             <AssetSyncChip status={sync.status} at={sync.at} />
           </div>
           <Text size={2} color="faint">{t("list.description")}</Text>
-          {view === "active" && organization.unacknowledgedDiscoveredAssets.totalCount > 0 && (
-            <TextLink
-              to={discoveredAssetsPath(organizationId)}
-              size={2}
-              color="neutral"
-              underline={false}
-            >
-              {t("list.unacknowledgedCount", { count: organization.unacknowledgedDiscoveredAssets.totalCount })}
-            </TextLink>
-          )}
         </div>
         <div className={actions()}>
           {canOfferSelection && (
@@ -495,7 +478,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
             <ButtonLink
               to={discoveredAssetsPath(organizationId)}
               variant="solid"
-              color="neutral"
+              iconStart={<ClockCounterClockwiseIcon />}
             >
               {t("list.actions.reviewRecent")}
             </ButtonLink>

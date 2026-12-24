@@ -253,8 +253,6 @@
       "allAssets": "All assets",
       "empty": "No assets match these filters."
     },
-    "unacknowledgedCount_one": "{{count}} discovered asset has not been acknowledged.",
-    "unacknowledgedCount_other": "{{count}} discovered assets have not been acknowledged.",
     "unreviewed": "Not reviewed",
     "placeholders": {
       "noPeople": "No people"

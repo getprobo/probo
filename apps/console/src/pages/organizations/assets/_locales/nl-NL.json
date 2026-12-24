@@ -254,8 +254,6 @@
       "allAssets": "Alle assets",
       "empty": "Geen assets komen overeen met deze filters."
     },
-    "unacknowledgedCount_one": "{{count}} ontdekte asset is nog niet bevestigd.",
-    "unacknowledgedCount_other": "{{count}} ontdekte assets zijn nog niet bevestigd.",
     "unreviewed": "Niet beoordeeld",
     "placeholders": {
       "noPeople": "Geen personen"

@@ -253,8 +253,6 @@
       "allAssets": "Tous les actifs",
       "empty": "Aucun actif ne correspond à ces filtres."
     },
-    "unacknowledgedCount_one": "{{count}} actif découvert n'a pas été acquitté.",
-    "unacknowledgedCount_other": "{{count}} actifs découverts n'ont pas été acquittés.",
     "unreviewed": "Non examiné",
     "placeholders": {
       "noPeople": "Aucune personne"

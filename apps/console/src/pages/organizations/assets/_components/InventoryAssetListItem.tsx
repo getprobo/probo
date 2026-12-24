@@ -112,6 +112,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
     owner,
     seen,
     unreviewed,
+    unreviewedSlot,
     nameColumn,
     tagsColumn,
     contentColumn,
@@ -189,13 +190,17 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
       </TableCell>
       <TableCell className={contentColumn()} width={assetColumnWidth.content}>
         <span className={seen()}>
-          {showUnreviewed && (
-            <>
-              <span className={unreviewed()} aria-hidden="true" />
-              <span className="sr-only">{t("list.unreviewed")}</span>
-            </>
-          )}
           <Text size={2}>{seenAt}</Text>
+          {showUnreviewed
+            ? (
+                <>
+                  <span className={unreviewed()} aria-hidden="true" />
+                  <span className="sr-only">{t("list.unreviewed")}</span>
+                </>
+              )
+            : (
+                <span className={unreviewedSlot()} aria-hidden="true" />
+              )}
         </span>
       </TableCell>
     </TableRow>
