@@ -1,12 +1,10 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+Your Probo framework export finished generating and is ready to download.
 
-Your framework export has been completed successfully. Click the link below to download it:
+Download export: {{.DownloadUrl}}
 
-{{.DownloadUrl}}
+This download link expires in 24 hours.
 
-This link will expire in 24 hours.
-
+---
 {{.SenderCompanyHeadquarterAddress}}
-Powered By Probo

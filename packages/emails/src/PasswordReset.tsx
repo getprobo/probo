@@ -20,23 +20,32 @@
 
 import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, button, buttonContainer, footerText } from './components/EmailLayout';
+import EmailLayout, {
+  bodyText,
+  button,
+  buttonContainer,
+  footerText,
+} from './components/EmailLayout';
 
 export const PasswordReset = () => {
   return (
-    <EmailLayout subject="Reset your password">
-      <Text style={bodyText}>
-        You have requested a password reset for your Probo account. Click the button below to reset your password:
+    <EmailLayout
+      subject="Reset your password"
+      preview="Use this link to reset your Probo account password."
+      brandMode="probo"
+    >
+      <Text className="pe-ink" style={bodyText}>
+        We received a request to reset the password for your Probo account.
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={'{{.ResetUrl}}'}>
-          Reset Password
+        <Button className="pe-btn" style={button} href={'{{.ResetUrl}}'}>
+          Reset password
         </Button>
       </Section>
 
-      <Text style={footerText}>
-        If you did not request this password reset, please ignore this email.
+      <Text className="pe-muted" style={footerText}>
+        If you did not request a password reset, you can safely ignore this email.
       </Text>
     </EmailLayout>
   );
