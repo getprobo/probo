@@ -29,106 +29,212 @@
     "kinds": {
       "aws": {
         "apigateway": {
-          "rest_api": "API Gateway"
+          "rest_api": "API Gateway",
+          "rest_api_one": "API Gateway",
+          "rest_api_other": "API Gateway"
         },
         "cloudfront": {
-          "distribution": "Distribution CloudFront"
+          "distribution": "Distribution CloudFront",
+          "distribution_one": "Distribution CloudFront",
+          "distribution_other": "Distributions CloudFront"
         },
         "dynamodb": {
-          "table": "Table DynamoDB"
+          "table": "Table DynamoDB",
+          "table_one": "Table DynamoDB",
+          "table_other": "Tables DynamoDB"
         },
         "ec2": {
           "address": "Adresse IP Elastic",
+          "address_one": "Adresse IP Elastic",
+          "address_other": "Adresses IP Elastic",
           "instance": "Instance EC2",
+          "instance_one": "Instance EC2",
+          "instance_other": "Instances EC2",
           "internet_gateway": "Passerelle Internet",
+          "internet_gateway_one": "Passerelle Internet",
+          "internet_gateway_other": "Passerelles Internet",
           "nat_gateway": "Passerelle NAT",
+          "nat_gateway_one": "Passerelle NAT",
+          "nat_gateway_other": "Passerelles NAT",
           "security_group": "Groupe de sécurité",
+          "security_group_one": "Groupe de sécurité",
+          "security_group_other": "Groupes de sécurité",
           "subnet": "Sous-réseau",
+          "subnet_one": "Sous-réseau",
+          "subnet_other": "Sous-réseaux",
           "transit_gateway": "Passerelle de transit",
+          "transit_gateway_one": "Passerelle de transit",
+          "transit_gateway_other": "Passerelles de transit",
           "vpc": "VPC",
+          "vpc_one": "VPC",
+          "vpc_other": "VPC",
           "vpc_endpoint": "Point de terminaison VPC",
+          "vpc_endpoint_one": "Point de terminaison VPC",
+          "vpc_endpoint_other": "Points de terminaison VPC",
           "vpc_peering_connection": "Connexion d'appairage VPC",
-          "vpn_connection": "Connexion VPN"
+          "vpc_peering_connection_one": "Connexion d'appairage VPC",
+          "vpc_peering_connection_other": "Connexions d'appairage VPC",
+          "vpn_connection": "Connexion VPN",
+          "vpn_connection_one": "Connexion VPN",
+          "vpn_connection_other": "Connexions VPN"
         },
         "ecs": {
-          "service": "Service ECS"
+          "service": "Service ECS",
+          "service_one": "Service ECS",
+          "service_other": "Services ECS"
         },
         "eks": {
-          "cluster": "Cluster EKS"
+          "cluster": "Cluster EKS",
+          "cluster_one": "Cluster EKS",
+          "cluster_other": "Clusters EKS"
         },
         "elasticloadbalancing": {
-          "load_balancer": "Équilibreur de charge"
+          "load_balancer": "Équilibreur de charge",
+          "load_balancer_one": "Équilibreur de charge",
+          "load_balancer_other": "Équilibreurs de charge"
         },
         "lambda": {
-          "function": "Fonction Lambda"
+          "function": "Fonction Lambda",
+          "function_one": "Fonction Lambda",
+          "function_other": "Fonctions Lambda"
         },
         "rds": {
           "db_automated_backup": "Sauvegarde automatique RDS",
+          "db_automated_backup_one": "Sauvegarde automatique RDS",
+          "db_automated_backup_other": "Sauvegardes automatiques RDS",
           "db_instance": "Base de données RDS",
+          "db_instance_one": "Base de données RDS",
+          "db_instance_other": "Bases de données RDS",
           "db_parameter_group": "Groupe de paramètres RDS",
+          "db_parameter_group_one": "Groupe de paramètres RDS",
+          "db_parameter_group_other": "Groupes de paramètres RDS",
           "db_snapshot": "Instantané RDS",
-          "db_subnet_group": "Groupe de sous-réseaux RDS"
+          "db_snapshot_one": "Instantané RDS",
+          "db_snapshot_other": "Instantanés RDS",
+          "db_subnet_group": "Groupe de sous-réseaux RDS",
+          "db_subnet_group_one": "Groupe de sous-réseaux RDS",
+          "db_subnet_group_other": "Groupes de sous-réseaux RDS"
         },
         "route53": {
-          "hosted_zone": "Zone hébergée Route 53"
+          "hosted_zone": "Zone hébergée Route 53",
+          "hosted_zone_one": "Zone hébergée Route 53",
+          "hosted_zone_other": "Zones hébergées Route 53"
         },
         "s3": {
-          "bucket": "Compartiment S3"
+          "bucket": "Compartiment S3",
+          "bucket_one": "Compartiment S3",
+          "bucket_other": "Compartiments S3"
         }
       },
       "azure": {
         "compute": {
           "disk": "Disque managé",
-          "virtual_machine": "Machine virtuelle"
+          "disk_one": "Disque managé",
+          "disk_other": "Disques managés",
+          "virtual_machine": "Machine virtuelle",
+          "virtual_machine_one": "Machine virtuelle",
+          "virtual_machine_other": "Machines virtuelles"
         },
         "containerservice": {
-          "managed_cluster": "Cluster AKS"
+          "managed_cluster": "Cluster AKS",
+          "managed_cluster_one": "Cluster AKS",
+          "managed_cluster_other": "Clusters AKS"
         },
         "network": {
           "backend_address_pool": "Pool d'adresses back-end",
+          "backend_address_pool_one": "Pool d'adresses back-end",
+          "backend_address_pool_other": "Pools d'adresses back-end",
           "dns_zone": "Zone DNS",
+          "dns_zone_one": "Zone DNS",
+          "dns_zone_other": "Zones DNS",
           "load_balancer": "Équilibreur de charge",
+          "load_balancer_one": "Équilibreur de charge",
+          "load_balancer_other": "Équilibreurs de charge",
           "network_interface": "Interface réseau",
+          "network_interface_one": "Interface réseau",
+          "network_interface_other": "Interfaces réseau",
           "network_security_group": "Groupe de sécurité réseau",
+          "network_security_group_one": "Groupe de sécurité réseau",
+          "network_security_group_other": "Groupes de sécurité réseau",
           "public_ip_address": "Adresse IP publique",
+          "public_ip_address_one": "Adresse IP publique",
+          "public_ip_address_other": "Adresses IP publiques",
           "subnet": "Sous-réseau",
-          "virtual_network": "Réseau virtuel"
+          "subnet_one": "Sous-réseau",
+          "subnet_other": "Sous-réseaux",
+          "virtual_network": "Réseau virtuel",
+          "virtual_network_one": "Réseau virtuel",
+          "virtual_network_other": "Réseaux virtuels"
         },
         "sql": {
-          "server": "Serveur SQL"
+          "server": "Serveur SQL",
+          "server_one": "Serveur SQL",
+          "server_other": "Serveurs SQL"
         },
         "storage": {
-          "storage_account": "Compte de stockage"
+          "storage_account": "Compte de stockage",
+          "storage_account_one": "Compte de stockage",
+          "storage_account_other": "Comptes de stockage"
         }
       },
       "gcp": {
         "compute": {
           "instance": "Instance Compute Engine",
+          "instance_one": "Instance Compute Engine",
+          "instance_other": "Instances Compute Engine",
           "network": "Réseau VPC",
+          "network_one": "Réseau VPC",
+          "network_other": "Réseaux VPC",
           "subnetwork": "Sous-réseau",
+          "subnetwork_one": "Sous-réseau",
+          "subnetwork_other": "Sous-réseaux",
           "firewall": "Règle de pare-feu",
+          "firewall_one": "Règle de pare-feu",
+          "firewall_other": "Règles de pare-feu",
           "route": "Route",
+          "route_one": "Route",
+          "route_other": "Routes",
           "disk": "Disque persistant",
+          "disk_one": "Disque persistant",
+          "disk_other": "Disques persistants",
           "address": "Adresse IP statique",
+          "address_one": "Adresse IP statique",
+          "address_other": "Adresses IP statiques",
           "forwarding_rule": "Règle de transfert",
-          "backend_service": "Service de backend"
+          "forwarding_rule_one": "Règle de transfert",
+          "forwarding_rule_other": "Règles de transfert",
+          "backend_service": "Service de backend",
+          "backend_service_one": "Service de backend",
+          "backend_service_other": "Services de backend"
         },
         "storage": {
-          "bucket": "Compartiment Cloud Storage"
+          "bucket": "Compartiment Cloud Storage",
+          "bucket_one": "Compartiment Cloud Storage",
+          "bucket_other": "Compartiments Cloud Storage"
         },
         "sql": {
-          "instance": "Instance Cloud SQL"
+          "instance": "Instance Cloud SQL",
+          "instance_one": "Instance Cloud SQL",
+          "instance_other": "Instances Cloud SQL"
         },
         "container": {
-          "cluster": "Cluster GKE"
+          "cluster": "Cluster GKE",
+          "cluster_one": "Cluster GKE",
+          "cluster_other": "Clusters GKE"
         },
         "dns": {
-          "managed_zone": "Zone Cloud DNS"
+          "managed_zone": "Zone Cloud DNS",
+          "managed_zone_one": "Zone Cloud DNS",
+          "managed_zone_other": "Zones Cloud DNS"
         }
       },
       "github": {
         "organization": "Organisation",
-        "repository": "Dépôt"
+        "organization_one": "Organisation",
+        "organization_other": "Organisations",
+        "repository": "Dépôt",
+        "repository_one": "Dépôt",
+        "repository_other": "Dépôts"
       }
     },
     "views": {
@@ -391,10 +497,10 @@
     "nothingToDeactivate": "Rien à désactiver.",
     "nothingToRestore": "Rien à restaurer.",
     "manualStay": "Les actifs saisis à la main restent dans le registre.",
-    "deactivateConfirm_one": "Désactiver {{region}} sur {{account}} ? 1 actif quitte le registre actif et peut être restauré plus tard.",
-    "deactivateConfirm_other": "Désactiver {{region}} sur {{account}} ? {{count}} actifs quittent le registre actif et peuvent être restaurés plus tard.",
-    "restoreConfirm_one": "Restaurer {{region}} sur {{account}} ? 1 actif revient dans le registre actif.",
-    "restoreConfirm_other": "Restaurer {{region}} sur {{account}} ? {{count}} actifs reviennent dans le registre actif.",
+    "deactivateConfirm_one": "Désactiver <region>{{region}}</region> sur {{account}} ? <count>1</count> actif quitte le registre actif et peut être restauré plus tard.",
+    "deactivateConfirm_other": "Désactiver <region>{{region}}</region> sur {{account}} ? <count>{{count}}</count> actifs quittent le registre actif et peuvent être restaurés plus tard.",
+    "restoreConfirm_one": "Restaurer <region>{{region}}</region> sur {{account}} ? <count>1</count> actif revient dans le registre actif.",
+    "restoreConfirm_other": "Restaurer <region>{{region}}</region> sur {{account}} ? <count>{{count}}</count> actifs reviennent dans le registre actif.",
     "deactivatedToast_one": "1 actif désactivé dans {{region}}.",
     "deactivatedToast_other": "{{count}} actifs désactivés dans {{region}}.",
     "restoredToast_one": "1 actif restauré dans {{region}}.",
@@ -403,117 +509,12 @@
     "restoreFailed": "Impossible de restaurer la région.",
     "deactivateName": "Désactiver {{region}} sur {{account}}",
     "restoreName": "Restaurer {{region}} sur {{account}}",
-    "otherDeactivated_one": "1 actif de cette région est déjà désactivé et le reste.",
-    "otherDeactivated_other": "{{count}} actifs de cette région sont déjà désactivés et le restent.",
-    "otherActive_one": "1 actif de cette région est encore actif et le reste.",
-    "otherActive_other": "{{count}} actifs de cette région sont encore actifs et le restent.",
+    "otherDeactivated_one": "<count>1</count> actif de cette région est déjà désactivé et le reste.",
+    "otherDeactivated_other": "<count>{{count}}</count> actifs de cette région sont déjà désactivés et le restent.",
+    "otherActive_one": "<count>1</count> actif de cette région est encore actif et le reste.",
+    "otherActive_other": "<count>{{count}}</count> actifs de cette région sont encore actifs et le restent.",
     "kindCount_one": "{{count}} {{kind}}",
-    "kindCount_other": "{{count}} {{kind}}",
-    "kindPlurals": {
-      "aws": {
-        "apigateway": {
-          "rest_api": "API Gateway"
-        },
-        "cloudfront": {
-          "distribution": "Distributions CloudFront"
-        },
-        "dynamodb": {
-          "table": "Tables DynamoDB"
-        },
-        "ec2": {
-          "address": "Adresses IP Elastic",
-          "instance": "Instances EC2",
-          "internet_gateway": "Passerelles Internet",
-          "nat_gateway": "Passerelles NAT",
-          "security_group": "Groupes de sécurité",
-          "subnet": "Sous-réseaux",
-          "transit_gateway": "Passerelles de transit",
-          "vpc": "VPC",
-          "vpc_endpoint": "Points de terminaison VPC",
-          "vpc_peering_connection": "Connexions d'appairage VPC",
-          "vpn_connection": "Connexions VPN"
-        },
-        "ecs": {
-          "service": "Services ECS"
-        },
-        "eks": {
-          "cluster": "Clusters EKS"
-        },
-        "elasticloadbalancing": {
-          "load_balancer": "Équilibreurs de charge"
-        },
-        "lambda": {
-          "function": "Fonctions Lambda"
-        },
-        "rds": {
-          "db_automated_backup": "Sauvegardes automatiques RDS",
-          "db_instance": "Bases de données RDS",
-          "db_parameter_group": "Groupes de paramètres RDS",
-          "db_snapshot": "Instantanés RDS",
-          "db_subnet_group": "Groupes de sous-réseaux RDS"
-        },
-        "route53": {
-          "hosted_zone": "Zones hébergées Route 53"
-        },
-        "s3": {
-          "bucket": "Compartiments S3"
-        }
-      },
-      "azure": {
-        "compute": {
-          "disk": "Disques managés",
-          "virtual_machine": "Machines virtuelles"
-        },
-        "containerservice": {
-          "managed_cluster": "Clusters AKS"
-        },
-        "network": {
-          "backend_address_pool": "Pools d'adresses back-end",
-          "dns_zone": "Zones DNS",
-          "load_balancer": "Équilibreurs de charge",
-          "network_interface": "Interfaces réseau",
-          "network_security_group": "Groupes de sécurité réseau",
-          "public_ip_address": "Adresses IP publiques",
-          "subnet": "Sous-réseaux",
-          "virtual_network": "Réseaux virtuels"
-        },
-        "sql": {
-          "server": "Serveurs SQL"
-        },
-        "storage": {
-          "storage_account": "Comptes de stockage"
-        }
-      },
-      "gcp": {
-        "compute": {
-          "instance": "Instances Compute Engine",
-          "network": "Réseaux VPC",
-          "subnetwork": "Sous-réseaux",
-          "firewall": "Règles de pare-feu",
-          "route": "Routes",
-          "disk": "Disques persistants",
-          "address": "Adresses IP statiques",
-          "forwarding_rule": "Règles de transfert",
-          "backend_service": "Services de backend"
-        },
-        "storage": {
-          "bucket": "Compartiments Cloud Storage"
-        },
-        "sql": {
-          "instance": "Instances Cloud SQL"
-        },
-        "container": {
-          "cluster": "Clusters GKE"
-        },
-        "dns": {
-          "managed_zone": "Zones Cloud DNS"
-        }
-      },
-      "github": {
-        "organization": "Organisations",
-        "repository": "Dépôts"
-      }
-    }
+    "kindCount_other": "{{count}} {{kind}}"
   },
   "publishAssetListDialog": {
     "title": "Publier la liste des actifs",

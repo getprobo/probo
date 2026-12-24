@@ -128,6 +128,7 @@ export const assetRegionList = tv({
     contentColumn: "whitespace-nowrap",
     actionColumn: "sticky right-0 z-1 bg-sand-1 max-sm:border-l max-sm:border-sand-a3",
     confirm: "flex flex-col gap-2",
+    kinds: "flex flex-wrap gap-2",
   },
 });
 

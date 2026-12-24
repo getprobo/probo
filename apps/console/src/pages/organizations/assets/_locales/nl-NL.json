@@ -29,106 +29,212 @@
     "kinds": {
       "aws": {
         "apigateway": {
-          "rest_api": "API Gateway-API"
+          "rest_api": "API Gateway-API",
+          "rest_api_one": "API Gateway-API",
+          "rest_api_other": "API Gateway-API's"
         },
         "cloudfront": {
-          "distribution": "CloudFront-distributie"
+          "distribution": "CloudFront-distributie",
+          "distribution_one": "CloudFront-distributie",
+          "distribution_other": "CloudFront-distributies"
         },
         "dynamodb": {
-          "table": "DynamoDB-tabel"
+          "table": "DynamoDB-tabel",
+          "table_one": "DynamoDB-tabel",
+          "table_other": "DynamoDB-tabellen"
         },
         "ec2": {
           "address": "Elastic IP-adres",
+          "address_one": "Elastic IP-adres",
+          "address_other": "Elastic IP-adressen",
           "instance": "EC2-instantie",
+          "instance_one": "EC2-instantie",
+          "instance_other": "EC2-instanties",
           "internet_gateway": "Internetgateway",
+          "internet_gateway_one": "Internetgateway",
+          "internet_gateway_other": "Internetgateways",
           "nat_gateway": "NAT-gateway",
+          "nat_gateway_one": "NAT-gateway",
+          "nat_gateway_other": "NAT-gateways",
           "security_group": "Beveiligingsgroep",
+          "security_group_one": "Beveiligingsgroep",
+          "security_group_other": "Beveiligingsgroepen",
           "subnet": "Subnet",
+          "subnet_one": "Subnet",
+          "subnet_other": "Subnetten",
           "transit_gateway": "Transit-gateway",
+          "transit_gateway_one": "Transit-gateway",
+          "transit_gateway_other": "Transit-gateways",
           "vpc": "VPC",
+          "vpc_one": "VPC",
+          "vpc_other": "VPC's",
           "vpc_endpoint": "VPC-eindpunt",
+          "vpc_endpoint_one": "VPC-eindpunt",
+          "vpc_endpoint_other": "VPC-eindpunten",
           "vpc_peering_connection": "VPC-peeringverbinding",
-          "vpn_connection": "VPN-verbinding"
+          "vpc_peering_connection_one": "VPC-peeringverbinding",
+          "vpc_peering_connection_other": "VPC-peeringverbindingen",
+          "vpn_connection": "VPN-verbinding",
+          "vpn_connection_one": "VPN-verbinding",
+          "vpn_connection_other": "VPN-verbindingen"
         },
         "ecs": {
-          "service": "ECS-service"
+          "service": "ECS-service",
+          "service_one": "ECS-service",
+          "service_other": "ECS-services"
         },
         "eks": {
-          "cluster": "EKS-cluster"
+          "cluster": "EKS-cluster",
+          "cluster_one": "EKS-cluster",
+          "cluster_other": "EKS-clusters"
         },
         "elasticloadbalancing": {
-          "load_balancer": "Load balancer"
+          "load_balancer": "Load balancer",
+          "load_balancer_one": "Load balancer",
+          "load_balancer_other": "Load balancers"
         },
         "lambda": {
-          "function": "Lambda-functie"
+          "function": "Lambda-functie",
+          "function_one": "Lambda-functie",
+          "function_other": "Lambda-functies"
         },
         "rds": {
           "db_automated_backup": "Automatische RDS-back-up",
+          "db_automated_backup_one": "Automatische RDS-back-up",
+          "db_automated_backup_other": "Automatische RDS-back-ups",
           "db_instance": "RDS-database",
+          "db_instance_one": "RDS-database",
+          "db_instance_other": "RDS-databases",
           "db_parameter_group": "RDS-parametergroep",
+          "db_parameter_group_one": "RDS-parametergroep",
+          "db_parameter_group_other": "RDS-parametergroepen",
           "db_snapshot": "RDS-snapshot",
-          "db_subnet_group": "RDS-subnetgroep"
+          "db_snapshot_one": "RDS-snapshot",
+          "db_snapshot_other": "RDS-snapshots",
+          "db_subnet_group": "RDS-subnetgroep",
+          "db_subnet_group_one": "RDS-subnetgroep",
+          "db_subnet_group_other": "RDS-subnetgroepen"
         },
         "route53": {
-          "hosted_zone": "Route 53-gehoste zone"
+          "hosted_zone": "Route 53-gehoste zone",
+          "hosted_zone_one": "Route 53-gehoste zone",
+          "hosted_zone_other": "Route 53-gehoste zones"
         },
         "s3": {
-          "bucket": "S3-bucket"
+          "bucket": "S3-bucket",
+          "bucket_one": "S3-bucket",
+          "bucket_other": "S3-buckets"
         }
       },
       "azure": {
         "compute": {
           "disk": "Beheerde schijf",
-          "virtual_machine": "Virtuele machine"
+          "disk_one": "Beheerde schijf",
+          "disk_other": "Beheerde schijven",
+          "virtual_machine": "Virtuele machine",
+          "virtual_machine_one": "Virtuele machine",
+          "virtual_machine_other": "Virtuele machines"
         },
         "containerservice": {
-          "managed_cluster": "AKS-cluster"
+          "managed_cluster": "AKS-cluster",
+          "managed_cluster_one": "AKS-cluster",
+          "managed_cluster_other": "AKS-clusters"
         },
         "network": {
           "backend_address_pool": "Back-endadresgroep",
+          "backend_address_pool_one": "Back-endadresgroep",
+          "backend_address_pool_other": "Back-endadresgroepen",
           "dns_zone": "DNS-zone",
+          "dns_zone_one": "DNS-zone",
+          "dns_zone_other": "DNS-zones",
           "load_balancer": "Load balancer",
+          "load_balancer_one": "Load balancer",
+          "load_balancer_other": "Load balancers",
           "network_interface": "Netwerkinterface",
+          "network_interface_one": "Netwerkinterface",
+          "network_interface_other": "Netwerkinterfaces",
           "network_security_group": "Netwerkbeveiligingsgroep",
+          "network_security_group_one": "Netwerkbeveiligingsgroep",
+          "network_security_group_other": "Netwerkbeveiligingsgroepen",
           "public_ip_address": "Openbaar IP-adres",
+          "public_ip_address_one": "Openbaar IP-adres",
+          "public_ip_address_other": "Openbare IP-adressen",
           "subnet": "Subnet",
-          "virtual_network": "Virtueel netwerk"
+          "subnet_one": "Subnet",
+          "subnet_other": "Subnetten",
+          "virtual_network": "Virtueel netwerk",
+          "virtual_network_one": "Virtueel netwerk",
+          "virtual_network_other": "Virtuele netwerken"
         },
         "sql": {
-          "server": "SQL-server"
+          "server": "SQL-server",
+          "server_one": "SQL-server",
+          "server_other": "SQL-servers"
         },
         "storage": {
-          "storage_account": "Opslagaccount"
+          "storage_account": "Opslagaccount",
+          "storage_account_one": "Opslagaccount",
+          "storage_account_other": "Opslagaccounts"
         }
       },
       "gcp": {
         "compute": {
           "instance": "Compute Engine-instantie",
+          "instance_one": "Compute Engine-instantie",
+          "instance_other": "Compute Engine-instanties",
           "network": "VPC-netwerk",
+          "network_one": "VPC-netwerk",
+          "network_other": "VPC-netwerken",
           "subnetwork": "Subnet",
+          "subnetwork_one": "Subnet",
+          "subnetwork_other": "Subnetten",
           "firewall": "Firewallregel",
+          "firewall_one": "Firewallregel",
+          "firewall_other": "Firewallregels",
           "route": "Route",
+          "route_one": "Route",
+          "route_other": "Routes",
           "disk": "Persistente schijf",
+          "disk_one": "Persistente schijf",
+          "disk_other": "Persistente schijven",
           "address": "Statisch IP-adres",
+          "address_one": "Statisch IP-adres",
+          "address_other": "Statische IP-adressen",
           "forwarding_rule": "Forwardingregel",
-          "backend_service": "Backendservice"
+          "forwarding_rule_one": "Forwardingregel",
+          "forwarding_rule_other": "Forwardingregels",
+          "backend_service": "Backendservice",
+          "backend_service_one": "Backendservice",
+          "backend_service_other": "Backendservices"
         },
         "storage": {
-          "bucket": "Cloud Storage-bucket"
+          "bucket": "Cloud Storage-bucket",
+          "bucket_one": "Cloud Storage-bucket",
+          "bucket_other": "Cloud Storage-buckets"
         },
         "sql": {
-          "instance": "Cloud SQL-instantie"
+          "instance": "Cloud SQL-instantie",
+          "instance_one": "Cloud SQL-instantie",
+          "instance_other": "Cloud SQL-instanties"
         },
         "container": {
-          "cluster": "GKE-cluster"
+          "cluster": "GKE-cluster",
+          "cluster_one": "GKE-cluster",
+          "cluster_other": "GKE-clusters"
         },
         "dns": {
-          "managed_zone": "Cloud DNS-zone"
+          "managed_zone": "Cloud DNS-zone",
+          "managed_zone_one": "Cloud DNS-zone",
+          "managed_zone_other": "Cloud DNS-zones"
         }
       },
       "github": {
         "organization": "Organisatie",
-        "repository": "Repository"
+        "organization_one": "Organisatie",
+        "organization_other": "Organisaties",
+        "repository": "Repository",
+        "repository_one": "Repository",
+        "repository_other": "Repository's"
       }
     },
     "views": {
@@ -392,10 +498,10 @@
     "nothingToDeactivate": "Niets om te deactiveren.",
     "nothingToRestore": "Niets om te herstellen.",
     "manualStay": "Handmatige assets blijven in het register.",
-    "deactivateConfirm_one": "{{region}} op {{account}} deactiveren? 1 asset verlaat het actieve register en kan later worden hersteld.",
-    "deactivateConfirm_other": "{{region}} op {{account}} deactiveren? {{count}} assets verlaten het actieve register en kunnen later worden hersteld.",
-    "restoreConfirm_one": "{{region}} op {{account}} herstellen? 1 asset keert terug naar het actieve register.",
-    "restoreConfirm_other": "{{region}} op {{account}} herstellen? {{count}} assets keren terug naar het actieve register.",
+    "deactivateConfirm_one": "<region>{{region}}</region> op {{account}} deactiveren? <count>1</count> asset verlaat het actieve register en kan later worden hersteld.",
+    "deactivateConfirm_other": "<region>{{region}}</region> op {{account}} deactiveren? <count>{{count}}</count> assets verlaten het actieve register en kunnen later worden hersteld.",
+    "restoreConfirm_one": "<region>{{region}}</region> op {{account}} herstellen? <count>1</count> asset keert terug naar het actieve register.",
+    "restoreConfirm_other": "<region>{{region}}</region> op {{account}} herstellen? <count>{{count}}</count> assets keren terug naar het actieve register.",
     "deactivatedToast_one": "1 asset gedeactiveerd in {{region}}.",
     "deactivatedToast_other": "{{count}} assets gedeactiveerd in {{region}}.",
     "restoredToast_one": "1 asset hersteld in {{region}}.",
@@ -404,117 +510,12 @@
     "restoreFailed": "De regio kon niet worden hersteld.",
     "deactivateName": "{{region}} op {{account}} deactiveren",
     "restoreName": "{{region}} op {{account}} herstellen",
-    "otherDeactivated_one": "1 asset in deze regio is al gedeactiveerd en blijft dat.",
-    "otherDeactivated_other": "{{count}} assets in deze regio zijn al gedeactiveerd en blijven dat.",
-    "otherActive_one": "1 asset in deze regio is nog actief en blijft dat.",
-    "otherActive_other": "{{count}} assets in deze regio zijn nog actief en blijven dat.",
+    "otherDeactivated_one": "<count>1</count> asset in deze regio is al gedeactiveerd en blijft dat.",
+    "otherDeactivated_other": "<count>{{count}}</count> assets in deze regio zijn al gedeactiveerd en blijven dat.",
+    "otherActive_one": "<count>1</count> asset in deze regio is nog actief en blijft dat.",
+    "otherActive_other": "<count>{{count}}</count> assets in deze regio zijn nog actief en blijven dat.",
     "kindCount_one": "{{count}} {{kind}}",
-    "kindCount_other": "{{count}} {{kind}}",
-    "kindPlurals": {
-      "aws": {
-        "apigateway": {
-          "rest_api": "API Gateway-API's"
-        },
-        "cloudfront": {
-          "distribution": "CloudFront-distributies"
-        },
-        "dynamodb": {
-          "table": "DynamoDB-tabellen"
-        },
-        "ec2": {
-          "address": "Elastic IP-adressen",
-          "instance": "EC2-instanties",
-          "internet_gateway": "Internetgateways",
-          "nat_gateway": "NAT-gateways",
-          "security_group": "Beveiligingsgroepen",
-          "subnet": "Subnetten",
-          "transit_gateway": "Transit-gateways",
-          "vpc": "VPC's",
-          "vpc_endpoint": "VPC-eindpunten",
-          "vpc_peering_connection": "VPC-peeringverbindingen",
-          "vpn_connection": "VPN-verbindingen"
-        },
-        "ecs": {
-          "service": "ECS-services"
-        },
-        "eks": {
-          "cluster": "EKS-clusters"
-        },
-        "elasticloadbalancing": {
-          "load_balancer": "Load balancers"
-        },
-        "lambda": {
-          "function": "Lambda-functies"
-        },
-        "rds": {
-          "db_automated_backup": "Automatische RDS-back-ups",
-          "db_instance": "RDS-databases",
-          "db_parameter_group": "RDS-parametergroepen",
-          "db_snapshot": "RDS-snapshots",
-          "db_subnet_group": "RDS-subnetgroepen"
-        },
-        "route53": {
-          "hosted_zone": "Route 53-gehoste zones"
-        },
-        "s3": {
-          "bucket": "S3-buckets"
-        }
-      },
-      "azure": {
-        "compute": {
-          "disk": "Beheerde schijven",
-          "virtual_machine": "Virtuele machines"
-        },
-        "containerservice": {
-          "managed_cluster": "AKS-clusters"
-        },
-        "network": {
-          "backend_address_pool": "Back-endadresgroepen",
-          "dns_zone": "DNS-zones",
-          "load_balancer": "Load balancers",
-          "network_interface": "Netwerkinterfaces",
-          "network_security_group": "Netwerkbeveiligingsgroepen",
-          "public_ip_address": "Openbare IP-adressen",
-          "subnet": "Subnetten",
-          "virtual_network": "Virtuele netwerken"
-        },
-        "sql": {
-          "server": "SQL-servers"
-        },
-        "storage": {
-          "storage_account": "Opslagaccounts"
-        }
-      },
-      "gcp": {
-        "compute": {
-          "instance": "Compute Engine-instanties",
-          "network": "VPC-netwerken",
-          "subnetwork": "Subnetten",
-          "firewall": "Firewallregels",
-          "route": "Routes",
-          "disk": "Persistente schijven",
-          "address": "Statische IP-adressen",
-          "forwarding_rule": "Forwardingregels",
-          "backend_service": "Backendservices"
-        },
-        "storage": {
-          "bucket": "Cloud Storage-buckets"
-        },
-        "sql": {
-          "instance": "Cloud SQL-instanties"
-        },
-        "container": {
-          "cluster": "GKE-clusters"
-        },
-        "dns": {
-          "managed_zone": "Cloud DNS-zones"
-        }
-      },
-      "github": {
-        "organization": "Organisaties",
-        "repository": "Repository's"
-      }
-    }
+    "kindCount_other": "{{count}} {{kind}}"
   },
   "publishAssetListDialog": {
     "title": "Assetlijst publiceren",

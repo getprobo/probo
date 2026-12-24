@@ -29,106 +29,212 @@
     "kinds": {
       "aws": {
         "apigateway": {
-          "rest_api": "API Gateway API"
+          "rest_api": "API Gateway API",
+          "rest_api_one": "API Gateway API",
+          "rest_api_other": "API Gateway APIs"
         },
         "cloudfront": {
-          "distribution": "CloudFront distribution"
+          "distribution": "CloudFront distribution",
+          "distribution_one": "CloudFront distribution",
+          "distribution_other": "CloudFront distributions"
         },
         "dynamodb": {
-          "table": "DynamoDB table"
+          "table": "DynamoDB table",
+          "table_one": "DynamoDB table",
+          "table_other": "DynamoDB tables"
         },
         "ec2": {
           "address": "Elastic IP",
+          "address_one": "Elastic IP",
+          "address_other": "Elastic IPs",
           "instance": "EC2 instance",
+          "instance_one": "EC2 instance",
+          "instance_other": "EC2 instances",
           "internet_gateway": "Internet gateway",
+          "internet_gateway_one": "Internet gateway",
+          "internet_gateway_other": "Internet gateways",
           "nat_gateway": "NAT gateway",
+          "nat_gateway_one": "NAT gateway",
+          "nat_gateway_other": "NAT gateways",
           "security_group": "Security group",
+          "security_group_one": "Security group",
+          "security_group_other": "Security groups",
           "subnet": "Subnet",
+          "subnet_one": "Subnet",
+          "subnet_other": "Subnets",
           "transit_gateway": "Transit gateway",
+          "transit_gateway_one": "Transit gateway",
+          "transit_gateway_other": "Transit gateways",
           "vpc": "VPC",
+          "vpc_one": "VPC",
+          "vpc_other": "VPCs",
           "vpc_endpoint": "VPC endpoint",
+          "vpc_endpoint_one": "VPC endpoint",
+          "vpc_endpoint_other": "VPC endpoints",
           "vpc_peering_connection": "VPC peering connection",
-          "vpn_connection": "VPN connection"
+          "vpc_peering_connection_one": "VPC peering connection",
+          "vpc_peering_connection_other": "VPC peering connections",
+          "vpn_connection": "VPN connection",
+          "vpn_connection_one": "VPN connection",
+          "vpn_connection_other": "VPN connections"
         },
         "ecs": {
-          "service": "ECS service"
+          "service": "ECS service",
+          "service_one": "ECS service",
+          "service_other": "ECS services"
         },
         "eks": {
-          "cluster": "EKS cluster"
+          "cluster": "EKS cluster",
+          "cluster_one": "EKS cluster",
+          "cluster_other": "EKS clusters"
         },
         "elasticloadbalancing": {
-          "load_balancer": "Load balancer"
+          "load_balancer": "Load balancer",
+          "load_balancer_one": "Load balancer",
+          "load_balancer_other": "Load balancers"
         },
         "lambda": {
-          "function": "Lambda function"
+          "function": "Lambda function",
+          "function_one": "Lambda function",
+          "function_other": "Lambda functions"
         },
         "rds": {
           "db_automated_backup": "RDS automated backup",
+          "db_automated_backup_one": "RDS automated backup",
+          "db_automated_backup_other": "RDS automated backups",
           "db_instance": "RDS database",
+          "db_instance_one": "RDS database",
+          "db_instance_other": "RDS databases",
           "db_parameter_group": "RDS parameter group",
+          "db_parameter_group_one": "RDS parameter group",
+          "db_parameter_group_other": "RDS parameter groups",
           "db_snapshot": "RDS snapshot",
-          "db_subnet_group": "RDS subnet group"
+          "db_snapshot_one": "RDS snapshot",
+          "db_snapshot_other": "RDS snapshots",
+          "db_subnet_group": "RDS subnet group",
+          "db_subnet_group_one": "RDS subnet group",
+          "db_subnet_group_other": "RDS subnet groups"
         },
         "route53": {
-          "hosted_zone": "Route 53 hosted zone"
+          "hosted_zone": "Route 53 hosted zone",
+          "hosted_zone_one": "Route 53 hosted zone",
+          "hosted_zone_other": "Route 53 hosted zones"
         },
         "s3": {
-          "bucket": "S3 bucket"
+          "bucket": "S3 bucket",
+          "bucket_one": "S3 bucket",
+          "bucket_other": "S3 buckets"
         }
       },
       "azure": {
         "compute": {
           "disk": "Managed disk",
-          "virtual_machine": "Virtual machine"
+          "disk_one": "Managed disk",
+          "disk_other": "Managed disks",
+          "virtual_machine": "Virtual machine",
+          "virtual_machine_one": "Virtual machine",
+          "virtual_machine_other": "Virtual machines"
         },
         "containerservice": {
-          "managed_cluster": "AKS cluster"
+          "managed_cluster": "AKS cluster",
+          "managed_cluster_one": "AKS cluster",
+          "managed_cluster_other": "AKS clusters"
         },
         "network": {
           "backend_address_pool": "Backend address pool",
+          "backend_address_pool_one": "Backend address pool",
+          "backend_address_pool_other": "Backend address pools",
           "dns_zone": "DNS zone",
+          "dns_zone_one": "DNS zone",
+          "dns_zone_other": "DNS zones",
           "load_balancer": "Load balancer",
+          "load_balancer_one": "Load balancer",
+          "load_balancer_other": "Load balancers",
           "network_interface": "Network interface",
+          "network_interface_one": "Network interface",
+          "network_interface_other": "Network interfaces",
           "network_security_group": "Network security group",
+          "network_security_group_one": "Network security group",
+          "network_security_group_other": "Network security groups",
           "public_ip_address": "Public IP address",
+          "public_ip_address_one": "Public IP address",
+          "public_ip_address_other": "Public IP addresses",
           "subnet": "Subnet",
-          "virtual_network": "Virtual network"
+          "subnet_one": "Subnet",
+          "subnet_other": "Subnets",
+          "virtual_network": "Virtual network",
+          "virtual_network_one": "Virtual network",
+          "virtual_network_other": "Virtual networks"
         },
         "sql": {
-          "server": "SQL server"
+          "server": "SQL server",
+          "server_one": "SQL server",
+          "server_other": "SQL servers"
         },
         "storage": {
-          "storage_account": "Storage account"
+          "storage_account": "Storage account",
+          "storage_account_one": "Storage account",
+          "storage_account_other": "Storage accounts"
         }
       },
       "gcp": {
         "compute": {
           "instance": "Compute Engine instance",
+          "instance_one": "Compute Engine instance",
+          "instance_other": "Compute Engine instances",
           "network": "VPC network",
+          "network_one": "VPC network",
+          "network_other": "VPC networks",
           "subnetwork": "Subnet",
+          "subnetwork_one": "Subnet",
+          "subnetwork_other": "Subnets",
           "firewall": "Firewall rule",
+          "firewall_one": "Firewall rule",
+          "firewall_other": "Firewall rules",
           "route": "Route",
+          "route_one": "Route",
+          "route_other": "Routes",
           "disk": "Persistent disk",
+          "disk_one": "Persistent disk",
+          "disk_other": "Persistent disks",
           "address": "Static IP address",
+          "address_one": "Static IP address",
+          "address_other": "Static IP addresses",
           "forwarding_rule": "Forwarding rule",
-          "backend_service": "Backend service"
+          "forwarding_rule_one": "Forwarding rule",
+          "forwarding_rule_other": "Forwarding rules",
+          "backend_service": "Backend service",
+          "backend_service_one": "Backend service",
+          "backend_service_other": "Backend services"
         },
         "storage": {
-          "bucket": "Cloud Storage bucket"
+          "bucket": "Cloud Storage bucket",
+          "bucket_one": "Cloud Storage bucket",
+          "bucket_other": "Cloud Storage buckets"
         },
         "sql": {
-          "instance": "Cloud SQL instance"
+          "instance": "Cloud SQL instance",
+          "instance_one": "Cloud SQL instance",
+          "instance_other": "Cloud SQL instances"
         },
         "container": {
-          "cluster": "GKE cluster"
+          "cluster": "GKE cluster",
+          "cluster_one": "GKE cluster",
+          "cluster_other": "GKE clusters"
         },
         "dns": {
-          "managed_zone": "Cloud DNS zone"
+          "managed_zone": "Cloud DNS zone",
+          "managed_zone_one": "Cloud DNS zone",
+          "managed_zone_other": "Cloud DNS zones"
         }
       },
       "github": {
         "organization": "Organization",
-        "repository": "Repository"
+        "organization_one": "Organization",
+        "organization_other": "Organizations",
+        "repository": "Repository",
+        "repository_one": "Repository",
+        "repository_other": "Repositories"
       }
     },
     "views": {
@@ -391,10 +497,10 @@
     "nothingToDeactivate": "Nothing to deactivate.",
     "nothingToRestore": "Nothing to restore.",
     "manualStay": "Manual assets stay in the register.",
-    "deactivateConfirm_one": "Deactivate {{region}} on {{account}}? 1 asset leaves the active register and can be restored later.",
-    "deactivateConfirm_other": "Deactivate {{region}} on {{account}}? {{count}} assets leave the active register and can be restored later.",
-    "restoreConfirm_one": "Restore {{region}} on {{account}}? 1 asset returns to the active register.",
-    "restoreConfirm_other": "Restore {{region}} on {{account}}? {{count}} assets return to the active register.",
+    "deactivateConfirm_one": "Deactivate <region>{{region}}</region> on {{account}}? <count>1</count> asset leaves the active register and can be restored later.",
+    "deactivateConfirm_other": "Deactivate <region>{{region}}</region> on {{account}}? <count>{{count}}</count> assets leave the active register and can be restored later.",
+    "restoreConfirm_one": "Restore <region>{{region}}</region> on {{account}}? <count>1</count> asset returns to the active register.",
+    "restoreConfirm_other": "Restore <region>{{region}}</region> on {{account}}? <count>{{count}}</count> assets return to the active register.",
     "deactivatedToast_one": "1 asset deactivated in {{region}}.",
     "deactivatedToast_other": "{{count}} assets deactivated in {{region}}.",
     "restoredToast_one": "1 asset restored in {{region}}.",
@@ -403,117 +509,12 @@
     "restoreFailed": "Couldn't restore the region.",
     "deactivateName": "Deactivate {{region}} on {{account}}",
     "restoreName": "Restore {{region}} on {{account}}",
-    "otherDeactivated_one": "1 asset in this region is already deactivated and stays there.",
-    "otherDeactivated_other": "{{count}} assets in this region are already deactivated and stay there.",
-    "otherActive_one": "1 asset in this region is still active and stays there.",
-    "otherActive_other": "{{count}} assets in this region are still active and stay there.",
+    "otherDeactivated_one": "<count>1</count> asset in this region is already deactivated and stays there.",
+    "otherDeactivated_other": "<count>{{count}}</count> assets in this region are already deactivated and stay there.",
+    "otherActive_one": "<count>1</count> asset in this region is still active and stays there.",
+    "otherActive_other": "<count>{{count}}</count> assets in this region are still active and stay there.",
     "kindCount_one": "{{count}} {{kind}}",
-    "kindCount_other": "{{count}} {{kind}}",
-    "kindPlurals": {
-      "aws": {
-        "apigateway": {
-          "rest_api": "API Gateway APIs"
-        },
-        "cloudfront": {
-          "distribution": "CloudFront distributions"
-        },
-        "dynamodb": {
-          "table": "DynamoDB tables"
-        },
-        "ec2": {
-          "address": "Elastic IPs",
-          "instance": "EC2 instances",
-          "internet_gateway": "Internet gateways",
-          "nat_gateway": "NAT gateways",
-          "security_group": "Security groups",
-          "subnet": "Subnets",
-          "transit_gateway": "Transit gateways",
-          "vpc": "VPCs",
-          "vpc_endpoint": "VPC endpoints",
-          "vpc_peering_connection": "VPC peering connections",
-          "vpn_connection": "VPN connections"
-        },
-        "ecs": {
-          "service": "ECS services"
-        },
-        "eks": {
-          "cluster": "EKS clusters"
-        },
-        "elasticloadbalancing": {
-          "load_balancer": "Load balancers"
-        },
-        "lambda": {
-          "function": "Lambda functions"
-        },
-        "rds": {
-          "db_automated_backup": "RDS automated backups",
-          "db_instance": "RDS databases",
-          "db_parameter_group": "RDS parameter groups",
-          "db_snapshot": "RDS snapshots",
-          "db_subnet_group": "RDS subnet groups"
-        },
-        "route53": {
-          "hosted_zone": "Route 53 hosted zones"
-        },
-        "s3": {
-          "bucket": "S3 buckets"
-        }
-      },
-      "azure": {
-        "compute": {
-          "disk": "Managed disks",
-          "virtual_machine": "Virtual machines"
-        },
-        "containerservice": {
-          "managed_cluster": "AKS clusters"
-        },
-        "network": {
-          "backend_address_pool": "Backend address pools",
-          "dns_zone": "DNS zones",
-          "load_balancer": "Load balancers",
-          "network_interface": "Network interfaces",
-          "network_security_group": "Network security groups",
-          "public_ip_address": "Public IP addresses",
-          "subnet": "Subnets",
-          "virtual_network": "Virtual networks"
-        },
-        "sql": {
-          "server": "SQL servers"
-        },
-        "storage": {
-          "storage_account": "Storage accounts"
-        }
-      },
-      "gcp": {
-        "compute": {
-          "instance": "Compute Engine instances",
-          "network": "VPC networks",
-          "subnetwork": "Subnets",
-          "firewall": "Firewall rules",
-          "route": "Routes",
-          "disk": "Persistent disks",
-          "address": "Static IP addresses",
-          "forwarding_rule": "Forwarding rules",
-          "backend_service": "Backend services"
-        },
-        "storage": {
-          "bucket": "Cloud Storage buckets"
-        },
-        "sql": {
-          "instance": "Cloud SQL instances"
-        },
-        "container": {
-          "cluster": "GKE clusters"
-        },
-        "dns": {
-          "managed_zone": "Cloud DNS zones"
-        }
-      },
-      "github": {
-        "organization": "Organizations",
-        "repository": "Repositories"
-      }
-    }
+    "kindCount_other": "{{count}} {{kind}}"
   },
   "publishAssetListDialog": {
     "title": "Publish Asset List",

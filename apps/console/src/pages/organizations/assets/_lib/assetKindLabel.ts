@@ -39,29 +39,6 @@ export function assetKindLabel(
   return t(`list.kinds.${value}`, { defaultValue: value });
 }
 
-export function assetKindCountLabel(
-  kind: string | null | undefined,
-  count: number,
-  t: TFunction,
-): string | null {
-  const singular = assetKindLabel(kind, t);
-  if (singular == null || kind == null) {
-    return null;
-  }
-
-  if (count === 1) {
-    return singular;
-  }
-
-  const value = kind.trim();
-  const plural = t(`regions.kindPlurals.${value}`, { defaultValue: "" });
-  if (plural === "" || plural === `regions.kindPlurals.${value}`) {
-    return singular;
-  }
-
-  return plural;
-}
-
 export function assetKindProvider(kind: string): string | null {
   const value = kind.trim();
   const separator = value.indexOf(".");
