@@ -312,6 +312,14 @@ type (
 		ConsoleID string `json:"console_id"`
 	}
 
+	// PlainConnectorSettings holds the Plain data region the API key belongs
+	// to. Plain runs one GraphQL endpoint per region and nothing in the key
+	// says which, so the customer names it and the driver, name resolver and
+	// probe all resolve their host from it.
+	PlainConnectorSettings struct {
+		Region string `json:"region"`
+	}
+
 	// AWSConnectorSettings names the IAM role Probo assumes. Every field is
 	// public knowledge — the account owns the trust, and the connection
 	// itself holds no credential — so unlike the connection blob these stay

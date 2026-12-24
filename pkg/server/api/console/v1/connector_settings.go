@@ -298,6 +298,20 @@ func apiKeyConnectorSettings(input types.CreateAPIKeyConnectorInput) (json.RawMe
 		}
 
 		return json.Marshal(&coredata.UniFiConnectorSettings{ConsoleID: consoleID})
+	case coredata.ConnectorProviderPlain:
+		if input.PlainRegion == nil || *input.PlainRegion == "" {
+			return nil, fmt.Errorf("cannot create plain connector: plainRegion is required")
+		}
+
+		// The region selects which of Plain's GraphQL endpoints the driver
+		// talks to, so it goes into a URL: accept only the regions the driver
+		// knows and reject anything else here rather than at first use.
+		region, err := drivers.PlainRegion(*input.PlainRegion)
+		if err != nil {
+			return nil, fmt.Errorf("cannot create plain connector: plainRegion must be uk or us")
+		}
+
+		return json.Marshal(&coredata.PlainConnectorSettings{Region: region})
 	case coredata.ConnectorProviderRetool:
 		// Optional: Retool Cloud routes every organization through the shared
 		// api.retool.com gateway, so only a self-hosted customer has a URL to
