@@ -29,6 +29,7 @@ import * as publishOp from './publish.operation';
 import * as unlinkFindingOp from './unlinkFinding.operation';
 import * as unlinkTaskOp from './unlinkTask.operation';
 import * as updateOp from './update.operation';
+import * as updateTaskMappingOp from './updateTaskMapping.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -102,6 +103,12 @@ export const description: INodeProperties[] = [
 				description: 'Update a treatment plan',
 				action: 'Update a treatment plan',
 			},
+			{
+				name: 'Update Task Mapping',
+				value: 'updateTaskMapping',
+				description: 'Update the type of a task linked to a treatment plan',
+				action: 'Update a treatment plan task mapping',
+			},
 		],
 		default: 'create',
 	},
@@ -115,6 +122,7 @@ export const description: INodeProperties[] = [
 	...unlinkFindingOp.description,
 	...unlinkTaskOp.description,
 	...updateOp.description,
+	...updateTaskMappingOp.description,
 ];
 
 export {
@@ -128,4 +136,5 @@ export {
 	unlinkFindingOp as unlinkFinding,
 	unlinkTaskOp as unlinkTask,
 	updateOp as update,
+	updateTaskMappingOp as updateTaskMapping,
 };

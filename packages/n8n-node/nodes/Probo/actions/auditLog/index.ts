@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 import type { INodeProperties } from 'n8n-workflow';
+import * as exportOp from './export.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 
@@ -35,6 +36,12 @@ export const description: INodeProperties[] = [
 		},
 		options: [
 			{
+				name: 'Export',
+				value: 'export',
+				description: 'Request an asynchronous export of audit log entries',
+				action: 'Request an audit log export',
+			},
+			{
 				name: 'Get',
 				value: 'get',
 				description: 'Get an audit log entry',
@@ -49,8 +56,9 @@ export const description: INodeProperties[] = [
 		],
 		default: 'get',
 	},
+	...exportOp.description,
 	...getOp.description,
 	...getAllOp.description,
 ];
 
-export { getOp as get, getAllOp as getAll };
+export { exportOp as export, getOp as get, getAllOp as getAll };

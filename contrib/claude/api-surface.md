@@ -15,6 +15,10 @@ Every new Go API endpoint must have end-to-end tests in `e2e/`.
 
 The MCP API does not accept credentials. Do not add an MCP tool whose input is a customer secret or a connector binding (API key, client secret, workload-identity role, or the same material on an organization connector). Connector create stays on GraphQL, the CLI, and n8n. An agent connects the provider in the console, then uses the connector id with the remaining MCP tools.
 
+## Exception — no signing on MCP or n8n
+
+A signature or an approval is a person's own act, so an agent or a workflow must not perform it. Do not add an MCP tool or an n8n operation that signs a document, approves or rejects a document version, or signs an NDA. Uploading and deleting the NDA file, and requesting, cancelling, voiding and reading signatures and approvals, stay available.
+
 ## Error handling — never leak internal details
 
 By default every error returned to the end user **must be an opaque internal error**. Only errors that are explicitly matched and mapped to a known category may surface a meaningful message. Unrecognized or unexpected errors are always replaced with a generic "internal server error" response — never expose stack traces, SQL errors, file paths, or any implementation detail.
