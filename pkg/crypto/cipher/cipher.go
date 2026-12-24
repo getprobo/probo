@@ -21,6 +21,7 @@
 package cipher
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -31,8 +32,53 @@ import (
 )
 
 type (
+	// Backend encrypts and decrypts application values. The purpose must be
+	// stable across the write, read and any migration of a given field.
+	Backend interface {
+		Encrypt(ctx context.Context, purpose string, plaintext []byte) ([]byte, error)
+		Decrypt(ctx context.Context, purpose string, ciphertext []byte) ([]byte, error)
+	}
+
 	EncryptionKey [32]byte
+
+	rolling struct {
+		Backend
+		local EncryptionKey
+		kms   *KMS
+	}
 )
+
+var (
+	_ Backend = EncryptionKey{}
+	_ Backend = (*KMS)(nil)
+	_ Backend = (*rolling)(nil)
+)
+
+// NewRolling reads both formats during migration. The writer never falls back.
+func NewRolling(local EncryptionKey, kms *KMS, writeKMS bool) Backend {
+	r := &rolling{Backend: local, local: local, kms: kms}
+	if writeKMS {
+		r.Backend = kms
+	}
+
+	return r
+}
+
+func (r *rolling) Decrypt(ctx context.Context, purpose string, data []byte) ([]byte, error) {
+	if IsKMS(data) {
+		return r.kms.Decrypt(ctx, purpose, data)
+	}
+
+	return r.local.Decrypt(ctx, purpose, data)
+}
+
+func (k EncryptionKey) Encrypt(_ context.Context, _ string, data []byte) ([]byte, error) {
+	return Encrypt(data, k)
+}
+
+func (k EncryptionKey) Decrypt(_ context.Context, _ string, data []byte) ([]byte, error) {
+	return Decrypt(data, k)
+}
 
 func (k EncryptionKey) Bytes() []byte {
 	return k[:]

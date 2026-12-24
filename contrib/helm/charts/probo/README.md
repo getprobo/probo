@@ -163,7 +163,7 @@ The following parameters **must** be configured:
 
 | Parameter | Description |
 |-----------|-------------|
-| `probo.encryptionKey` | Base64-encoded encryption key (32+ bytes) |
+| [Encryption settings](#encryption-backends) | Required values depend on `probo.encryptionBackend` |
 | `probo.auth.cookieSecret` | Cookie signing secret (32+ bytes) |
 | `probo.auth.passwordPepper` | Password hashing pepper (32+ bytes) |
 | `probo.trustAuth.tokenSecret` | Trust token secret (32+ bytes) |
@@ -180,9 +180,29 @@ Identity or IRSA. In that mode, setting only one of the two keys fails at
 install time. Off AWS, set `seaweedfs.enabled=false`, set `s3.endpoint`, and
 set both keys; an empty pair is rejected when `s3.endpoint` is set.
 
+### Encryption Backends
+
+- `local` (default): set `probo.encryptionKey` and leave `probo.kmsKeyArn` empty.
+- `local-write` and `kms-write`: keep the existing `probo.encryptionKey` and
+  set `probo.kmsKeyArn` to the full KMS key ARN, not an alias. Both modes
+  read both formats. Finish rolling out `local-write` to every replica
+  before enabling KMS writes with `kms-write`.
+- `kms`: set `probo.kmsKeyArn` and `probo.calendarFeedSecret` and clear
+  `probo.encryptionKey`. The chart omits the local key from the Secret and
+  Deployment. Use this mode only for a new database or after migrating and
+  verifying all existing data.
+
+Follow the [KMS migration guide](../../../../cmd/probod-bootstrap/README.md)
+for IAM permissions, data migration and preserving existing calendar feed URLs.
+
 ### Secret Format Quick Reference
 
-- `probo.encryptionKey`, `probo.auth.cookieSecret`,
+- `probo.encryptionKey`: base64-encoded 32-byte key.
+- `probo.calendarFeedSecret`: 64 lowercase hex characters. While a local
+  key is configured, omit this or use the exact legacy signing value.
+  Use that same value at cutover; generate a new one with `openssl rand -hex 32`
+  only for a new KMS deployment.
+- `probo.auth.cookieSecret`,
   `probo.auth.passwordPepper`, `probo.trustAuth.tokenSecret`:
   base64-encoded 32-byte secrets (for example: `openssl rand -base64 32`)
 - `probo.oauth2.signingKey`: PEM-encoded private key (`--set-file` strongly

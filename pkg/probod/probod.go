@@ -89,6 +89,7 @@ import (
 	"go.probo.inc/probo/pkg/mailman"
 	"go.probo.inc/probo/pkg/notification"
 	"go.probo.inc/probo/pkg/probo"
+	"go.probo.inc/probo/pkg/probodconfig"
 	"go.probo.inc/probo/pkg/probot"
 	compliancecapability "go.probo.inc/probo/pkg/probot/capability/complianceportal"
 	slackchannel "go.probo.inc/probo/pkg/probot/channel/slack"
@@ -125,7 +126,8 @@ var (
 func New() *Implm {
 	return &Implm{
 		cfg: Config{
-			BaseURL: "http://localhost:8080",
+			BaseURL:           "http://localhost:8080",
+			EncryptionBackend: probodconfig.EncryptionLocal,
 			Api: APIConfig{
 				Addr: "localhost:8080",
 				GraphQL: GraphQLConfig{
@@ -302,10 +304,10 @@ func (impl *Implm) Run(
 		return fmt.Errorf("cannot parse base URL: %w", err)
 	}
 
-	var encryptionKey cipher.EncryptionKey
-	if err := encryptionKey.UnmarshalText([]byte(impl.cfg.EncryptionKey)); err != nil {
+	encryptionKey, calendarFeedSecret, err := impl.cfg.LoadEncryption(ctx)
+	if err != nil {
 		rootSpan.RecordError(err)
-		return fmt.Errorf("cannot parse encryption key: %w", err)
+		return fmt.Errorf("cannot configure application encryption: %w", err)
 	}
 
 	wg := sync.WaitGroup{}
@@ -872,6 +874,7 @@ func (impl *Implm) Run(
 	proboService, err := probo.NewService(
 		ctx,
 		encryptionKey,
+		calendarFeedSecret,
 		pgClient,
 		s3Client,
 		impl.cfg.AWS.Bucket,
@@ -2284,7 +2287,7 @@ func (impl *Implm) runCompliancePortalServer(
 	pgClient *pg.Client,
 	trustRouter http.Handler,
 	visitorService *visitor.Service,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 ) error {
 	tracer := tp.Tracer("go.probo.inc/probo/pkg/probod")
 
@@ -2390,12 +2393,6 @@ func (impl *Implm) runCompliancePortalServer(
 	}
 
 	certSelector := certmanager.NewSelector(pgClient, encryptionKey)
-
-	warmer := certmanager.NewCacheStore(pgClient, encryptionKey, l)
-	if err := warmer.WarmCache(ctx); err != nil {
-		span.RecordError(err)
-		l.ErrorCtx(ctx, "cannot warm certificate cache", log.Error(err))
-	}
 
 	httpACMEHandler := certmanager.NewACMEChallengeHandler(
 		pgClient,

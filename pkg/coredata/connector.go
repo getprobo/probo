@@ -143,7 +143,7 @@ func (c *Connector) LoadSlackMessagingConnector(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	organizationID gid.GID,
 ) error {
 	q := `
@@ -195,7 +195,7 @@ LIMIT 1;
 
 	*c = loadedConnector
 
-	if err := c.DecryptConnection(encryptionKey); err != nil {
+	if err := c.DecryptConnection(ctx, encryptionKey); err != nil {
 		return fmt.Errorf("cannot decrypt connection: %w", err)
 	}
 
@@ -228,13 +228,13 @@ func (c *Connector) LoadByID(
 	conn pg.Querier,
 	scope Scoper,
 	connectorID gid.GID,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 ) error {
 	if err := c.LoadMetadataByID(ctx, conn, scope, connectorID); err != nil {
 		return err
 	}
 
-	if err := c.DecryptConnection(encryptionKey); err != nil {
+	if err := c.DecryptConnection(ctx, encryptionKey); err != nil {
 		return fmt.Errorf("cannot decrypt connection: %w", err)
 	}
 
@@ -610,7 +610,7 @@ func (c *Connector) Insert(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 ) error {
 	q := `
 INSERT INTO connectors (
@@ -658,7 +658,7 @@ INSERT INTO connectors (
 		return fmt.Errorf("cannot marshal connection: %w", err)
 	}
 
-	encryptedConnection, err := cipher.Encrypt(connection, encryptionKey)
+	encryptedConnection, err := encryptionKey.Encrypt(ctx, "encrypted_connection", connection)
 	if err != nil {
 		return fmt.Errorf("cannot encrypt connection: %w", err)
 	}
@@ -798,7 +798,7 @@ func (c *Connector) Update(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 ) error {
 	q := `
 UPDATE connectors
@@ -834,7 +834,7 @@ WHERE
 		return fmt.Errorf("cannot marshal connection: %w", err)
 	}
 
-	encryptedConnection, err := cipher.Encrypt(connection, encryptionKey)
+	encryptedConnection, err := encryptionKey.Encrypt(ctx, "encrypted_connection", connection)
 	if err != nil {
 		return fmt.Errorf("cannot encrypt connection: %w", err)
 	}
@@ -955,7 +955,7 @@ func (c *Connector) UpdateConnection(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 ) error {
 	q := `
 UPDATE connectors
@@ -978,7 +978,7 @@ WHERE
 		return fmt.Errorf("cannot marshal connection: %w", err)
 	}
 
-	encryptedConnection, err := cipher.Encrypt(connection, encryptionKey)
+	encryptedConnection, err := encryptionKey.Encrypt(ctx, "encrypted_connection", connection)
 	if err != nil {
 		return fmt.Errorf("cannot encrypt connection: %w", err)
 	}
@@ -1007,12 +1007,12 @@ WHERE
 // DecryptConnection hydrates Connection from EncryptedConnection already
 // present on the struct. Call it after a metadata or list load instead of
 // LoadByID, which would query the same row again.
-func (c *Connector) DecryptConnection(encryptionKey cipher.EncryptionKey) error {
+func (c *Connector) DecryptConnection(ctx context.Context, encryptionKey cipher.Backend) error {
 	if len(c.EncryptedConnection) == 0 {
 		return nil
 	}
 
-	decryptedConnection, err := cipher.Decrypt(c.EncryptedConnection, encryptionKey)
+	decryptedConnection, err := encryptionKey.Decrypt(ctx, "encrypted_connection", c.EncryptedConnection)
 	if err != nil {
 		return fmt.Errorf("cannot decrypt connection for %s: %w", c.Provider, err)
 	}

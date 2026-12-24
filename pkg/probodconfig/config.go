@@ -58,7 +58,10 @@ type (
 	// Config represents the probod application configuration.
 	Config struct {
 		BaseURL            string                   `json:"base-url,omitempty"`
+		EncryptionBackend  string                   `json:"encryption-backend,omitempty"`
 		EncryptionKey      string                   `json:"encryption-key"`
+		KMSKeyARN          string                   `json:"kms-key-arn,omitempty"`
+		CalendarFeedSecret string                   `json:"calendar-feed-secret,omitempty"`
 		Pg                 PgConfig                 `json:"pg"`
 		Api                APIConfig                `json:"api"`
 		Auth               AuthConfig               `json:"auth"`

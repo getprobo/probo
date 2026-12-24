@@ -55,7 +55,7 @@ type (
 
 	interactiveCommandHandler struct {
 		pg            *pg.Client
-		encryptionKey cipher.EncryptionKey
+		encryptionKey cipher.Backend
 		installations InteractiveInstallationResolver
 		bindings      identitybinding.Gate
 		messages      InteractiveMessageResolver
@@ -83,7 +83,7 @@ var (
 
 func NewInteractiveCommandWorker(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	installations InteractiveInstallationResolver,
 	bindings identitybinding.Gate,
 	messages InteractiveMessageResolver,
@@ -201,9 +201,9 @@ func (h *interactiveCommandHandler) dispatch(
 	ctx context.Context,
 	command *coredata.SlackbotInteractiveCommand,
 ) error {
-	raw, err := cipher.Decrypt(command.EncryptedPayload, h.encryptionKey)
+	raw, err := h.encryptionKey.Decrypt(ctx, "encrypted_payload", command.EncryptedPayload)
 	if err != nil {
-		return permanent(fmt.Errorf("cannot decrypt command payload: %w", err))
+		return fmt.Errorf("cannot decrypt command payload: %w", err)
 	}
 
 	payload, err := DecodeInteractivePayload(raw)

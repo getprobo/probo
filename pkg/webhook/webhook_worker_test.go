@@ -36,8 +36,23 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
 )
+
+func TestDeliver_RetriesSigningSecretDecryptionFailure(t *testing.T) {
+	t.Parallel()
+
+	h := webhookHandler{encryptionKey: cipher.EncryptionKey{}}
+	task := webhookTask{
+		subscription: coredata.WebhookSubscription{EncryptedSigningSecret: []byte("unreadable")},
+	}
+
+	_, err := h.deliver(t.Context(), &task)
+	require.NotNil(t, err)
+	assert.True(t, err.transient)
+	assert.Equal(t, "cannot decrypt webhook signing secret", err.Error())
+}
 
 func TestDoHTTPCall_SendsStableDeliveryIdentityAndSignature(t *testing.T) {
 	t.Parallel()

@@ -75,11 +75,26 @@ spec:
             # Application Configuration
             - name: PROBOD_BASE_URL
               value: {{ printf "https://%s" .Values.probo.baseUrl | quote }}
+            - name: PROBOD_ENCRYPTION_BACKEND
+              value: {{ .Values.probo.encryptionBackend | quote }}
+            {{- if .Values.probo.kmsKeyArn }}
+            - name: PROBOD_KMS_KEY_ARN
+              value: {{ .Values.probo.kmsKeyArn | quote }}
+            {{- end }}
+            {{- if ne .Values.probo.encryptionBackend "kms" }}
             - name: PROBOD_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ include "probo.fullname" . }}
                   key: encryption-key
+            {{- end }}
+            {{- if .Values.probo.calendarFeedSecret }}
+            - name: PROBOD_CALENDAR_FEED_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "probo.fullname" . }}
+                  key: calendar-feed-secret
+            {{- end }}
             - name: PROBOD_CHROME_DP_ADDR
               value: {{ include "probo.chrome.addr" . | quote }}
             - name: PROBOD_BRANDING

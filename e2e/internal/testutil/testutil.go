@@ -348,7 +348,10 @@ func generateConfig(opts configOptions) (string, error) {
 
 	env := map[string]string{
 		// Required.
+		"PROBOD_ENCRYPTION_BACKEND":        "local",
 		"PROBOD_ENCRYPTION_KEY":            "thisisnotasecretAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"PROBOD_KMS_KEY_ARN":               "",
+		"PROBOD_CALENDAR_FEED_SECRET":      "",
 		"PROBOD_AUTH_COOKIE_SECRET":        "this-is-a-secure-secret-for-cookie-signing-at-least-32-bytes",
 		"PROBOD_AUTH_PASSWORD_PEPPER":      "this-is-a-secure-pepper-for-password-hashing-at-least-32-bytes",
 		"PROBOD_OAUTH2_SERVER_SIGNING_KEY": oauth2SigningKey,

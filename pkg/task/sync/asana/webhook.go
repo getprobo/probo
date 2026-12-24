@@ -35,7 +35,6 @@ import (
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
-	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
 	client "go.probo.inc/probo/pkg/task/sync/asana/client"
 )
@@ -117,34 +116,13 @@ func (s *Service) registerAsanaWebhook(
 		return fmt.Errorf("cannot create Asana webhook: %w", err)
 	}
 
-	handshake := &coredata.AsanaWebhookHandshake{}
-
-	err = s.pg.WithConn(
-		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			if err := handshake.LoadByNonce(ctx, conn, nonce.String()); err != nil {
-				return fmt.Errorf("cannot load Asana webhook handshake: %w", err)
-			}
-
-			return nil
-		},
-	)
-	if err != nil || handshake.ConnectorID != connectorID || len(handshake.SecretCiphertext) == 0 {
-		s.deleteAsanaWebhook(ctx, account, webhookGID)
-		s.deleteAsanaHandshake(ctx, nonce.String())
-
-		if err != nil {
-			return fmt.Errorf("cannot load Asana webhook handshake: %w", err)
-		}
-
-		return fmt.Errorf("cannot load Asana webhook handshake: secret was not received")
-	}
-
-	secret := base64.StdEncoding.EncodeToString(handshake.SecretCiphertext)
-
 	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			if err := pending.Consume(ctx, tx); err != nil {
+				return fmt.Errorf("cannot consume Asana webhook handshake: %w", err)
+			}
+
 			err := s.saveAsanaConnectorSettings(
 				ctx,
 				tx,
@@ -163,7 +141,7 @@ func (s *Service) registerAsanaWebhook(
 					settings.Webhooks[projectGID] = coredata.AsanaWebhookRegistration{
 						GID:    webhookGID,
 						Nonce:  nonce.String(),
-						Secret: secret,
+						Secret: base64.StdEncoding.EncodeToString(pending.SecretCiphertext),
 					}
 
 					return nil
@@ -171,11 +149,6 @@ func (s *Service) registerAsanaWebhook(
 			)
 			if err != nil {
 				return fmt.Errorf("cannot save Asana webhook registration: %w", err)
-			}
-
-			handshake.Nonce = nonce.String()
-			if err := handshake.Delete(ctx, tx); err != nil {
-				return err
 			}
 
 			return nil
@@ -232,7 +205,7 @@ func (s *Service) StoreAsanaHookSecret(
 	nonce string,
 	secret string,
 ) error {
-	sealed, err := cipher.Encrypt([]byte(secret), s.encryptionKey)
+	sealed, err := s.encryptionKey.Encrypt(ctx, "secret_ciphertext", []byte(secret))
 	if err != nil {
 		return fmt.Errorf("cannot encrypt Asana webhook secret: %w", err)
 	}
@@ -303,7 +276,7 @@ func (s *Service) AsanaHookSecret(
 			}
 
 			if err == nil && handshake.ConnectorID == connectorID && len(handshake.SecretCiphertext) > 0 {
-				plain, err := cipher.Decrypt(handshake.SecretCiphertext, s.encryptionKey)
+				plain, err := s.encryptionKey.Decrypt(ctx, "secret_ciphertext", handshake.SecretCiphertext)
 				if err != nil {
 					return fmt.Errorf("cannot decrypt Asana webhook secret: %w", err)
 				}
@@ -330,7 +303,7 @@ func (s *Service) AsanaHookSecret(
 					continue
 				}
 
-				plain, err := s.openAsanaSecret(webhook.Secret)
+				plain, err := s.openAsanaSecret(ctx, webhook.Secret)
 				if err != nil {
 					return fmt.Errorf("cannot open Asana webhook secret: %w", err)
 				}

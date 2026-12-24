@@ -79,7 +79,8 @@ type (
 		pg                              *pg.Client
 		s3                              *s3.Client
 		bucket                          string
-		encryptionKey                   cipher.EncryptionKey
+		encryptionKey                   cipher.Backend
+		calendarFeedSecret              string
 		baseURL                         string
 		llmClient                       *llm.Client
 		llmConfig                       LLMConfig
@@ -125,7 +126,8 @@ type (
 
 func NewService(
 	ctx context.Context,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
+	calendarFeedSecret string,
 	pgClient *pg.Client,
 	s3Client *s3.Client,
 	bucket string,
@@ -146,22 +148,27 @@ func NewService(
 		return nil, fmt.Errorf("bucket is required")
 	}
 
+	if calendarFeedSecret == "" {
+		return nil, fmt.Errorf("calendar feed secret is required")
+	}
+
 	iamService.Authorizer.RegisterPolicySet(ProboPolicySet())
 
 	svc := &Service{
-		pg:                pgClient,
-		s3:                s3Client,
-		bucket:            bucket,
-		encryptionKey:     encryptionKey,
-		baseURL:           baseURL,
-		llmClient:         llmClient,
-		llmConfig:         llmConfig,
-		html2pdfConverter: html2pdfConverter,
-		fileManager:       fileManagerService,
-		logger:            logger,
-		esign:             esignService,
-		connectorRegistry: connectorRegistry,
-		Collaboration:     collaborationService,
+		pg:                 pgClient,
+		s3:                 s3Client,
+		bucket:             bucket,
+		encryptionKey:      encryptionKey,
+		calendarFeedSecret: calendarFeedSecret,
+		baseURL:            baseURL,
+		llmClient:          llmClient,
+		llmConfig:          llmConfig,
+		html2pdfConverter:  html2pdfConverter,
+		fileManager:        fileManagerService,
+		logger:             logger,
+		esign:              esignService,
+		connectorRegistry:  connectorRegistry,
+		Collaboration:      collaborationService,
 	}
 
 	svc.Frameworks = &FrameworkService{

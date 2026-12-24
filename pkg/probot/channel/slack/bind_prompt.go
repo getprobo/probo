@@ -43,7 +43,7 @@ const bindCallbackExpiry = 30 * time.Minute
 
 type BindPromptService struct {
 	pg            *pg.Client
-	encryptionKey cipher.EncryptionKey
+	encryptionKey cipher.Backend
 	httpClient    *http.Client
 	logger        *log.Logger
 	now           func() time.Time
@@ -51,7 +51,7 @@ type BindPromptService struct {
 
 func NewBindPromptService(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	logger *log.Logger,
 ) *BindPromptService {
 	return &BindPromptService{
@@ -81,7 +81,7 @@ func (s *BindPromptService) RememberResponseURL(
 		return fmt.Errorf("cannot normalize Slack response URL: %w", err)
 	}
 
-	encrypted, err := cipher.Encrypt([]byte(normalized), s.encryptionKey)
+	encrypted, err := s.encryptionKey.Encrypt(ctx, "encrypted_response_url", []byte(normalized))
 	if err != nil {
 		return fmt.Errorf("cannot encrypt Slack bind response URL: %w", err)
 	}
@@ -154,7 +154,7 @@ func (s *BindPromptService) BindingConfirmed(
 		return nil
 	}
 
-	plaintext, err := cipher.Decrypt(callback.EncryptedResponseURL, s.encryptionKey)
+	plaintext, err := s.encryptionKey.Decrypt(ctx, "encrypted_response_url", callback.EncryptedResponseURL)
 	if err != nil {
 		return fmt.Errorf("cannot decrypt Slack bind response URL: %w", err)
 	}

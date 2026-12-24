@@ -44,7 +44,7 @@ import (
 type (
 	Service struct {
 		pg                *pg.Client
-		encryptionKey     cipher.EncryptionKey
+		encryptionKey     cipher.Backend
 		connectorRegistry *connectorprotocol.Registry
 		baseURL           string
 		// linearAPIBaseURL is the LINEAR_SYNC provider registration's
@@ -65,7 +65,7 @@ type (
 
 func NewService(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	connectorRegistry *connectorprotocol.Registry,
 	baseURL string,
 	linearAPIBaseURL string,

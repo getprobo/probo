@@ -190,8 +190,17 @@ probo:
   # Public hostname where Probo will be accessible
   # This should match your ingress host
   baseUrl: probo.example.com
-  # REQUIRED: Generate with openssl rand -base64 32
+  # local, local-write, kms-write or kms. See cmd/probod-bootstrap/README.md
+  # before changing an existing database to KMS.
+  encryptionBackend: local
+  # Required except in kms mode, where it must be empty. For a new local
+  # database only, generate a 32-byte key with openssl rand -base64 32.
   encryptionKey: ""
+  # Full AWS KMS key ARN (not alias). Required for all modes except local.
+  kmsKeyArn: ""
+  # Required in kms mode: 64 lowercase hex characters. When migrating,
+  # preserve the legacy signing value to keep existing feed URLs working.
+  calendarFeedSecret: ""
 
   service:
     port: 8080

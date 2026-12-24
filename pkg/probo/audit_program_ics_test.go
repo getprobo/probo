@@ -32,6 +32,13 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
+func TestCalendarFeedSecret_IndependentOfEncryptionBackend(t *testing.T) {
+	t.Parallel()
+
+	s := AuditProgramService{svc: &Service{calendarFeedSecret: "existing-feed-secret"}}
+	assert.Equal(t, "existing-feed-secret", s.calendarFeedSecret())
+}
+
 func TestBuildAuditProgramICS(t *testing.T) {
 	t.Parallel()
 

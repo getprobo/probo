@@ -64,13 +64,13 @@ type (
 
 	InteractiveCommandInbox struct {
 		pg            *pg.Client
-		encryptionKey cipher.EncryptionKey
+		encryptionKey cipher.Backend
 	}
 )
 
 func NewInteractiveCommandInbox(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 ) *InteractiveCommandInbox {
 	return &InteractiveCommandInbox{
 		pg:            pgClient,
@@ -104,7 +104,7 @@ func (i *InteractiveCommandInbox) Enqueue(
 	ctx context.Context,
 	verifiedPayload []byte,
 ) (bool, error) {
-	encryptedPayload, err := cipher.Encrypt(verifiedPayload, i.encryptionKey)
+	encryptedPayload, err := i.encryptionKey.Encrypt(ctx, "encrypted_payload", verifiedPayload)
 	if err != nil {
 		return false, fmt.Errorf("cannot encrypt Slack interactive payload: %w", err)
 	}

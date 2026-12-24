@@ -87,7 +87,7 @@ type (
 	pollOrderHandler struct {
 		provisionCore
 
-		encryptionKey cipher.EncryptionKey
+		encryptionKey cipher.Backend
 	}
 
 	provisioningOutcome struct {
@@ -138,7 +138,7 @@ func NewBeginChallengeWorker(
 func NewPollOrderWorker(
 	pgClient *pg.Client,
 	acmeService *ACMEService,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	logger *log.Logger,
 	opts ...worker.Option,
 ) *worker.Worker[coredata.Certificate] {
@@ -643,7 +643,7 @@ func (h *pollOrderHandler) issueCertificate(
 			row.ProvisioningError = nil
 			row.SSLCertificatePEM = cert.CertPEM
 
-			if err := row.EncryptPrivateKey(cert.KeyPEM, h.encryptionKey); err != nil {
+			if err := row.EncryptPrivateKey(ctx, cert.KeyPEM, h.encryptionKey); err != nil {
 				return fmt.Errorf("cannot encrypt private key: %w", err)
 			}
 
@@ -660,25 +660,6 @@ func (h *pollOrderHandler) issueCertificate(
 
 			if err := row.Update(ctx, tx, coredata.NewNoScope()); err != nil {
 				return fmt.Errorf("cannot update certificate: %w", err)
-			}
-
-			cache := &coredata.CachedCertificate{
-				Domain:           row.Hostname,
-				CertificatePEM:   string(cert.CertPEM),
-				PrivateKeyPEM:    string(cert.KeyPEM),
-				CertificateChain: &chainStr,
-				ExpiresAt:        cert.ExpiresAt,
-				CachedAt:         time.Now(),
-				CertificateID:    row.ID,
-			}
-
-			if err := cache.Upsert(ctx, tx); err != nil {
-				h.logger.ErrorCtx(
-					ctx,
-					"cannot update certificate cache",
-					log.String("hostname", row.Hostname),
-					log.Error(err),
-				)
 			}
 
 			return nil

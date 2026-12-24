@@ -51,7 +51,7 @@ type (
 		pg             *pg.Client
 		logger         *log.Logger
 		httpClient     *http.Client
-		encryptionKey  cipher.EncryptionKey
+		encryptionKey  cipher.Backend
 		host           string
 		cache          sync.Map
 		cacheMu        sync.Mutex
@@ -78,7 +78,7 @@ type (
 		RetryBase      time.Duration
 		RetryMax       time.Duration
 		MaxConcurrency int
-		EncryptionKey  cipher.EncryptionKey
+		EncryptionKey  cipher.Backend
 		Host           string
 	}
 
@@ -90,6 +90,7 @@ type (
 
 	webhookDeliveryError struct {
 		message    string
+		cause      error
 		transient  bool
 		retryAfter *time.Duration
 	}
@@ -111,6 +112,10 @@ var (
 
 func (e *webhookDeliveryError) Error() string {
 	return e.message
+}
+
+func (e *webhookDeliveryError) Unwrap() error {
+	return e.cause
 }
 
 func NewWebhookWorker(
@@ -362,11 +367,16 @@ func (h *webhookHandler) deliver(
 	task *webhookTask,
 ) (json.RawMessage, *webhookDeliveryError) {
 	signingSecret, err := h.getSigningSecret(
+		ctx,
 		task.subscription.ID.String(),
 		task.subscription.EncryptedSigningSecret,
 	)
 	if err != nil {
-		return nil, &webhookDeliveryError{message: "cannot decrypt webhook signing secret"}
+		return nil, &webhookDeliveryError{
+			message:   "cannot decrypt webhook signing secret",
+			cause:     err,
+			transient: true,
+		}
 	}
 
 	return h.doHTTPCall(
@@ -416,17 +426,15 @@ func (h *webhookHandler) refreshSecretCache() {
 		return
 	}
 
-	h.cache = sync.Map{}
+	h.cache.Clear()
 	h.cacheCreatedAt = h.now()
 }
 
 func (h *webhookHandler) getSigningSecret(
+	ctx context.Context,
 	webhookSubscriptionID string,
 	encryptedSigningSecret []byte,
 ) (string, error) {
-	h.cacheMu.Lock()
-	defer h.cacheMu.Unlock()
-
 	if cached, ok := h.cache.Load(webhookSubscriptionID); ok {
 		entry := cached.(*cachedSecret)
 		if bytes.Equal(entry.encryptedSecret, encryptedSigningSecret) {
@@ -434,7 +442,7 @@ func (h *webhookHandler) getSigningSecret(
 		}
 	}
 
-	plaintext, err := cipher.Decrypt(encryptedSigningSecret, h.encryptionKey)
+	plaintext, err := h.encryptionKey.Decrypt(ctx, "encrypted_signing_secret", encryptedSigningSecret)
 	if err != nil {
 		return "", fmt.Errorf("cannot decrypt signing secret: %w", err)
 	}

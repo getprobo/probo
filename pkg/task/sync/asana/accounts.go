@@ -30,7 +30,6 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/coredata"
-	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	client "go.probo.inc/probo/pkg/task/sync/asana/client"
@@ -103,6 +102,14 @@ func (s *Service) asanaAccounts(
 		return nil, err
 	}
 
+	return s.asanaAccountsFromConnectors(ctx, scope, connectors)
+}
+
+func (s *Service) asanaAccountsFromConnectors(
+	ctx context.Context,
+	scope coredata.Scoper,
+	connectors []*coredata.Connector,
+) ([]asanaAccount, error) {
 	if len(connectors) == 0 {
 		return nil, ErrAsanaNotConnected
 	}
@@ -112,14 +119,15 @@ func (s *Service) asanaAccounts(
 	var lastErr error
 
 	for _, connector := range connectors {
-		if err := connector.DecryptConnection(s.encryptionKey); err != nil {
-			s.skipAsanaConnector(ctx, connector.ID, fmt.Errorf("cannot decrypt Asana connector: %w", err), &lastErr)
-			continue
+		if err := connector.DecryptConnection(ctx, s.encryptionKey); err != nil {
+			return nil, fmt.Errorf("cannot decrypt Asana connector: %w", err)
 		}
 
 		account, err := s.asanaAccountForConnector(ctx, scope, connector)
 		if err != nil {
-			s.skipAsanaConnector(ctx, connector.ID, err, &lastErr)
+			lastErr = err
+			s.warnSkippedAsanaConnector(ctx, connector.ID, err)
+
 			continue
 		}
 
@@ -127,25 +135,10 @@ func (s *Service) asanaAccounts(
 	}
 
 	if len(accounts) == 0 {
-		if lastErr != nil {
-			return nil, fmt.Errorf("cannot use Asana connectors: %w", lastErr)
-		}
-
-		return nil, ErrAsanaNotConnected
+		return nil, fmt.Errorf("cannot use Asana connectors: %w", lastErr)
 	}
 
 	return accounts, nil
-}
-
-func (s *Service) skipAsanaConnector(
-	ctx context.Context,
-	connectorID gid.GID,
-	cause error,
-	lastErr *error,
-) {
-	*lastErr = cause
-
-	s.warnSkippedAsanaConnector(ctx, connectorID, cause)
 }
 
 func (s *Service) warnSkippedAsanaConnector(ctx context.Context, connectorID gid.GID, cause error) {
@@ -249,13 +242,13 @@ func (s *Service) asanaAccountForProject(
 	return asanaAccount{}, client.ProjectSetup{}, ErrAsanaProjectNotFound
 }
 
-func (s *Service) openAsanaSecret(sealed string) (string, error) {
+func (s *Service) openAsanaSecret(ctx context.Context, sealed string) (string, error) {
 	raw, err := base64.StdEncoding.DecodeString(sealed)
 	if err != nil {
 		return "", fmt.Errorf("cannot decode Asana webhook secret: %w", err)
 	}
 
-	plain, err := cipher.Decrypt(raw, s.encryptionKey)
+	plain, err := s.encryptionKey.Decrypt(ctx, "secret_ciphertext", raw)
 	if err != nil {
 		return "", fmt.Errorf("cannot decrypt Asana webhook secret: %w", err)
 	}

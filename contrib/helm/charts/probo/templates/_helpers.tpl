@@ -183,6 +183,36 @@ Validate a required 32-byte base64 secret.
 {{- end }}
 
 {{/*
+Validate encryption settings before rendering the application Secret.
+*/}}
+{{- define "probo.validateEncryption" -}}
+{{- $p := .Values.probo -}}
+{{- if not (has $p.encryptionBackend (list "local" "local-write" "kms-write" "kms")) -}}
+{{- fail "probo.encryptionBackend must be local, local-write, kms-write or kms" -}}
+{{- end -}}
+{{- if eq $p.encryptionBackend "local" -}}
+{{- if $p.kmsKeyArn -}}
+{{- fail "probo.kmsKeyArn must be empty for local encryption" -}}
+{{- end -}}
+{{- else if not (regexMatch "^arn:aws[a-z0-9-]*:kms:[a-z0-9-]+:[0-9]{12}:key/[A-Za-z0-9-]+$" ($p.kmsKeyArn | default "")) -}}
+{{- fail "probo.kmsKeyArn must be a KMS key ARN, not an alias" -}}
+{{- end -}}
+{{- if eq $p.encryptionBackend "kms" -}}
+{{- if $p.encryptionKey -}}
+{{- fail "probo.encryptionKey must be empty for kms encryption" -}}
+{{- end -}}
+{{- if not (regexMatch "^[0-9a-f]{64}$" ($p.calendarFeedSecret | default "")) -}}
+{{- fail "probo.calendarFeedSecret must be 64 lowercase hex characters for kms encryption" -}}
+{{- end -}}
+{{- else -}}
+{{- $key := include "probo.requireBase64Key32" (dict "name" "probo.encryptionKey" "value" $p.encryptionKey) -}}
+{{- if and $p.calendarFeedSecret (ne $p.calendarFeedSecret (printf "audit-program-calendar-feed:%s" (b64dec $key) | sha256sum)) -}}
+{{- fail "probo.calendarFeedSecret must be empty or match the legacy calendar feed signing secret" -}}
+{{- end -}}
+{{- end -}}
+{{- end }}
+
+{{/*
 Validate a required PEM private key.
 */}}
 {{- define "probo.requirePEMPrivateKey" -}}

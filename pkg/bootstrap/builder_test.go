@@ -39,6 +39,7 @@ import (
 	"go.probo.inc/probo/pkg/crypto/pem"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/probodconfig"
+	"sigs.k8s.io/yaml"
 )
 
 // The configuration decodes key material as it is read, so a test that reaches
@@ -100,10 +101,109 @@ func mockEnumerator(env map[string]string) EnvEnumerator {
 
 func requiredEnv() map[string]string {
 	return map[string]string{
-		"PROBOD_ENCRYPTION_KEY":            "test-encryption-key-32-bytes-long",
+		"PROBOD_ENCRYPTION_KEY":            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 		"PROBOD_AUTH_COOKIE_SECRET":        "test-cookie-secret-32-bytes-long!",
 		"PROBOD_AUTH_PASSWORD_PEPPER":      "test-password-pepper-32-bytes-lo",
 		"PROBOD_OAUTH2_SERVER_SIGNING_KEY": testSigningKeyPEM(),
+	}
+}
+
+func TestBuilder_Build_EncryptionBackend(t *testing.T) {
+	t.Parallel()
+
+	const (
+		arn  = "arn:aws:kms:eu-west-1:123456789012:key/12345678-1234-1234-1234-123456789012"
+		key  = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		feed = "47bbb005a2ea75b2632f801ba4641df50c4a64ac349bebdf8984a29ca32733d1"
+	)
+
+	tests := []struct {
+		backend, key, arn, feed, wantBackend string
+	}{
+		{"", key, "", "", "local"},
+		{"local", key, "", "", "local"},
+		{"local-write", key, arn, "", "local-write"},
+		{"kms-write", key, arn, feed, "kms-write"},
+		{"kms", "", arn, feed, "kms"},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			"backend="+tt.backend,
+			func(t *testing.T) {
+				t.Parallel()
+
+				env := requiredEnv()
+				env["PROBOD_ENCRYPTION_BACKEND"] = tt.backend
+				env["PROBOD_ENCRYPTION_KEY"] = tt.key
+				env["PROBOD_KMS_KEY_ARN"] = tt.arn
+				env["PROBOD_CALENDAR_FEED_SECRET"] = tt.feed
+				cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+				require.NoError(t, err)
+
+				for _, format := range []Format{FormatJSON, FormatYAML} {
+					path := filepath.Join(t.TempDir(), "config")
+					require.NoError(t, WriteConfig(cfg, path, format))
+					data, err := os.ReadFile(path)
+					require.NoError(t, err)
+
+					var loaded probodconfig.FullConfig
+					require.NoError(t, yaml.Unmarshal(data, &loaded))
+					assert.Equal(t, tt.wantBackend, loaded.Probod.EncryptionBackend)
+					assert.Equal(t, tt.key, loaded.Probod.EncryptionKey)
+					assert.Equal(t, tt.arn, loaded.Probod.KMSKeyARN)
+					assert.Equal(t, tt.feed, loaded.Probod.CalendarFeedSecret)
+				}
+			},
+		)
+	}
+}
+
+func TestBuilder_Build_InvalidEncryption(t *testing.T) {
+	t.Parallel()
+
+	const (
+		arn = "arn:aws:kms:eu-west-1:123456789012:key/12345678-1234-1234-1234-123456789012"
+		key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+	)
+
+	feed := strings.Repeat("a", 64)
+
+	tests := []struct {
+		name, backend, key, arn, feed, want string
+	}{
+		{"unknown backend", "other", key, "", "", "PROBOD_ENCRYPTION_BACKEND"},
+		{"invalid legacy key", "", "not-base64", "", "", "PROBOD_ENCRYPTION_KEY"},
+		{"unexpected arn", "local", key, arn, "", "PROBOD_KMS_KEY_ARN"},
+		{"missing arn", "local-write", key, "", "", "PROBOD_KMS_KEY_ARN"},
+		{"missing local key", "kms-write", "", arn, "", "PROBOD_ENCRYPTION_KEY"},
+		{"invalid arn", "kms-write", key, "invalid", "", "PROBOD_KMS_KEY_ARN"},
+		{"mismatched signing secret", "local-write", key, arn, feed, "PROBOD_CALENDAR_FEED_SECRET"},
+		{"unexpected local key", "kms", key, arn, feed, "PROBOD_ENCRYPTION_KEY"},
+		{"missing kms arn", "kms", "", "", feed, "PROBOD_KMS_KEY_ARN"},
+		{"missing signing secret", "kms", "", arn, "", "PROBOD_CALENDAR_FEED_SECRET"},
+		{"invalid signing secret", "kms", "", arn, strings.ToUpper(feed), "PROBOD_CALENDAR_FEED_SECRET"},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				env := requiredEnv()
+				env["PROBOD_ENCRYPTION_BACKEND"] = tt.backend
+				env["PROBOD_ENCRYPTION_KEY"] = tt.key
+				env["PROBOD_KMS_KEY_ARN"] = tt.arn
+				env["PROBOD_CALENDAR_FEED_SECRET"] = tt.feed
+				cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+				require.Error(t, err)
+				assert.Nil(t, cfg)
+				assert.ErrorContains(t, err, tt.want)
+				assert.NotContains(t, err.Error(), key)
+				assert.NotContains(t, strings.ToLower(err.Error()), feed)
+			},
+		)
 	}
 }
 

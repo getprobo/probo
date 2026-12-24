@@ -71,12 +71,12 @@ func NewCertificate(
 	}
 }
 
-func (c *Certificate) DecryptPrivateKey(encryptionKey cipher.EncryptionKey) ([]byte, error) {
+func (c *Certificate) DecryptPrivateKey(ctx context.Context, encryptionKey cipher.Backend) ([]byte, error) {
 	if len(c.EncryptedSSLPrivateKey) == 0 {
 		return nil, nil
 	}
 
-	decrypted, err := cipher.Decrypt(c.EncryptedSSLPrivateKey, encryptionKey)
+	decrypted, err := encryptionKey.Decrypt(ctx, "encrypted_ssl_private_key", c.EncryptedSSLPrivateKey)
 	if err != nil {
 		return nil, fmt.Errorf("cannot decrypt SSL private key: %w", err)
 	}
@@ -84,13 +84,13 @@ func (c *Certificate) DecryptPrivateKey(encryptionKey cipher.EncryptionKey) ([]b
 	return decrypted, nil
 }
 
-func (c *Certificate) EncryptPrivateKey(privateKeyPEM []byte, encryptionKey cipher.EncryptionKey) error {
+func (c *Certificate) EncryptPrivateKey(ctx context.Context, privateKeyPEM []byte, encryptionKey cipher.Backend) error {
 	if len(privateKeyPEM) == 0 {
 		c.EncryptedSSLPrivateKey = nil
 		return nil
 	}
 
-	encrypted, err := cipher.Encrypt(privateKeyPEM, encryptionKey)
+	encrypted, err := encryptionKey.Encrypt(ctx, "encrypted_ssl_private_key", privateKeyPEM)
 	if err != nil {
 		return fmt.Errorf("cannot encrypt SSL private key: %w", err)
 	}
@@ -100,15 +100,16 @@ func (c *Certificate) EncryptPrivateKey(privateKeyPEM []byte, encryptionKey ciph
 	return nil
 }
 
-func (c *Certificate) ParseCertificate(encryptionKey cipher.EncryptionKey) error {
+func (c *Certificate) ParseCertificate(ctx context.Context, encryptionKey cipher.Backend) error {
 	if len(c.SSLCertificatePEM) == 0 {
 		return fmt.Errorf("no certificate PEM data")
 	}
 
-	privateKeyPEM, err := c.DecryptPrivateKey(encryptionKey)
+	privateKeyPEM, err := c.DecryptPrivateKey(ctx, encryptionKey)
 	if err != nil {
 		return fmt.Errorf("cannot decrypt private key: %w", err)
 	}
+	defer clear(privateKeyPEM)
 
 	if len(privateKeyPEM) == 0 {
 		return fmt.Errorf("no private key data")
@@ -737,65 +738,6 @@ WHERE
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
 		return fmt.Errorf("cannot query certificates with pending challenges: %w", err)
-	}
-
-	result, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Certificate])
-	if err != nil {
-		return fmt.Errorf("cannot collect certificates: %w", err)
-	}
-
-	*certificates = result
-
-	return nil
-}
-
-// LoadActiveReferenced loads active certificates that are still referenced by
-// at least one custom domain. Certificates left behind after a domain is
-// deleted must not be warmed into the TLS cache or served by SNI alone.
-func (certificates *Certificates) LoadActiveReferenced(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-) error {
-	q := `
-SELECT
-	id,
-	hostname,
-	http_challenge_token,
-	http_challenge_key_auth,
-	http_challenge_url,
-	http_order_url,
-	ssl_certificate,
-	encrypted_ssl_private_key,
-	ssl_certificate_chain,
-	status,
-	ssl_expires_at,
-	ssl_retry_count,
-	ssl_last_attempt_at,
-	provisioning_error,
-	created_at,
-	updated_at
-FROM
-	certificates
-WHERE
-	%s
-	AND status = @status
-	AND ssl_certificate IS NOT NULL
-	AND EXISTS (
-		SELECT 1
-		FROM custom_domains
-		WHERE custom_domains.certificate_id = certificates.id
-	)
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.NamedArgs{"status": string(CertificateStatusActive)}
-	maps.Copy(args, scope.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query active referenced certificates: %w", err)
 	}
 
 	result, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Certificate])

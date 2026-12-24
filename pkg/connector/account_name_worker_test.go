@@ -21,11 +21,97 @@
 package connector
 
 import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/httpclient"
+	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/internal/test"
+	"go.probo.inc/probo/pkg/connectorprotocol"
+	"go.probo.inc/probo/pkg/connectorprotocol/provider"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/cipher"
+	"go.probo.inc/probo/pkg/gid"
 )
+
+func TestNewHTTPNameResolver_RefreshPreservesMigratedSecrets(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"access_token":"new","token_type":"Bearer","expires_in":3600}`))
+	}))
+	t.Cleanup(server.Close)
+
+	h := accountNameHandler{
+		encryptionKey:     cipher.EncryptionKey{},
+		connectorRegistry: connectorprotocol.NewConnectorRegistry(),
+		providerRegistry:  provider.NewBuiltinRegistry(),
+	}
+	require.NoError(t, h.connectorRegistry.Register(
+		string(coredata.ConnectorProviderAsana),
+		&connectorprotocol.OAuth2Connector{ClientID: "test", ClientSecret: "test", TokenURL: server.URL},
+	))
+
+	db := test.PGClient(t)
+	tenantID := gid.NewTenantID()
+	scope := coredata.NewScope(tenantID, gid.Nil)
+	now := time.Now()
+	org := coredata.Organization{
+		ID:        gid.New(tenantID, coredata.OrganizationEntityType),
+		TenantID:  tenantID,
+		Name:      "Asana refresh",
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	row := coredata.Connector{
+		ID:             gid.New(tenantID, coredata.ConnectorEntityType),
+		OrganizationID: org.ID,
+		Provider:       coredata.ConnectorProviderAsana,
+		Protocol:       coredata.ConnectorProtocolOAuth2,
+		Name:           "Asana",
+		Connection:     &connectorprotocol.OAuth2Connection{AccessToken: "old", RefreshToken: "refresh", ExpiresAt: now.Add(-time.Hour)},
+		RawSettings:    []byte(`{"webhooks":{"project":{"secret":"legacy"}}}`),
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+
+	const migrated = `{"webhooks":{"project":{"secret":"migrated"}}}`
+
+	rollback := errors.New("roll back fixture")
+	err := db.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		if err := org.Insert(ctx, tx); err != nil {
+			return err
+		}
+
+		if err := row.Insert(ctx, tx, scope, h.encryptionKey); err != nil {
+			return err
+		}
+
+		if _, err := tx.Exec(ctx, `UPDATE connectors SET settings = $1 WHERE id = $2`, migrated, row.ID); err != nil {
+			return err
+		}
+
+		if _, err := h.newHTTPNameResolver(ctx, tx, scope, &row, httpclient.WithSSRFAllowLoopback()); err != nil {
+			return err
+		}
+
+		if err := row.LoadByID(ctx, tx, scope, row.ID, h.encryptionKey); err != nil {
+			return err
+		}
+
+		return rollback
+	})
+	require.ErrorIs(t, err, rollback)
+	assert.Equal(t, "new", connectorprotocol.OAuth2ConnectionOf(row.Connection).AccessToken)
+	assert.JSONEq(t, migrated, string(row.RawSettings))
+}
 
 func TestNameSyncBackoff(t *testing.T) {
 	t.Parallel()

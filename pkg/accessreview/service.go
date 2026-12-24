@@ -40,7 +40,7 @@ import (
 type (
 	Service struct {
 		pg                *pg.Client
-		encryptionKey     cipher.EncryptionKey
+		encryptionKey     cipher.Backend
 		connectorRegistry *connectorprotocol.Registry
 		providerRegistry  *provider.Registry
 		federation        *identityfederation.Issuer
@@ -105,7 +105,7 @@ func WithIdentityFederation(issuer *identityfederation.Issuer) Option {
 
 func NewService(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	connectorRegistry *connectorprotocol.Registry,
 	providerRegistry *provider.Registry,
 	logger *log.Logger,

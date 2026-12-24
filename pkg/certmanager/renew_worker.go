@@ -24,7 +24,6 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.gearno.de/kit/worker"
 	"go.probo.inc/probo/pkg/coredata"
-	"go.probo.inc/probo/pkg/crypto/cipher"
 )
 
 // RenewalWindow is how long before expiry an active certificate is renewed.
@@ -32,26 +31,20 @@ import (
 const RenewalWindow = 30 * 24 * time.Hour
 
 type renewHandler struct {
-	pg            *pg.Client
-	encryptionKey cipher.EncryptionKey
-	logger        *log.Logger
+	pg     *pg.Client
+	logger *log.Logger
 }
 
-var (
-	_ worker.Handler[coredata.Certificate] = (*renewHandler)(nil)
-	_ worker.StaleRecoverer                = (*renewHandler)(nil)
-)
+var _ worker.Handler[coredata.Certificate] = (*renewHandler)(nil)
 
 func NewRenewWorker(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
 	logger *log.Logger,
 	opts ...worker.Option,
 ) *worker.Worker[coredata.Certificate] {
 	h := &renewHandler{
-		pg:            pgClient,
-		encryptionKey: encryptionKey,
-		logger:        logger,
+		pg:     pgClient,
+		logger: logger,
 	}
 
 	return worker.New(
@@ -134,37 +127,6 @@ func (h *renewHandler) Process(ctx context.Context, certificate coredata.Certifi
 				"prepared certificate for renewal",
 				log.String("hostname", fullCertificate.Hostname),
 			)
-
-			return nil
-		},
-	)
-}
-
-func (h *renewHandler) RecoverStale(ctx context.Context) error {
-	return h.pg.WithConn(
-		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			var caches coredata.CachedCertificates
-
-			cacheCount, err := caches.CountAll(ctx, conn)
-			if err != nil {
-				return fmt.Errorf("cannot count certificate cache: %w", err)
-			}
-
-			if cacheCount == 0 {
-				h.logger.InfoCtx(ctx, "certificate cache is empty, rebuilding from certificates")
-
-				warmer := NewCacheStore(h.pg, h.encryptionKey, h.logger)
-				if err := warmer.WarmCache(ctx); err != nil {
-					return fmt.Errorf("cannot rebuild certificate cache: %w", err)
-				}
-
-				h.logger.InfoCtx(ctx, "certificate cache rebuilt successfully")
-			}
-
-			if err := caches.CleanExpired(ctx, conn); err != nil {
-				return fmt.Errorf("cannot clean certificate cache: %w", err)
-			}
 
 			return nil
 		},
