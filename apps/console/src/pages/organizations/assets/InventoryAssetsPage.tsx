@@ -369,7 +369,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     : undefined;
   const showRegions = canDelete || canUpdate;
   const showPublish = view === "active" && canPublish;
-  const showActionsMenu = canCreate || canRefresh || showRegions || showPublish;
+  const showActionsMenu = canCreate || canRefresh || showRegions;
   const selectLabel = selecting ? t("list.actions.doneSelecting") : t("list.actions.select");
   const kindChoices = kindOptions(organization.inventoryAssetKinds, kinds);
   const knownProviders = organization.inventoryAssetProviders;
@@ -402,12 +402,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     listRefetchRef.current?.();
   }
 
-  const publishBlocked = view === "active" && hasFilter && selectedIds.length === 0;
-  const publishLabel = view === "active" && selectedIds.length > 0
+  const publishLabel = selectedIds.length > 0
     ? t("list.actions.publishThese", { count: selectedIds.length })
-    : publishBlocked
-      ? t("list.actions.publishNeedsSelection")
-      : t("list.actions.publishAll");
+    : t("list.actions.publish");
 
   const allSelected = totalCount > 0 && selectedIds.length === totalCount;
 
@@ -602,31 +599,18 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                     {t("list.actions.add")}
                   </DropdownItem>
                 )}
-                {showPublish && (
-                  <DropdownItem
-                    iconStart={<UploadSimpleIcon />}
-                    disabled={publishBlocked}
-                    onClick={() => {
-                      if (!publishBlocked) {
-                        setPublishOpen(true);
-                      }
-                    }}
-                  >
-                    {publishLabel}
-                  </DropdownItem>
-                )}
               </DropdownPopup>
             </Dropdown>
           )}
         </div>
       </div>
-      {showPublish && !publishBlocked && (
+      {showPublish && hasSelection && (
         <PublishAssetListDialog
           open={publishOpen}
           onOpenChange={setPublishOpen}
           organizationKey={organization}
           title={publishLabel}
-          assetIds={selectedIds.length > 0 ? selectedIds : undefined}
+          assetIds={selectedIds}
           onPublished={(publishedDocumentId) => {
             void navigate(
               `/organizations/${organizationId}/governance/documents/${publishedDocumentId}`,
@@ -830,6 +814,19 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 onClick={markSelectedReviewed}
               >
                 {t("list.actions.markAsReviewed")}
+              </Button>
+            )}
+            {showPublish && (
+              <Button
+                variant="ghost"
+                color="neutral"
+                iconStart={<UploadSimpleIcon />}
+                disabled={!hasSelection}
+                onClick={() => {
+                  setPublishOpen(true);
+                }}
+              >
+                {t("list.actions.publish")}
               </Button>
             )}
             {view === "active" && canDelete && (
