@@ -221,7 +221,9 @@ export const assetListRow = tv({
   variants: {
     unmarked: {
       true: {
-        row: "bg-indigo-2 hover:bg-indigo-3",
+        // Paint the wash on the cells. A row background covers the
+        // collapsed sand-a3 separators, so those lines disappear.
+        row: "[&_td]:bg-indigo-2 [&_th]:bg-indigo-2 hover:[&_td]:bg-indigo-3 hover:[&_th]:bg-indigo-3",
       },
     },
   },
