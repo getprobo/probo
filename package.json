@@ -29,12 +29,26 @@
   "overrides": {
     "@langchain/classic": "1.0.41",
     "@langchain/community": "1.1.29",
+    "@browserbasehq/stagehand": "^4.5.0",
+    "@n8n/utils": {
+      "semver": "^7.8.6"
+    },
+    "@oclif/core": {
+      "minimatch": "^11.0.10"
+    },
+    "@ts-morph/common": {
+      "minimatch": "^11.0.10"
+    },
     "argparse": "2.0.1",
+    "axios": "1.22.0",
+    "css-select": "^7.0.0",
     "deepmerge": "npm:deepmerge-ts@8.0.2",
+    "domutils": "^4.1.2",
     "glob": "14.0.6",
     "handlebars": "4.7.10",
     "html-to-text": "10.0.1",
-    "postcss-selector-parser": "^7.1.6",
+    "htmlparser2": "^12.0.0",
+    "postcss-selector-parser": "^7.2.1",
     "qs": "^6.16.0",
     "stream-json": "^3.6.0",
     "typescript": "6.0.3",

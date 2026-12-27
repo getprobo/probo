@@ -38,29 +38,30 @@ enum NotificationType
         )
 }
 
-enum NotificationEmailDelivery
-    @goModel(model: "go.probo.inc/probo/pkg/coredata.NotificationEmailDelivery") {
+enum NotificationDelivery
+    @goModel(model: "go.probo.inc/probo/pkg/coredata.NotificationDelivery") {
     NONE
         @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.NotificationEmailDeliveryNone"
+            value: "go.probo.inc/probo/pkg/coredata.NotificationDeliveryNone"
         )
     EACH
         @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.NotificationEmailDeliveryEach"
+            value: "go.probo.inc/probo/pkg/coredata.NotificationDeliveryEach"
         )
     REMINDERS
         @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.NotificationEmailDeliveryReminders"
+            value: "go.probo.inc/probo/pkg/coredata.NotificationDeliveryReminders"
         )
     WEEKLY
         @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.NotificationEmailDeliveryWeekly"
+            value: "go.probo.inc/probo/pkg/coredata.NotificationDeliveryWeekly"
         )
 }
 
 type NotificationPreference {
     type: NotificationType!
-    email: NotificationEmailDelivery!
+    email: NotificationDelivery!
+    slack: NotificationDelivery!
 }
 
 extend type Mutation {
@@ -74,7 +75,8 @@ extend type Mutation {
 input UpdateNotificationPreferenceInput {
     organizationId: ID!
     type: NotificationType!
-    email: NotificationEmailDelivery!
+    email: NotificationDelivery
+    slack: NotificationDelivery
 }
 
 type UpdateNotificationPreferencePayload {

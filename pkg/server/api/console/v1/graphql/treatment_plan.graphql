@@ -60,6 +60,7 @@ type TreatmentPlan implements Node {
     description: String
     dueDate: Datetime
     owner: Profile @goField(forceResolver: true)
+    document: Document @goField(forceResolver: true)
     organization: Organization @goField(forceResolver: true)
 
     findings(
@@ -140,6 +141,9 @@ extend type Mutation {
     deleteTreatmentPlanTaskMapping(
         input: DeleteTreatmentPlanTaskMappingInput!
     ): DeleteTreatmentPlanTaskMappingPayload!
+    publishTreatmentPlan(
+        input: PublishTreatmentPlanInput!
+    ): PublishTreatmentPlanPayload!
 }
 
 input CreateTreatmentPlanInput {
@@ -227,4 +231,15 @@ type DeleteTreatmentPlanTaskMappingPayload {
     deletedTreatmentPlanId: ID!
     deletedTaskId: ID!
     treatmentPlan: TreatmentPlan!
+}
+
+input PublishTreatmentPlanInput {
+    treatmentPlanId: ID!
+    approverIds: [ID!]
+    minor: Boolean!
+}
+
+type PublishTreatmentPlanPayload {
+    documentEdge: DocumentEdge!
+    documentVersionEdge: DocumentVersionEdge!
 }

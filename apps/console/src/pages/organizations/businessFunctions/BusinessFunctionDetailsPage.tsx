@@ -85,7 +85,7 @@ export const businessFunctionDetailsPageQuery = graphql`
           edges {
             node {
               id
-              name
+              displayName
             }
           }
           pageInfo {
@@ -97,6 +97,7 @@ export const businessFunctionDetailsPageQuery = graphql`
             node {
               id
               name
+              websiteUrl
             }
           }
           pageInfo {
@@ -133,7 +134,7 @@ const updateBusinessFunctionMutation = graphql`
           edges {
             node {
               id
-              name
+              displayName
             }
           }
           pageInfo {
@@ -145,6 +146,7 @@ const updateBusinessFunctionMutation = graphql`
             node {
               id
               name
+              websiteUrl
             }
           }
           pageInfo {
@@ -227,7 +229,11 @@ export function BusinessFunctionDetailsPage({
     ),
   );
 
-  const assets = businessFunction.assets?.edges.map(edge => edge.node) ?? [];
+  const assets = (businessFunction.assets?.edges.map(edge => edge.node) ?? [])
+    .map(asset => ({
+      ...asset,
+      displayName: asset.displayName,
+    }));
   const assetIds = assets.map(asset => asset.id);
   const thirdParties = businessFunction.thirdParties?.edges.map(edge => edge.node) ?? [];
   const thirdPartyIds = thirdParties.map(thirdParty => thirdParty.id);
@@ -481,7 +487,7 @@ export function BusinessFunctionDetailsPage({
               name="thirdPartyIds"
               selectedThirdParties={thirdParties}
               label={t("businessFunctionDetailsPage.fields.thirdParties")}
-              disabled={!canEditDependencies}
+              readOnly={!canEditDependencies}
             />
 
             <div className="flex justify-end">

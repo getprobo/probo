@@ -42,6 +42,7 @@ type (
 		Description    *string    `db:"description"`
 		OwnerID        *gid.GID   `db:"owner_profile_id"`
 		DueDate        *time.Time `db:"due_date"`
+		DocumentID     *gid.GID   `db:"document_id"`
 		CreatedAt      time.Time  `db:"created_at"`
 		UpdatedAt      time.Time  `db:"updated_at"`
 	}
@@ -113,6 +114,7 @@ SELECT
 	description,
 	owner_profile_id,
 	due_date,
+	document_id,
 	created_at,
 	updated_at
 FROM
@@ -121,6 +123,56 @@ WHERE
 	%s
 	AND id = @treatment_plan_id
 LIMIT 1;
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"treatment_plan_id": treatmentPlanID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query treatment plan: %w", err)
+	}
+
+	plan, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[TreatmentPlan])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect treatment plan: %w", err)
+	}
+
+	*p = plan
+
+	return nil
+}
+
+func (p *TreatmentPlan) LoadByIDForUpdate(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	treatmentPlanID gid.GID,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	title,
+	description,
+	owner_profile_id,
+	due_date,
+	document_id,
+	created_at,
+	updated_at
+FROM
+	treatment_plans
+WHERE
+	%s
+	AND id = @treatment_plan_id
+LIMIT 1
+FOR UPDATE;
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
@@ -161,6 +213,7 @@ INSERT INTO treatment_plans (
 	description,
 	owner_profile_id,
 	due_date,
+	document_id,
 	created_at,
 	updated_at
 )
@@ -172,6 +225,7 @@ VALUES (
 	@description,
 	@owner_profile_id,
 	@due_date,
+	@document_id,
 	@created_at,
 	@updated_at
 )
@@ -185,6 +239,7 @@ VALUES (
 		"description":      p.Description,
 		"owner_profile_id": p.OwnerID,
 		"due_date":         p.DueDate,
+		"document_id":      p.DocumentID,
 		"created_at":       p.CreatedAt,
 		"updated_at":       p.UpdatedAt,
 	}
@@ -208,6 +263,7 @@ SET
 	description = @description,
 	owner_profile_id = @owner_profile_id,
 	due_date = @due_date,
+	document_id = @document_id,
 	updated_at = @updated_at
 WHERE
 	%s
@@ -222,6 +278,7 @@ WHERE
 		"description":      p.Description,
 		"owner_profile_id": p.OwnerID,
 		"due_date":         p.DueDate,
+		"document_id":      p.DocumentID,
 		"updated_at":       p.UpdatedAt,
 	}
 	maps.Copy(args, scope.SQLArguments())
@@ -277,6 +334,7 @@ SELECT
 	description,
 	owner_profile_id,
 	due_date,
+	document_id,
 	created_at,
 	updated_at
 FROM
@@ -352,6 +410,7 @@ SELECT
 	description,
 	owner_profile_id,
 	due_date,
+	document_id,
 	created_at,
 	updated_at
 FROM
@@ -441,6 +500,7 @@ SELECT
 	description,
 	owner_profile_id,
 	due_date,
+	document_id,
 	created_at,
 	updated_at
 FROM
@@ -513,4 +573,37 @@ WHERE
 	}
 
 	return count, nil
+}
+
+func (p TreatmentPlan) ClearDocumentIDByDocumentIDs(
+	ctx context.Context,
+	conn pg.Tx,
+	documentIDs []gid.GID,
+) error {
+	ids := make([]string, len(documentIDs))
+	for i, id := range documentIDs {
+		ids[i] = id.String()
+	}
+
+	_, err := conn.Exec(
+		ctx,
+		`
+UPDATE
+	treatment_plans
+SET
+	document_id = NULL,
+	updated_at = @now
+WHERE
+	document_id = ANY(@ids)
+`,
+		pgx.StrictNamedArgs{
+			"ids": ids,
+			"now": time.Now(),
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("cannot clear treatment plan document references: %w", err)
+	}
+
+	return nil
 }

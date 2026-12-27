@@ -202,15 +202,17 @@ func parkSlackbotMessage(
 	message.UpdatedAt = now
 	scope := coredata.NewScopeFromObjectID(message.ID)
 
-	require.NoError(
-		t,
-		handler.pg.WithTx(
-			t.Context(),
-			func(ctx context.Context, tx pg.Tx) error {
-				return message.UpdateDeliveryState(ctx, tx, scope)
-			},
-		),
+	err := handler.pg.WithTx(
+		t.Context(),
+		func(ctx context.Context, tx pg.Tx) error {
+			return message.UpdateDeliveryState(ctx, tx, scope)
+		},
 	)
+	if errors.Is(err, coredata.ErrResourceNotFound) {
+		return
+	}
+
+	require.NoError(t, err)
 }
 
 func claimExactSlackbotMessage(

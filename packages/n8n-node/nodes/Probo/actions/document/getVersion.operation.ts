@@ -63,6 +63,7 @@ export async function execute(
 					changelog
 					classification
 					documentType
+					effectiveDate
 					publishedAt
 					createdAt
 					updatedAt

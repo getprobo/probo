@@ -37,6 +37,7 @@ import (
 	"go.probo.inc/probo/packages/emails"
 	"go.probo.inc/probo/pkg/awsconfig"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/html2pdf"
 	"go.probo.inc/probo/pkg/mail"
@@ -374,7 +375,7 @@ func (s FrameworkService) writeFrameworkDocumentPDFBatch(
 ) error {
 	type preparedFrameworkDocument struct {
 		name     string
-		prepared *preparedDocumentExport
+		prepared *document.PreparedExport
 	}
 
 	var prepared []preparedFrameworkDocument
@@ -384,14 +385,13 @@ func (s FrameworkService) writeFrameworkDocumentPDFBatch(
 		func(ctx context.Context, conn pg.Tx) error {
 			prepared = make([]preparedFrameworkDocument, 0, len(documents))
 
-			for _, document := range documents {
-				item, err := prepareDocumentExport(
+			for _, doc := range documents {
+				item, err := s.svc.documents.PrepareExport(
 					ctx,
 					conn,
 					scope,
-					document.versionID,
-					ExportPDFOptions{WithSignatures: true},
-					s.svc.logger,
+					doc.versionID,
+					document.ExportPDFOptions{WithSignatures: true},
 				)
 				if err != nil {
 					return fmt.Errorf("cannot export document PDF: %w", err)
@@ -400,7 +400,7 @@ func (s FrameworkService) writeFrameworkDocumentPDFBatch(
 				prepared = append(
 					prepared,
 					preparedFrameworkDocument{
-						name:     document.name,
+						name:     doc.name,
 						prepared: item,
 					},
 				)
@@ -414,7 +414,7 @@ func (s FrameworkService) writeFrameworkDocumentPDFBatch(
 	}
 
 	for i := range prepared {
-		exportedPDF, err := renderPreparedDocumentExport(ctx, s.svc, s.html2pdfConverter, prepared[i].prepared)
+		exportedPDF, err := s.svc.documents.RenderPreparedExport(ctx, prepared[i].prepared)
 		if err != nil {
 			return fmt.Errorf("cannot export document PDF: %w", err)
 		}

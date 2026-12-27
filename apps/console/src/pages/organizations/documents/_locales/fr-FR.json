@@ -98,6 +98,10 @@
       "addApprover": "Ajouter un approbateur",
       "removeApprover": "Retirer {{name}}"
     },
+    "moreDetails": {
+      "title": "Plus de détails",
+      "effectiveDate": "Date d'entrée en vigueur"
+    },
     "controls": {
       "title": "Contrôles",
       "search": "Rechercher les contrôles liés",

@@ -98,6 +98,10 @@
       "addApprover": "Goedkeurder toevoegen",
       "removeApprover": "{{name}} verwijderen"
     },
+    "moreDetails": {
+      "title": "Meer details",
+      "effectiveDate": "Ingangsdatum"
+    },
     "controls": {
       "title": "Controls",
       "search": "Gekoppelde controls zoeken",

@@ -46,6 +46,7 @@ import { tv } from "tailwind-variants";
 
 import { Button } from "../../Atoms/Button/Button";
 import { IconCrossLargeX } from "../../Atoms/Icons";
+import { OverlayPortalRootContext } from "../../lib/overlayPortalRoot";
 
 export const dialog = tv({
   slots: {
@@ -56,6 +57,9 @@ export const dialog = tv({
     header: "flex justify-between items-center p-3 border-b border-b-border-low",
     title: "text-sm font-medium text-txt-primary",
     footer: "flex justify-end items-center p-3 border-t border-t-border-low gap-2",
+    // Holds v2 popups opened from this dialog. In the body they would sit
+    // below the overlay, and Radix disables pointer events there.
+    overlayRoot: "pointer-events-none fixed inset-0 z-10 [&>*]:pointer-events-auto",
   },
 });
 
@@ -93,9 +97,10 @@ export function Dialog({
   onOpenChange: onOpenChangeProp,
   closable = true,
 }: Props) {
-  const { overlay, content, header, title: titleClassname } = dialog();
+  const { overlay, content, header, title: titleClassname, overlayRoot: overlayRootClassname } = dialog();
   const [open, setOpen] = useState(!!defaultOpen);
   const contentRef = useRef<HTMLDivElement>(null);
+  const [overlayRoot, setOverlayRoot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (ref) {
@@ -143,8 +148,17 @@ export function Dialog({
     }
   };
 
+  // Radix sees Escape before the popup does. Let the first press close the
+  // popup and keep the dialog.
+  const keepOpenWhenPopupIsOpen = (event: KeyboardEvent) => {
+    if (overlayRoot?.querySelector("[data-open]") != null) {
+      event.preventDefault();
+    }
+  };
+
   const contentProps = closable
     ? {
+        onEscapeKeyDown: keepOpenWhenPopupIsOpen,
         onPointerDownOutside: preventDismissWhenPointerIsInsideContent,
         onInteractOutside: (event: Event) => {
           const target = event.target;
@@ -201,7 +215,10 @@ export function Dialog({
                   </Close>
                 )
               )}
-          {children}
+          <OverlayPortalRootContext.Provider value={overlayRoot}>
+            {children}
+          </OverlayPortalRootContext.Provider>
+          <div ref={setOverlayRoot} className={overlayRootClassname()} data-dialog-overlay-root="" />
         </Content>
       </Portal>
     </Root>

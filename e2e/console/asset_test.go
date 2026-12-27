@@ -140,6 +140,7 @@ func TestAsset_Update(t *testing.T) {
 				asset {
 					id
 					name
+					displayName
 					amount
 					dataTypesStored
 				}
@@ -150,10 +151,11 @@ func TestAsset_Update(t *testing.T) {
 	var result struct {
 		UpdateAsset struct {
 			Asset struct {
-				ID              string `json:"id"`
-				Name            string `json:"name"`
-				Amount          int    `json:"amount"`
-				DataTypesStored string `json:"dataTypesStored"`
+				ID              string  `json:"id"`
+				Name            string  `json:"name"`
+				DisplayName     *string `json:"displayName"`
+				Amount          int     `json:"amount"`
+				DataTypesStored string  `json:"dataTypesStored"`
 			} `json:"asset"`
 		} `json:"updateAsset"`
 	}
@@ -169,7 +171,9 @@ func TestAsset_Update(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, assetID, result.UpdateAsset.Asset.ID)
-	assert.Equal(t, "Updated Asset Name", result.UpdateAsset.Asset.Name)
+	assert.Equal(t, "Test Asset", result.UpdateAsset.Asset.Name)
+	require.NotNil(t, result.UpdateAsset.Asset.DisplayName)
+	assert.Equal(t, "Updated Asset Name", *result.UpdateAsset.Asset.DisplayName)
 	assert.Equal(t, 20, result.UpdateAsset.Asset.Amount)
 }
 
@@ -459,23 +463,26 @@ func TestAsset_ChangeHistory(t *testing.T) {
 		query($id: ID!) {
 			node(id: $id) {
 				__typename
-				... on Asset { id name }
+				... on Asset { id name displayName }
 			}
 		}
 	`
 
 	var node struct {
 		Node struct {
-			Typename string `json:"__typename"`
-			ID       string `json:"id"`
-			Name     string `json:"name"`
+			Typename    string  `json:"__typename"`
+			ID          string  `json:"id"`
+			Name        string  `json:"name"`
+			DisplayName *string `json:"displayName"`
 		} `json:"node"`
 	}
 
 	err = owner.Execute(nodeQuery, map[string]any{"id": assetID}, &node)
 	require.NoError(t, err)
 	assert.Equal(t, "Asset", node.Node.Typename)
-	assert.Equal(t, "Tracked asset renamed", node.Node.Name)
+	assert.Equal(t, "Tracked asset", node.Node.Name)
+	require.NotNil(t, node.Node.DisplayName)
+	assert.Equal(t, "Tracked asset renamed", *node.Node.DisplayName)
 
 	events = listAssetChangeEvents(t, owner, assetID)
 	require.NotEmpty(t, events)
@@ -583,6 +590,83 @@ func TestAsset_TagChangeHistory(t *testing.T) {
 	missed := detachTag(t, owner, assetID, tagID)
 	assert.False(t, missed.DetachTag.Detached)
 	assert.Len(t, listAssetChangeEvents(t, owner, assetID), 3)
+}
+
+func TestAsset_ApplyTagChangesRecordsOneHistoryRow(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	profileID := factory.CreateUser(owner)
+
+	const createQuery = `
+		mutation($input: CreateAssetInput!) {
+			createAsset(input: $input) {
+				assetEdge { node { id } }
+			}
+		}
+	`
+
+	var created struct {
+		CreateAsset struct {
+			AssetEdge struct {
+				Node struct {
+					ID string `json:"id"`
+				} `json:"node"`
+			} `json:"assetEdge"`
+		} `json:"createAsset"`
+	}
+
+	err := owner.Execute(createQuery, map[string]any{
+		"input": map[string]any{
+			"organizationId":  owner.GetOrganizationID().String(),
+			"name":            "Several tags",
+			"amount":          1,
+			"ownerId":         profileID,
+			"assetType":       "VIRTUAL",
+			"dataTypesStored": "None",
+		},
+	}, &created)
+	require.NoError(t, err)
+
+	assetID := created.CreateAsset.AssetEdge.Node.ID
+	alphaID := createTag(t, owner, "alpha")
+	betaID := createTag(t, owner, "beta")
+
+	const applyQuery = `
+		mutation($input: ApplyTagChangesInput!) {
+			applyTagChanges(input: $input) {
+				attachedTags { id name }
+			}
+		}
+	`
+
+	var applied struct {
+		ApplyTagChanges struct {
+			AttachedTags []struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"attachedTags"`
+		} `json:"applyTagChanges"`
+	}
+
+	err = owner.Execute(applyQuery, map[string]any{
+		"input": map[string]any{
+			"resourceId":     assetID,
+			"organizationId": owner.GetOrganizationID().String(),
+			"attachTagIds":   []string{alphaID, betaID},
+			"detachTagIds":   []string{},
+			"createNames":    []string{},
+		},
+	}, &applied)
+	require.NoError(t, err)
+	require.Len(t, applied.ApplyTagChanges.AttachedTags, 2)
+
+	events := listAssetChangeEvents(t, owner, assetID)
+	require.Len(t, events, 2)
+	assert.Equal(t, "UPDATED", events[0].ChangeType)
+	require.NotNil(t, events[0].After)
+	assert.Contains(t, *events[0].After, "alpha")
+	assert.Contains(t, *events[0].After, "beta")
 }
 
 type assetChangeEventNode struct {

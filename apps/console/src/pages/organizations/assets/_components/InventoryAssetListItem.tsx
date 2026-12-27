@@ -47,7 +47,7 @@ import { assetColumnWidth, assetListRow } from "./variants";
 const inventoryAssetListItemFragment = graphql`
   fragment InventoryAssetListItem_asset on Asset {
     id
-    name
+    displayName
     assetType
     kind
     lastSeenAt
@@ -93,6 +93,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
         year: "numeric",
       });
   const { name, mark, link, owner, seen, nameColumn, tagsColumn, contentColumn } = assetListRow();
+  const label = asset.displayName ?? "";
   const accountName = connectorAccountLabel(asset.connectorAccount);
   const kindName = assetKindLabel(asset.kind, t);
 
@@ -107,7 +108,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
                 onSelectedChange(checked);
               }
             }}
-            aria-label={t("list.actions.selectAsset", { name: asset.name })}
+            aria-label={t("list.actions.selectAsset", { name: label })}
           />
         </TableCell>
       )}
@@ -127,7 +128,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
               search: assetDetailSearch(deactivated, searchParams),
             }}
           >
-            <TruncatedText value={asset.name} color="current" focusable={false} />
+            <TruncatedText value={label} color="current" focusable={false} />
           </TableLink>
         </span>
       </TableRowHeaderCell>

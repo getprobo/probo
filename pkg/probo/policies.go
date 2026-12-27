@@ -65,13 +65,6 @@ var ViewerPolicy = policy.NewPolicy(
 		ActionControlGet, ActionControlList,
 		ActionInternalControlGet, ActionInternalControlList,
 		ActionEvidenceList,
-		ActionDocumentGet, ActionDocumentList, ActionDocumentComment,
-		ActionDocumentCommentUpdate, ActionDocumentCommentDelete,
-		ActionDocumentCommentResolve, ActionDocumentSuggest,
-		ActionDocumentVersionGet, ActionDocumentVersionList,
-		ActionDocumentRevisionGet, ActionDocumentRevisionList,
-		ActionDocumentVersionSignatureGet, ActionDocumentVersionSignatureList,
-		ActionDocumentVersionApprovalList,
 		ActionElectronicSignatureGet,
 		ActionRiskGet, ActionRiskList,
 		ActionAssetGet, ActionAssetList,
@@ -103,18 +96,6 @@ var ViewerPolicy = policy.NewPolicy(
 	).WithSID("entity-read-access").When(organizationCondition),
 
 	policy.Allow(ActionOrganizationContextGet).WithSID("organization-context-read").When(organizationCondition),
-	policy.Allow(
-		ActionDocumentVersionExportPDF, ActionDocumentVersionSign,
-	).WithSID("document-signing").When(organizationCondition),
-
-	policy.Allow(
-		ActionDocumentVersionApprove, ActionDocumentVersionReject,
-	).WithSID("document-approval").When(organizationCondition),
-
-	policy.Allow(
-		ActionEmployeeDocumentGet, ActionEmployeeDocumentList,
-		ActionEmployeeDocumentVersionExportPDF,
-	).WithSID("employee-document-access").When(organizationCondition),
 ).WithDescription("Read-only probo access for organization viewers")
 
 // AuditorPolicy defines permissions for auditor role.
@@ -141,13 +122,6 @@ var AuditorPolicy = policy.NewPolicy(
 		ActionControlGet, ActionControlList,
 		ActionInternalControlGet, ActionInternalControlList,
 		ActionEvidenceList,
-		ActionDocumentGet, ActionDocumentList, ActionDocumentComment,
-		ActionDocumentCommentUpdate, ActionDocumentCommentDelete,
-		ActionDocumentCommentResolve, ActionDocumentSuggest,
-		ActionDocumentVersionGet, ActionDocumentVersionList,
-		ActionDocumentRevisionGet, ActionDocumentRevisionList,
-		ActionDocumentVersionSignatureGet, ActionDocumentVersionSignatureList,
-		ActionDocumentVersionApprovalList,
 		ActionElectronicSignatureGet,
 		ActionRiskGet, ActionRiskList,
 		ActionAssetGet, ActionAssetList,
@@ -167,15 +141,6 @@ var AuditorPolicy = policy.NewPolicy(
 		ActionStatementOfApplicabilityGet, ActionStatementOfApplicabilityList,
 		ActionApplicabilityStatementGet, ActionApplicabilityStatementList,
 	).WithSID("entity-read-access").When(organizationCondition),
-
-	policy.Allow(
-		ActionDocumentVersionExportPDF, ActionDocumentVersionSign,
-	).WithSID("document-signing").When(organizationCondition),
-
-	policy.Allow(
-		ActionEmployeeDocumentGet, ActionEmployeeDocumentList,
-		ActionEmployeeDocumentVersionExportPDF,
-	).WithSID("employee-document-access").When(organizationCondition),
 ).WithDescription("Read-only probo access for auditors (excludes internal/employee content)")
 
 // CommonThirdPartyCatalogPolicy grants every authenticated identity
@@ -211,22 +176,7 @@ var EmployeePolicy = policy.NewPolicy(
 		ActionOrganizationGet,
 		ActionOrganizationGetLogoUrl,
 	).WithSID("org-basic-access").When(organizationCondition),
-
-	policy.Allow(
-		ActionEmployeeDocumentGet, ActionEmployeeDocumentList,
-	).WithSID("employee-document-access").When(organizationCondition),
-
-	policy.Allow(
-		ActionDocumentVersionSign,
-		ActionEmployeeDocumentVersionExportPDF,
-	).WithSID("document-version-signing").When(organizationCondition),
-
-	policy.Allow(
-		ActionDocumentVersionApprovalList,
-		ActionDocumentVersionApprove,
-		ActionDocumentVersionReject,
-	).WithSID("document-version-approval").When(organizationCondition),
-).WithDescription("Employee access - can sign documents, approve documents, and view internal content")
+).WithDescription("Employee access - basic organization access")
 
 // CompliancePortalManagerPolicy defines permissions needed to manage the
 // compliance portal and toggle portal visibility on related core entities.
@@ -240,9 +190,7 @@ var CompliancePortalManagerPolicy = policy.NewPolicy(
 	).WithSID("org-read-access").When(organizationCondition),
 
 	policy.Allow(
-		ActionDocumentGet, ActionDocumentList, ActionDocumentUpdate,
 		ActionFileUpload,
-		ActionDocumentVersionGet, ActionDocumentVersionList,
 		ActionAuditGet, ActionAuditList, ActionAuditUpdate,
 		ActionAuditFrameworkMappingCreate, ActionAuditFrameworkMappingDelete,
 		ActionAuditProgramGet, ActionAuditProgramList,
@@ -254,22 +202,12 @@ var CompliancePortalManagerPolicy = policy.NewPolicy(
 		ActionSlackConnectionList, ActionConnectorList, ActionConnectorGet,
 		ActionConnectorInitiate, ActionConnectorDelete,
 	).WithSID("compliance-portal-related-access").When(organizationCondition),
-
-	policy.Allow(
-		ActionEmployeeDocumentGet, ActionEmployeeDocumentList,
-		ActionEmployeeDocumentVersionExportPDF,
-	).WithSID("employee-document-access").When(organizationCondition),
-
-	policy.Allow(
-		ActionDocumentVersionSign,
-	).WithSID("document-version-signing").When(organizationCondition),
-).WithDescription("Access required to manage the compliance portal, sign employee policies, and toggle related entity visibility")
+).WithDescription("Access required to manage the compliance portal and toggle related entity visibility")
 
 // CompliancePortalAccessManagerPolicy defines permissions needed to review and
 // approve compliance portal visitor access requests.
 //
-// Related document, audit, report, and file reads are intentionally
-// organization-scoped: access requests reference those entities by ID, and the
+// Related audit, report, and file reads are intentionally organization-scoped: access requests reference those entities by ID, and the
 // authorizer has no request-entitlement condition yet. Callers still only load
 // the IDs attached to requests they can list.
 var CompliancePortalAccessManagerPolicy = policy.NewPolicy(
@@ -282,24 +220,13 @@ var CompliancePortalAccessManagerPolicy = policy.NewPolicy(
 	).WithSID("org-read-access").When(organizationCondition),
 
 	policy.Allow(
-		ActionDocumentGet,
-		ActionDocumentVersionGet, ActionDocumentVersionList,
 		ActionAuditGet,
 		ActionReportGet, ActionReportGetReportUrl, ActionReportDownloadUrlGet,
 		ActionFrameworkGet,
 		ActionFileGet,
 		ActionElectronicSignatureGet,
 	).WithSID("compliance-portal-access-related").When(organizationCondition),
-
-	policy.Allow(
-		ActionEmployeeDocumentGet, ActionEmployeeDocumentList,
-		ActionEmployeeDocumentVersionExportPDF,
-	).WithSID("employee-document-access").When(organizationCondition),
-
-	policy.Allow(
-		ActionDocumentVersionSign,
-	).WithSID("document-version-signing").When(organizationCondition),
-).WithDescription("Organization-scoped read of entities that portal access requests may reference, plus employee policy signing")
+).WithDescription("Organization-scoped read of entities that portal access requests may reference")
 
 // ProboPolicySet returns the PolicySet for the probo service.
 func ProboPolicySet() *iam.PolicySet {

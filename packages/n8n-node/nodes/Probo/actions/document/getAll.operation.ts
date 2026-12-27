@@ -176,6 +176,7 @@ export async function execute(
 								status
 								currentPublishedMajor
 								currentPublishedMinor
+								effectiveDate
 								archivedAt
 								createdAt
 								updatedAt

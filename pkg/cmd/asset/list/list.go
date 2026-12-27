@@ -39,6 +39,7 @@ query AssetList($id: ID!, $first: Int, $after: CursorKey, $orderBy: AssetOrder) 
           node {
             id
             name
+            displayName
             assetType
             amount
           }
@@ -54,10 +55,11 @@ query AssetList($id: ID!, $first: Int, $after: CursorKey, $orderBy: AssetOrder) 
 `
 
 type asset struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	AssetType string `json:"assetType"`
-	Amount    int    `json:"amount"`
+	ID          string  `json:"id"`
+	Name        string  `json:"name"`
+	DisplayName *string `json:"displayName"`
+	AssetType   string  `json:"assetType"`
+	Amount      int     `json:"amount"`
 }
 
 func NewCmdList(f *cmdutil.Factory) *cobra.Command {
@@ -137,9 +139,15 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 					NextCursor: nextCursor,
 					Headers:    []string{"ID", "NAME", "TYPE", "AMOUNT"},
 					Row: func(a asset) ([]string, error) {
+						name := ""
+
+						if a.DisplayName != nil {
+							name = *a.DisplayName
+						}
+
 						return []string{
 							a.ID,
-							a.Name,
+							name,
 							a.AssetType,
 							fmt.Sprintf("%d", a.Amount),
 						}, nil

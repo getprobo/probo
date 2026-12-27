@@ -99,6 +99,7 @@ export async function execute(
 				... on Asset {
 					id
 					name
+					displayName
 					amount
 					assetType
 					dataTypesStored

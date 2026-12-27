@@ -200,6 +200,7 @@ type (
 		Classification              Classification
 		Approvers                   []string
 		Description                 string
+		EffectiveDate               *time.Time
 		PublishedAt                 *time.Time
 		Signatures                  []SignatureData
 		CompanyHorizontalLogoBase64 string
@@ -356,10 +357,14 @@ type (
 	}
 
 	FindingListRow struct {
-		ReferenceID        string
-		Title              string
-		Kind               string
-		Description        string
+		ReferenceID string
+		Title       string
+		Kind        string
+		Description string
+		// DescriptionBlocks is a comma-separated sequence of ProseMirror block
+		// JSON nodes populated by BuildFindingListDocument for table-cell
+		// splicing.
+		DescriptionBlocks  string
 		Source             string
 		IdentifiedOn       string
 		RootCause          string
@@ -369,6 +374,41 @@ type (
 		Priority           string
 		Owner              string
 		DueDate            string
+	}
+
+	TreatmentPlanData struct {
+		Title            string
+		OrganizationName string
+		CreatedAt        time.Time
+		Description      string
+		Owner            string
+		DueDate          string
+		Findings         []TreatmentPlanFindingRow
+		Tasks            []TreatmentPlanTaskRow
+	}
+
+	TreatmentPlanFindingRow struct {
+		ReferenceID        string
+		Title              string
+		Kind               string
+		Status             string
+		Priority           string
+		Owner              string
+		DueDate            string
+		IdentifiedOn       string
+		Source             string
+		Description        string
+		RootCause          string
+		CorrectiveAction   string
+		EffectivenessCheck string
+	}
+
+	TreatmentPlanTaskRow struct {
+		ReferenceID string
+		Name        string
+		State       string
+		AssignedTo  string
+		Deadline    string
 	}
 
 	ObligationListData struct {

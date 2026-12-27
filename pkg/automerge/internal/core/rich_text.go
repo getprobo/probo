@@ -263,7 +263,7 @@ func (b *Engine) UpdateSpans(
 		old:    current,
 		new:    target,
 	}
-	myersDiff(hook, blockTokens(current), blockTokens(target))
+	diffBlockGraphemes(hook, current, target)
 
 	if hook.err != nil {
 		return hook.err
@@ -275,6 +275,339 @@ func (b *Engine) UpdateSpans(
 	}
 
 	return b.reconcileMarks(handle, object, desired, configuration)
+}
+
+const blockDiffThreshold = 8192
+
+type (
+	blockSpan struct {
+		start int
+		end   int
+		token string
+	}
+
+	blockEditKind uint8
+
+	blockEdit struct {
+		kind     blockEditKind
+		oldStart int
+		oldLen   int
+		newStart int
+		newLen   int
+	}
+
+	blockEditCollector struct {
+		edits []blockEdit
+	}
+
+	offsetDiffSink struct {
+		inner     diffSink
+		oldOffset int
+		newOffset int
+	}
+)
+
+const (
+	blockEditEqual blockEditKind = iota
+	blockEditDelete
+	blockEditInsert
+)
+
+func (c *blockEditCollector) failed() bool { return false }
+
+func (c *blockEditCollector) equal(oldIndex, newIndex, length int) {
+	c.edits = append(c.edits, blockEdit{
+		kind:     blockEditEqual,
+		oldStart: oldIndex,
+		oldLen:   length,
+		newStart: newIndex,
+		newLen:   length,
+	})
+}
+
+func (c *blockEditCollector) delete(oldIndex, oldLen, newIndex int) {
+	c.edits = append(c.edits, blockEdit{
+		kind:     blockEditDelete,
+		oldStart: oldIndex,
+		oldLen:   oldLen,
+		newStart: newIndex,
+	})
+}
+
+func (c *blockEditCollector) insert(oldIndex, newIndex, newLen int) {
+	c.edits = append(c.edits, blockEdit{
+		kind:     blockEditInsert,
+		oldStart: oldIndex,
+		newStart: newIndex,
+		newLen:   newLen,
+	})
+}
+
+func (s *offsetDiffSink) failed() bool { return s.inner.failed() }
+
+func (s *offsetDiffSink) equal(oldIndex, newIndex, length int) {
+	s.inner.equal(s.oldOffset+oldIndex, s.newOffset+newIndex, length)
+}
+
+func (s *offsetDiffSink) delete(oldIndex, oldLen, newIndex int) {
+	s.inner.delete(s.oldOffset+oldIndex, oldLen, s.newOffset+newIndex)
+}
+
+func (s *offsetDiffSink) insert(oldIndex, newIndex, newLen int) {
+	s.inner.insert(s.oldOffset+oldIndex, s.newOffset+newIndex, newLen)
+}
+
+// diffBlockGraphemes reconciles current into target. For small documents it
+// runs Myers directly over every grapheme so edits match upstream byte for
+// byte; for large multi-block documents it aligns whole blocks first so
+// unchanged blocks are skipped without O((N+M)D) grapheme diffing.
+func diffBlockGraphemes(hook diffSink, current, target []blockOrGrapheme) {
+	if len(current) == 0 {
+		if len(target) > 0 {
+			hook.insert(0, 0, len(target))
+		}
+
+		return
+	}
+
+	if len(target) == 0 {
+		hook.delete(0, len(current), 0)
+		return
+	}
+
+	if len(current)+len(target) < blockDiffThreshold {
+		myersDiff(hook, blockTokens(current), blockTokens(target))
+		return
+	}
+
+	oldBlocks := groupBlockSpans(current)
+	newBlocks := groupBlockSpans(target)
+
+	if len(oldBlocks) <= 1 || len(newBlocks) <= 1 {
+		myersDiff(hook, blockTokens(current), blockTokens(target))
+		return
+	}
+
+	oldBlockTokens := make([]string, len(oldBlocks))
+	for i, blk := range oldBlocks {
+		oldBlockTokens[i] = blk.token
+	}
+
+	newBlockTokens := make([]string, len(newBlocks))
+	for i, blk := range newBlocks {
+		newBlockTokens[i] = blk.token
+	}
+
+	collector := &blockEditCollector{}
+	myersDiff(collector, oldBlockTokens, newBlockTokens)
+
+	edits := collector.edits
+	for i := 0; i < len(edits) && !hook.failed(); {
+		edit := edits[i]
+		if edit.kind == blockEditEqual {
+			oldStart := oldBlocks[edit.oldStart].start
+			oldEnd := oldBlocks[edit.oldStart+edit.oldLen-1].end
+			newStart := newBlocks[edit.newStart].start
+			hook.equal(oldStart, newStart, oldEnd-oldStart)
+
+			i++
+
+			continue
+		}
+
+		// Coalesce contiguous delete/insert runs into one hunk.
+		hasDelete := false
+		hasInsert := false
+
+		var delBlockStart, delBlockEnd, insBlockStart, insBlockEnd int
+
+		for i < len(edits) && edits[i].kind != blockEditEqual {
+			e := edits[i]
+			switch e.kind {
+			case blockEditDelete:
+				if !hasDelete {
+					delBlockStart = e.oldStart
+					hasDelete = true
+				}
+
+				delBlockEnd = e.oldStart + e.oldLen
+			case blockEditInsert:
+				if !hasInsert {
+					insBlockStart = e.newStart
+					hasInsert = true
+				}
+
+				insBlockEnd = e.newStart + e.newLen
+			}
+
+			i++
+		}
+
+		switch {
+		case hasDelete && hasInsert:
+			delStart := oldBlocks[delBlockStart].start
+			delEnd := oldBlocks[delBlockEnd-1].end
+			insStart := newBlocks[insBlockStart].start
+			insEnd := newBlocks[insBlockEnd-1].end
+
+			if (delEnd-delStart)+(insEnd-insStart) <= blockDiffThreshold {
+				diffGraphemeRange(hook, current, target, delStart, delEnd, insStart, insEnd)
+			} else {
+				diffLargeBlockHunk(
+					hook,
+					current,
+					target,
+					oldBlocks[delBlockStart:delBlockEnd],
+					newBlocks[insBlockStart:insBlockEnd],
+				)
+			}
+		case hasDelete:
+			delStart := oldBlocks[delBlockStart].start
+			delEnd := oldBlocks[delBlockEnd-1].end
+			hook.delete(delStart, delEnd-delStart, 0)
+		case hasInsert:
+			insStart := newBlocks[insBlockStart].start
+			insEnd := newBlocks[insBlockEnd-1].end
+			hook.insert(0, insStart, insEnd-insStart)
+		}
+	}
+}
+
+func diffLargeBlockHunk(
+	hook diffSink,
+	current []blockOrGrapheme,
+	target []blockOrGrapheme,
+	oldHunk []blockSpan,
+	newHunk []blockSpan,
+) {
+	paired := min(len(oldHunk), len(newHunk))
+	for k := range paired {
+		if hook.failed() {
+			return
+		}
+
+		diffGraphemeRange(
+			hook,
+			current,
+			target,
+			oldHunk[k].start,
+			oldHunk[k].end,
+			newHunk[k].start,
+			newHunk[k].end,
+		)
+	}
+
+	if hook.failed() {
+		return
+	}
+
+	if len(oldHunk) > paired {
+		delStart := oldHunk[paired].start
+		delEnd := oldHunk[len(oldHunk)-1].end
+		hook.delete(delStart, delEnd-delStart, 0)
+	}
+
+	if len(newHunk) > paired {
+		insStart := newHunk[paired].start
+		insEnd := newHunk[len(newHunk)-1].end
+		hook.insert(0, insStart, insEnd-insStart)
+	}
+}
+
+func diffGraphemeRange(
+	hook diffSink,
+	current []blockOrGrapheme,
+	target []blockOrGrapheme,
+	oldStart int,
+	oldEnd int,
+	newStart int,
+	newEnd int,
+) {
+	oldTokens := blockTokens(current[oldStart:oldEnd])
+	newTokens := blockTokens(target[newStart:newEnd])
+
+	prefix := commonPrefixLen(oldTokens, 0, len(oldTokens), newTokens, 0, len(newTokens))
+	if prefix > 0 {
+		hook.equal(oldStart, newStart, prefix)
+	}
+
+	oldMidStart := prefix
+	newMidStart := prefix
+	suffix := commonSuffixLen(oldTokens, oldMidStart, len(oldTokens), newTokens, newMidStart, len(newTokens))
+	oldMidEnd := len(oldTokens) - suffix
+	newMidEnd := len(newTokens) - suffix
+
+	oldRem := oldMidEnd - oldMidStart
+	newRem := newMidEnd - newMidStart
+
+	switch {
+	case oldRem == 0 && newRem == 0:
+	case newRem == 0:
+		hook.delete(oldStart+oldMidStart, oldRem, newStart+newMidStart)
+	case oldRem == 0:
+		hook.insert(oldStart+oldMidStart, newStart+newMidStart, newRem)
+	case oldRem+newRem <= blockDiffThreshold:
+		sub := &offsetDiffSink{
+			inner:     hook,
+			oldOffset: oldStart + oldMidStart,
+			newOffset: newStart + newMidStart,
+		}
+		myersDiff(sub, oldTokens[oldMidStart:oldMidEnd], newTokens[newMidStart:newMidEnd])
+	default:
+		hook.delete(oldStart+oldMidStart, oldRem, newStart+newMidStart)
+		hook.insert(oldStart+oldMidStart, newStart+newMidStart, newRem)
+	}
+
+	if suffix > 0 && !hook.failed() {
+		hook.equal(oldStart+oldMidEnd, newStart+newMidEnd, suffix)
+	}
+}
+
+func groupBlockSpans(items []blockOrGrapheme) []blockSpan {
+	blocks := make([]blockSpan, 0)
+	start := 0
+
+	flush := func(end int) {
+		if end <= start {
+			return
+		}
+
+		var builder strings.Builder
+		if items[start].isBlock {
+			builder.WriteByte('b')
+
+			encoded, _ := json.Marshal(blockForComparison(items[start].block))
+			builder.Write(encoded)
+			builder.WriteByte(0)
+
+			for _, item := range items[start+1 : end] {
+				builder.WriteString(item.grapheme)
+			}
+		} else {
+			builder.WriteByte('t')
+
+			for _, item := range items[start:end] {
+				builder.WriteString(item.grapheme)
+			}
+		}
+
+		blocks = append(blocks, blockSpan{
+			start: start,
+			end:   end,
+			token: builder.String(),
+		})
+	}
+
+	for i, item := range items {
+		if item.isBlock && i > start {
+			flush(i)
+			start = i
+		}
+	}
+
+	flush(len(items))
+
+	return blocks
 }
 
 // blockOrGrapheme is one unit of the block-aware span diff: either a block
@@ -446,16 +779,35 @@ func (h *blockDiffHook) equal(oldIndex, _ int, length int) {
 }
 
 func (h *blockDiffHook) delete(oldIndex, oldLen, _ int) {
+	pendingDelete := 0
+
+	flush := func() {
+		if pendingDelete == 0 || h.err != nil {
+			return
+		}
+
+		h.err = h.engine.SpliceText(h.handle, uint32(h.idx), int32(pendingDelete), "")
+		pendingDelete = 0
+	}
+
 	for i := 0; i < oldLen && h.err == nil; i++ {
 		item := h.old[oldIndex+i]
 		if item.isBlock {
+			flush()
+
+			if h.err != nil {
+				return
+			}
+
 			h.err = h.engine.JoinBlock(h.handle, uint32(h.idx))
 
 			continue
 		}
 
-		h.err = h.engine.SpliceText(h.handle, uint32(h.idx), int32(item.width()), "")
+		pendingDelete += item.width()
 	}
+
+	flush()
 }
 
 func (h *blockDiffHook) insert(_ int, newIndex, newLen int) {
@@ -556,6 +908,12 @@ func desiredMarks(spans []updateSpanInput) ([]desiredMark, error) {
 	return marks, nil
 }
 
+type markRangeKey struct {
+	name  string
+	start uint32
+	end   uint32
+}
+
 // reconcileMarks removes marks that are not desired and adds the ones that are
 // missing, matching the two-phase reconciliation upstream performs.
 func (b *Engine) reconcileMarks(
@@ -567,8 +925,15 @@ func (b *Engine) reconcileMarks(
 	current := b.state.Marks(object.OpID)
 	removed := false
 
+	desiredByKey := make(map[markRangeKey][]desiredMark, len(desired))
+	for _, want := range desired {
+		key := markRangeKey{name: want.name, start: want.start, end: want.end}
+		desiredByKey[key] = append(desiredByKey[key], want)
+	}
+
 	for _, mark := range current {
-		if desiredMarkExists(desired, mark) {
+		key := markRangeKey{name: mark.Name, start: mark.Start, end: mark.End}
+		if desiredMarkExists(desiredByKey[key], mark) {
 			continue
 		}
 
@@ -590,8 +955,15 @@ func (b *Engine) reconcileMarks(
 		current = b.state.Marks(object.OpID)
 	}
 
+	currentByKey := make(map[markRangeKey][]MarkRange, len(current)+len(desired))
+	for _, mark := range current {
+		key := markRangeKey{name: mark.Name, start: mark.Start, end: mark.End}
+		currentByKey[key] = append(currentByKey[key], mark)
+	}
+
 	for _, want := range desired {
-		if markRangeMatchesAny(current, want) {
+		key := markRangeKey{name: want.name, start: want.start, end: want.end}
+		if markRangeMatchesAny(currentByKey[key], want) {
 			continue
 		}
 
@@ -606,8 +978,8 @@ func (b *Engine) reconcileMarks(
 			return err
 		}
 
-		current = append(
-			current,
+		currentByKey[key] = append(
+			currentByKey[key],
 			MarkRange{
 				Start: want.start,
 				End:   want.end,

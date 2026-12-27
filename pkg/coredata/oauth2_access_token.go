@@ -412,6 +412,29 @@ WHERE
 	return result.RowsAffected(), nil
 }
 
+func (t *OAuth2AccessToken) DeleteByRefreshTokenFamilyID(
+	ctx context.Context,
+	conn pg.Tx,
+	familyID gid.GID,
+) (int64, error) {
+	q := `
+DELETE FROM iam_oauth2_access_tokens
+WHERE
+	id IN (
+		SELECT access_token_id
+		FROM iam_oauth2_refresh_tokens
+		WHERE family_id = @family_id
+	)
+`
+
+	result, err := conn.Exec(ctx, q, pgx.StrictNamedArgs{"family_id": familyID})
+	if err != nil {
+		return 0, fmt.Errorf("cannot delete oauth2_access_tokens by refresh token family: %w", err)
+	}
+
+	return result.RowsAffected(), nil
+}
+
 func (t *OAuth2AccessToken) DeleteByIdentityID(
 	ctx context.Context,
 	conn pg.Tx,

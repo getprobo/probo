@@ -13,6 +13,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
@@ -428,6 +429,52 @@ func (r *mutationResolver) UpdateAsset(ctx context.Context, input types.UpdateAs
 	}, nil
 }
 
+// DeactivateAssetRegion is the resolver for the deactivateAssetRegion field.
+func (r *mutationResolver) DeactivateAssetRegion(ctx context.Context, input types.SetAssetRegionStatusInput) (*types.SetAssetRegionStatusPayload, error) {
+	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionAssetDelete)
+	if err != nil {
+		return nil, err
+	}
+
+	updated, err := r.probo.Assets.SetDiscoveredRegionStatus(
+		ctx,
+		scope,
+		input.OrganizationID,
+		input.ConnectorAccountID,
+		input.Region,
+		coredata.AssetStatusDeactivated,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot update asset region", err)
+	}
+
+	return &types.SetAssetRegionStatusPayload{UpdatedCount: updated}, nil
+}
+
+// RestoreAssetRegion is the resolver for the restoreAssetRegion field.
+func (r *mutationResolver) RestoreAssetRegion(ctx context.Context, input types.SetAssetRegionStatusInput) (*types.SetAssetRegionStatusPayload, error) {
+	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionAssetUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	updated, err := r.probo.Assets.SetDiscoveredRegionStatus(
+		ctx,
+		scope,
+		input.OrganizationID,
+		input.ConnectorAccountID,
+		input.Region,
+		coredata.AssetStatusActive,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot update asset region", err)
+	}
+
+	return &types.SetAssetRegionStatusPayload{UpdatedCount: updated}, nil
+}
+
 // DeleteAsset is the resolver for the deleteAsset field.
 func (r *mutationResolver) DeleteAsset(ctx context.Context, input types.DeleteAssetInput) (*types.DeleteAssetPayload, error) {
 	scope, err := r.authorize(ctx, input.AssetID, probo.ActionAssetDelete)
@@ -563,7 +610,7 @@ func (r *mutationResolver) PublishDataList(ctx context.Context, input types.Publ
 		input.Minor,
 	)
 	if err != nil {
-		if errPending, ok := errors.AsType[*probo.ErrDocumentVersionPendingApproval](err); ok {
+		if errPending, ok := errors.AsType[*documentpkg.ErrDocumentVersionPendingApproval](err); ok {
 			return nil, gqlx.Conflict(ctx, errPending)
 		}
 
@@ -598,7 +645,7 @@ func (r *mutationResolver) PublishAssetList(ctx context.Context, input types.Pub
 		input.AssetIds,
 	)
 	if err != nil {
-		if errPending, ok := errors.AsType[*probo.ErrDocumentVersionPendingApproval](err); ok {
+		if errPending, ok := errors.AsType[*documentpkg.ErrDocumentVersionPendingApproval](err); ok {
 			return nil, gqlx.Conflict(ctx, errPending)
 		}
 

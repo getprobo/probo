@@ -62,6 +62,8 @@ export type NavPermission
     | "canListRightsRequests"
     | "canListAccessReviewCampaigns"
     | "canListAccessReviewSources"
+    | "canListAccessInventoryGrants"
+    | "canListAccessInventoryChangeEvents"
     | "canGetCompliancePortal"
     | "canGetEmployeePortal"
     | "canListCookieBanners"

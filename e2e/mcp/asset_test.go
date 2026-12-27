@@ -53,6 +53,7 @@ func TestMCP_Asset_CRUD(t *testing.T) {
 		"data_types_stored": "PII",
 	}, &addResult)
 	require.NotEmpty(t, addResult.Asset.ID)
+	createdName := addResult.Asset.Name
 	assert.Equal(t, "VIRTUAL", addResult.Asset.AssetType)
 
 	// Get
@@ -69,15 +70,18 @@ func TestMCP_Asset_CRUD(t *testing.T) {
 	// Update
 	var updateResult struct {
 		Asset struct {
-			ID   string `json:"id"`
-			Name string `json:"name"`
+			ID          string  `json:"id"`
+			Name        string  `json:"name"`
+			DisplayName *string `json:"display_name"`
 		} `json:"asset"`
 	}
 	mc.CallToolInto("updateAsset", map[string]any{
 		"id":   addResult.Asset.ID,
 		"name": "Updated Asset",
 	}, &updateResult)
-	assert.Equal(t, "Updated Asset", updateResult.Asset.Name)
+	assert.Equal(t, createdName, updateResult.Asset.Name)
+	require.NotNil(t, updateResult.Asset.DisplayName)
+	assert.Equal(t, "Updated Asset", *updateResult.Asset.DisplayName)
 
 	// List
 	var listResult struct {

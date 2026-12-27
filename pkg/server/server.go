@@ -42,6 +42,7 @@ import (
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/cookiebanner"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/filemanager"
@@ -112,6 +113,7 @@ type Config struct {
 	RiskManagement          *riskmanagement.Service
 	ITAM                    *itam.Service
 	Task                    *task.Service
+	Document                *document.Service
 	Notification            *notification.Service
 	Cookie                  securecookie.Config
 	TokenSecret             string
@@ -189,6 +191,7 @@ func NewServer(cfg Config) (*Server, error) {
 		RiskManagement:           cfg.RiskManagement,
 		ITAM:                     cfg.ITAM,
 		Task:                     cfg.Task,
+		Document:                 cfg.Document,
 		Notification:             cfg.Notification,
 		Cookie:                   cfg.Cookie,
 		TokenSecret:              cfg.TokenSecret,

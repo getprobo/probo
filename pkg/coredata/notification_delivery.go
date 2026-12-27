@@ -25,52 +25,56 @@ import (
 	"fmt"
 )
 
-type NotificationEmailDelivery string
+type NotificationDelivery string
 
 const (
-	NotificationEmailDeliveryNone      NotificationEmailDelivery = "NONE"
-	NotificationEmailDeliveryEach      NotificationEmailDelivery = "EACH"
-	NotificationEmailDeliveryReminders NotificationEmailDelivery = "REMINDERS"
-	NotificationEmailDeliveryWeekly    NotificationEmailDelivery = "WEEKLY"
+	NotificationDeliveryNone      NotificationDelivery = "NONE"
+	NotificationDeliveryEach      NotificationDelivery = "EACH"
+	NotificationDeliveryReminders NotificationDelivery = "REMINDERS"
+	NotificationDeliveryWeekly    NotificationDelivery = "WEEKLY"
 
-	// NotificationEmailMaxCount is the first notice plus three reminders.
-	NotificationEmailMaxCount = 4
+	// NotificationMaxCount is the first notice plus three reminders.
+	NotificationMaxCount = 4
 )
 
 var (
-	_ fmt.Stringer             = NotificationEmailDelivery("")
-	_ encoding.TextMarshaler   = NotificationEmailDelivery("")
-	_ encoding.TextUnmarshaler = (*NotificationEmailDelivery)(nil)
+	_ fmt.Stringer             = NotificationDelivery("")
+	_ encoding.TextMarshaler   = NotificationDelivery("")
+	_ encoding.TextUnmarshaler = (*NotificationDelivery)(nil)
 )
 
-func DefaultNotificationEmailDelivery(_ NotificationType) NotificationEmailDelivery {
-	return NotificationEmailDeliveryReminders
+func DefaultNotificationEmailDelivery(_ NotificationType) NotificationDelivery {
+	return NotificationDeliveryReminders
 }
 
-func (v NotificationEmailDelivery) IsValid() bool {
+func DefaultNotificationSlackDelivery(_ NotificationType) NotificationDelivery {
+	return NotificationDeliveryNone
+}
+
+func (v NotificationDelivery) IsValid() bool {
 	switch v {
-	case NotificationEmailDeliveryNone,
-		NotificationEmailDeliveryEach,
-		NotificationEmailDeliveryReminders,
-		NotificationEmailDeliveryWeekly:
+	case NotificationDeliveryNone,
+		NotificationDeliveryEach,
+		NotificationDeliveryReminders,
+		NotificationDeliveryWeekly:
 		return true
 	}
 
 	return false
 }
 
-func (v NotificationEmailDelivery) String() string {
+func (v NotificationDelivery) String() string {
 	return string(v)
 }
 
-func (v NotificationEmailDelivery) MarshalText() ([]byte, error) {
+func (v NotificationDelivery) MarshalText() ([]byte, error) {
 	return []byte(v.String()), nil
 }
 
-func (v *NotificationEmailDelivery) UnmarshalText(text []byte) error {
-	val := NotificationEmailDelivery(text)
+func (v *NotificationDelivery) UnmarshalText(text []byte) error {
+	val := NotificationDelivery(text)
 	if !val.IsValid() {
-		return fmt.Errorf("invalid NotificationEmailDelivery value: %q", string(text))
+		return fmt.Errorf("invalid NotificationDelivery value: %q", string(text))
 	}
 
 	*v = val

@@ -353,6 +353,7 @@ func (s *Service) generateDocumentPDFOnTheFly(
 		Minor:                       version.Minor,
 		Classification:              classification,
 		Approvers:                   approverNames,
+		EffectiveDate:               version.EffectiveDate,
 		PublishedAt:                 version.PublishedAt,
 		CompanyHorizontalLogoBase64: horizontalLogoBase64,
 		BaseURL:                     s.baseURL,

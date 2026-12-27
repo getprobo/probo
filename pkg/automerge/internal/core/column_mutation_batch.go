@@ -965,29 +965,50 @@ func (b *columnMutationBatch) apply(columns *columnarState) (*columnarState, err
 		}
 	}
 
-	operations := columns.operations
-	if !b.reuseOperations ||
-		columns.shared ||
-		cap(operations) < peakOperationLength {
-		runtimeMetrics.directOperationCopies.Add(uint64(len(operations)))
-		operations = append([]opset.Operation(nil), operations...)
-	}
-
+	buildRowChain := columns.operationRows.chainDepth()+len(b.operationSplices) <= maxOperationRowIndexDepth
 	rows := columns.operationRows
 
-	for _, splice := range b.operationSplices {
-		inserted := make([]opset.Operation, len(splice.Operations))
-		for i := range splice.Operations {
-			inserted[i] = cloneOperation(splice.Operations[i])
+	canReuse := b.reuseOperations &&
+		!columns.shared &&
+		cap(columns.operations) >= peakOperationLength
+
+	var operations []opset.Operation
+
+	if len(b.operationSplices) > 1 &&
+		(!canReuse || len(b.operationSplices) > 8) &&
+		splicesAreDescendingDisjoint(b.operationSplices, len(columns.operations)) {
+		runtimeMetrics.directOperationCopies.Add(uint64(len(columns.operations)))
+		operations = applyDescendingDisjointSplices(columns.operations, b.operationSplices)
+
+		if buildRowChain {
+			for _, splice := range b.operationSplices {
+				rows = rows.withSplice(splice.Operations, splice.Index, splice.DeleteCount)
+			}
+		}
+	} else {
+		operations = columns.operations
+		if !canReuse {
+			runtimeMetrics.directOperationCopies.Add(uint64(len(operations)))
+			operations = append([]opset.Operation(nil), operations...)
 		}
 
-		operations = slices.Replace(
-			operations,
-			splice.Index,
-			splice.Index+splice.DeleteCount,
-			inserted...,
-		)
-		rows = rows.withSplice(inserted, splice.Index, splice.DeleteCount)
+		for _, splice := range b.operationSplices {
+			inserted := make([]opset.Operation, len(splice.Operations))
+			for i := range splice.Operations {
+				inserted[i] = cloneOperation(splice.Operations[i])
+			}
+
+			operations = slices.Replace(
+				operations,
+				splice.Index,
+				splice.Index+splice.DeleteCount,
+				inserted...,
+			)
+
+			if buildRowChain {
+				rows = rows.withSplice(inserted, splice.Index, splice.DeleteCount)
+			}
+		}
 	}
 
 	changes := append([]opset.Change(nil), columns.changes...)
@@ -1006,8 +1027,15 @@ func (b *columnMutationBatch) apply(columns *columnarState) (*columnarState, err
 	next.changeRows = changeRows
 
 	next.heads = append([]opset.ChangeHash(nil), b.heads...)
+
 	next.operations = operations
-	next.operationRows = rows.compacted(operations)
+
+	if buildRowChain {
+		next.operationRows = rows.compacted(operations)
+	} else {
+		next.operationRows = newOperationRowIndexFor(operations)
+	}
+
 	next.nonCanonicalOperations = columns.nonCanonicalOperations
 	clonedNonCanonicalOperations := false
 
@@ -1017,7 +1045,7 @@ func (b *columnMutationBatch) apply(columns *columnarState) (*columnarState, err
 
 	for _, change := range b.appendedChanges {
 		for _, operation := range change.Operations {
-			if _, canonical := rows.lookup(operation.ID); canonical {
+			if _, canonical := next.operationRows.lookup(operation.ID); canonical {
 				continue
 			}
 
@@ -1064,7 +1092,7 @@ func (b *columnMutationBatch) apply(columns *columnarState) (*columnarState, err
 
 	next.objectSpans = updateDirectObjectSpans(
 		spanBoundaries,
-		rows,
+		next.operationRows,
 		b.touchedObjects,
 	)
 	next.objectOrder = updateDirectObjectOrder(
@@ -1150,6 +1178,49 @@ func updateDirectObjectOrder(
 	}
 
 	return order
+}
+
+func splicesAreDescendingDisjoint(
+	splices []storage.SnapshotOperationSplice,
+	baseLen int,
+) bool {
+	for i, splice := range splices {
+		if splice.Index < 0 || splice.DeleteCount < 0 || splice.Index+splice.DeleteCount > baseLen {
+			return false
+		}
+
+		if i > 0 && splice.Index+splice.DeleteCount > splices[i-1].Index {
+			return false
+		}
+	}
+
+	return true
+}
+
+func applyDescendingDisjointSplices(
+	base []opset.Operation,
+	splices []storage.SnapshotOperationSplice,
+) []opset.Operation {
+	finalLen := len(base)
+	for _, splice := range splices {
+		finalLen += len(splice.Operations) - splice.DeleteCount
+	}
+
+	out := make([]opset.Operation, 0, finalLen)
+	pos := 0
+
+	for _, splice := range slices.Backward(splices) {
+		out = append(out, base[pos:splice.Index]...)
+		for i := range splice.Operations {
+			out = append(out, cloneOperation(splice.Operations[i]))
+		}
+
+		pos = splice.Index + splice.DeleteCount
+	}
+
+	out = append(out, base[pos:]...)
+
+	return out
 }
 
 func (s *State) promoteDirectCommit(columns *columnarState) {

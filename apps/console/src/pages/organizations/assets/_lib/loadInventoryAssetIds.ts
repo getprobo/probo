@@ -26,7 +26,6 @@ import type {
   loadInventoryAssetIdsQuery$data,
   loadInventoryAssetIdsQuery$variables,
 } from "#/__generated__/core/loadInventoryAssetIdsQuery.graphql";
-
 const pageSize = 500;
 const pageCap = 40;
 
@@ -63,7 +62,7 @@ const inventoryAssetIdsQuery = graphql`
           edges {
             node {
               id
-              name
+              displayName
             }
           }
         }
@@ -75,7 +74,7 @@ const inventoryAssetIdsQuery = graphql`
           edges {
             node {
               id
-              name
+              displayName
             }
           }
         }
@@ -120,7 +119,10 @@ export async function loadInventoryAssetIds(
     }
 
     for (const edge of connection.edges) {
-      assets.push({ id: edge.node.id, name: edge.node.name });
+      assets.push({
+        id: edge.node.id,
+        name: edge.node.displayName ?? "",
+      });
     }
 
     if (!connection.pageInfo.hasNextPage) {

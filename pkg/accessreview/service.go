@@ -22,6 +22,7 @@ package accessreview
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -33,6 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/identityfederation"
+	"golang.org/x/sync/errgroup"
 )
 
 type (
@@ -44,15 +46,19 @@ type (
 		federation        *identityfederation.Issuer
 		logger            *log.Logger
 
-		fetchWorker *worker.Worker[coredata.AccessReviewCampaignSourceFetchAttempt]
+		fetchWorker     *worker.Worker[coredata.AccessReviewCampaignSourceFetchAttempt]
+		syncWorker      *worker.Worker[coredata.AccessSourceSyncRun]
+		schedulerWorker *worker.Worker[coredata.AccessReviewSource]
 	}
 
 	Option func(*options)
 
 	options struct {
-		fetchInterval time.Duration
-		federation    *identityfederation.Issuer
-		registerer    prometheus.Registerer
+		fetchInterval     time.Duration
+		syncInterval      time.Duration
+		schedulerInterval time.Duration
+		federation        *identityfederation.Issuer
+		registerer        prometheus.Registerer
 	}
 )
 
@@ -71,6 +77,18 @@ func WithRegisterer(registerer prometheus.Registerer) Option {
 func WithFetchInterval(interval time.Duration) Option {
 	return func(o *options) {
 		o.fetchInterval = interval
+	}
+}
+
+func WithInventorySyncInterval(interval time.Duration) Option {
+	return func(o *options) {
+		o.syncInterval = interval
+	}
+}
+
+func WithInventorySyncSchedulerInterval(interval time.Duration) Option {
+	return func(o *options) {
+		o.schedulerInterval = interval
 	}
 }
 
@@ -127,9 +145,87 @@ func NewService(
 		fetchWorkerOpts...,
 	)
 
+	var syncWorkerOpts []worker.Option
+	if o.syncInterval > 0 {
+		syncWorkerOpts = append(syncWorkerOpts, worker.WithInterval(o.syncInterval))
+	} else {
+		syncWorkerOpts = append(syncWorkerOpts, worker.WithInterval(30*time.Second))
+	}
+
+	syncWorkerOpts = append(syncWorkerOpts, worker.WithMaxConcurrency(20))
+
+	if o.registerer != nil {
+		syncWorkerOpts = append(syncWorkerOpts, worker.WithRegisterer(o.registerer))
+	}
+
+	s.syncWorker = NewInventorySyncWorker(
+		s,
+		pgClient,
+		logger,
+		syncWorkerOpts...,
+	)
+
+	var schedulerWorkerOpts []worker.Option
+	if o.schedulerInterval > 0 {
+		schedulerWorkerOpts = append(schedulerWorkerOpts, worker.WithInterval(o.schedulerInterval))
+	} else {
+		schedulerWorkerOpts = append(schedulerWorkerOpts, worker.WithInterval(30*time.Second))
+	}
+
+	schedulerWorkerOpts = append(schedulerWorkerOpts, worker.WithMaxConcurrency(10))
+
+	if o.registerer != nil {
+		schedulerWorkerOpts = append(schedulerWorkerOpts, worker.WithRegisterer(o.registerer))
+	}
+
+	s.schedulerWorker = NewInventorySyncSchedulerWorker(
+		s,
+		pgClient,
+		logger,
+		schedulerWorkerOpts...,
+	)
+
 	return s
 }
 
 func (s *Service) Run(ctx context.Context) error {
-	return s.fetchWorker.Run(ctx)
+	// One-shot seed must not block workers or crash probod: a sticky org
+	// failure would otherwise restart-loop the whole process.
+	if _, err := s.BackfillAllInventoryFromLatestCampaignEntries(ctx); err != nil {
+		s.logger.ErrorCtx(ctx, "campaign inventory backfill failed", log.Error(err))
+	}
+
+	g, gctx := errgroup.WithContext(ctx)
+
+	g.Go(
+		func() error {
+			if err := s.fetchWorker.Run(gctx); err != nil {
+				return fmt.Errorf("source-fetch-worker: %w", err)
+			}
+
+			return nil
+		},
+	)
+
+	g.Go(
+		func() error {
+			if err := s.syncWorker.Run(gctx); err != nil {
+				return fmt.Errorf("inventory-sync-worker: %w", err)
+			}
+
+			return nil
+		},
+	)
+
+	g.Go(
+		func() error {
+			if err := s.schedulerWorker.Run(gctx); err != nil {
+				return fmt.Errorf("inventory-sync-scheduler: %w", err)
+			}
+
+			return nil
+		},
+	)
+
+	return g.Wait()
 }

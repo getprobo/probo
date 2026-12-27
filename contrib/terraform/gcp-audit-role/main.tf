@@ -101,6 +101,12 @@ resource "google_project_iam_member" "policy_analyzer" {
   member  = "serviceAccount:${google_service_account.probo_audit.email}"
 }
 
+resource "google_project_iam_member" "compute_viewer" {
+  project = data.google_project.current.project_id
+  role    = "roles/compute.viewer"
+  member  = "serviceAccount:${google_service_account.probo_audit.email}"
+}
+
 resource "google_service_account_iam_member" "workload_identity_user" {
   service_account_id = google_service_account.probo_audit.name
   role               = "roles/iam.workloadIdentityUser"

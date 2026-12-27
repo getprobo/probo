@@ -52,6 +52,7 @@ type (
 		DocumentType          DocumentType               `db:"document_type"`
 		Orientation           DocumentVersionOrientation `db:"orientation"`
 		Content               string                     `db:"content"`
+		EffectiveDate         *time.Time                 `db:"effective_date"`
 		CreatedAt             time.Time                  `db:"created_at"`
 		UpdatedAt             time.Time                  `db:"updated_at"`
 		ArchivedAt            *time.Time                 `db:"archived_at"`
@@ -145,7 +146,8 @@ SELECT
     documents.classification,
     documents.document_type,
     documents.orientation,
-    documents.content
+    documents.content,
+    documents.effective_date
 FROM
     documents
 WHERE
@@ -201,7 +203,8 @@ SELECT
     documents.classification,
     documents.document_type,
     documents.orientation,
-    documents.content
+    documents.content,
+    documents.effective_date
 FROM
     documents
 WHERE
@@ -258,7 +261,8 @@ SELECT
     documents.classification,
     documents.document_type,
     documents.orientation,
-    documents.content
+    documents.content,
+    documents.effective_date
 FROM
     documents
 WHERE
@@ -350,7 +354,8 @@ WITH base AS (
         documents.classification,
         documents.document_type,
         documents.orientation,
-        documents.content
+        documents.content,
+        documents.effective_date
     FROM
         documents
     WHERE
@@ -419,7 +424,8 @@ WITH published_versions AS (
 		dv.classification,
 		dv.document_type,
 		dv.orientation,
-		dv.content
+		dv.content,
+		dv.effective_date
 	FROM
 		document_versions dv
 		INNER JOIN documents d
@@ -446,7 +452,8 @@ base AS (
 		pv.classification,
 		pv.document_type,
 		pv.orientation,
-		pv.content
+		pv.content,
+		pv.effective_date
 	FROM
 		documents
 		INNER JOIN published_versions pv ON pv.document_id = documents.id
@@ -506,7 +513,8 @@ SELECT
 	dv.classification,
 	dv.document_type,
 	dv.orientation,
-	dv.content
+	dv.content,
+	dv.effective_date
 FROM
 	(
 		SELECT
@@ -583,6 +591,7 @@ INSERT INTO
 		document_type,
 		orientation,
 		content,
+		effective_date,
 		created_at,
 		updated_at
     )
@@ -600,6 +609,7 @@ VALUES (
     @document_type,
     @orientation,
     @content,
+    @effective_date,
     @created_at,
     @updated_at
 );
@@ -634,6 +644,7 @@ VALUES (
 		"document_type":           documentType,
 		"orientation":             orientation,
 		"content":                 p.Content,
+		"effective_date":          p.EffectiveDate,
 		"created_at":              p.CreatedAt,
 		"updated_at":              p.UpdatedAt,
 	}
@@ -678,6 +689,7 @@ SET
 	classification = @classification,
 	document_type = @document_type,
 	orientation = @orientation,
+	effective_date = @effective_date,
 	updated_at = @updated_at
 WHERE
 	%s
@@ -697,6 +709,7 @@ WHERE
 		"classification":          p.Classification,
 		"document_type":           p.DocumentType,
 		"orientation":             p.Orientation,
+		"effective_date":          p.EffectiveDate,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
@@ -817,7 +830,8 @@ base AS (
 		sd.classification,
 		sd.document_type,
 		sd.orientation,
-		sd.content
+		sd.content,
+		sd.effective_date
 	FROM scoped_documents sd
 	INNER JOIN controls_documents cp ON sd.id = cp.document_id
 	WHERE cp.control_id = @control_id
@@ -914,7 +928,8 @@ base AS (
 		sd.classification,
 		sd.document_type,
 		sd.orientation,
-		sd.content
+		sd.content,
+		sd.effective_date
 	FROM scoped_documents sd
 	INNER JOIN risks_documents rp ON sd.id = rp.document_id
 	WHERE rp.risk_id = @risk_id
@@ -1011,7 +1026,8 @@ base AS (
 		sd.classification,
 		sd.document_type,
 		sd.orientation,
-		sd.content
+		sd.content,
+		sd.effective_date
 	FROM scoped_documents sd
 	INNER JOIN internal_controls_documents md ON sd.id = md.document_id
 	WHERE md.internal_control_id = @internal_control_id

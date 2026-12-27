@@ -24,6 +24,7 @@ import { Fragment } from "react";
 import { redirect } from "react-router";
 
 import { AssetDetailsPageSkeleton } from "./AssetDetailsPageSkeleton";
+import { AssetRegionsPageSkeleton } from "./AssetRegionsPageSkeleton";
 import { AssetsPageSkeleton } from "./AssetsPageSkeleton";
 import { NewAssetPageSkeleton } from "./NewAssetPageSkeleton";
 
@@ -41,6 +42,8 @@ export const assetRoutes = [
       const url = new URL(request.url);
       const search = new URLSearchParams(url.search);
       search.set("view", "deactivated");
+      search.delete("after");
+      search.delete("before");
       // eslint-disable-next-line
       throw redirect(`../assets?${search.toString()}`);
     },
@@ -51,6 +54,13 @@ export const assetRoutes = [
     Fallback: NewAssetPageSkeleton,
     Component: lazy(
       () => import("#/pages/organizations/assets/NewAssetPageLoader"),
+    ),
+  },
+  {
+    path: "assets/regions",
+    Fallback: AssetRegionsPageSkeleton,
+    Component: lazy(
+      () => import("#/pages/organizations/assets/AssetRegionsPageLoader"),
     ),
   },
   {

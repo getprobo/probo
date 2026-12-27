@@ -22,6 +22,8 @@ import type { INodeProperties } from 'n8n-workflow';
 import * as createOp from './create.operation';
 import * as updateOp from './update.operation';
 import * as deleteOp from './delete.operation';
+import * as deactivateRegionOp from './deactivateRegion.operation';
+import * as restoreRegionOp from './restoreRegion.operation';
 import * as removeOp from './remove.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
@@ -44,6 +46,12 @@ export const description: INodeProperties[] = [
 				value: 'create',
 				description: 'Create a new asset',
 				action: 'Create an asset',
+			},
+			{
+				name: 'Deactivate Region',
+				value: 'deactivateRegion',
+				description: 'Deactivate every discovered asset in one region of one account',
+				action: 'Deactivate a region',
 			},
 			{
 				name: 'Delete',
@@ -76,6 +84,12 @@ export const description: INodeProperties[] = [
 				action: 'Remove an asset',
 			},
 			{
+				name: 'Restore Region',
+				value: 'restoreRegion',
+				description: 'Restore every discovered asset in one region of one account',
+				action: 'Restore a region',
+			},
+			{
 				name: 'Update',
 				value: 'update',
 				description: 'Update an existing asset',
@@ -87,10 +101,22 @@ export const description: INodeProperties[] = [
 	...createOp.description,
 	...updateOp.description,
 	...deleteOp.description,
+	...deactivateRegionOp.description,
+	...restoreRegionOp.description,
 	...removeOp.description,
 	...getOp.description,
 	...getAllOp.description,
 	...publishOp.description,
 ];
 
-export { createOp as create, updateOp as update, deleteOp as delete, removeOp as remove, getOp as get, getAllOp as getAll, publishOp as publish };
+export {
+	createOp as create,
+	updateOp as update,
+	deleteOp as delete,
+	deactivateRegionOp as deactivateRegion,
+	restoreRegionOp as restoreRegion,
+	removeOp as remove,
+	getOp as get,
+	getAllOp as getAll,
+	publishOp as publish,
+};

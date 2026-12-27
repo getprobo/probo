@@ -3620,7 +3620,10 @@ components:
           description: Organization ID
         name:
           type: string
-          description: Asset name
+          description: Discovered name. A typed asset keeps the name from create.
+        display_name:
+          type: string
+          description: Name to show. Starts equal to name. Sync copies name into this while it is absent or still equal to name, and leaves it once a person sets a different string.
         amount:
           type: integer
           description: Asset amount
@@ -3794,6 +3797,58 @@ components:
         deleted_asset_id:
           $ref: "#/components/schemas/GID"
           description: Deactivated asset ID
+
+    DeactivateAssetRegionInput:
+      type: object
+      required:
+        - organization_id
+        - connector_account_id
+        - region
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        connector_account_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector account whose discovered assets change status
+        region:
+          type: string
+          description: Region code stored on the discovered assets
+
+    DeactivateAssetRegionOutput:
+      type: object
+      required:
+        - updated_count
+      properties:
+        updated_count:
+          type: integer
+          description: Number of discovered assets whose status changed
+
+    RestoreAssetRegionInput:
+      type: object
+      required:
+        - organization_id
+        - connector_account_id
+        - region
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        connector_account_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector account whose discovered assets change status
+        region:
+          type: string
+          description: Region code stored on the discovered assets
+
+    RestoreAssetRegionOutput:
+      type: object
+      required:
+        - updated_count
+      properties:
+        updated_count:
+          type: integer
+          description: Number of discovered assets whose status changed
 
     RemoveAssetInput:
       type: object
@@ -4817,9 +4872,6 @@ components:
         root_cause:
           type: string
           description: Root cause
-        corrective_action:
-          type: string
-          description: Corrective action
         owner_id:
           anyOf:
             - $ref: "#/components/schemas/GID"
@@ -4850,9 +4902,6 @@ components:
             - type: "null"
               description: No risk
           description: Risk ID
-        effectiveness_check:
-          type: string
-          description: Effectiveness check
 
     AddFindingOutput:
       type: object
@@ -4891,10 +4940,6 @@ components:
           type: ["string", "null"]
           description: Root cause
           go.probo.inc/mcpgen/omittable: true
-        corrective_action:
-          type: ["string", "null"]
-          description: Corrective action
-          go.probo.inc/mcpgen/omittable: true
         owner_id:
           anyOf:
             - type: string
@@ -4918,10 +4963,6 @@ components:
               $ref: "#/components/schemas/GID"
             - type: "null"
           description: Risk ID
-          go.probo.inc/mcpgen/omittable: true
-        effectiveness_check:
-          type: ["string", "null"]
-          description: Effectiveness check
           go.probo.inc/mcpgen/omittable: true
 
     UpdateFindingOutput:
@@ -9372,7 +9413,7 @@ components:
           description: Task name
         content:
           type: string
-          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
         time_estimate:
           $ref: "#/components/schemas/TimeSpan"
           description: Time estimate
@@ -9439,7 +9480,7 @@ components:
           description: Task name
         content:
           type: ["string", "null"]
-          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
           go.probo.inc/mcpgen/omittable: true
         state:
           anyOf:
@@ -9678,7 +9719,7 @@ components:
           description: Task ID
         content:
           type: string
-          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
 
     AddTaskCommentOutput:
       type: object
@@ -9698,7 +9739,7 @@ components:
           description: Task comment ID
         content:
           type: ["string", "null"]
-          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept
+          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
           go.probo.inc/mcpgen/omittable: true
 
     UpdateTaskCommentOutput:
@@ -10066,6 +10107,12 @@ components:
         status:
           $ref: "#/components/schemas/DocumentStatus"
           description: Document status
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Live document effective date, unset when null
         archived_at:
           type:
             - string
@@ -10136,6 +10183,12 @@ components:
         status:
           $ref: "#/components/schemas/DocumentVersionStatus"
           description: Document version status
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Effective date of this version, copied from the live document at publication
         published_at:
           type:
             - string
@@ -10408,7 +10461,7 @@ components:
       enum:
         - APPLY
         - SUGGEST
-      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/probo.DocumentChangeMode
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/document.DocumentChangeMode
 
     DocumentBlockOperation:
       type: string
@@ -11328,6 +11381,12 @@ components:
           items:
             $ref: "#/components/schemas/GID"
           description: Default approver profile IDs
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Effective date of the document, optional
         starting_major:
           type: integer
           minimum: 0
@@ -11403,6 +11462,13 @@ components:
           items:
             $ref: "#/components/schemas/GID"
           description: Default approver profile IDs
+        effective_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Effective date of the live document. Pass null to clear it.
+          go.probo.inc/mcpgen/omittable: true
 
     UpdateDocumentOutput:
       type: object
@@ -12962,6 +13028,37 @@ components:
           $ref: "#/components/schemas/GID"
           description: Created document version ID
 
+    PublishTreatmentPlanInput:
+      type: object
+      required:
+        - id
+        - minor
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        approver_ids:
+          type: array
+          items:
+            $ref: "#/components/schemas/GID"
+          description: Optional approver profile IDs. When minor is false and at least one ID is provided, an approval is requested as a major version. Ignored when minor is true.
+        minor:
+          type: boolean
+          description: When true, publish as a minor version and ignore approver_ids. If the document has no published version yet, this is a first release at 0.1; otherwise the version is currentMajor.currentMinor+1. When false, publish as a new major version; if approver_ids are provided, an approval is requested instead.
+
+    PublishTreatmentPlanOutput:
+      type: object
+      required:
+        - document_id
+        - document_version_id
+      properties:
+        document_id:
+          $ref: "#/components/schemas/GID"
+          description: Created or updated document ID
+        document_version_id:
+          $ref: "#/components/schemas/GID"
+          description: Created document version ID
+
     ApplicabilityStatementOrderField:
       type: string
       enum:
@@ -13524,6 +13621,680 @@ components:
           items:
             $ref: "#/components/schemas/AccessReviewEntry"
 
+
+    AccessInventoryGrantPresence:
+      type: string
+      enum:
+        - PRESENT
+        - DISAPPEARED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AccessInventoryGrantPresence
+
+    AccessInventoryGrantOrderField:
+      type: string
+      enum:
+        - CREATED_AT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AccessInventoryGrantOrderField
+
+    AccessInventoryGrantOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/AccessInventoryGrantOrderField"
+          description: Order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Order direction
+
+    AccessInventoryPrincipalOrderField:
+      type: string
+      enum:
+        - CREATED_AT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AccessInventoryPrincipalOrderField
+
+    AccessInventoryPrincipalOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/AccessInventoryPrincipalOrderField"
+          description: Order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Order direction
+
+    AccessInventoryResourceOrderField:
+      type: string
+      enum:
+        - CREATED_AT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AccessInventoryResourceOrderField
+
+    AccessInventoryResourceOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/AccessInventoryResourceOrderField"
+          description: Order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Order direction
+
+    AccessInventoryPrincipal:
+      type: object
+      required:
+        - id
+        - organization_id
+        - access_review_source_id
+        - principal_key
+        - email
+        - full_name
+        - external_id
+        - job_title
+        - mfa_status
+        - auth_method
+        - account_type
+        - first_seen_at
+        - last_seen_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        access_review_source_id:
+          $ref: "#/components/schemas/GID"
+        principal_key:
+          type: string
+        email:
+          type: string
+        full_name:
+          type: string
+        external_id:
+          type: string
+        job_title:
+          type: string
+        is_admin:
+          type:
+            - boolean
+            - "null"
+        mfa_status:
+          $ref: "#/components/schemas/MFAStatus"
+        auth_method:
+          $ref: "#/components/schemas/AccessReviewEntryAuthMethod"
+        account_type:
+          $ref: "#/components/schemas/AccessReviewEntryAccountType"
+        active:
+          type:
+            - boolean
+            - "null"
+        last_login:
+          type:
+            - string
+            - "null"
+          format: date-time
+        account_created_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        first_seen_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AccessInventoryResource:
+      type: object
+      required:
+        - id
+        - organization_id
+        - access_review_source_id
+        - resource_key
+        - display_name
+        - kind
+        - first_seen_at
+        - last_seen_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        access_review_source_id:
+          $ref: "#/components/schemas/GID"
+        resource_key:
+          type: string
+        display_name:
+          type: string
+        kind:
+          type: string
+        first_seen_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AccessInventoryGrant:
+      type: object
+      required:
+        - id
+        - organization_id
+        - access_review_source_id
+        - principal_id
+        - resource_id
+        - principal_key
+        - resource_key
+        - entitlement_key
+        - entitlement_display_name
+        - presence
+        - consecutive_missing_syncs
+        - first_seen_at
+        - last_seen_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        access_review_source_id:
+          $ref: "#/components/schemas/GID"
+        principal_id:
+          $ref: "#/components/schemas/GID"
+        resource_id:
+          $ref: "#/components/schemas/GID"
+        principal_key:
+          type: string
+        resource_key:
+          type: string
+        entitlement_key:
+          type: string
+        entitlement_display_name:
+          type: string
+        presence:
+          $ref: "#/components/schemas/AccessInventoryGrantPresence"
+        consecutive_missing_syncs:
+          type: integer
+        first_seen_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        provider_changed_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ListAccessInventoryGrantsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        order_by:
+          $ref: "#/components/schemas/AccessInventoryGrantOrderBy"
+        size:
+          type: integer
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+        filter:
+          type: object
+          properties:
+            access_review_source_id:
+              $ref: "#/components/schemas/GID"
+            principal_id:
+              $ref: "#/components/schemas/GID"
+            resource_id:
+              $ref: "#/components/schemas/GID"
+            presence:
+              $ref: "#/components/schemas/AccessInventoryGrantPresence"
+            include_disappeared:
+              type: boolean
+              description: Include grants past the hide-after-X threshold
+
+    ListAccessInventoryGrantsOutput:
+      type: object
+      required:
+        - grants
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+        grants:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessInventoryGrant"
+
+    GetAccessInventoryGrantInput:
+      type: object
+      required:
+        - access_inventory_grant_id
+      properties:
+        access_inventory_grant_id:
+          $ref: "#/components/schemas/GID"
+
+    GetAccessInventoryGrantOutput:
+      type: object
+      required:
+        - grant
+      properties:
+        grant:
+          $ref: "#/components/schemas/AccessInventoryGrant"
+
+    ListAccessInventoryPrincipalsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        order_by:
+          $ref: "#/components/schemas/AccessInventoryPrincipalOrderBy"
+        size:
+          type: integer
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+        filter:
+          type: object
+          properties:
+            access_review_source_id:
+              $ref: "#/components/schemas/GID"
+
+    ListAccessInventoryPrincipalsOutput:
+      type: object
+      required:
+        - principals
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+        principals:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessInventoryPrincipal"
+
+    ListAccessInventoryResourcesInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        order_by:
+          $ref: "#/components/schemas/AccessInventoryResourceOrderBy"
+        size:
+          type: integer
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+        filter:
+          type: object
+          properties:
+            access_review_source_id:
+              $ref: "#/components/schemas/GID"
+
+    ListAccessInventoryResourcesOutput:
+      type: object
+      required:
+        - resources
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessInventoryResource"
+
+    AccessInventorySettings:
+      type: object
+      required:
+        - id
+        - organization_id
+        - hide_after_missing_syncs
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        hide_after_missing_syncs:
+          type: integer
+        change_event_retention:
+          $ref: "#/components/schemas/TimeSpan"
+        snapshot_retention:
+          $ref: "#/components/schemas/TimeSpan"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AccessInventoryChangeType:
+      type: string
+      enum:
+        - APPEARED
+        - DISAPPEARED
+        - ATTRIBUTE_CHANGED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AccessInventoryChangeType
+
+    AccessInventoryChangeEventOrderField:
+      type: string
+      enum:
+        - CREATED_AT
+        - OBSERVED_AT
+        - EFFECTIVE_AT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AccessInventoryChangeEventOrderField
+
+    AccessInventoryChangeEventOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/AccessInventoryChangeEventOrderField"
+          description: Order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Order direction
+
+    AccessInventoryGrantAttributeSnapshot:
+      type: object
+      properties:
+        entitlement_display_name:
+          type:
+            - string
+            - "null"
+        presence:
+          $ref: "#/components/schemas/AccessInventoryGrantPresence"
+
+    AccessInventoryChangeEvent:
+      type: object
+      required:
+        - id
+        - organization_id
+        - access_review_source_id
+        - principal_key
+        - resource_key
+        - entitlement_key
+        - change_type
+        - observed_at
+        - effective_at
+        - created_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        access_review_source_id:
+          $ref: "#/components/schemas/GID"
+        grant_id:
+          $ref: "#/components/schemas/GID"
+        principal_key:
+          type: string
+        resource_key:
+          type: string
+        entitlement_key:
+          type: string
+        change_type:
+          $ref: "#/components/schemas/AccessInventoryChangeType"
+        observed_at:
+          type: string
+          format: date-time
+        provider_occurred_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        effective_at:
+          type: string
+          format: date-time
+        sync_run_id:
+          $ref: "#/components/schemas/GID"
+        before:
+          $ref: "#/components/schemas/AccessInventoryGrantAttributeSnapshot"
+        after:
+          $ref: "#/components/schemas/AccessInventoryGrantAttributeSnapshot"
+        created_at:
+          type: string
+          format: date-time
+
+    AccessInventoryProviderSyncConfig:
+      type: object
+      required:
+        - id
+        - organization_id
+        - provider_key
+        - sync_cadence
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        provider_key:
+          type: string
+        sync_cadence:
+          $ref: "#/components/schemas/TimeSpan"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    GetAccessInventorySettingsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+
+    GetAccessInventorySettingsOutput:
+      type: object
+      properties:
+        settings:
+          $ref: "#/components/schemas/AccessInventorySettings"
+
+    UpdateAccessInventorySettingsInput:
+      type: object
+      required:
+        - organization_id
+        - hide_after_missing_syncs
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        hide_after_missing_syncs:
+          type: integer
+
+    UpdateAccessInventorySettingsOutput:
+      type: object
+      required:
+        - settings
+      properties:
+        settings:
+          $ref: "#/components/schemas/AccessInventorySettings"
+
+    ListAccessInventoryProviderSyncConfigsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        size:
+          type: integer
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+
+    ListAccessInventoryProviderSyncConfigsOutput:
+      type: object
+      required:
+        - configs
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+        configs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessInventoryProviderSyncConfig"
+
+    UpdateAccessInventoryProviderSyncConfigInput:
+      type: object
+      required:
+        - organization_id
+        - provider_key
+        - sync_cadence
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        provider_key:
+          type: string
+        sync_cadence:
+          $ref: "#/components/schemas/TimeSpan"
+
+    UpdateAccessInventoryProviderSyncConfigOutput:
+      type: object
+      required:
+        - config
+      properties:
+        config:
+          $ref: "#/components/schemas/AccessInventoryProviderSyncConfig"
+
+    ListAccessInventoryChangeEventsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        order_by:
+          $ref: "#/components/schemas/AccessInventoryChangeEventOrderBy"
+        size:
+          type: integer
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+        filter:
+          type: object
+          properties:
+            access_review_source_id:
+              $ref: "#/components/schemas/GID"
+            change_types:
+              type: array
+              items:
+                $ref: "#/components/schemas/AccessInventoryChangeType"
+            observed_at_on_or_after:
+              type: string
+              format: date-time
+            observed_at_on_or_before:
+              type: string
+              format: date-time
+
+    ListAccessInventoryChangeEventsOutput:
+      type: object
+      required:
+        - change_events
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+        change_events:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessInventoryChangeEvent"
+
+    ListAccessInventoryGrantChangeEventsInput:
+      type: object
+      required:
+        - access_inventory_grant_id
+      properties:
+        access_inventory_grant_id:
+          $ref: "#/components/schemas/GID"
+          description: Access inventory grant ID
+        order_by:
+          $ref: "#/components/schemas/AccessInventoryChangeEventOrderBy"
+        size:
+          type: integer
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+        filter:
+          type: object
+          properties:
+            access_review_source_id:
+              $ref: "#/components/schemas/GID"
+            change_types:
+              type: array
+              items:
+                $ref: "#/components/schemas/AccessInventoryChangeType"
+            observed_at_on_or_after:
+              type: string
+              format: date-time
+            observed_at_on_or_before:
+              type: string
+              format: date-time
+
+    ListAccessInventoryGrantChangeEventsOutput:
+      type: object
+      required:
+        - change_events
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+        change_events:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessInventoryChangeEvent"
+
+    GetAccessInventoryChangeEventInput:
+      type: object
+      required:
+        - access_inventory_change_event_id
+      properties:
+        access_inventory_change_event_id:
+          $ref: "#/components/schemas/GID"
+
+    GetAccessInventoryChangeEventOutput:
+      type: object
+      required:
+        - change_event
+      properties:
+        change_event:
+          $ref: "#/components/schemas/AccessInventoryChangeEvent"
+
     GetAccessReviewStatisticsInput:
       type: object
       required:
@@ -13662,12 +14433,73 @@ components:
           $ref: "#/components/schemas/OrderDirection"
           description: Order direction
 
+    AccessSourceSyncRunStatus:
+      type: string
+      enum:
+        - QUEUED
+        - RUNNING
+        - SUCCESS
+        - FAILED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AccessSourceSyncRunStatus
+
+    AccessSourceSyncRun:
+      type: object
+      required:
+        - id
+        - organization_id
+        - access_review_source_id
+        - status
+        - grants_upserted_count
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Access source sync run ID
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        access_review_source_id:
+          $ref: "#/components/schemas/GID"
+          description: Access review source ID
+        status:
+          $ref: "#/components/schemas/AccessSourceSyncRunStatus"
+        grants_upserted_count:
+          type: integer
+          description: Grants upserted during a successful run
+        error:
+          type:
+            - string
+            - "null"
+          description: Error message when the run failed
+        started_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: When the run started
+        completed_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: When the run completed
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Update timestamp
+
     AccessReviewSource:
       type: object
       required:
         - id
         - organization_id
         - name
+        - sync_consecutive_failures
         - created_at
         - updated_at
       properties:
@@ -13695,6 +14527,26 @@ components:
             - string
             - "null"
           description: CSV data for manual sources
+        last_successful_sync_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: When inventory last synced successfully
+        next_sync_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: When the next inventory sync is scheduled
+        sync_consecutive_failures:
+          type: integer
+          description: Consecutive inventory sync failures since the last success
+        latest_sync_run:
+          anyOf:
+            - $ref: "#/components/schemas/AccessSourceSyncRun"
+            - type: "null"
+          description: Most recent inventory sync run for this source
         created_at:
           type: string
           format: date-time
@@ -13703,6 +14555,43 @@ components:
           type: string
           format: date-time
           description: Update timestamp
+
+    SyncAccessInventoryMCPInput:
+      type: object
+      required:
+        - access_review_source_id
+      properties:
+        access_review_source_id:
+          $ref: "#/components/schemas/GID"
+          description: Access review source ID to sync
+
+    SyncAccessInventoryMCPOutput:
+      type: object
+      required:
+        - access_review_source
+        - access_source_sync_run
+      properties:
+        access_review_source:
+          $ref: "#/components/schemas/AccessReviewSource"
+        access_source_sync_run:
+          $ref: "#/components/schemas/AccessSourceSyncRun"
+
+    GetAccessSourceSyncRunMCPInput:
+      type: object
+      required:
+        - access_source_sync_run_id
+      properties:
+        access_source_sync_run_id:
+          $ref: "#/components/schemas/GID"
+          description: Access source sync run ID
+
+    GetAccessSourceSyncRunMCPOutput:
+      type: object
+      required:
+        - access_source_sync_run
+      properties:
+        access_source_sync_run:
+          $ref: "#/components/schemas/AccessSourceSyncRun"
 
     ListAccessReviewSourcesInput:
       type: object
@@ -16933,6 +17822,60 @@ components:
         detached:
           type: boolean
           description: True when the tag was removed from the resource. False when it was not attached.
+
+    ApplyTagChangesInput:
+      type: object
+      required:
+        - resource_id
+        - organization_id
+        - attach_tag_ids
+        - detach_tag_ids
+        - create_names
+      properties:
+        resource_id:
+          $ref: "#/components/schemas/GID"
+          description: ID of the resource whose tags change
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization that owns tags created by this call
+        attach_tag_ids:
+          type: array
+          items:
+            $ref: "#/components/schemas/GID"
+          description: Existing tag IDs to attach. A tag that is already attached is left in place.
+        detach_tag_ids:
+          type: array
+          items:
+            $ref: "#/components/schemas/GID"
+          description: Tag IDs to detach. A tag that is not attached is left unchanged.
+        create_names:
+          type: array
+          items:
+            type: string
+          description: Tag names to create, or reuse when the name already exists, and attach
+
+    ApplyTagChangesOutput:
+      type: object
+      required:
+        - attached_tags
+        - detached_tags
+        - created_tags
+      properties:
+        attached_tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          description: Tags attached by this call, including ones that were already attached
+        detached_tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          description: Tags removed by this call
+        created_tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          description: Tags created or reused from create_names and attached
 
     ListTagsInput:
       type: object
@@ -21865,6 +22808,30 @@ tools:
       $ref: "#/components/schemas/DeleteAssetInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteAssetOutput"
+  - name: deactivateAssetRegion
+    title: Deactivate Asset Region
+    description: Deactivate every discovered asset in one region of one connector account. Manual assets stay unchanged. A later sync still inserts a new asset as active.
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DeactivateAssetRegionInput"
+    outputSchema:
+      $ref: "#/components/schemas/DeactivateAssetRegionOutput"
+  - name: restoreAssetRegion
+    title: Restore Asset Region
+    description: Restore every discovered asset in one region of one connector account. Manual assets stay unchanged.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/RestoreAssetRegionInput"
+    outputSchema:
+      $ref: "#/components/schemas/RestoreAssetRegionOutput"
   - name: removeAsset
     title: Remove Asset
     description: Permanently remove an asset a person typed. A discovered asset is refused and stays in the register. Use deleteAsset to deactivate an asset instead.
@@ -24085,6 +25052,18 @@ tools:
       $ref: "#/components/schemas/PublishRiskAnalysisInput"
     outputSchema:
       $ref: "#/components/schemas/PublishRiskAnalysisOutput"
+  - name: publishTreatmentPlan
+    title: Publish Treatment Plan
+    description: Publish a treatment plan as a document including its linked findings and tasks. If a document already exists, a new version is created.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/PublishTreatmentPlanInput"
+    outputSchema:
+      $ref: "#/components/schemas/PublishTreatmentPlanOutput"
   - name: listApplicabilityStatements
     title: List Applicability Statements
     description: List all applicability statements for a statement of applicability
@@ -24229,6 +25208,138 @@ tools:
       $ref: "#/components/schemas/CloseAccessReviewCampaignMCPInput"
     outputSchema:
       $ref: "#/components/schemas/CloseAccessReviewCampaignMCPOutput"
+  - name: listAccessInventoryGrants
+    title: List Access Inventory Grants
+    description: List live access inventory grants for an organization. Disappeared grants past hide-after-X are omitted unless filter.include_disappeared is true.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryGrantsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryGrantsOutput"
+  - name: getAccessInventoryGrant
+    title: Get Access Inventory Grant
+    description: Get a live access inventory grant by ID
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetAccessInventoryGrantInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetAccessInventoryGrantOutput"
+  - name: listAccessInventoryPrincipals
+    title: List Access Inventory Principals
+    description: List live access inventory principals for an organization
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryPrincipalsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryPrincipalsOutput"
+  - name: listAccessInventoryResources
+    title: List Access Inventory Resources
+    description: List live access inventory resources for an organization
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryResourcesInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryResourcesOutput"
+  - name: getAccessInventorySettings
+    title: Get Access Inventory Settings
+    description: Get organization live inventory hide-after settings
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetAccessInventorySettingsInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetAccessInventorySettingsOutput"
+  - name: updateAccessInventorySettings
+    title: Update Access Inventory Settings
+    description: Set the organization hide-after-X threshold for disappeared grants
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateAccessInventorySettingsInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateAccessInventorySettingsOutput"
+  - name: listAccessInventoryProviderSyncConfigs
+    title: List Access Inventory Provider Sync Configs
+    description: List organization overrides of provider sync cadence
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryProviderSyncConfigsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryProviderSyncConfigsOutput"
+  - name: updateAccessInventoryProviderSyncConfig
+    title: Update Access Inventory Provider Sync Config
+    description: Set the organization sync cadence override for one provider
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateAccessInventoryProviderSyncConfigInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateAccessInventoryProviderSyncConfigOutput"
+  - name: listAccessInventoryChangeEvents
+    title: List Access Inventory Change Events
+    description: List the always-on access inventory diff feed for an organization. Filter by source, change type, and observed time window.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryChangeEventsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryChangeEventsOutput"
+  - name: listAccessInventoryGrantChangeEvents
+    title: List Access Inventory Grant Change Events
+    description: List the changelog of change events for one live access inventory grant
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryGrantChangeEventsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryGrantChangeEventsOutput"
+  - name: getAccessInventoryChangeEvent
+    title: Get Access Inventory Change Event
+    description: Get an access inventory change event by ID
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetAccessInventoryChangeEventInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetAccessInventoryChangeEventOutput"
   - name: listAccessReviewSources
     title: List Access Review Sources
     description: List access sources for an organization
@@ -24281,6 +25392,30 @@ tools:
       $ref: "#/components/schemas/DeleteAccessReviewSourceMCPInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteAccessReviewSourceMCPOutput"
+  - name: syncAccessInventory
+    title: Sync Access Inventory
+    description: Enqueue an inventory sync for an access review source. Returns the existing in-flight run when one is already queued or running.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/SyncAccessInventoryMCPInput"
+    outputSchema:
+      $ref: "#/components/schemas/SyncAccessInventoryMCPOutput"
+  - name: getAccessSourceSyncRun
+    title: Get Access Source Sync Run
+    description: Get an access source inventory sync run by ID
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetAccessSourceSyncRunMCPInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetAccessSourceSyncRunMCPOutput"
   - name: awsConnectorSetup
     title: AWS Connector Setup
     description: Return issuer, subject, audience and deploy artifacts for connecting an AWS account
@@ -25271,6 +26406,18 @@ tools:
       $ref: "#/components/schemas/DetachTagInput"
     outputSchema:
       $ref: "#/components/schemas/DetachTagOutput"
+  - name: applyTagChanges
+    title: Apply Tag Changes
+    description: Attach, detach, and create tags for one resource in one call. Every name that changed is recorded in a single asset history row.
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ApplyTagChangesInput"
+    outputSchema:
+      $ref: "#/components/schemas/ApplyTagChangesOutput"
   - name: listTags
     title: List Tags
     description: List organization tags

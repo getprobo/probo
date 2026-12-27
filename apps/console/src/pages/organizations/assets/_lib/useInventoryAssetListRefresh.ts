@@ -20,68 +20,117 @@
 
 import { useCallback, useEffect, useRef, useTransition } from "react";
 
+import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination";
+
+import { sameAssetListPagination } from "./assetListCursors";
 import {
   type InventoryAssetListFilter,
+  type InventoryAssetListOrder,
   sameInventoryAssetListFilter,
 } from "./useInventoryAssetListFilters";
 
-export const ASSET_PAGE_SIZE = 50;
+export { ASSET_PAGE_SIZE } from "./useInventoryAssetListFilters";
 
-type FetchPolicy = "store-and-network" | "network-only";
+type FetchPolicy = "store-and-network" | "store-or-network" | "network-only";
 
 type InventoryListRefetch = (
   variables: {
     first: number | null;
-    after: null;
-    last: null;
-    before: null;
+    after: string | null;
+    last: number | null;
+    before: string | null;
     filter: InventoryAssetListFilter;
+    order: InventoryAssetListOrder;
   },
   options: { fetchPolicy: FetchPolicy },
 ) => void;
+
+function sameInventoryAssetListOrder(
+  left: InventoryAssetListOrder,
+  right: InventoryAssetListOrder,
+): boolean {
+  return left.field === right.field && left.direction === right.direction;
+}
 
 export function useInventoryAssetListRefresh(
   refetch: InventoryListRefetch,
   filter: InventoryAssetListFilter,
   loadedFilter: InventoryAssetListFilter,
+  order: InventoryAssetListOrder,
+  loadedOrder: InventoryAssetListOrder,
+  pagination: CursorPaginationVariables,
+  loadedPagination: CursorPaginationVariables,
   loadOnMount: boolean,
 ) {
   const [isRefreshing, startTransition] = useTransition();
-  const appliedRef = useRef(loadedFilter);
+  const appliedRef = useRef({ filter: loadedFilter, order: loadedOrder, pagination: loadedPagination });
   const didMountRef = useRef(false);
 
-  const refresh = useCallback((next: InventoryAssetListFilter, fetchPolicy: FetchPolicy) => {
-    appliedRef.current = next;
+  const refresh = useCallback((
+    nextFilter: InventoryAssetListFilter,
+    nextOrder: InventoryAssetListOrder,
+    nextPagination: CursorPaginationVariables,
+    fetchPolicy: FetchPolicy,
+  ) => {
+    appliedRef.current = { filter: nextFilter, order: nextOrder, pagination: nextPagination };
     startTransition(() => {
       refetch({
-        first: ASSET_PAGE_SIZE,
-        after: null,
-        last: null,
-        before: null,
-        filter: next,
+        first: nextPagination.first ?? null,
+        after: nextPagination.after ?? null,
+        last: nextPagination.last ?? null,
+        before: nextPagination.before ?? null,
+        filter: nextFilter,
+        order: nextOrder,
       }, { fetchPolicy });
     });
   }, [refetch, startTransition]);
 
   useEffect(() => {
+    const current = { filter, order, pagination };
     if (!didMountRef.current) {
       didMountRef.current = true;
-      if (!loadOnMount && sameInventoryAssetListFilter(loadedFilter, filter)) {
-        appliedRef.current = filter;
+      if (
+        !loadOnMount
+        && sameInventoryAssetListFilter(loadedFilter, filter)
+        && sameInventoryAssetListOrder(loadedOrder, order)
+        && sameAssetListPagination(loadedPagination, pagination)
+      ) {
+        appliedRef.current = current;
         return;
       }
-      refresh(filter, "store-and-network");
+      refresh(filter, order, pagination, "store-and-network");
       return;
     }
-    if (sameInventoryAssetListFilter(appliedRef.current, filter)) {
+    const applied = appliedRef.current;
+    if (
+      sameInventoryAssetListFilter(applied.filter, filter)
+      && sameInventoryAssetListOrder(applied.order, order)
+      && sameAssetListPagination(applied.pagination, pagination)
+    ) {
       return;
     }
-    refresh(filter, "store-and-network");
-  }, [filter, loadOnMount, loadedFilter, refresh]);
+    const filterChanged = !sameInventoryAssetListFilter(applied.filter, filter)
+      || !sameInventoryAssetListOrder(applied.order, order);
+    refresh(
+      filter,
+      order,
+      pagination,
+      filterChanged ? "network-only" : "store-or-network",
+    );
+  }, [
+    filter,
+    loadOnMount,
+    loadedFilter,
+    loadedOrder,
+    loadedPagination,
+    order,
+    pagination,
+    refresh,
+  ]);
 
   const refetchCurrent = useCallback(() => {
-    refresh(filter, "network-only");
-  }, [filter, refresh]);
+    refresh(filter, order, pagination, "network-only");
+  }, [filter, order, pagination, refresh]);
 
   return { isRefreshing, refetchCurrent };
 }

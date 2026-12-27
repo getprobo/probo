@@ -39,6 +39,7 @@ import { documentDetailsPage } from "../variants";
 import { DocumentControlsSection } from "./DocumentControlsSection";
 import { DocumentEditor } from "./DocumentEditor/DocumentEditor";
 import { DocumentHeaderActions } from "./DocumentHeaderActions/DocumentHeaderActions";
+import { DocumentMoreDetailsSection } from "./DocumentMoreDetailsSection";
 import { DocumentPeopleSections } from "./DocumentPeopleSections";
 import { DocumentPropertiesSection } from "./DocumentPropertiesSection";
 import { DocumentTitleField } from "./DocumentTitleField";
@@ -51,6 +52,7 @@ const documentDetailsFragment = graphql`
     ...DocumentEditor_document
     ...useDocumentModes_document
     ...DocumentPropertiesSection_document
+    ...DocumentMoreDetailsSection_document
     ...DocumentControlsSection_document
     ...DocumentPeopleSections_document
   }
@@ -139,7 +141,16 @@ export function DocumentDetails({
           <ScrollArea.Root className={side()}>
             <ScrollArea.Viewport className={viewport()}>
               <ScrollArea.Content className={cards()}>
-                <DocumentPropertiesSection documentKey={document} />
+                <DocumentPropertiesSection
+                  documentKey={document}
+                  viewingRevision={viewingRevision}
+                  revisionQueryRef={viewingRevision ? revisionQueryRef : null}
+                />
+                <DocumentMoreDetailsSection
+                  documentKey={document}
+                  viewingRevision={viewingRevision}
+                  revisionQueryRef={viewingRevision ? revisionQueryRef : null}
+                />
                 <DocumentPeopleSections
                   documentKey={document}
                   viewingRevision={viewingRevision}

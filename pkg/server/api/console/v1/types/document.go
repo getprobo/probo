@@ -83,6 +83,7 @@ func NewDocument(document *coredata.Document) *Document {
 		CurrentPublishedMinor: document.CurrentPublishedMinor,
 		WriteMode:             document.WriteMode,
 		Status:                document.Status,
+		EffectiveDate:         document.EffectiveDate,
 		ArchivedAt:            document.ArchivedAt,
 		CreatedAt:             document.CreatedAt,
 		UpdatedAt:             document.UpdatedAt,

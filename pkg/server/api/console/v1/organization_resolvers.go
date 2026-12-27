@@ -17,6 +17,7 @@ import (
 	"go.probo.inc/probo/pkg/agentexecution"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
@@ -30,6 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
 	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
+	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
 	asanasvc "go.probo.inc/probo/pkg/task/sync/asana"
 	linearsvc "go.probo.inc/probo/pkg/task/sync/linear"
@@ -239,9 +241,197 @@ func (r *organizationResolver) AccessReviewCampaigns(ctx context.Context, obj *t
 	return types.NewAccessReviewCampaignConnection(p, r, obj.ID), nil
 }
 
+// AccessInventoryGrants is the resolver for the accessInventoryGrants field.
+func (r *organizationResolver) AccessInventoryGrants(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessInventoryGrantOrder, filter *coredata.AccessInventoryGrantFilter) (*types.AccessInventoryGrantConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionInventoryGrantList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryGrantOrderField]{
+		Field:     coredata.AccessInventoryGrantOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryGrantOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryGrantsForOrganizationID(ctx, scope, obj.ID, cursor, filter)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list access inventory grants", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAccessInventoryGrantConnection(p, r, obj.ID, filter), nil
+}
+
+// AccessInventoryPrincipals is the resolver for the accessInventoryPrincipals field.
+func (r *organizationResolver) AccessInventoryPrincipals(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessInventoryPrincipalOrder, filter *coredata.AccessInventoryPrincipalFilter) (*types.AccessInventoryPrincipalConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionInventoryPrincipalList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryPrincipalOrderField]{
+		Field:     coredata.AccessInventoryPrincipalOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryPrincipalOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryPrincipalsForOrganizationID(ctx, scope, obj.ID, cursor, filter)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list access inventory principals", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAccessInventoryPrincipalConnection(p, r, obj.ID, filter), nil
+}
+
+// AccessInventoryResources is the resolver for the accessInventoryResources field.
+func (r *organizationResolver) AccessInventoryResources(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessInventoryResourceOrder, filter *coredata.AccessInventoryResourceFilter) (*types.AccessInventoryResourceConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionInventoryResourceList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryResourceOrderField]{
+		Field:     coredata.AccessInventoryResourceOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryResourceOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryResourcesForOrganizationID(ctx, scope, obj.ID, cursor, filter)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list access inventory resources", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAccessInventoryResourceConnection(p, r, obj.ID, filter), nil
+}
+
+// AccessInventorySettings is the resolver for the accessInventorySettings field.
+func (r *organizationResolver) AccessInventorySettings(ctx context.Context, obj *types.Organization) (*types.AccessInventorySettings, error) {
+	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionInventorySettingsGet)
+	if err != nil {
+		return nil, err
+	}
+
+	settings, err := r.accessReview.GetInventorySettings(ctx, scope, obj.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get access inventory settings", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAccessInventorySettings(settings), nil
+}
+
+// AccessInventoryProviderSyncConfigs is the resolver for the accessInventoryProviderSyncConfigs field.
+func (r *organizationResolver) AccessInventoryProviderSyncConfigs(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessInventoryProviderSyncConfigOrder) (*types.AccessInventoryProviderSyncConfigConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionInventoryProviderSyncConfigList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]{
+		Field:     coredata.AccessInventoryProviderSyncConfigOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryProviderSyncConfigs(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list access inventory provider sync configs", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAccessInventoryProviderSyncConfigConnection(p, r, obj.ID), nil
+}
+
+// AccessInventoryChangeEvents is the resolver for the accessInventoryChangeEvents field.
+func (r *organizationResolver) AccessInventoryChangeEvents(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessInventoryChangeEventOrder, filter *coredata.AccessInventoryChangeEventFilter) (*types.AccessInventoryChangeEventConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionInventoryChangeEventList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+		Field:     coredata.AccessInventoryChangeEventOrderFieldEffectiveAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryChangeEventsForOrganizationID(
+		ctx,
+		scope,
+		obj.ID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list access inventory change events", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAccessInventoryChangeEventConnection(
+		p,
+		r,
+		obj.ID,
+		types.AccessInventoryChangeEventParentOrganization,
+		filter,
+	), nil
+}
+
 // AssetListDocument is the resolver for the assetListDocument field.
 func (r *organizationResolver) AssetListDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -256,7 +446,7 @@ func (r *organizationResolver) AssetListDocument(ctx context.Context, obj *types
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *assetDocumentID)
+	doc, err := r.document.Get(ctx, scope, *assetDocumentID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get asset list document", err)
 	}
@@ -399,9 +589,54 @@ func (r *organizationResolver) DeactivatedAssets(ctx context.Context, obj *types
 	return r.listInventoryAssets(ctx, obj, coredata.AssetStatusDeactivated, first, after, last, before, orderBy, filter)
 }
 
+// AssetRegions is the resolver for the assetRegions field.
+func (r *organizationResolver) AssetRegions(ctx context.Context, obj *types.Organization) ([]*types.AssetRegion, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
+	if err != nil {
+		return nil, err
+	}
+
+	regions, err := r.probo.Assets.ListDiscoveredRegions(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot list asset regions", err)
+	}
+
+	result := make([]*types.AssetRegion, len(regions))
+	for i, region := range regions {
+		stored := region.Account
+
+		activeKinds := make([]*types.AssetRegionKindCount, len(region.ActiveKinds))
+		for j, kind := range region.ActiveKinds {
+			activeKinds[j] = &types.AssetRegionKindCount{
+				Kind:  kind.Kind,
+				Count: kind.Count,
+			}
+		}
+
+		deactivatedKinds := make([]*types.AssetRegionKindCount, len(region.DeactivatedKinds))
+		for j, kind := range region.DeactivatedKinds {
+			deactivatedKinds[j] = &types.AssetRegionKindCount{
+				Kind:  kind.Kind,
+				Count: kind.Count,
+			}
+		}
+
+		result[i] = &types.AssetRegion{
+			Region:           region.Region,
+			ConnectorAccount: types.NewConnectorAccount(&stored),
+			ActiveCount:      region.ActiveCount,
+			DeactivatedCount: region.DeactivatedCount,
+			ActiveKinds:      activeKinds,
+			DeactivatedKinds: deactivatedKinds,
+		}
+	}
+
+	return result, nil
+}
+
 // DataListDocument is the resolver for the dataListDocument field.
 func (r *organizationResolver) DataListDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -416,7 +651,7 @@ func (r *organizationResolver) DataListDocument(ctx context.Context, obj *types.
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *dataDocumentID)
+	doc, err := r.document.Get(ctx, scope, *dataDocumentID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get data export document", err)
 	}
@@ -521,7 +756,7 @@ func (r *organizationResolver) AuditPrograms(ctx context.Context, obj *types.Org
 
 // FindingsDocument is the resolver for the findingsDocument field.
 func (r *organizationResolver) FindingsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -536,7 +771,7 @@ func (r *organizationResolver) FindingsDocument(ctx context.Context, obj *types.
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *findingDocumentID)
+	doc, err := r.document.Get(ctx, scope, *findingDocumentID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get finding list document", err)
 	}
@@ -1338,7 +1573,7 @@ func (r *organizationResolver) DataProtectionImpactAssessments(ctx context.Conte
 
 // DataProtectionImpactAssessmentsDocument is the resolver for the dataProtectionImpactAssessmentsDocument field.
 func (r *organizationResolver) DataProtectionImpactAssessmentsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1353,7 +1588,7 @@ func (r *organizationResolver) DataProtectionImpactAssessmentsDocument(ctx conte
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1399,7 +1634,7 @@ func (r *organizationResolver) TransferImpactAssessments(ctx context.Context, ob
 
 // TransferImpactAssessmentsDocument is the resolver for the transferImpactAssessmentsDocument field.
 func (r *organizationResolver) TransferImpactAssessmentsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1414,7 +1649,7 @@ func (r *organizationResolver) TransferImpactAssessmentsDocument(ctx context.Con
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1430,7 +1665,7 @@ func (r *organizationResolver) TransferImpactAssessmentsDocument(ctx context.Con
 
 // Documents is the resolver for the documents field.
 func (r *organizationResolver) Documents(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentOrderBy, filter *types.DocumentFilter) (*types.DocumentConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentList)
 	if err != nil {
 		return nil, err
 	}
@@ -1459,7 +1694,7 @@ func (r *organizationResolver) Documents(ctx context.Context, obj *types.Organiz
 			WithPublished(filter.Published)
 	}
 
-	page, err := r.probo.Documents.ListByOrganizationID(ctx, scope, obj.ID, cursor, documentFilter)
+	page, err := r.document.ListByOrganizationID(ctx, scope, obj.ID, cursor, documentFilter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list organization documents", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -1543,7 +1778,7 @@ func (r *organizationResolver) InternalControls(ctx context.Context, obj *types.
 
 // ObligationsDocument is the resolver for the obligationsDocument field.
 func (r *organizationResolver) ObligationsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1558,7 +1793,7 @@ func (r *organizationResolver) ObligationsDocument(ctx context.Context, obj *typ
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *obligationDocumentID)
+	doc, err := r.document.Get(ctx, scope, *obligationDocumentID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get obligation list document", err)
 	}
@@ -1598,7 +1833,7 @@ func (r *organizationResolver) Obligations(ctx context.Context, obj *types.Organ
 
 // BusinessFunctionsDocument is the resolver for the businessFunctionsDocument field.
 func (r *organizationResolver) BusinessFunctionsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1613,7 +1848,7 @@ func (r *organizationResolver) BusinessFunctionsDocument(ctx context.Context, ob
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *businessFunctionDocumentID)
+	doc, err := r.document.Get(ctx, scope, *businessFunctionDocumentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1666,7 +1901,7 @@ func (r *organizationResolver) BusinessFunctions(ctx context.Context, obj *types
 
 // AiSystemsDocument is the resolver for the aiSystemsDocument field.
 func (r *organizationResolver) AiSystemsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1681,7 +1916,7 @@ func (r *organizationResolver) AiSystemsDocument(ctx context.Context, obj *types
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *aiSystemDocumentID)
+	doc, err := r.document.Get(ctx, scope, *aiSystemDocumentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1769,7 +2004,7 @@ func (r *organizationResolver) ProcessingActivities(ctx context.Context, obj *ty
 
 // ProcessingActivitiesDocument is the resolver for the processingActivitiesDocument field.
 func (r *organizationResolver) ProcessingActivitiesDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1784,7 +2019,7 @@ func (r *organizationResolver) ProcessingActivitiesDocument(ctx context.Context,
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1865,7 +2100,7 @@ func (r *organizationResolver) Risks(ctx context.Context, obj *types.Organizatio
 
 // RisksDocument is the resolver for the risksDocument field.
 func (r *organizationResolver) RisksDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1880,7 +2115,7 @@ func (r *organizationResolver) RisksDocument(ctx context.Context, obj *types.Org
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -2236,7 +2471,7 @@ func (r *organizationResolver) ThirdParties(ctx context.Context, obj *types.Orga
 
 // ThirdPartiesDocument is the resolver for the thirdPartiesDocument field.
 func (r *organizationResolver) ThirdPartiesDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -2251,7 +2486,7 @@ func (r *organizationResolver) ThirdPartiesDocument(ctx context.Context, obj *ty
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -2349,6 +2584,36 @@ func (r *organizationResolver) WebhookSubscriptions(ctx context.Context, obj *ty
 	}
 
 	return types.NewWebhookSubscriptionConnection(page, r, obj.ID), nil
+}
+
+// Tags is the resolver for the tags field.
+func (r *organizationResolver) Tags(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, tag.ActionList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.TagOrderField]{
+		Field:     coredata.TagOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.TagOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	pageResult, err := r.tag.ListForOrganizationID(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list organization tags", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewTagConnection(pageResult, r, obj.ID), nil
 }
 
 // Permission is the resolver for the permission field.

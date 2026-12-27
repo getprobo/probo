@@ -95,8 +95,8 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @reminders::notification_email_delivery
-    ) = @each::notification_email_delivery
+        @reminders::notification_delivery
+    ) = @each::notification_delivery
     AND EXISTS (
         SELECT
             1
@@ -134,8 +134,8 @@ LIMIT 1
 		q,
 		pgx.StrictNamedArgs{
 			"pending":                    NotificationStatusPending,
-			"each":                       NotificationEmailDeliveryEach,
-			"reminders":                  NotificationEmailDeliveryReminders,
+			"each":                       NotificationDeliveryEach,
+			"reminders":                  NotificationDeliveryReminders,
 			"recipient_state":            ProfileStateActive,
 			"now":                        now,
 			"skip_organization_ids":      skipOrganizationIDs,
@@ -210,8 +210,8 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @reminders::notification_email_delivery
-    ) = @reminders::notification_email_delivery
+        @reminders::notification_delivery
+    ) = @reminders::notification_delivery
     AND EXISTS (
         SELECT
             1
@@ -249,11 +249,11 @@ LIMIT 1
 		q,
 		pgx.StrictNamedArgs{
 			"pending":                    NotificationStatusPending,
-			"max_notifications":          NotificationEmailMaxCount,
+			"max_notifications":          NotificationMaxCount,
 			"debounce_before":            debounceBefore,
 			"now":                        now,
 			"reminder_interval_seconds":  reminderInterval.Seconds(),
-			"reminders":                  NotificationEmailDeliveryReminders,
+			"reminders":                  NotificationDeliveryReminders,
 			"recipient_state":            ProfileStateActive,
 			"skip_organization_ids":      skipOrganizationIDs,
 			"skip_recipient_profile_ids": skipRecipientProfileIDs,
@@ -307,8 +307,8 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @reminders::notification_email_delivery
-    ) = @each::notification_email_delivery
+        @reminders::notification_delivery
+    ) = @each::notification_delivery
 RETURNING
     id,
     organization_id,
@@ -320,6 +320,8 @@ RETURNING
     read_at,
     email_count,
     last_emailed_at,
+    slack_count,
+    last_slacked_at,
     created_at,
     updated_at
 `
@@ -333,8 +335,8 @@ RETURNING
 			"notification_type":    group.Type,
 			"pending":              NotificationStatusPending,
 			"now":                  now,
-			"each":                 NotificationEmailDeliveryEach,
-			"reminders":            NotificationEmailDeliveryReminders,
+			"each":                 NotificationDeliveryEach,
+			"reminders":            NotificationDeliveryReminders,
 		},
 	)
 	if err != nil {
@@ -401,8 +403,8 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @reminders::notification_email_delivery
-    ) = @reminders::notification_email_delivery
+        @reminders::notification_delivery
+    ) = @reminders::notification_delivery
 RETURNING
     id,
     organization_id,
@@ -414,6 +416,8 @@ RETURNING
     read_at,
     email_count,
     last_emailed_at,
+    slack_count,
+    last_slacked_at,
     created_at,
     updated_at
 `
@@ -426,11 +430,11 @@ RETURNING
 			"recipient_profile_id":      group.RecipientProfileID,
 			"notification_type":         group.Type,
 			"pending":                   NotificationStatusPending,
-			"max_notifications":         NotificationEmailMaxCount,
+			"max_notifications":         NotificationMaxCount,
 			"debounce_before":           debounceBefore,
 			"now":                       now,
 			"reminder_interval_seconds": reminderInterval.Seconds(),
-			"reminders":                 NotificationEmailDeliveryReminders,
+			"reminders":                 NotificationDeliveryReminders,
 		},
 	)
 	if err != nil {
@@ -479,8 +483,8 @@ WHERE
                 notification_preferences.recipient_profile_id = notifications.recipient_profile_id
                 AND notification_preferences.notification_type = notifications.type
         ),
-        @reminders::notification_email_delivery
-    ) = @reminders::notification_email_delivery
+        @reminders::notification_delivery
+    ) = @reminders::notification_delivery
 RETURNING
     id,
     organization_id,
@@ -492,6 +496,8 @@ RETURNING
     read_at,
     email_count,
     last_emailed_at,
+    slack_count,
+    last_slacked_at,
     created_at,
     updated_at
 `
@@ -504,9 +510,9 @@ RETURNING
 			"recipient_profile_id": group.RecipientProfileID,
 			"notification_type":    group.Type,
 			"pending":              NotificationStatusPending,
-			"max_notifications":    NotificationEmailMaxCount,
+			"max_notifications":    NotificationMaxCount,
 			"now":                  now,
-			"reminders":            NotificationEmailDeliveryReminders,
+			"reminders":            NotificationDeliveryReminders,
 		},
 	)
 	if err != nil {

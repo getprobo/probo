@@ -29,9 +29,9 @@ import (
 	"go.gearno.de/x/ref"
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
-	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
@@ -73,7 +73,7 @@ func (r *Resolver) loadReviewProfile(ctx context.Context, profileID gid.GID) (*t
 }
 
 func (r *Resolver) loadReviewDocument(ctx context.Context, documentID gid.GID) (*types.Document, error) {
-	if _, err := r.authorize(ctx, documentID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.authorize(ctx, documentID, documentpkg.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 
@@ -115,17 +115,17 @@ func (r *mutationResolver) setDocumentCommentThread(
 	threadID gid.GID,
 	resolved bool,
 ) (*types.DocumentCommentThread, error) {
-	scope, err := r.authorize(ctx, threadID, probo.ActionDocumentCommentResolve)
+	scope, err := r.authorize(ctx, threadID, documentpkg.ActionDocumentCommentResolve)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	thread, err := r.probo.Documents.SetCommentThreadResolved(
+	thread, err := r.document.SetCommentThreadResolved(
 		ctx,
 		scope,
-		probo.ResolveDocumentCommentThreadRequest{
+		documentpkg.ResolveDocumentCommentThreadRequest{
 			ThreadID:   threadID,
 			IdentityID: identity.ID,
 			Resolved:   resolved,
@@ -143,13 +143,13 @@ func (r *Resolver) documentReviewError(ctx context.Context, message string, err 
 	case errors.Is(err, coredata.ErrResourceNotFound):
 		return gqlx.NotFound(ctx, err)
 	case errors.Is(err, coredata.ErrResourceAlreadyExists),
-		errors.Is(err, probo.ErrDocumentCommentThreadResolved),
-		errors.Is(err, probo.ErrDocumentSuggestionThread),
+		errors.Is(err, documentpkg.ErrDocumentCommentThreadResolved),
+		errors.Is(err, documentpkg.ErrDocumentSuggestionThread),
 		errors.Is(err, collaboration.ErrDocumentCollaborationNotFound):
 		return gqlx.Conflict(ctx, err)
-	case errors.Is(err, probo.ErrNotDocumentCommentAuthor),
-		errors.Is(err, probo.ErrNotDocumentSuggestionAuthor),
-		errors.Is(err, probo.ErrInvalidDocumentAnchor),
+	case errors.Is(err, documentpkg.ErrNotDocumentCommentAuthor),
+		errors.Is(err, documentpkg.ErrNotDocumentSuggestionAuthor),
+		errors.Is(err, documentpkg.ErrInvalidDocumentAnchor),
 		errors.Is(err, collaboration.ErrQuoteNotFound),
 		errors.Is(err, collaboration.ErrSuggestionUnchanged),
 		errors.Is(err, collaboration.ErrSuggestionOverlaps),
@@ -167,7 +167,7 @@ func (r *Resolver) documentReviewError(ctx context.Context, message string, err 
 		errors.Is(err, collaboration.ErrBlockTarget),
 		errors.Is(err, collaboration.ErrLastListItem):
 		return gqlx.Invalid(ctx, err)
-	case errors.Is(err, probo.ErrDocumentSuggestionClosed):
+	case errors.Is(err, documentpkg.ErrDocumentSuggestionClosed):
 		return gqlx.Conflict(ctx, err)
 	}
 
@@ -175,7 +175,7 @@ func (r *Resolver) documentReviewError(ctx context.Context, message string, err 
 		return gqlx.Conflict(ctx, errArchived)
 	}
 
-	if errGenerated, ok := errors.AsType[*probo.ErrDocumentGenerated](err); ok {
+	if errGenerated, ok := errors.AsType[*documentpkg.ErrDocumentGenerated](err); ok {
 		return gqlx.Conflict(ctx, errGenerated)
 	}
 
@@ -190,18 +190,18 @@ func (r *Resolver) documentReviewError(ctx context.Context, message string, err 
 
 func (r *Resolver) authorizeDocumentChange(
 	ctx context.Context,
-	mode probo.DocumentChangeMode,
+	mode documentpkg.DocumentChangeMode,
 	documentID *gid.GID,
 	suggestionID *gid.GID,
 ) (*coredata.Scope, error) {
 	target := documentID
 	field := "document_id"
-	action := probo.ActionDocumentUpdate
+	action := documentpkg.ActionDocumentUpdate
 
-	if mode == probo.DocumentChangeModeSuggest {
+	if mode == documentpkg.DocumentChangeModeSuggest {
 		target = suggestionID
 		field = "suggestion_id"
-		action = probo.ActionDocumentSuggest
+		action = documentpkg.ActionDocumentSuggest
 	}
 
 	if ref.UnrefOrZero(target) == gid.Nil {
@@ -214,7 +214,7 @@ func (r *Resolver) authorizeDocumentChange(
 	return r.authorize(ctx, *target, action)
 }
 
-func changeDocumentPayload(result *probo.DocumentChangeResult) *types.ChangeDocumentPayload {
+func changeDocumentPayload(result *documentpkg.DocumentChangeResult) *types.ChangeDocumentPayload {
 	payload := &types.ChangeDocumentPayload{
 		Document: types.NewDocument(result.Document),
 	}

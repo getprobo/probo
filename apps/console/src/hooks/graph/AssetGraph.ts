@@ -30,11 +30,16 @@ import type {
 } from "#/__generated__/core/AssetGraphCreateMutation.graphql";
 import type { AssetGraphDeleteMutation } from "#/__generated__/core/AssetGraphDeleteMutation.graphql";
 import type { AssetGraphUpdateMutation } from "#/__generated__/core/AssetGraphUpdateMutation.graphql";
-
 /* eslint-disable relay/unused-fields, relay/must-colocate-fragment-spreads */
 
 export const assetsQuery = graphql`
-  query AssetGraphListQuery($organizationId: ID!) {
+  query AssetGraphListQuery(
+    $organizationId: ID!
+    $first: Int
+    $after: CursorKey
+    $last: Int
+    $before: CursorKey
+  ) {
     node(id: $organizationId) {
       ... on Organization {
         canCreateAsset: permission(action: "core:asset:create")
@@ -43,6 +48,7 @@ export const assetsQuery = graphql`
           id
         }
         ...AssetsPageFragment
+          @arguments(first: $first, after: $after, last: $last, before: $before)
       }
     }
   }
@@ -53,7 +59,7 @@ export const assetNodeQuery = graphql`
     node(id: $assetId) {
       ... on Asset {
         id
-        name
+        displayName
         amount
         assetType
         dataTypesStored
@@ -91,6 +97,7 @@ export const createAssetMutation = graphql`
         node {
           id
           name
+          displayName
           amount
           assetType
           dataTypesStored
@@ -122,7 +129,7 @@ export const updateAssetMutation = graphql`
     updateAsset(input: $input) {
       asset {
         id
-        name
+        displayName
         amount
         assetType
         dataTypesStored
@@ -159,29 +166,34 @@ export const deleteAssetMutation = graphql`
 `;
 
 export const useDeleteAsset = (
-  asset: { id?: string; name?: string },
-  connectionId: string,
+  asset: { id?: string; displayName?: string | null },
+  connectionId?: string,
+  onDeleted?: () => void,
 ) => {
   const [mutate] = useMutation<AssetGraphDeleteMutation>(deleteAssetMutation);
   const confirm = useConfirm();
   const { t } = useTranslation();
 
   return () => {
-    if (!asset.id || !asset.name) {
+    if (!asset.id || !asset.displayName) {
       return alert(t("assetGraph.errors.deleteMissingIdOrName"));
     }
     confirm(
-      () =>
-        promisifyMutation(mutate)({
+      async () => {
+        await promisifyMutation(mutate)({
           variables: {
             input: {
               assetId: asset.id!,
             },
-            connections: [connectionId],
+            connections: connectionId ? [connectionId] : [],
           },
-        }),
+        });
+        onDeleted?.();
+      },
       {
-        message: t("assetGraph.deleteConfirmation", { name: asset.name }),
+        message: t("assetGraph.deleteConfirmation", {
+          name: asset.displayName,
+        }),
       },
     );
   };

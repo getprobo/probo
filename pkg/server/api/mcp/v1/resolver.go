@@ -42,6 +42,7 @@ import (
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/cookiebanner"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
@@ -92,6 +93,7 @@ type Resolver struct {
 	riskManagement        *riskmanagement.Service
 	itamSvc               *itam.Service
 	task                  *task.Service
+	document              *document.Service
 	mailman               *mailman.Service
 	logger                *log.Logger
 	fileManager           *filemanager.Service
@@ -295,6 +297,38 @@ func (r *Resolver) fillSourceConnectorIDs(
 	return nil
 }
 
+func (r *Resolver) fillSourceLatestSyncRuns(
+	ctx context.Context,
+	scope coredata.Scoper,
+	rows []*coredata.AccessReviewSource,
+	mapped []*types.AccessReviewSource,
+) error {
+	if len(rows) == 0 {
+		return nil
+	}
+
+	sourceIDs := make([]gid.GID, len(rows))
+	for i, row := range rows {
+		sourceIDs[i] = row.ID
+	}
+
+	bySourceID, err := r.accessReview.GetLatestAccessSourceSyncRunsBySourceIDs(ctx, scope, sourceIDs)
+	if err != nil {
+		return err
+	}
+
+	for i, row := range rows {
+		run, ok := bySourceID[row.ID]
+		if !ok {
+			continue
+		}
+
+		mapped[i].LatestSyncRun = types.NewAccessSourceSyncRun(run)
+	}
+
+	return nil
+}
+
 func validateMCPDocumentContent(content string) error {
 	if err := richtext.DocumentSchema.ValidateJSON(content); err != nil {
 		return fmt.Errorf("invalid document content: %w", err)
@@ -312,7 +346,7 @@ func (r *Resolver) documentWithHeads(
 	scope *coredata.Scope,
 	document *coredata.Document,
 ) (*types.Document, error) {
-	heads, err := r.proboSvc.Documents.CollaborationHeads(ctx, scope, document.ID)
+	heads, err := r.document.CollaborationHeads(ctx, scope, document.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) ||
 			errors.Is(err, collaboration.ErrDocumentCollaborationNotFound) {

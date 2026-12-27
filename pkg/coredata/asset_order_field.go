@@ -30,9 +30,10 @@ import (
 type AssetOrderField string
 
 const (
-	AssetOrderFieldCreatedAt AssetOrderField = "CREATED_AT"
-	AssetOrderFieldAmount    AssetOrderField = "AMOUNT"
-	AssetOrderFieldName      AssetOrderField = "NAME"
+	AssetOrderFieldCreatedAt  AssetOrderField = "CREATED_AT"
+	AssetOrderFieldAmount     AssetOrderField = "AMOUNT"
+	AssetOrderFieldName       AssetOrderField = "NAME"
+	AssetOrderFieldLastSeenAt AssetOrderField = "LAST_SEEN_AT"
 )
 
 var (
@@ -47,6 +48,7 @@ func AssetOrderFields() []AssetOrderField {
 		AssetOrderFieldCreatedAt,
 		AssetOrderFieldAmount,
 		AssetOrderFieldName,
+		AssetOrderFieldLastSeenAt,
 	}
 }
 
@@ -67,5 +69,12 @@ func (v *AssetOrderField) UnmarshalText(text []byte) error {
 }
 
 func (p AssetOrderField) Column() string {
-	return string(p)
+	switch p {
+	case AssetOrderFieldName:
+		return "display_name"
+	case AssetOrderFieldLastSeenAt:
+		return "COALESCE(last_seen_at, '0001-01-01T00:00:00Z'::timestamptz)"
+	default:
+		return string(p)
+	}
 }

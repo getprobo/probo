@@ -4,6 +4,169 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.381.0] - 2026-12-23
+
+### Added
+
+- Add a `-rebuild` option to `link-document-versions` to reconstruct
+  document history for versions published before collaboration began
+
+### Changed
+
+- Default Slack notifications to off so users can opt in instead of
+  receiving weekly summaries by default
+
+### Fixed
+
+- Keep the notification delivery legend on one line when space allows
+  and improve its contrast
+
+## [0.380.0] - 2026-12-22
+
+### Added
+
+- Discover the connected GitHub organization as an asset, storing
+  organization settings readable without new GitHub App permissions
+- Deliver Slack notifications to users with Probot activated and a
+  linked Slack identity, with weekly reminders enabled by default
+- Support profile mentions in Markdown for tasks and comments created
+  through MCP, so mentioned users are notified
+
+### Changed
+
+- Keep the current asset list page in the URL so it survives a reload,
+  and show 50 rows per page in the asset register instead of 10
+- Record classic GitHub branch protection only for the default branch
+- Move the console framework list, framework detail, and control detail
+  pages to UI v2, with inline editing and autosave on detail pages
+- **Breaking**: Rename the delivery enum in the Connect v1 GraphQL
+  schema to `NotificationDelivery`
+
+## [0.379.0] - 2026-12-21
+
+### Added
+
+- Read and set document effective dates over MCP, and read them on
+  published versions
+
+### Changed
+
+- **Breaking**: Finding descriptions use rich-text JSON instead of
+  plain text. Edit them inline in the console, where the reference ID
+  now appears next to the title
+
+### Fixed
+
+- Prevent connector health checks from probing the same connector
+  twice in a row when workers overlap
+
+### Removed
+
+- **Breaking**: Finding create and update no longer accept corrective
+  action or effectiveness check fields. Use treatment plans instead
+
+## [0.378.0] - 2026-12-18
+
+### Added
+
+- GCP asset discovery lists Compute Engine instances, VPC networks,
+  subnets, firewall rules, and routes for each connected project
+- GCP asset discovery also lists persistent disks, static addresses,
+  forwarding rules, backend services, Cloud Storage buckets, Cloud SQL
+  instances, GKE clusters, and Cloud DNS zones for each connected
+  project. The new `roles/compute.viewer` grant in the gcp-audit-role
+  module is what allows discovery of the additional Compute types
+  (persistent disks, addresses, forwarding rules, and backend
+  services)
+- Discover Azure resources as assets in connected subscriptions and
+  GitHub repositories as assets in connected installations
+- Set an optional effective date on documents. Publishing preserves it
+  on each version, and PDF exports show it when set
+- MCP clients can discover and load packaged Agent Skills from the
+  Probo server using the Skills over MCP extension
+
+### Changed
+
+- Live access pages use the updated console layout and presence filter,
+  with failing and syncing source counts visible when sync details are
+  collapsed
+- The asset kind filter shows provider logos next to each option
+
+## [0.377.0] - 2026-12-18
+
+### Added
+
+- Browse live access grants in the console, with source and presence
+  filters, per-grant history, and an organization-wide Access changes
+  feed. The GraphQL API and MCP server expose the inventory and its
+  change history
+- View source sync status, run a sync on demand, and configure how
+  often sources sync and when missing grants are hidden. Existing
+  campaign snapshots seed the inventory before the first sync
+- Create, attach, and remove tags from the asset details page
+
+### Changed
+
+- Access Review opens on Live access. Campaigns are now under
+  Decide & flag, where review decisions and flags still happen
+- Sort the asset list by Last seen. The list defaults to newest first
+  and keeps the sort direction in the URL
+
+### Fixed
+
+- Concurrent OAuth refreshes no longer sign out active sessions, and
+  refreshing a session no longer deadlocks with a password reset
+
+## [0.376.0] - 2026-12-16
+
+### Added
+
+- Treatment plans can be published as generated documents from the
+  console, the GraphQL API, and the MCP server. Publishing creates the
+  document on first use and adds a new version on each later publish, so
+  the plan keeps a stable document link. Each treatment plan on the
+  finding page has publish and view-document actions
+- Assets have a display name that renames an asset without discovery
+  overriding the rename. Sync fills the display name from the discovered
+  name until a person sets a different one
+
+### Changed
+
+- The asset table, asset details page, and asset form show and edit the
+  display name. The discovered name stays on the asset
+
+### Fixed
+
+- Built with Go 1.27.5 (up from 1.27.4) to pick up the standard-library
+  security fixes in `net/http`, `mime`, `mime/multipart`,
+  `encoding/json`, and `encoding/json/v2` (CVE-2026-97044,
+  CVE-2026-97047, CVE-2026-97048, CVE-2026-97049, and CVE-2026-97053)
+- Updated `golang.org/x/net` to v0.64.0 to fix CVE-2026-97044 (unbounded
+  Unicode hostname conversion) and CVE-2026-97047 (unbounded HTTP trailers
+  from a backend)
+
+## [0.375.0] - 2026-12-16
+
+### Added
+
+- Review Bitwarden Password Manager access with the Bitwarden connector
+- Classify treatment plan tasks as corrective actions or effectiveness
+  checks in the console and GraphQL
+
+### Changed
+
+- Large generated documents, such as third-party registers, publish
+  faster
+
+### Fixed
+
+- Backfilled connector accounts can be updated or disabled without an
+  internal error
+- Connector health refreshes immediately after reconnecting or replacing
+  an API key
+- Refused OAuth code exchanges redirect back instead of leaving users
+  on an error page
+
 ## [0.374.0] - 2026-12-15
 
 ### Added

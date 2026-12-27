@@ -91,6 +91,7 @@
       "effectivenessCheck": "Effectiveness check"
     },
     "placeholders": {
+      "description": "Add a description…",
       "owner": "Set owner",
       "dateIdentified": "Set date identified",
       "dueDate": "Set due date",
@@ -136,6 +137,13 @@
       "taskTypes": {
         "correctiveAction": "Corrective action",
         "effectivenessCheck": "Effectiveness check"
+      },
+      "publish": "Publish document",
+      "viewDocument": "View document",
+      "publishDialog": {
+        "title": "Publish Treatment Plan",
+        "published": "Treatment plan published successfully.",
+        "error": "Failed to publish treatment plan"
       }
     },
     "audits": {
@@ -160,6 +168,7 @@
       "loadMore": "Load more"
     },
     "errors": {
+      "description": "Could not load description",
       "update": "Failed to update finding",
       "riskRequired": "Select the accepted risk"
     }

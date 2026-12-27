@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/modelcontextprotocol/go-sdk/extensions/skills"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.gearno.de/kit/log"
 	mcpgenmcp "go.probo.inc/mcpgen/mcp"
@@ -38,6 +39,7 @@ import (
 	cloudgcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/cookiebanner"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
@@ -73,6 +75,7 @@ func NewMux(
 	riskManagementSvc *riskmanagement.Service,
 	itamSvc *itam.Service,
 	taskSvc *task.Service,
+	documentSvc *document.Service,
 	mailmanSvc *mailman.Service,
 	fileManagerSvc *filemanager.Service,
 	baseURL *baseurl.BaseURL,
@@ -103,6 +106,7 @@ func NewMux(
 		riskManagement:        riskManagementSvc,
 		itamSvc:               itamSvc,
 		task:                  taskSvc,
+		document:              documentSvc,
 		mailman:               mailmanSvc,
 		logger:                logger,
 		fileManager:           fileManagerSvc,
@@ -118,19 +122,27 @@ func NewMux(
 		feedbackClient:        feedback.client(logger),
 	}
 
-	// Tools are registered once for this process, so clients should not
-	// listen for list changes. Logging is omitted because it is deprecated,
-	// and a non-nil Capabilities value replaces the SDK default that would
-	// advertise it.
+	// Tools and resources are registered once for this process, so clients
+	// should not listen for list changes. Logging is omitted because it is
+	// deprecated, and a non-nil Capabilities value replaces the SDK default
+	// that would advertise it.
+	capabilities := &mcp.ServerCapabilities{
+		Tools:     &mcp.ToolCapabilities{ListChanged: false},
+		Resources: &mcp.ResourceCapabilities{ListChanged: false},
+	}
+	capabilities.AddExtension(skills.ExtensionID, nil)
+
 	mcpServer := server.New(
 		resolver,
 		mcpgenmcp.WithRecoverFunc(mcpx.NewRecoverFunc(logger)),
 		mcpgenmcp.WithServerOptions(&mcp.ServerOptions{
-			Capabilities: &mcp.ServerCapabilities{
-				Tools: &mcp.ToolCapabilities{ListChanged: false},
-			},
+			Capabilities: capabilities,
 		}),
 	)
+
+	if err := embeddedSkillCatalog.register(mcpServer); err != nil {
+		panic(fmt.Errorf("cannot register MCP skills: %w", err))
+	}
 
 	configureFeedbackTool(mcpServer, feedback)
 

@@ -68,6 +68,7 @@ func azureRegistration() *Registration {
 				{Key: "environment", Label: "Azure environment", Required: true},
 			},
 		},
+		AssetSync: &AssetSyncConfig{},
 	}
 }
 

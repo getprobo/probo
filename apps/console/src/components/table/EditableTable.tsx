@@ -31,8 +31,7 @@ import {
 } from "@probo/ui";
 import { clsx } from "clsx";
 import { type ReactNode } from "react";
-import type { KeyType, KeyTypeData } from "react-relay/ReactRelayTypes";
-import type { usePaginationFragmentHookType } from "react-relay/relay-hooks/usePaginationFragment";
+import type { LoadMoreFn } from "react-relay";
 import type { GraphQLTaggedNode, OperationType } from "relay-runtime";
 
 import { defaultPageSize,
@@ -52,6 +51,13 @@ type EditableTableRowProps<T, S extends z.ZodType<Record<string, unknown>>> = {
   errors: Record<string, string>;
 };
 
+type TablePagination = {
+  refetch: (variables: { order: { direction: string; field: string } }) => void;
+  hasNext?: boolean;
+  isLoadingNext?: boolean;
+  loadNext?: LoadMoreFn<OperationType>;
+};
+
 /**
  * A "all-in-one" component to create a table with editable cells.
  */
@@ -62,12 +68,9 @@ export function EditableTable<
   // Schema to create a new item
   schema: S;
   // GraphQL related props
-  connectionId: string;
-  pagination: usePaginationFragmentHookType<
-    OperationType,
-    KeyType,
-    KeyTypeData<KeyType>
-  >;
+  connectionId?: string;
+  onCreated?: () => void;
+  pagination: TablePagination;
   updateMutation: GraphQLTaggedNode;
   createMutation: GraphQLTaggedNode;
   items: T[];
@@ -120,6 +123,7 @@ export function EditableTable<
               row={props.row}
               mutation={props.createMutation}
               onSuccess={toggleAdd}
+              onCreated={props.onCreated}
             />
           )
         : (
@@ -135,9 +139,10 @@ function NewItemRow<
 >(props: {
   schema: S;
   defaultValue: z.infer<S>;
-  connectionId: string;
+  connectionId?: string;
   mutation: GraphQLTaggedNode;
   onSuccess: () => void;
+  onCreated?: () => void;
   row: (props: EditableTableRowProps<T, S>) => ReactNode;
 }) {
   const { update, errors, value } = useStateWithSchema(
@@ -156,9 +161,12 @@ function NewItemRow<
     await mutate({
       variables: {
         input: value,
-        connections: [props.connectionId],
+        connections: props.connectionId ? [props.connectionId] : [],
       },
-      onSuccess: props.onSuccess,
+      onSuccess: () => {
+        props.onSuccess();
+        props.onCreated?.();
+      },
     });
   };
   return (

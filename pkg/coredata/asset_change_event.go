@@ -602,6 +602,15 @@ func DiffAssetChange(
 	changed := false
 
 	recordChange(&changed, beforeMap, afterMap, "name", before.Name != after.Name, before.Name, after.Name)
+	recordChange(
+		&changed,
+		beforeMap,
+		afterMap,
+		"display_name",
+		!sameString(before.DisplayName, after.DisplayName),
+		stringValue(before.DisplayName),
+		stringValue(after.DisplayName),
+	)
 	recordChange(&changed, beforeMap, afterMap, "amount", before.Amount != after.Amount, before.Amount, after.Amount)
 	recordChange(
 		&changed,

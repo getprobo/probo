@@ -252,62 +252,6 @@ LIMIT 1;
 	return nil
 }
 
-// LoadRunningByConnectorID loads the probe that is still running for the
-// connector. A connector has at most one.
-func (p *ConnectorHealthProbe) LoadRunningByConnectorID(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-	connectorID gid.GID,
-) error {
-	q := `
-SELECT
-    id,
-    organization_id,
-    connector_id,
-    status,
-    error,
-    attempt_number,
-    started_at,
-    completed_at,
-    created_at,
-    updated_at
-FROM
-    connector_health_probes
-WHERE
-    %s
-    AND connector_id = @connector_id
-    AND status = @status::connector_health_probe_status
-LIMIT 1;
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.StrictNamedArgs{
-		"connector_id": connectorID,
-		"status":       ConnectorHealthProbeStatusRunning,
-	}
-	maps.Copy(args, scope.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query running connector health probe: %w", err)
-	}
-
-	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ConnectorHealthProbe])
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrResourceNotFound
-		}
-
-		return fmt.Errorf("cannot collect running connector health probe: %w", err)
-	}
-
-	*p = row
-
-	return nil
-}
-
 func (p *ConnectorHealthProbe) Update(
 	ctx context.Context,
 	conn pg.Tx,
@@ -458,8 +402,9 @@ FOR UPDATE
 // immediately. The caller inserts the RUNNING probe in this same
 // transaction, so the row lock is held until that insert commits and a
 // second claim skips the row. NOT EXISTS does not see a probe committed
-// after this statement's snapshot, so the caller checks again for a running
-// probe before inserting. onlyConnector restricts the claim to one connector.
+// after this statement's snapshot, so the caller runs it again for the
+// locked connector before inserting. onlyConnector restricts the claim to
+// one connector.
 func (c *Connector) LoadNextDueForHealthProbeForUpdateSkipLocked(
 	ctx context.Context,
 	conn pg.Tx,
@@ -473,7 +418,6 @@ func (c *Connector) LoadNextDueForHealthProbeForUpdateSkipLocked(
 		"due_before":         dueBefore,
 		"stale_error":        staleError,
 		"max_stale_attempts": maxStaleAttempts,
-		"running_status":     ConnectorHealthProbeStatusRunning,
 		"succeeded_status":   ConnectorHealthProbeStatusSucceeded,
 		"failed_status":      ConnectorHealthProbeStatusFailed,
 	}
@@ -500,7 +444,9 @@ WHERE
         SELECT 1
         FROM connector_health_probes running
         WHERE running.connector_id = c.id
-            AND running.status = @running_status::connector_health_probe_status
+            -- A literal: the cached generic plan cannot match a parameter
+            -- against the partial index on running probes.
+            AND running.status = 'RUNNING'
     )
     AND NOT EXISTS (
         SELECT 1

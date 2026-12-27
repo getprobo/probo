@@ -50,6 +50,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.probo.inc/probo/pkg/accessreview"
 	"go.probo.inc/probo/pkg/agentexecution"
+	"go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/awsconfig"
 	"go.probo.inc/probo/pkg/baseurl"
 	"go.probo.inc/probo/pkg/bot"
@@ -70,11 +71,13 @@ import (
 	"go.probo.inc/probo/pkg/crypto/jose"
 	"go.probo.inc/probo/pkg/crypto/keys"
 	"go.probo.inc/probo/pkg/crypto/passwdhash"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/evidencedescriber"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/geoloc"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/html2pdf"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/iam/oauth2"
@@ -676,7 +679,8 @@ func (impl *Implm) Run(
 		Register(tag.OAuth2ScopeMappings).
 		Register(itam.OAuth2ScopeMappings).
 		Register(riskmanagement.OAuth2ScopeMappings).
-		Register(task.OAuth2ScopeMappings)
+		Register(task.OAuth2ScopeMappings).
+		Register(document.OAuth2ScopeMappings)
 
 	var acmeService *certmanager.ACMEService
 
@@ -870,6 +874,18 @@ func (impl *Implm) Run(
 		l.Named("collaboration"),
 	)
 
+	documentService := document.NewService(
+		pgClient,
+		s3Client,
+		impl.cfg.AWS.Bucket,
+		baseURL.String(),
+		fileManagerService,
+		esignService,
+		collaborationService,
+		html2pdfConverter,
+		l.Named("document"),
+	)
+
 	proboService, err := probo.NewService(
 		ctx,
 		encryptionKey,
@@ -891,6 +907,7 @@ func (impl *Implm) Run(
 		collaborationService,
 		connectorsService,
 		defaultConnectorRegistry,
+		documentService,
 	)
 	if err != nil {
 		return fmt.Errorf("cannot create probo service: %w", err)
@@ -933,6 +950,7 @@ func (impl *Implm) Run(
 	iamService.Authorizer.RegisterPolicySet(employeeportalmgmt.PolicySet())
 	iamService.Authorizer.RegisterPolicySet(riskmanagement.PolicySet())
 	iamService.Authorizer.RegisterPolicySet(task.PolicySet())
+	iamService.Authorizer.RegisterPolicySet(document.PolicySet())
 	iamService.Authorizer.RegisterPolicySet(notification.PolicySet())
 
 	thirdPartyService := thirdparty.NewService(pgClient, fileManagerService, thirdPartyVetter)
@@ -1098,6 +1116,7 @@ func (impl *Implm) Run(
 			RiskManagement:          riskManagementService,
 			ITAM:                    itamService,
 			Task:                    taskService,
+			Document:                documentService,
 			Notification:            notificationService,
 			Slack:                   slackService,
 			BotDeliveryDestinations: slackMessages,
@@ -1547,8 +1566,8 @@ func (impl *Implm) Run(
 		},
 	)
 
-	documentPDFWorker := probo.NewDocumentPDFWorker(
-		proboService,
+	documentPDFWorker := document.NewPDFWorker(
+		documentService,
 		l.Named("document-pdf-worker"),
 		worker.WithInterval(30*time.Second),
 		worker.WithRegisterer(r),
@@ -1566,8 +1585,8 @@ func (impl *Implm) Run(
 		},
 	)
 
-	documentApprovalQuorumPDFWorker := probo.NewDocumentApprovalQuorumPDFWorker(
-		proboService,
+	documentApprovalQuorumPDFWorker := document.NewApprovalQuorumPDFWorker(
+		documentService,
 		l.Named("document-approval-quorum-pdf-worker"),
 		worker.WithInterval(30*time.Second),
 		worker.WithRegisterer(r),
@@ -1600,17 +1619,20 @@ func (impl *Implm) Run(
 		notificationEmailReminder = 24 * time.Hour
 	}
 
-	notificationEmailWorker := probo.NewNotificationEmailWorker(
-		proboService,
+	notificationEmailWorker := notification.NewEmailWorker(
+		pgClient,
+		baseURL.String(),
 		notificationMailer,
 		l.Named("notification-email-worker"),
-		probo.NotificationEmailWorkerConfig{
+		notification.WorkerConfig{
 			DebounceDelay:    notificationEmailDebounce,
 			ReminderInterval: notificationEmailReminder,
 			WeeklyWeekday:    weeklyWeekday,
 			WeeklyHour:       weeklyHour,
 		},
 		worker.WithInterval(notificationEmailInterval),
+		worker.WithRegisterer(r),
+		worker.WithTracerProvider(tp),
 	)
 	notificationEmailWorkerCtx, stopNotificationEmailWorker := context.WithCancel(context.Background())
 
@@ -1622,6 +1644,38 @@ func (impl *Implm) Run(
 		},
 	)
 
+	stopNotificationSlackWorker := func() {}
+
+	if impl.cfg.Slackbot.Enabled && slackbotInstallations != nil {
+		// Intentionally shares the email notification worker's poll interval,
+		// debounce delay, reminder cadence, and weekly digest schedule.
+		notificationSlackWorker := notification.NewSlackWorker(
+			pgClient,
+			baseURL.String(),
+			&slackNotificationSender{installations: slackbotInstallations},
+			l.Named("notification-slack-worker"),
+			notification.WorkerConfig{
+				DebounceDelay:    notificationEmailDebounce,
+				ReminderInterval: notificationEmailReminder,
+				WeeklyWeekday:    weeklyWeekday,
+				WeeklyHour:       weeklyHour,
+			},
+			worker.WithInterval(notificationEmailInterval),
+			worker.WithRegisterer(r),
+			worker.WithTracerProvider(tp),
+		)
+		notificationSlackWorkerCtx, stop := context.WithCancel(context.Background())
+		stopNotificationSlackWorker = stop
+
+		wg.Go(
+			func() {
+				if err := notificationSlackWorker.Run(notificationSlackWorkerCtx); err != nil {
+					cancel(fmt.Errorf("notification slack worker crashed: %w", err))
+				}
+			},
+		)
+	}
+
 	connectorsServiceCtx, stopConnectorsService := context.WithCancel(context.Background())
 
 	wg.Go(
@@ -1632,7 +1686,7 @@ func (impl *Implm) Run(
 		},
 	)
 
-	assetSyncWorker := itam.NewAssetSyncWorker(
+	assetSyncWorker := asset.NewAssetSyncWorker(
 		pgClient,
 		connectorsService,
 		l.Named("asset-sync-worker"),
@@ -1675,7 +1729,7 @@ func (impl *Implm) Run(
 	wg.Go(
 		func() {
 			if err := accessReviewService.Run(accessReviewWorkerCtx); err != nil {
-				cancel(fmt.Errorf("access review source fetcher crashed: %w", err))
+				cancel(fmt.Errorf("access review workers crashed: %w", err))
 			}
 		},
 	)
@@ -2039,6 +2093,7 @@ func (impl *Implm) Run(
 	stopBotMessageWorker()
 	stopSlackbotEventWorker()
 	stopSlackbotNotificationWorker()
+	stopNotificationSlackWorker()
 	stopSlackInteractiveCommandWorker()
 	stopSlackDeliveryWorker()
 	stopProbotRetentionWorker()
@@ -2051,6 +2106,36 @@ func (impl *Implm) Run(
 	pgClient.Close()
 
 	return context.Cause(ctx)
+}
+
+type slackNotificationSender struct {
+	installations *slackchannel.InstallationService
+}
+
+func (s *slackNotificationSender) SendDirectMessage(
+	ctx context.Context,
+	organizationID gid.GID,
+	slackUserID string,
+	text string,
+	blocks []any,
+) error {
+	scope := coredata.NewScopeFromObjectID(organizationID)
+
+	client, _, err := s.installations.ClientByOrganizationID(ctx, scope, organizationID)
+	if err != nil {
+		return fmt.Errorf("cannot load slackbot client: %w", err)
+	}
+
+	channelID, err := client.OpenIM(ctx, slackUserID)
+	if err != nil {
+		return fmt.Errorf("cannot open slack dm channel: %w", err)
+	}
+
+	if err := client.PostMessageWithBlocks(ctx, channelID, text, "", blocks); err != nil {
+		return fmt.Errorf("cannot post slack dm: %w", err)
+	}
+
+	return nil
 }
 
 func (impl *Implm) runExportJob(

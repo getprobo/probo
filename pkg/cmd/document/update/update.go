@@ -71,6 +71,7 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		flagContent        string
 		flagDocumentType   string
 		flagClassification string
+		flagEffectiveDate  string
 	)
 
 	cmd := &cobra.Command{
@@ -141,6 +142,15 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				input["classification"] = flagClassification
 			}
 
+			if cmd.Flags().Changed("effective-date") {
+				effectiveDate, err := cmdutil.ParseDateFlag("effective-date", flagEffectiveDate)
+				if err != nil {
+					return err
+				}
+
+				input["effectiveDate"] = effectiveDate
+			}
+
 			if len(input) == 1 {
 				return fmt.Errorf("at least one field must be specified for update")
 			}
@@ -184,6 +194,7 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagContent, "content", "", "Document content as markdown or ProseMirror JSON. Images and links to /api/files/v1/{id} are kept")
 	cmd.Flags().StringVar(&flagDocumentType, "document-type", "", "Document type: OTHER, GOVERNANCE, POLICY, PROCEDURE, PLAN, REGISTER, RECORD, REPORT, TEMPLATE, STATEMENT_OF_APPLICABILITY")
 	cmd.Flags().StringVar(&flagClassification, "classification", "", "Classification: PUBLIC, INTERNAL, CONFIDENTIAL, SECRET")
+	cmd.Flags().StringVar(&flagEffectiveDate, "effective-date", "", "Effective date (YYYY-MM-DD or RFC3339). Empty value clears it.")
 
 	return cmd
 }

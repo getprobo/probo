@@ -152,6 +152,11 @@ export function DateField(props: DateFieldProps) {
           aria-required={ariaRequired}
           aria-label={ariaLabel}
           className={input()}
+          onClick={() => {
+            if (!disabled) {
+              setOpen(true);
+            }
+          }}
           onChange={dateInput.onChange}
           onBlur={dateInput.onBlur}
           onKeyDown={dateInput.onKeyDown}

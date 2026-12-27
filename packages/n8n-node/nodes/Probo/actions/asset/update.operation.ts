@@ -234,6 +234,7 @@ export async function execute(
 				asset {
 					id
 					name
+					displayName
 					amount
 					assetType
 					dataTypesStored

@@ -21,18 +21,31 @@
 package types
 
 import (
+	"fmt"
+
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/page"
 )
 
 func NewFinding(f *coredata.Finding) *Finding {
+	var description *string
+
+	if f.Description != nil {
+		md, err := richTextToMarkdown(*f.Description)
+		if err != nil {
+			panic(fmt.Errorf("cannot convert finding description to markdown: %w", err))
+		}
+
+		description = &md
+	}
+
 	finding := &Finding{
 		ID:                 f.ID,
 		OrganizationID:     f.OrganizationID,
 		Kind:               f.Kind,
 		ReferenceID:        f.ReferenceID,
 		Title:              f.Title,
-		Description:        f.Description,
+		Description:        description,
 		Source:             f.Source,
 		IdentifiedOn:       f.IdentifiedOn,
 		RootCause:          f.RootCause,

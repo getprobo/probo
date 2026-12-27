@@ -331,15 +331,14 @@ func createOrganizationRelationFinding(
 		}
 	`, map[string]any{
 		"input": map[string]any{
-			"organizationId":   owner.GetOrganizationID().String(),
-			"kind":             "MINOR_NONCONFORMITY",
-			"title":            "Access review gap",
-			"description":      marker + " finding",
-			"rootCause":        "Fixture root cause",
-			"correctiveAction": "Fixture corrective action",
-			"ownerId":          ownerProfileID,
-			"status":           "OPEN",
-			"priority":         "MEDIUM",
+			"organizationId": owner.GetOrganizationID().String(),
+			"kind":           "MINOR_NONCONFORMITY",
+			"title":          "Access review gap",
+			"description":    factory.ProseMirrorPlainText(marker + " finding"),
+			"rootCause":      "Fixture root cause",
+			"ownerId":        ownerProfileID,
+			"status":         "OPEN",
+			"priority":       "MEDIUM",
 		},
 	}, &result)
 	require.NoError(t, err)

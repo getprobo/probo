@@ -88,6 +88,7 @@ func githubRegistration() *Registration {
 		SetOrganizationSettings: func(c *coredata.Connector, org string) error {
 			return c.SetSettings(&coredata.GitHubConnectorSettings{Organization: org})
 		},
+		AssetSync: &AssetSyncConfig{},
 	}
 }
 

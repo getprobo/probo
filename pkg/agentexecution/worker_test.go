@@ -54,10 +54,20 @@ type cancellationObservedTool struct {
 }
 
 func (t *cancellationObservedTool) Execute(ctx context.Context, arguments string) (agent.ToolResult, error) {
-	stop := context.AfterFunc(ctx, func() {
+	markCanceled := func() {
 		t.once.Do(func() { close(t.canceled) })
-	})
-	defer stop()
+	}
+
+	stop := context.AfterFunc(ctx, markCanceled)
+	defer func() {
+		stop()
+
+		// cancelCtx closes Done before invoking AfterFunc children, so a tool
+		// returning on <-ctx.Done() can race defer stop() ahead of the callback.
+		if ctx.Err() != nil {
+			markCanceled()
+		}
+	}()
 
 	return t.Tool.Execute(ctx, arguments)
 }
@@ -1240,11 +1250,11 @@ func TestWorker_SIGTERM(t *testing.T) {
 
 	require.NoError(t, cmd.Process.Signal(syscall.SIGTERM))
 
+	<-scanDone
+
 	if err := cmd.Wait(); err != nil {
 		t.Fatalf("subprocess failed: %v\n%s", err, snapshotLines())
 	}
-
-	<-scanDone
 }
 
 func runSIGTERMSubprocess(t *testing.T) {

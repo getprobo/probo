@@ -106,6 +106,7 @@ func NewAsset(asset *coredata.Asset) *Asset {
 	node := &Asset{
 		ID:              asset.ID,
 		Name:            asset.Name,
+		DisplayName:     asset.DisplayName,
 		Amount:          asset.Amount,
 		AssetType:       asset.AssetType,
 		DataTypesStored: asset.DataTypesStored,

@@ -11,6 +11,7 @@ import (
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
@@ -303,7 +304,7 @@ func (r *mutationResolver) AddEmployeePortalDocument(ctx context.Context, input 
 		return nil, err
 	}
 
-	if _, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.authorize(ctx, input.DocumentID, document.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 

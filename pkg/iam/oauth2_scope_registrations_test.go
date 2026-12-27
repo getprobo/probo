@@ -27,6 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/accessreview"
 	"go.probo.inc/probo/pkg/agentexecution"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/iam/oauth2scope"
@@ -45,7 +46,8 @@ func allRegisteredOAuth2ScopeRegistries() *oauth2scope.Registry {
 		Register(itam.OAuth2ScopeMappings).
 		Register(employeeportalmgmt.OAuth2ScopeMappings).
 		Register(riskmanagement.OAuth2ScopeMappings).
-		Register(task.OAuth2ScopeMappings)
+		Register(task.OAuth2ScopeMappings).
+		Register(document.OAuth2ScopeMappings)
 }
 
 func TestRegisteredOAuth2ScopeRegistries_OrganizationRead(t *testing.T) {

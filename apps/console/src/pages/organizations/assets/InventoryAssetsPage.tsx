@@ -18,8 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArchiveIcon, DotsThreeVerticalIcon, FileTextIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, DotsThreeVerticalIcon, FileTextIcon, GlobeIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
 import { useList, usePageTitle } from "@probo/hooks";
+import { hasThirdPartyLogo, ThirdPartyLogo } from "@probo/ui";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
 import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
@@ -59,11 +60,15 @@ import { InventoryAssetOwnerFilter } from "./_components/InventoryAssetOwnerFilt
 import { RefreshAssetInventoryItem } from "./_components/RefreshAssetInventoryItem";
 import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
-import { assetKindLabel } from "./_lib/assetKindLabel";
-import { newAssetPath } from "./_lib/assetPath";
+import { assetKindLabel, assetKindProvider } from "./_lib/assetKindLabel";
+import { assetListPaginationFrom } from "./_lib/assetListCursors";
+import { assetRegionsPath, newAssetPath } from "./_lib/assetPath";
 import { InventoryAssetSelectionLimitError, loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
 import {
+  ASSET_PAGE_SIZE,
+  defaultInventoryAssetListOrder,
   type InventoryAssetListFilter,
+  type InventoryAssetListOrder,
   isInventoryAssetListView,
   useInventoryAssetListFilters,
 } from "./_lib/useInventoryAssetListFilters";
@@ -78,6 +83,7 @@ export const inventoryAssetsPageQuery = graphql`
     $last: Int
     $before: CursorKey
     $filter: InventoryAssetFilter
+    $order: AssetOrder
   ) {
     node(id: $organizationId) @required(action: THROW) {
       __typename
@@ -104,7 +110,7 @@ export const inventoryAssetsPageQuery = graphql`
           after: $after
           last: $last
           before: $before
-          orderBy: { field: CREATED_AT, direction: DESC }
+          orderBy: $order
           filter: $filter
         ) @required(action: THROW) {
           totalCount @required(action: THROW)
@@ -114,16 +120,16 @@ export const inventoryAssetsPageQuery = graphql`
           after: $after
           last: $last
           before: $before
-          orderBy: { field: CREATED_AT, direction: DESC }
+          orderBy: $order
           filter: $filter
         ) @required(action: THROW) {
           totalCount @required(action: THROW)
         }
         ...PublishAssetListDialog_organization
         ...InventoryAssetList_organization
-          @arguments(first: $first, after: $after, last: $last, before: $before, filter: $filter)
+          @arguments(first: $first, after: $after, last: $last, before: $before, filter: $filter, order: $order)
         ...DeactivatedAssetList_organization
-          @arguments(first: $first, after: $after, last: $last, before: $before, filter: $filter)
+          @arguments(first: $first, after: $after, last: $last, before: $before, filter: $filter, order: $order)
       }
     }
   }
@@ -178,9 +184,18 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     setView,
     setProviders,
     setKinds,
+    order,
   } = useInventoryAssetListFilters();
   const loadedFilter = useMemo(
     () => inventoryFilterFromVariables(props.queryRef.variables.filter),
+    [props.queryRef],
+  );
+  const loadedOrder = useMemo(
+    () => inventoryOrderFromVariables(props.queryRef.variables.order),
+    [props.queryRef],
+  );
+  const loadedPagination = useMemo(
+    () => assetListPaginationFrom(props.queryRef.variables, ASSET_PAGE_SIZE),
     [props.queryRef],
   );
   const data = usePreloadedQuery<InventoryAssetsPageQuery>(inventoryAssetsPageQuery, props.queryRef);
@@ -306,7 +321,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
         onVisibleAssetsChange: handleVisibleAssets,
       }
     : undefined;
-  const showActionsMenu = canCreate || canRefresh;
+  const showRegions = canDelete || canUpdate;
+  const showActionsMenu = canCreate || canRefresh || showRegions;
   const selectLabel = selecting ? t("list.actions.doneSelecting") : t("list.actions.select");
   const kindChoices = kindOptions(organization.inventoryAssetKinds, kinds);
   const knownProviders = organization.inventoryAssetProviders;
@@ -330,6 +346,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     selectionValue,
     tableFilters,
     kindFilter,
+    kindOption,
+    kindOptionLogo,
+    kindOptionLabel,
   } = inventoryAssetsPage();
 
   function refetchList() {
@@ -490,6 +509,21 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               />
               <DropdownPopup align="end">
                 {canRefresh && <RefreshAssetInventoryItem onQueued={sync.queue} />}
+                {showRegions && (
+                  <DropdownItem
+                    iconStart={<GlobeIcon />}
+                    render={(
+                      <Link
+                        to={{
+                          pathname: assetRegionsPath(organizationId),
+                          search: location.search,
+                        }}
+                      />
+                    )}
+                  >
+                    {t("regions.action")}
+                  </DropdownItem>
+                )}
                 {canCreate && (
                   <DropdownItem
                     iconStart={<PlusIcon />}
@@ -617,11 +651,24 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                   )}
                 </SelectTrigger>
                 <SelectPopup align="end">
-                  {kindChoices.map(kind => (
-                    <SelectItem key={kind} value={kind}>
-                      {assetKindLabel(kind, t) ?? kind}
-                    </SelectItem>
-                  ))}
+                  {kindChoices.map((kind) => {
+                    const provider = assetKindProvider(kind);
+                    const label = assetKindLabel(kind, t) ?? kind;
+                    return (
+                      <SelectItem key={kind} value={kind}>
+                        <span className={kindOption()}>
+                          {provider != null && hasThirdPartyLogo(provider) && (
+                            <ThirdPartyLogo
+                              thirdParty={provider}
+                              className={kindOptionLogo()}
+                              aria-hidden
+                            />
+                          )}
+                          <span className={kindOptionLabel()}>{label}</span>
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
                 </SelectPopup>
               </Select>
             </div>
@@ -714,6 +761,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 refetchRef={listRefetchRef}
                 filter={filter}
                 loadedFilter={loadedFilter}
+                order={order}
+                loadedOrder={loadedOrder}
+                loadedPagination={loadedPagination}
                 loadOnMount={reloadOnMount}
                 hasFilter={hasFilter}
                 selection={listSelection}
@@ -726,6 +776,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 refetchRef={listRefetchRef}
                 filter={filter}
                 loadedFilter={loadedFilter}
+                order={order}
+                loadedOrder={loadedOrder}
+                loadedPagination={loadedPagination}
                 loadOnMount={reloadOnMount}
                 hasFilter={hasFilter}
                 selection={listSelection}
@@ -735,6 +788,18 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       </div>
     </div>
   );
+}
+
+function inventoryOrderFromVariables(
+  order: { field: string; direction: string } | null | undefined,
+): InventoryAssetListOrder {
+  if (
+    order?.field === "LAST_SEEN_AT"
+    && (order.direction === "ASC" || order.direction === "DESC")
+  ) {
+    return { field: "LAST_SEEN_AT", direction: order.direction };
+  }
+  return defaultInventoryAssetListOrder;
 }
 
 function inventoryFilterFromVariables(

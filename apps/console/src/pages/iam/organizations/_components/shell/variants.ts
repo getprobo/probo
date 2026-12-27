@@ -25,7 +25,7 @@ export const organizationLayout = tv({
     root: "flex h-dvh flex-col bg-sand-2",
     body: "flex min-h-0 flex-1",
     content: "min-w-0 flex-1 overflow-y-auto transition-[padding] duration-300",
-    contentInner: "w-full px-8",
+    contentInner: "w-full px-8 max-sm:px-4",
   },
   variants: {
     hasDrawer: {
@@ -33,7 +33,7 @@ export const organizationLayout = tv({
     },
     detail: {
       true: { contentInner: "h-full py-6" },
-      false: { contentInner: "mx-auto max-w-300 py-12" },
+      false: { contentInner: "mx-auto max-w-300 py-12 max-sm:py-6" },
     },
   },
   defaultVariants: {
@@ -137,7 +137,7 @@ export const navRail = tv({
 
 export const navPanel = tv({
   slots: {
-    panel: "flex w-56 shrink-0 flex-col gap-1 border-r border-sand-a3 bg-sand-1 px-3 py-4",
+    panel: "flex w-56 shrink-0 flex-col gap-1 border-r border-sand-a3 bg-sand-1 px-3 py-4 max-sm:hidden",
     title: "px-1 pb-2",
     list: "flex flex-col gap-0.5",
     item: "w-full justify-start",

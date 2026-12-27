@@ -82,7 +82,7 @@ RETURNING
 	args := pgx.StrictNamedArgs{
 		"week_start": weekStart,
 		"now":        now,
-		"weekly":     NotificationEmailDeliveryWeekly,
+		"weekly":     NotificationDeliveryWeekly,
 	}
 
 	rows, err := conn.Query(ctx, q, args)

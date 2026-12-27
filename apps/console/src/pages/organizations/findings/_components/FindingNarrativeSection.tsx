@@ -18,9 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Field } from "@probo/ui/src/v2/form/Field";
+import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Textarea } from "@probo/ui/src/v2/form/Textarea";
-import { TextField } from "@probo/ui/src/v2/form/TextField";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
@@ -39,12 +40,11 @@ const findingNarrativeFragment = graphql`
     rootCause
     correctiveAction
     effectivenessCheck
-    description
     canUpdate: permission(action: "core:finding:update")
   }
 `;
 
-type NarrativeField = "source" | "rootCause" | "correctiveAction" | "effectivenessCheck" | "description";
+type EditableNarrativeField = "source" | "rootCause";
 
 interface FindingNarrativeSectionProps {
   findingKey: FindingNarrativeSection_finding$key;
@@ -57,27 +57,18 @@ export function FindingNarrativeSection({ findingKey }: FindingNarrativeSectionP
   const canUpdate = finding.canUpdate;
   const [source, setSource] = useState(finding.source ?? "");
   const [rootCause, setRootCause] = useState(finding.rootCause ?? "");
-  const [correctiveAction, setCorrectiveAction] = useState(finding.correctiveAction ?? "");
-  const [effectivenessCheck, setEffectivenessCheck] = useState(finding.effectivenessCheck ?? "");
-  const [description, setDescription] = useState(finding.description ?? "");
-  const queued = useRef<Record<NarrativeField, string | null>>({
+  const queued = useRef<Record<EditableNarrativeField, string | null>>({
     source: finding.source ?? null,
     rootCause: finding.rootCause ?? null,
-    correctiveAction: finding.correctiveAction ?? null,
-    effectivenessCheck: finding.effectivenessCheck ?? null,
-    description: finding.description ?? null,
   });
   const enqueue = useSaveQueue();
-  const { narrative, narrativeWide } = findingsPage();
-  const setters: Record<NarrativeField, Dispatch<SetStateAction<string>>> = {
+  const { section } = findingsPage();
+  const setters: Record<EditableNarrativeField, Dispatch<SetStateAction<string>>> = {
     source: setSource,
     rootCause: setRootCause,
-    correctiveAction: setCorrectiveAction,
-    effectivenessCheck: setEffectivenessCheck,
-    description: setDescription,
   };
 
-  function saveText(field: NarrativeField, value: string) {
+  function saveText(field: EditableNarrativeField, value: string) {
     const next = value.trim() === "" ? null : value;
     const setValue = setters[field];
     if (next === queued.current[field]) {
@@ -106,51 +97,55 @@ export function FindingNarrativeSection({ findingKey }: FindingNarrativeSectionP
   }
 
   return (
-    <div className={narrative()}>
-      <Field className={narrativeWide()} label={t("details.fields.source")}>
-        <TextField
-          value={source}
-          disabled={!canUpdate}
-          onValueChange={setSource}
-          onBlur={() => saveText("source", source)}
-        />
-      </Field>
-      <Field label={t("details.fields.rootCause")}>
-        <Textarea
-          value={rootCause}
-          rows={4}
-          disabled={!canUpdate}
-          onChange={event => setRootCause(event.currentTarget.value)}
-          onBlur={() => saveText("rootCause", rootCause)}
-        />
-      </Field>
-      <Field label={t("details.fields.correctiveAction")}>
-        <Textarea
-          value={correctiveAction}
-          rows={4}
-          disabled={!canUpdate}
-          onChange={event => setCorrectiveAction(event.currentTarget.value)}
-          onBlur={() => saveText("correctiveAction", correctiveAction)}
-        />
-      </Field>
-      <Field label={t("details.fields.effectivenessCheck")}>
-        <Textarea
-          value={effectivenessCheck}
-          rows={4}
-          disabled={!canUpdate}
-          onChange={event => setEffectivenessCheck(event.currentTarget.value)}
-          onBlur={() => saveText("effectivenessCheck", effectivenessCheck)}
-        />
-      </Field>
-      <Field label={t("details.fields.description")}>
-        <Textarea
-          value={description}
-          rows={4}
-          disabled={!canUpdate}
-          onChange={event => setDescription(event.currentTarget.value)}
-          onBlur={() => saveText("description", description)}
-        />
-      </Field>
-    </div>
+    <Card variant="soft" size={2}>
+      <div className={section()}>
+        <div className="flex flex-col gap-1.5">
+          <Heading level={2} size={2} weight="medium">
+            {t("details.fields.source")}
+          </Heading>
+          <Textarea
+            aria-label={t("details.fields.source")}
+            value={source}
+            rows={2}
+            disabled={!canUpdate}
+            onChange={event => setSource(event.currentTarget.value)}
+            onBlur={() => saveText("source", source)}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Heading level={2} size={2} weight="medium">
+            {t("details.fields.rootCause")}
+          </Heading>
+          <Textarea
+            aria-label={t("details.fields.rootCause")}
+            value={rootCause}
+            rows={3}
+            disabled={!canUpdate}
+            onChange={event => setRootCause(event.currentTarget.value)}
+            onBlur={() => saveText("rootCause", rootCause)}
+          />
+        </div>
+        {finding.correctiveAction && (
+          <div className="flex flex-col gap-1.5">
+            <Heading level={2} size={2} weight="medium">
+              {t("details.fields.correctiveAction")}
+            </Heading>
+            <Text size={2} color="faint" className="whitespace-pre-line break-words">
+              {finding.correctiveAction}
+            </Text>
+          </div>
+        )}
+        {finding.effectivenessCheck && (
+          <div className="flex flex-col gap-1.5">
+            <Heading level={2} size={2} weight="medium">
+              {t("details.fields.effectivenessCheck")}
+            </Heading>
+            <Text size={2} color="faint" className="whitespace-pre-line break-words">
+              {finding.effectivenessCheck}
+            </Text>
+          </div>
+        )}
+      </div>
+    </Card>
   );
 }

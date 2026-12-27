@@ -445,6 +445,12 @@
                             <td>Version:</td>
                             <td>{{.Major}}.{{.Minor}}</td>
                         </tr>
+                        {{- if .EffectiveDate}}
+                        <tr>
+                            <td>Effective Date</td>
+                            <td>{{.EffectiveDate.Format "January 2, 2006"}}</td>
+                        </tr>
+                        {{- end}}
                         {{- if .PublishedAt}}
                         <tr>
                             <td>Published</td>

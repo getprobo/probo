@@ -63,7 +63,7 @@ const businessFunctionListItemFragment = graphql`
       edges {
         node {
           id
-          name
+          displayName
         }
       }
     }
@@ -150,7 +150,11 @@ export function BusinessFunctionListItem({
 
   const detailsUrl
     = `/organizations/${organizationId}/registries/business-functions/${businessFunction.id}`;
-  const assets = businessFunction.assets?.edges.map(edge => edge.node) ?? [];
+  const assets = (businessFunction.assets?.edges.map(edge => edge.node) ?? [])
+    .map(asset => ({
+      id: asset.id,
+      name: asset.displayName ?? "",
+    }));
   const thirdParties = businessFunction.thirdParties?.edges.map(edge => edge.node) ?? [];
 
   return (

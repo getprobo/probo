@@ -5,6 +5,21 @@ in this file.
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-18
+
+### Changed
+
+- Report page views and detections of known cookies on every visit,
+  without waiting for an active analytics sample
+- **Breaking**: Tracker discovery requires a published banner config.
+  A missing config no longer starts discovery
+
+### Fixed
+
+- Count page views even when the banner config cannot be fetched
+- A banner removed while loading no longer overwrites consent set by
+  a newly mounted banner
+
 ## [0.2.0] - 2026-11-17
 
 ### Added

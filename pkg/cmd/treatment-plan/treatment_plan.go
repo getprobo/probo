@@ -28,6 +28,7 @@ import (
 	linkfinding "go.probo.inc/probo/pkg/cmd/treatment-plan/link-finding"
 	linktask "go.probo.inc/probo/pkg/cmd/treatment-plan/link-task"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/list"
+	"go.probo.inc/probo/pkg/cmd/treatment-plan/publish"
 	unlinkfinding "go.probo.inc/probo/pkg/cmd/treatment-plan/unlink-finding"
 	unlinktask "go.probo.inc/probo/pkg/cmd/treatment-plan/unlink-task"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/update"
@@ -49,6 +50,7 @@ func NewCmdTreatmentPlan(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(unlinkfinding.NewCmdUnlinkFinding(f))
 	cmd.AddCommand(linktask.NewCmdLinkTask(f))
 	cmd.AddCommand(unlinktask.NewCmdUnlinkTask(f))
+	cmd.AddCommand(publish.NewCmdPublish(f))
 
 	return cmd
 }

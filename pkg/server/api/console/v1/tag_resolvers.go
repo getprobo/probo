@@ -195,34 +195,93 @@ func (r *mutationResolver) DetachTag(ctx context.Context, input types.DetachTagI
 	}, nil
 }
 
-// Tags is the resolver for the tags field.
-func (r *organizationResolver) Tags(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, tag.ActionList)
-	if err != nil {
+// ApplyTagChanges is the resolver for the applyTagChanges field.
+func (r *mutationResolver) ApplyTagChanges(ctx context.Context, input types.ApplyTagChangesInput) (*types.ApplyTagChangesPayload, error) {
+	applyRequest := tag.ApplyRequest{
+		ResourceID:     input.ResourceID,
+		OrganizationID: input.OrganizationID,
+		AttachIDs:      input.AttachTagIds,
+		DetachIDs:      input.DetachTagIds,
+		CreateNames:    input.CreateNames,
+		IdentityID:     callerIdentityID(ctx),
+	}
+	if err := applyRequest.Validate(); err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TagOrderField]{
-		Field:     coredata.TagOrderFieldCreatedAt,
-		Direction: page.OrderDirectionDesc,
+	var scope coredata.Scoper
+
+	if len(input.DetachTagIds) > 0 {
+		authorized, err := r.authorize(ctx, input.ResourceID, tag.ActionAssignmentDetach)
+		if err != nil {
+			return nil, err
+		}
+
+		scope = authorized
 	}
 
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TagOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
+	if len(input.AttachTagIds) > 0 || len(input.CreateNames) > 0 {
+		authorized, err := r.authorize(ctx, input.ResourceID, tag.ActionAssignmentAttach)
+		if err != nil {
+			return nil, err
+		}
+
+		scope = authorized
+	}
+
+	if len(input.CreateNames) > 0 {
+		if _, err := r.authorize(ctx, input.OrganizationID, tag.ActionCreate); err != nil {
+			return nil, err
 		}
 	}
 
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
-
-	pageResult, err := r.tag.ListForOrganizationID(ctx, scope, obj.ID, cursor)
+	result, err := r.tag.Apply(
+		ctx,
+		scope,
+		applyRequest,
+	)
 	if err != nil {
-		r.logger.ErrorCtx(ctx, "cannot list organization tags", log.Error(err))
+		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
+			return nil, gqlx.Conflict(ctx, err)
+		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot apply tag changes", log.Error(err))
+
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewTagConnection(pageResult, r, obj.ID), nil
+	attached := make([]*types.Tag, len(result.Attached))
+	for i, row := range result.Attached {
+		attached[i] = types.NewTag(row)
+	}
+
+	detached := make([]*types.Tag, len(result.Detached))
+	for i, row := range result.Detached {
+		detached[i] = types.NewTag(row)
+	}
+
+	created := make([]*types.Tag, len(result.Created))
+	for i, row := range result.Created {
+		created[i] = types.NewTag(row)
+	}
+
+	return &types.ApplyTagChangesPayload{
+		AttachedTags: attached,
+		DetachedTags: detached,
+		CreatedTags:  created,
+	}, nil
 }
 
 // TotalCount is the resolver for the totalCount field.

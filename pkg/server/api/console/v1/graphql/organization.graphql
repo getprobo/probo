@@ -146,6 +146,52 @@ type Organization implements Node {
         orderBy: AccessReviewCampaignOrder
     ): AccessReviewCampaignConnection @goField(forceResolver: true)
 
+    accessInventoryGrants(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryGrantOrder
+        filter: AccessInventoryGrantFilter
+    ): AccessInventoryGrantConnection @goField(forceResolver: true)
+
+    accessInventoryPrincipals(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryPrincipalOrder
+        filter: AccessInventoryPrincipalFilter
+    ): AccessInventoryPrincipalConnection @goField(forceResolver: true)
+
+    accessInventoryResources(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryResourceOrder
+        filter: AccessInventoryResourceFilter
+    ): AccessInventoryResourceConnection @goField(forceResolver: true)
+
+    accessInventorySettings: AccessInventorySettings @goField(forceResolver: true)
+
+    accessInventoryProviderSyncConfigs(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryProviderSyncConfigOrder
+    ): AccessInventoryProviderSyncConfigConnection @goField(forceResolver: true)
+
+    accessInventoryChangeEvents(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryChangeEventOrder
+        filter: AccessInventoryChangeEventFilter
+    ): AccessInventoryChangeEventConnection @goField(forceResolver: true)
+
     assetListDocument: Document @goField(forceResolver: true)
 
     """
@@ -186,6 +232,7 @@ type Organization implements Node {
     """
     Active manual and, when assetInventoryEnabled is true, discovered rows.
     Discovered rows stay out of this list while the flag is false.
+    Omitted orderBy sorts by last seen, newest first.
     """
     inventoryAssets(
         first: Int
@@ -199,7 +246,8 @@ type Organization implements Node {
     """
     Deactivated rows. This is a separate read, not a filter on assets or
     inventoryAssets. Discovered rows are included only while
-    assetInventoryEnabled is true.
+    assetInventoryEnabled is true. Omitted orderBy sorts by last seen,
+    newest first.
     """
     deactivatedAssets(
         first: Int
@@ -209,6 +257,12 @@ type Organization implements Node {
         orderBy: AssetOrder
         filter: InventoryAssetFilter
     ): AssetConnection @goField(forceResolver: true)
+
+    """
+    Discovered regions that already have an asset, one row per account and region.
+    Manual assets and blank regions are omitted. List filters do not apply.
+    """
+    assetRegions: [AssetRegion!]! @goField(forceResolver: true)
 
     dataListDocument: Document @goField(forceResolver: true)
 
@@ -530,6 +584,14 @@ type Organization implements Node {
         before: CursorKey
         orderBy: WebhookSubscriptionOrder
     ): WebhookSubscriptionConnection @goField(forceResolver: true)
+
+    tags(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: TagOrder
+    ): TagConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!

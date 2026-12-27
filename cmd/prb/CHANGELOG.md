@@ -4,6 +4,50 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.290.0] - 2026-12-21
+
+### Added
+
+- Read and set document effective dates in the CLI
+
+### Changed
+
+- **Breaking**: Finding descriptions use rich-text JSON instead of
+  plain text
+
+### Removed
+
+- **Breaking**: Finding create and update no longer accept corrective
+  action or effectiveness check fields. Use treatment plans instead
+
+## [0.289.0] - 2026-12-18
+
+### Added
+
+- List and view live access grants, principals, resources, and change
+  events, with filters for grant presence and change observation time
+- View access source sync status, trigger a sync, and configure how often sources sync and when missing grants are hidden
+
+## [0.288.0] - 2026-12-16
+
+### Added
+
+- `treatment-plan publish <treatment-plan-id>` publishes a treatment plan
+  as a generated document. The first publish creates the document, and
+  later publishes add a new version. Use `--minor` for a minor version
+  with no approval flow, or repeat `--approver <profile-id>` to request
+  approval for a major version
+- `asset` commands show the display name, which renames an asset without
+  discovery overriding the rename
+
+### Changed
+
+- **Breaking**: `treatment-plan link-task` requires `--type`, which is
+  `CORRECTIVE_ACTION` or `EFFECTIVENESS_CHECK`
+- `asset list` shows the display name in the NAME column. `asset view`
+  shows the discovered name on a "Name:" line and the display name on a
+  "Display name:" line when one is set
+
 ## [0.287.0] - 2026-12-15
 
 ### Added

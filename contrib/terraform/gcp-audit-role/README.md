@@ -100,6 +100,7 @@ it back.
 | `roles/iam.serviceAccountViewer` | Project IAM, additive. |
 | `roles/logging.viewAccessor` | On `_Required`/`_AllLogs` only, additive. Admin Activity and the other `_Required` audit logs; not `_Default` application logs. |
 | `roles/policyanalyzer.activityAnalysisViewer` | Project IAM, additive. |
+| `roles/compute.viewer` | Project IAM, additive. |
 | `roles/iam.workloadIdentityUser` | On the service account, for `principal://…/subject/{probo_subject}` only. |
 
 The attribute condition pins `assertion.sub` with CEL `==`. Isolation is the

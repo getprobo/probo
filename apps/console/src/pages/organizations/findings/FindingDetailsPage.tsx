@@ -23,6 +23,7 @@ import { usePageTitle } from "@probo/hooks";
 import { TaskDetails } from "@probo/tasks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { Link } from "@probo/ui/src/v2/Link/Link";
+import { Code } from "@probo/ui/src/v2/typography/Code";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, type PreloadedQuery, useFragment, usePreloadedQuery } from "react-relay";
@@ -34,24 +35,25 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
 import { FindingAuditsSection } from "./_components/FindingAuditsSection";
+import { FindingDescriptionSection } from "./_components/FindingDescriptionSection";
 import { FindingDeleteDialog } from "./_components/FindingList/FindingDeleteDialog";
 import { FindingNarrativeSection } from "./_components/FindingNarrativeSection";
 import { FindingPropertiesSection } from "./_components/FindingPropertiesSection";
 import { FindingTitleField } from "./_components/FindingTitleField";
 import { FindingTreatmentPlansSection } from "./_components/FindingTreatmentPlansSection";
 import { findingsPage } from "./_components/variants";
-import { useUpdateFinding } from "./_lib/useUpdateFinding";
 
 export const findingDetailsPageFragment = graphql`
   fragment FindingDetailsPage_finding on Finding {
     id
     title
     referenceId
-    canUpdate: permission(action: "core:finding:update")
     canDelete: permission(action: "core:finding:delete")
     organization {
       id
     }
+    ...FindingTitleField_finding
+    ...FindingDescriptionSection_finding
     ...FindingPropertiesSection_finding
     ...FindingNarrativeSection_finding
     ...FindingTreatmentPlansSection_finding
@@ -87,7 +89,6 @@ export function FindingDetailsPage({ queryRef }: FindingDetailsPageProps) {
     findingDetailsPageFragment,
     findingKey,
   );
-  const [updateFinding] = useUpdateFinding();
   usePageTitle(finding?.title ?? "");
 
   if (!finding || finding.organization?.id !== organizationId) {
@@ -115,13 +116,14 @@ export function FindingDetailsPage({ queryRef }: FindingDetailsPageProps) {
           </Link>
         )}
         name={(
-          <FindingTitleField
-            title={finding.title}
-            canUpdate={finding.canUpdate}
-            onSave={title => updateFinding({
-              variables: { input: { id: finding.id, title } },
-            })}
-          />
+          <div className="flex w-full min-w-0 items-center gap-2.5">
+            <Code size={2} variant="soft" className="shrink-0 text-sand-11">
+              {finding.referenceId}
+            </Code>
+            <div className="min-w-0 flex-1">
+              <FindingTitleField findingKey={finding} />
+            </div>
+          </div>
         )}
         actions={finding.canDelete
           ? (
@@ -130,16 +132,13 @@ export function FindingDetailsPage({ queryRef }: FindingDetailsPageProps) {
               </Button>
             )
           : undefined}
-        engagement={(
-          <>
-            <FindingNarrativeSection findingKey={finding} />
-            <FindingTreatmentPlansSection findingKey={finding} />
-          </>
-        )}
+        description={<FindingDescriptionSection findingKey={finding} />}
+        engagement={<FindingTreatmentPlansSection findingKey={finding} />}
         properties={(
           <div className={side()}>
             <FindingPropertiesSection findingKey={finding} />
             <FindingAuditsSection findingKey={finding} />
+            <FindingNarrativeSection findingKey={finding} />
           </div>
         )}
       />

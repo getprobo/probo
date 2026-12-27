@@ -37,6 +37,7 @@ query AssetView($id: ID!) {
     ... on Asset {
       id
       name
+      displayName
       assetType
       amount
       dataTypesStored
@@ -49,14 +50,15 @@ query AssetView($id: ID!) {
 
 type viewResponse struct {
 	Node *struct {
-		Typename        string `json:"__typename"`
-		ID              string `json:"id"`
-		Name            string `json:"name"`
-		AssetType       string `json:"assetType"`
-		Amount          int    `json:"amount"`
-		DataTypesStored string `json:"dataTypesStored"`
-		CreatedAt       string `json:"createdAt"`
-		UpdatedAt       string `json:"updatedAt"`
+		Typename        string  `json:"__typename"`
+		ID              string  `json:"id"`
+		Name            string  `json:"name"`
+		DisplayName     *string `json:"displayName"`
+		AssetType       string  `json:"assetType"`
+		Amount          int     `json:"amount"`
+		DataTypesStored string  `json:"dataTypesStored"`
+		CreatedAt       string  `json:"createdAt"`
+		UpdatedAt       string  `json:"updatedAt"`
 	} `json:"node"`
 }
 
@@ -121,9 +123,21 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			bold := lipgloss.NewStyle().Bold(true)
 			label := lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Width(22)
 
-			_, _ = fmt.Fprintf(out, "%s\n\n", bold.Render(a.Name))
+			name := ""
+
+			if a.DisplayName != nil {
+				name = *a.DisplayName
+			}
+
+			_, _ = fmt.Fprintf(out, "%s\n\n", bold.Render(name))
 
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("ID:"), a.ID)
+
+			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Name:"), a.Name)
+			if a.DisplayName != nil {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Display name:"), *a.DisplayName)
+			}
+
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Type:"), a.AssetType)
 			_, _ = fmt.Fprintf(out, "%s%d\n", label.Render("Amount:"), a.Amount)
 

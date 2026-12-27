@@ -47,6 +47,8 @@ type (
 		ReadAt             *time.Time         `db:"read_at"`
 		EmailCount         int                `db:"email_count"`
 		LastEmailedAt      *time.Time         `db:"last_emailed_at"`
+		SlackCount         int                `db:"slack_count"`
+		LastSlackedAt      *time.Time         `db:"last_slacked_at"`
 		CreatedAt          time.Time          `db:"created_at"`
 		UpdatedAt          time.Time          `db:"updated_at"`
 	}
@@ -141,6 +143,8 @@ SELECT
     read_at,
     email_count,
     last_emailed_at,
+    slack_count,
+    last_slacked_at,
     created_at,
     updated_at
 FROM
@@ -198,6 +202,8 @@ INSERT INTO
         read_at,
         email_count,
         last_emailed_at,
+        slack_count,
+        last_slacked_at,
         created_at,
         updated_at
     )
@@ -213,6 +219,8 @@ VALUES (
     @read_at,
     @email_count,
     @last_emailed_at,
+    @slack_count,
+    @last_slacked_at,
     @created_at,
     @updated_at
 )
@@ -230,6 +238,8 @@ VALUES (
 		"read_at":              n.ReadAt,
 		"email_count":          n.EmailCount,
 		"last_emailed_at":      n.LastEmailedAt,
+		"slack_count":          n.SlackCount,
+		"last_slacked_at":      n.LastSlackedAt,
 		"created_at":           n.CreatedAt,
 		"updated_at":           n.UpdatedAt,
 	}
@@ -320,6 +330,8 @@ SELECT
     read_at,
     email_count,
     last_emailed_at,
+    slack_count,
+    last_slacked_at,
     created_at,
     updated_at
 FROM

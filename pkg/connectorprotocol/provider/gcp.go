@@ -68,6 +68,7 @@ func gcpRegistration() *Registration {
 				{Key: "serviceAccountEmail", Label: "Service account email", Required: true},
 			},
 		},
+		AssetSync: &AssetSyncConfig{},
 	}
 }
 

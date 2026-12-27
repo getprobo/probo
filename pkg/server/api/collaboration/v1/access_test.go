@@ -30,10 +30,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/iam/oauth2"
-	"go.probo.inc/probo/pkg/probo"
 )
 
 func TestCollaborationAccess(t *testing.T) {
@@ -182,7 +182,7 @@ func TestClassifyReauthorizeError(t *testing.T) {
 	}{
 		{
 			name:    "insufficient permissions",
-			err:     iam.NewInsufficientPermissionsError(identityID, documentID, probo.ActionDocumentGet),
+			err:     iam.NewInsufficientPermissionsError(identityID, documentID, document.ActionDocumentGet),
 			revoked: true,
 		},
 		{

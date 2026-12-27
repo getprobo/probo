@@ -130,6 +130,13 @@ export const description: INodeProperties[] = [
 				placeholder: '3.2',
 				description: 'Version number the first publish takes, as major.minor, for a document that already has a version history. Without it the first version is 1.0, or 0.1 for a minor publish.',
 			},
+			{
+				displayName: 'Effective Date',
+				name: 'effectiveDate',
+				type: 'dateTime',
+				default: '',
+				description: 'The effective date of the document',
+			},
 		],
 	},
 ];
@@ -146,6 +153,7 @@ export async function execute(
 	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
 		defaultApproverIds?: string;
 		startingVersion?: string;
+		effectiveDate?: string;
 	};
 
 	const query = `
@@ -157,6 +165,7 @@ export async function execute(
 						status
 						currentPublishedMajor
 						currentPublishedMinor
+						effectiveDate
 						archivedAt
 						createdAt
 						updatedAt
@@ -175,6 +184,7 @@ export async function execute(
 						changelog
 						classification
 						documentType
+						effectiveDate
 						publishedAt
 						createdAt
 						updatedAt
@@ -202,6 +212,7 @@ export async function execute(
 		input.startingMajor = Number(match[1]);
 		input.startingMinor = Number(match[2]);
 	}
+	if (additionalFields.effectiveDate) input.effectiveDate = additionalFields.effectiveDate;
 
 	const responseData = await proboApiRequest.call(this, query, { input });
 

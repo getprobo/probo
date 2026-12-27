@@ -59,18 +59,16 @@ type updateResponse struct {
 
 func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagTitle            string
-		flagDescription      string
-		flagSource           string
-		flagIdentifiedOn     string
-		flagRootCause        string
-		flagCorrectiveAction string
-		flagOwnerID          string
-		flagDueDate          string
-		flagStatus           string
-		flagPriority         string
-		flagRiskID           string
-		flagEffectivenessChk string
+		flagTitle        string
+		flagDescription  string
+		flagSource       string
+		flagIdentifiedOn string
+		flagRootCause    string
+		flagOwnerID      string
+		flagDueDate      string
+		flagStatus       string
+		flagPriority     string
+		flagRiskID       string
 	)
 
 	cmd := &cobra.Command{
@@ -108,7 +106,12 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				if flagDescription == "" {
 					input["description"] = nil
 				} else {
-					input["description"] = flagDescription
+					description, err := cmdutil.CLIContent(flagDescription)
+					if err != nil {
+						return err
+					}
+
+					input["description"] = description
 				}
 			}
 
@@ -133,14 +136,6 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 					input["rootCause"] = nil
 				} else {
 					input["rootCause"] = flagRootCause
-				}
-			}
-
-			if cmd.Flags().Changed("corrective-action") {
-				if flagCorrectiveAction == "" {
-					input["correctiveAction"] = nil
-				} else {
-					input["correctiveAction"] = flagCorrectiveAction
 				}
 			}
 
@@ -180,14 +175,6 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				}
 			}
 
-			if cmd.Flags().Changed("effectiveness-check") {
-				if flagEffectivenessChk == "" {
-					input["effectivenessCheck"] = nil
-				} else {
-					input["effectivenessCheck"] = flagEffectivenessChk
-				}
-			}
-
 			if len(input) == 1 {
 				return fmt.Errorf("at least one field must be specified for update")
 			}
@@ -222,13 +209,11 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagSource, "source", "", "Finding source")
 	cmd.Flags().StringVar(&flagIdentifiedOn, "identified-on", "", "Date identified (RFC3339)")
 	cmd.Flags().StringVar(&flagRootCause, "root-cause", "", "Root cause")
-	cmd.Flags().StringVar(&flagCorrectiveAction, "corrective-action", "", "Corrective action")
 	cmd.Flags().StringVar(&flagOwnerID, "owner-id", "", "Owner profile ID")
 	cmd.Flags().StringVar(&flagDueDate, "due-date", "", "Due date (RFC3339)")
 	cmd.Flags().StringVar(&flagStatus, "status", "", "Status: OPEN, IN_PROGRESS, CLOSED, RISK_ACCEPTED, MITIGATED, FALSE_POSITIVE")
 	cmd.Flags().StringVar(&flagPriority, "priority", "", "Priority: LOW, MEDIUM, HIGH")
 	cmd.Flags().StringVar(&flagRiskID, "risk-id", "", "Associated risk ID")
-	cmd.Flags().StringVar(&flagEffectivenessChk, "effectiveness-check", "", "Effectiveness check")
 
 	return cmd
 }

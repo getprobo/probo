@@ -217,10 +217,32 @@ func (r *identityResolver) NotificationPreferences(ctx context.Context, obj *typ
 		nodes = append(nodes, &types.NotificationPreference{
 			Type:  preference.Type,
 			Email: preference.Email,
+			Slack: preference.Slack,
 		})
 	}
 
 	return nodes, nil
+}
+
+// SlackConnected is the resolver for the slackConnected field.
+func (r *identityResolver) SlackConnected(ctx context.Context, obj *types.Identity, organizationID gid.GID) (bool, error) {
+	identity := authn.IdentityFromContext(ctx)
+	if identity == nil || identity.ID != obj.ID {
+		return false, gqlx.Forbiddenf(ctx, "cannot read slack connection status")
+	}
+
+	connected, err := r.notification.HasSlackConnected(ctx, organizationID, identity.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return false, gqlx.NotFoundf(ctx, "resource not found")
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot check slack connection status", log.Error(err))
+
+		return false, gqlx.Internal(ctx)
+	}
+
+	return connected, nil
 }
 
 // UpdateAvatar is the resolver for the updateAvatar field.

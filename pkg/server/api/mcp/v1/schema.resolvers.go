@@ -28,6 +28,7 @@ import (
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/cookiebanner"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
@@ -950,23 +951,26 @@ func (r *Resolver) AddFindingTool(ctx context.Context, req *mcp.CallToolRequest,
 
 	svc := r.proboSvc
 
+	description, err := optionalMarkdownToProseMirrorJSON(input.Description)
+	if err != nil {
+		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
+	}
+
 	finding, err := svc.Findings.Create(
 		ctx, scope,
 		&probo.CreateFindingRequest{
-			OrganizationID:     input.OrganizationID,
-			Kind:               input.Kind,
-			Title:              input.Title,
-			Description:        input.Description,
-			Source:             input.Source,
-			IdentifiedOn:       input.IdentifiedOn,
-			RootCause:          input.RootCause,
-			CorrectiveAction:   input.CorrectiveAction,
-			OwnerID:            input.OwnerID,
-			DueDate:            input.DueDate,
-			Status:             input.Status,
-			Priority:           input.Priority,
-			RiskID:             input.RiskID,
-			EffectivenessCheck: input.EffectivenessCheck,
+			OrganizationID: input.OrganizationID,
+			Kind:           input.Kind,
+			Title:          input.Title,
+			Description:    description,
+			Source:         input.Source,
+			IdentifiedOn:   input.IdentifiedOn,
+			RootCause:      input.RootCause,
+			OwnerID:        input.OwnerID,
+			DueDate:        input.DueDate,
+			Status:         input.Status,
+			Priority:       input.Priority,
+			RiskID:         input.RiskID,
 		},
 	)
 	if err != nil {
@@ -986,22 +990,25 @@ func (r *Resolver) UpdateFindingTool(ctx context.Context, req *mcp.CallToolReque
 
 	svc := r.proboSvc
 
+	description, err := omittableMarkdownToProseMirrorJSON(UnwrapOmittable(input.Description))
+	if err != nil {
+		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
+	}
+
 	finding, err := svc.Findings.Update(
 		ctx, scope,
 		&probo.UpdateFindingRequest{
-			ID:                 input.ID,
-			Title:              UnwrapOmittable(input.Title),
-			Description:        UnwrapOmittable(input.Description),
-			Source:             UnwrapOmittable(input.Source),
-			IdentifiedOn:       UnwrapOmittable(input.IdentifiedOn),
-			RootCause:          UnwrapOmittable(input.RootCause),
-			CorrectiveAction:   UnwrapOmittable(input.CorrectiveAction),
-			OwnerID:            input.OwnerID,
-			DueDate:            UnwrapOmittable(input.DueDate),
-			Status:             input.Status,
-			Priority:           input.Priority,
-			RiskID:             UnwrapOmittable(input.RiskID),
-			EffectivenessCheck: UnwrapOmittable(input.EffectivenessCheck),
+			ID:           input.ID,
+			Title:        UnwrapOmittable(input.Title),
+			Description:  description,
+			Source:       UnwrapOmittable(input.Source),
+			IdentifiedOn: UnwrapOmittable(input.IdentifiedOn),
+			RootCause:    UnwrapOmittable(input.RootCause),
+			OwnerID:      input.OwnerID,
+			DueDate:      UnwrapOmittable(input.DueDate),
+			Status:       input.Status,
+			Priority:     input.Priority,
+			RiskID:       UnwrapOmittable(input.RiskID),
 		},
 	)
 	if err != nil {
@@ -1958,8 +1965,6 @@ func (r *Resolver) ListControlDocumentsTool(ctx context.Context, req *mcp.CallTo
 		return nil, types.ListControlDocumentsOutput{}, err
 	}
 
-	prb := r.proboSvc
-
 	pageOrderBy := page.OrderBy[coredata.DocumentOrderField]{
 		Field:     coredata.DocumentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
@@ -1974,7 +1979,7 @@ func (r *Resolver) ListControlDocumentsTool(ctx context.Context, req *mcp.CallTo
 
 	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
-	docPage, err := prb.Documents.ListForControlID(ctx, scope, input.ControlID, cursor, coredata.NewDocumentFilter(nil))
+	docPage, err := r.document.ListForControlID(ctx, scope, input.ControlID, cursor, coredata.NewDocumentFilter(nil))
 	if err != nil {
 		return nil, types.ListControlDocumentsOutput{}, fmt.Errorf("failed to list control documents: %w", err)
 	}
@@ -2454,12 +2459,10 @@ func (r *Resolver) DeleteTaskTool(ctx context.Context, req *mcp.CallToolRequest,
 }
 
 func (r *Resolver) ListDocumentsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentsInput) (*mcp.CallToolResult, types.ListDocumentsOutput, error) {
-	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionDocumentList)
+	scope, err := r.Authorize(ctx, input.OrganizationID, documentpkg.ActionDocumentList)
 	if err != nil {
 		return nil, types.ListDocumentsOutput{}, err
 	}
-
-	prb := r.proboSvc
 
 	pageOrderBy := page.OrderBy[coredata.DocumentOrderField]{
 		Field:     coredata.DocumentOrderFieldCreatedAt,
@@ -2496,7 +2499,7 @@ func (r *Resolver) ListDocumentsTool(ctx context.Context, req *mcp.CallToolReque
 		}
 	}
 
-	docPage, err := prb.Documents.ListByOrganizationID(ctx, scope, input.OrganizationID, cursor, documentFilter)
+	docPage, err := r.document.ListByOrganizationID(ctx, scope, input.OrganizationID, cursor, documentFilter)
 	if err != nil {
 		panic(fmt.Errorf("cannot list organization documents: %w", err))
 	}
@@ -2505,14 +2508,12 @@ func (r *Resolver) ListDocumentsTool(ctx context.Context, req *mcp.CallToolReque
 }
 
 func (r *Resolver) GetDocumentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentInput) (*mcp.CallToolResult, types.GetDocumentOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentGet)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, types.GetDocumentOutput{}, err
 	}
 
-	prb := r.proboSvc
-
-	document, err := prb.Documents.Get(ctx, scope, input.ID)
+	document, err := r.document.Get(ctx, scope, input.ID)
 	if err != nil {
 		panic(fmt.Errorf("cannot get document: %w", err))
 	}
@@ -2528,7 +2529,7 @@ func (r *Resolver) GetDocumentTool(ctx context.Context, req *mcp.CallToolRequest
 }
 
 func (r *Resolver) AddDocumentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.AddDocumentInput) (*mcp.CallToolResult, types.AddDocumentOutput, error) {
-	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionDocumentCreate)
+	scope, err := r.Authorize(ctx, input.OrganizationID, documentpkg.ActionDocumentCreate)
 	if err != nil {
 		return nil, types.AddDocumentOutput{}, err
 	}
@@ -2537,16 +2538,15 @@ func (r *Resolver) AddDocumentTool(ctx context.Context, req *mcp.CallToolRequest
 		return nil, types.AddDocumentOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	document, err := svc.Documents.Create(
+	document, err := r.document.Create(
 		ctx, scope,
-		probo.CreateDocumentRequest{
+		documentpkg.CreateDocumentRequest{
 			OrganizationID:     input.OrganizationID,
 			Title:              input.Title,
 			Content:            input.Content,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
+			EffectiveDate:      input.EffectiveDate,
 			DefaultApproverIDs: input.DefaultApproverIds,
 			StartingMajor:      input.StartingMajor,
 			StartingMinor:      input.StartingMinor,
@@ -2560,14 +2560,14 @@ func (r *Resolver) AddDocumentTool(ctx context.Context, req *mcp.CallToolRequest
 }
 
 func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateDocumentInput) (*mcp.CallToolResult, types.UpdateDocumentOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentUpdate)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentUpdate)
 	if err != nil {
 		return nil, types.UpdateDocumentOutput{}, err
 	}
 
 	svc := r.proboSvc
 
-	document, err := svc.Documents.Get(ctx, scope, input.ID)
+	document, err := r.document.Get(ctx, scope, input.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, types.UpdateDocumentOutput{}, fmt.Errorf("cannot update document: %w", err)
@@ -2577,7 +2577,7 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 	}
 
 	if len(input.Edits) > 0 {
-		if input.Title != nil || input.Classification != nil || input.DocumentType != nil || input.DefaultApproverIds != nil {
+		if input.Title != nil || input.Classification != nil || input.DocumentType != nil || input.EffectiveDate.IsSet() || input.DefaultApproverIds != nil {
 			return nil, types.UpdateDocumentOutput{}, fmt.Errorf(
 				"cannot update document: fragment edits cannot be combined with metadata updates",
 			)
@@ -2627,15 +2627,15 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 			}
 
 			if _, ok := errors.AsType[*collaboration.ErrDocumentVersionGenerated](err); ok {
-				return nil, types.UpdateDocumentOutput{}, fmt.Errorf("cannot update document: %w", err)
+				return nil, types.UpdateDocumentOutput{}, fmt.Errorf("cannot update doc: %w", err)
 			}
 
-			panic(fmt.Errorf("cannot apply document collaboration edits: %w", err))
+			panic(fmt.Errorf("cannot apply doc collaboration edits: %w", err))
 		}
 
-		document, err = svc.Documents.Get(ctx, scope, input.ID)
+		document, err = r.document.Get(ctx, scope, input.ID)
 		if err != nil {
-			panic(fmt.Errorf("cannot load document after edits: %w", err))
+			panic(fmt.Errorf("cannot load doc after edits: %w", err))
 		}
 
 		return nil, types.UpdateDocumentOutput{
@@ -2651,18 +2651,19 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 		defaultApproverIDs = &input.DefaultApproverIds
 	}
 
-	document, err = svc.Documents.Update(
+	document, err = r.document.Update(
 		ctx, scope,
-		probo.UpdateDocumentRequest{
+		documentpkg.UpdateDocumentRequest{
 			DocumentID:         input.ID,
 			Title:              input.Title,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
+			EffectiveDate:      UnwrapOmittable(input.EffectiveDate),
 			DefaultApproverIDs: defaultApproverIDs,
 		},
 	)
 	if err != nil {
-		panic(fmt.Errorf("cannot update document: %w", err))
+		panic(fmt.Errorf("cannot update doc: %w", err))
 	}
 
 	withHeads, err := r.documentWithHeads(ctx, scope, document)
@@ -2676,14 +2677,12 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 }
 
 func (r *Resolver) GetDocumentVersionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentVersionInput) (*mcp.CallToolResult, types.GetDocumentVersionOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentVersionGet)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentVersionGet)
 	if err != nil {
 		return nil, types.GetDocumentVersionOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	version, err := svc.Documents.GetVersion(ctx, scope, input.ID)
+	version, err := r.document.GetVersion(ctx, scope, input.ID)
 	if err != nil {
 		panic(fmt.Errorf("cannot get document version: %w", err))
 	}
@@ -2694,12 +2693,10 @@ func (r *Resolver) GetDocumentVersionTool(ctx context.Context, req *mcp.CallTool
 }
 
 func (r *Resolver) ListDocumentVersionSignaturesTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentVersionSignaturesInput) (*mcp.CallToolResult, types.ListDocumentVersionSignaturesOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionSignatureList)
+	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionSignatureList)
 	if err != nil {
 		return nil, types.ListDocumentVersionSignaturesOutput{}, err
 	}
-
-	prb := r.proboSvc
 
 	pageOrderBy := page.OrderBy[coredata.DocumentVersionSignatureOrderField]{
 		Field:     coredata.DocumentVersionSignatureOrderFieldCreatedAt,
@@ -2740,7 +2737,7 @@ func (r *Resolver) ListDocumentVersionSignaturesTool(ctx context.Context, req *m
 
 	signatureFilter := coredata.NewDocumentVersionSignatureFilter(signatureStates, activeContract, profileStates).WithQuery(query)
 
-	page, err := prb.Documents.ListSignatures(ctx, scope, input.DocumentVersionID, cursor, signatureFilter)
+	page, err := r.document.ListSignatures(ctx, scope, input.DocumentVersionID, cursor, signatureFilter)
 	if err != nil {
 		panic(fmt.Errorf("cannot list document version signatures: %w", err))
 	}
@@ -2749,14 +2746,12 @@ func (r *Resolver) ListDocumentVersionSignaturesTool(ctx context.Context, req *m
 }
 
 func (r *Resolver) GetDocumentVersionSignatureTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentVersionSignatureInput) (*mcp.CallToolResult, types.GetDocumentVersionSignatureOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentVersionSignatureGet)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentVersionSignatureGet)
 	if err != nil {
 		return nil, types.GetDocumentVersionSignatureOutput{}, err
 	}
 
-	prb := r.proboSvc
-
-	signature, err := prb.Documents.GetVersionSignature(ctx, scope, input.ID)
+	signature, err := r.document.GetVersionSignature(ctx, scope, input.ID)
 	if err != nil {
 		panic(fmt.Errorf("cannot get document version signature: %w", err))
 	}
@@ -2767,22 +2762,20 @@ func (r *Resolver) GetDocumentVersionSignatureTool(ctx context.Context, req *mcp
 }
 
 func (r *Resolver) RequestDocumentVersionSignatureTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RequestDocumentVersionSignatureInput) (*mcp.CallToolResult, types.RequestDocumentVersionSignatureOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionSignatureRequest)
+	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionSignatureRequest)
 	if err != nil {
 		return nil, types.RequestDocumentVersionSignatureOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	documentVersionSignature, err := svc.Documents.RequestSignature(
+	documentVersionSignature, err := r.document.RequestSignature(
 		ctx, scope,
-		probo.RequestSignatureRequest{
+		documentpkg.RequestSignatureRequest{
 			DocumentVersionID: input.DocumentVersionID,
 			Signatory:         input.SignatoryID,
 		},
 	)
 	if err != nil {
-		if _, ok := errors.AsType[*probo.ErrDocumentVersionNotCurrent](err); ok {
+		if _, ok := errors.AsType[*documentpkg.ErrDocumentVersionNotCurrent](err); ok {
 			return nil, types.RequestDocumentVersionSignatureOutput{}, fmt.Errorf("cannot request signature: %w", err)
 		}
 
@@ -2795,14 +2788,12 @@ func (r *Resolver) RequestDocumentVersionSignatureTool(ctx context.Context, req 
 }
 
 func (r *Resolver) DeleteDocumentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteDocumentInput) (*mcp.CallToolResult, types.DeleteDocumentOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentDelete)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentDelete)
 	if err != nil {
 		return nil, types.DeleteDocumentOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	err = svc.Documents.SoftDelete(ctx, scope, input.DocumentID)
+	err = r.document.SoftDelete(ctx, scope, input.DocumentID)
 	if err != nil {
 		panic(fmt.Errorf("cannot soft delete document: %w", err))
 	}
@@ -2813,14 +2804,12 @@ func (r *Resolver) DeleteDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 }
 
 func (r *Resolver) CancelSignatureRequestTool(ctx context.Context, req *mcp.CallToolRequest, input *types.CancelSignatureRequestInput) (*mcp.CallToolResult, types.CancelSignatureRequestOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionSignatureID, probo.ActionDocumentVersionCancelSignature)
+	scope, err := r.Authorize(ctx, input.DocumentVersionSignatureID, documentpkg.ActionDocumentVersionCancelSignature)
 	if err != nil {
 		return nil, types.CancelSignatureRequestOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	err = svc.Documents.CancelSignatureRequest(ctx, scope, input.DocumentVersionSignatureID)
+	err = r.document.CancelSignatureRequest(ctx, scope, input.DocumentVersionSignatureID)
 	if err != nil {
 		panic(fmt.Errorf("cannot cancel signature request: %w", err))
 	}
@@ -4123,6 +4112,10 @@ func (r *Resolver) ListAccessReviewSourcesTool(ctx context.Context, req *mcp.Cal
 		return nil, types.ListAccessReviewSourcesOutput{}, err
 	}
 
+	if err := r.fillSourceLatestSyncRuns(ctx, scope, p.Data, out.AccessReviewSources); err != nil {
+		return nil, types.ListAccessReviewSourcesOutput{}, mcpx.MapError(ctx, r.logger, "cannot load latest sync runs", err)
+	}
+
 	return nil, out, nil
 }
 
@@ -4181,6 +4174,10 @@ func (r *Resolver) UpdateAccessReviewSourceTool(ctx context.Context, req *mcp.Ca
 	mapped := types.NewAccessReviewSource(source)
 	if err := r.fillSourceConnectorIDs(ctx, scope, []*coredata.AccessReviewSource{source}, []*types.AccessReviewSource{mapped}); err != nil {
 		return nil, types.UpdateAccessReviewSourceOutput{}, err
+	}
+
+	if err := r.fillSourceLatestSyncRuns(ctx, scope, []*coredata.AccessReviewSource{source}, []*types.AccessReviewSource{mapped}); err != nil {
+		return nil, types.UpdateAccessReviewSourceOutput{}, mcpx.MapError(ctx, r.logger, "cannot load latest sync run", err)
 	}
 
 	return nil, types.UpdateAccessReviewSourceOutput{
@@ -4440,14 +4437,12 @@ func (r *Resolver) GetAuditReportUrlTool(ctx context.Context, req *mcp.CallToolR
 }
 
 func (r *Resolver) ArchiveDocumentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ArchiveDocumentInput) (*mcp.CallToolResult, types.ArchiveDocumentOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentArchive)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentArchive)
 	if err != nil {
 		return nil, types.ArchiveDocumentOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	document, err := svc.Documents.Archive(ctx, scope, input.ID)
+	document, err := r.document.Archive(ctx, scope, input.ID)
 	if err != nil {
 		return nil, types.ArchiveDocumentOutput{}, fmt.Errorf("cannot archive document: %w", err)
 	}
@@ -4458,14 +4453,12 @@ func (r *Resolver) ArchiveDocumentTool(ctx context.Context, req *mcp.CallToolReq
 }
 
 func (r *Resolver) UnarchiveDocumentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UnarchiveDocumentInput) (*mcp.CallToolResult, types.UnarchiveDocumentOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentUnarchive)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentUnarchive)
 	if err != nil {
 		return nil, types.UnarchiveDocumentOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	document, err := svc.Documents.Unarchive(ctx, scope, input.ID)
+	document, err := r.document.Unarchive(ctx, scope, input.ID)
 	if err != nil {
 		return nil, types.UnarchiveDocumentOutput{}, fmt.Errorf("cannot unarchive document: %w", err)
 	}
@@ -4606,8 +4599,6 @@ func (r *Resolver) ListInternalControlDocumentsTool(ctx context.Context, req *mc
 		return nil, types.ListInternalControlDocumentsOutput{}, err
 	}
 
-	prb := r.proboSvc
-
 	pageOrderBy := page.OrderBy[coredata.DocumentOrderField]{
 		Field:     coredata.DocumentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
@@ -4622,7 +4613,7 @@ func (r *Resolver) ListInternalControlDocumentsTool(ctx context.Context, req *mc
 
 	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
-	docPage, err := prb.Documents.ListForInternalControlID(ctx, scope, input.InternalControlID, cursor, coredata.NewDocumentFilter(nil))
+	docPage, err := r.document.ListForInternalControlID(ctx, scope, input.InternalControlID, cursor, coredata.NewDocumentFilter(nil))
 	if err != nil {
 		return nil, types.ListInternalControlDocumentsOutput{}, fmt.Errorf("failed to list internal control documents: %w", err)
 	}
@@ -4631,14 +4622,12 @@ func (r *Resolver) ListInternalControlDocumentsTool(ctx context.Context, req *mc
 }
 
 func (r *Resolver) VoidDocumentVersionApprovalTool(ctx context.Context, req *mcp.CallToolRequest, input *types.VoidDocumentVersionApprovalInput) (*mcp.CallToolResult, types.VoidDocumentVersionApprovalOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionVoidApproval)
+	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionVoidApproval)
 	if err != nil {
 		return nil, types.VoidDocumentVersionApprovalOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	_, documentVersion, err := svc.DocumentApprovals.VoidApproval(ctx, scope, input.DocumentVersionID)
+	_, documentVersion, err := r.document.Approvals.VoidApproval(ctx, scope, input.DocumentVersionID)
 	if err != nil {
 		panic(fmt.Errorf("cannot void document version approval: %w", err))
 	}
@@ -4832,12 +4821,10 @@ func (r *Resolver) ListWebhookEventsTool(ctx context.Context, req *mcp.CallToolR
 }
 
 func (r *Resolver) ListDocumentVersionApprovalQuorumsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentVersionApprovalQuorumsInput) (*mcp.CallToolResult, types.ListDocumentVersionApprovalQuorumsOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionApprovalList)
+	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, types.ListDocumentVersionApprovalQuorumsOutput{}, err
 	}
-
-	svc := r.proboSvc
 
 	pageOrderBy := page.OrderBy[coredata.DocumentVersionApprovalQuorumOrderField]{
 		Field:     coredata.DocumentVersionApprovalQuorumOrderFieldCreatedAt,
@@ -4853,7 +4840,7 @@ func (r *Resolver) ListDocumentVersionApprovalQuorumsTool(ctx context.Context, r
 
 	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
-	p, err := svc.DocumentApprovals.ListQuorums(ctx, scope, input.DocumentVersionID, cursor)
+	p, err := r.document.Approvals.ListQuorums(ctx, scope, input.DocumentVersionID, cursor)
 	if err != nil {
 		panic(fmt.Errorf("cannot list approval quorums: %w", err))
 	}
@@ -4862,14 +4849,12 @@ func (r *Resolver) ListDocumentVersionApprovalQuorumsTool(ctx context.Context, r
 }
 
 func (r *Resolver) GetDocumentVersionApprovalQuorumTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentVersionApprovalQuorumInput) (*mcp.CallToolResult, types.GetDocumentVersionApprovalQuorumOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentVersionApprovalList)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, types.GetDocumentVersionApprovalQuorumOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	quorum, err := svc.DocumentApprovals.GetQuorum(ctx, scope, input.ID)
+	quorum, err := r.document.Approvals.GetQuorum(ctx, scope, input.ID)
 	if err != nil {
 		panic(fmt.Errorf("cannot get approval quorum: %w", err))
 	}
@@ -4880,12 +4865,10 @@ func (r *Resolver) GetDocumentVersionApprovalQuorumTool(ctx context.Context, req
 }
 
 func (r *Resolver) ListDocumentVersionApprovalDecisionsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentVersionApprovalDecisionsInput) (*mcp.CallToolResult, types.ListDocumentVersionApprovalDecisionsOutput, error) {
-	scope, err := r.Authorize(ctx, input.QuorumID, probo.ActionDocumentVersionApprovalList)
+	scope, err := r.Authorize(ctx, input.QuorumID, documentpkg.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, types.ListDocumentVersionApprovalDecisionsOutput{}, err
 	}
-
-	svc := r.proboSvc
 
 	pageOrderBy := page.OrderBy[coredata.DocumentVersionApprovalDecisionOrderField]{
 		Field:     coredata.DocumentVersionApprovalDecisionOrderFieldCreatedAt,
@@ -4913,7 +4896,7 @@ func (r *Resolver) ListDocumentVersionApprovalDecisionsTool(ctx context.Context,
 
 	filter := coredata.NewDocumentVersionApprovalDecisionFilter(states).WithQuery(query)
 
-	p, err := svc.DocumentApprovals.ListDecisions(ctx, scope, input.QuorumID, cursor, filter)
+	p, err := r.document.Approvals.ListDecisions(ctx, scope, input.QuorumID, cursor, filter)
 	if err != nil {
 		panic(fmt.Errorf("cannot list approval decisions: %w", err))
 	}
@@ -4922,14 +4905,12 @@ func (r *Resolver) ListDocumentVersionApprovalDecisionsTool(ctx context.Context,
 }
 
 func (r *Resolver) GetDocumentVersionApprovalDecisionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentVersionApprovalDecisionInput) (*mcp.CallToolResult, types.GetDocumentVersionApprovalDecisionOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentVersionApprovalList)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, types.GetDocumentVersionApprovalDecisionOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	decision, err := svc.DocumentApprovals.GetDecision(ctx, scope, input.ID)
+	decision, err := r.document.Approvals.GetDecision(ctx, scope, input.ID)
 	if err != nil {
 		panic(fmt.Errorf("cannot get approval decision: %w", err))
 	}
@@ -6822,16 +6803,14 @@ func (r *Resolver) ListSCIMEventsTool(ctx context.Context, req *mcp.CallToolRequ
 }
 
 func (r *Resolver) PublishDocumentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.PublishDocumentInput) (*mcp.CallToolResult, types.PublishDocumentOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentVersionPublish)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentVersionPublish)
 	if err != nil {
 		return nil, types.PublishDocumentOutput{}, err
 	}
 
-	svc := r.proboSvc
-
-	result, err := svc.Documents.PublishVersionWithDefaultApprovers(
+	result, err := r.document.PublishVersionWithDefaultApprovers(
 		ctx, scope,
-		probo.PublishDocumentRequest{
+		documentpkg.PublishDocumentRequest{
 			DocumentID:  input.DocumentID,
 			Minor:       input.Minor,
 			ApproverIDs: input.ApproverIds,
@@ -8597,7 +8576,7 @@ func (r *Resolver) DeleteControlTool(ctx context.Context, req *mcp.CallToolReque
 }
 
 func (r *Resolver) ApproveDocumentVersionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ApproveDocumentVersionInput) (*mcp.CallToolResult, types.ApproveDocumentVersionOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionApprove)
+	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionApprove)
 	if err != nil {
 		return nil, types.ApproveDocumentVersionOutput{}, err
 	}
@@ -8605,10 +8584,10 @@ func (r *Resolver) ApproveDocumentVersionTool(ctx context.Context, req *mcp.Call
 	identity := authn.IdentityFromContext(ctx)
 	signer := signerMetadataFromToolRequest(req)
 
-	decision, err := r.proboSvc.DocumentApprovals.Approve(
+	decision, err := r.document.Approvals.Approve(
 		ctx,
 		scope,
-		probo.ApproveDocumentVersionRequest{
+		documentpkg.ApproveDocumentVersionRequest{
 			DocumentVersionID: input.DocumentVersionID,
 			IdentityID:        identity.ID,
 			Comment:           input.Comment,
@@ -8628,17 +8607,17 @@ func (r *Resolver) ApproveDocumentVersionTool(ctx context.Context, req *mcp.Call
 }
 
 func (r *Resolver) RejectDocumentVersionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RejectDocumentVersionInput) (*mcp.CallToolResult, types.RejectDocumentVersionOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionReject)
+	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionReject)
 	if err != nil {
 		return nil, types.RejectDocumentVersionOutput{}, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	decision, err := r.proboSvc.DocumentApprovals.Reject(
+	decision, err := r.document.Approvals.Reject(
 		ctx,
 		scope,
-		probo.RejectDocumentVersionRequest{
+		documentpkg.RejectDocumentVersionRequest{
 			DocumentVersionID: input.DocumentVersionID,
 			IdentityID:        identity.ID,
 			Comment:           input.Comment,
@@ -8654,7 +8633,7 @@ func (r *Resolver) RejectDocumentVersionTool(ctx context.Context, req *mcp.CallT
 }
 
 func (r *Resolver) SignDocumentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.SignDocumentInput) (*mcp.CallToolResult, types.SignDocumentOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionSign)
+	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionSign)
 	if err != nil {
 		return nil, types.SignDocumentOutput{}, err
 	}
@@ -8662,10 +8641,10 @@ func (r *Resolver) SignDocumentTool(ctx context.Context, req *mcp.CallToolReques
 	identity := authn.IdentityFromContext(ctx)
 	signer := signerMetadataFromToolRequest(req)
 
-	signature, err := r.proboSvc.Documents.SignDocumentVersionByIdentity(
+	signature, err := r.document.SignDocumentVersionByIdentity(
 		ctx,
 		scope,
-		probo.SignDocumentVersionRequest{
+		documentpkg.SignDocumentVersionRequest{
 			DocumentVersionID: input.DocumentVersionID,
 			IdentityID:        identity.ID,
 			SignerFullName:    identity.FullName,
@@ -9090,7 +9069,7 @@ func (r *Resolver) UpdateCompliancePortalDocumentVisibilityTool(ctx context.Cont
 		return nil, types.UpdateCompliancePortalDocumentVisibilityOutput{}, fmt.Errorf("cannot get compliance portal document: %w", err)
 	}
 
-	document, err := r.proboSvc.Documents.Get(ctx, scope, input.DocumentID)
+	document, err := r.document.Get(ctx, scope, input.DocumentID)
 	if err != nil {
 		return nil, types.UpdateCompliancePortalDocumentVisibilityOutput{}, fmt.Errorf("cannot get document: %w", err)
 	}
@@ -11184,6 +11163,20 @@ func (r *Resolver) CreateAccessReviewSourcesTool(ctx context.Context, req *mcp.C
 		// unconfigured, and a later add returns Created=false.
 		r.accessReview.AutoSelectDefaultOrganization(ctx, scope, item.Source)
 
+		// Enqueue after org defaulting so the first sync sees a configured
+		// connector org. Retry when recreate finds Created=false but the
+		// source still has no successful sync (failed SyncNow after insert).
+		if accessreview.NeedsInitialInventorySync(item) {
+			if _, err := r.accessReview.SyncNow(ctx, scope, item.Source.ID); err != nil {
+				return nil, types.CreateAccessReviewSourcesOutput{}, mcpx.MapError(
+					ctx,
+					r.logger,
+					"cannot enqueue inventory sync on connect",
+					err,
+				)
+			}
+		}
+
 		rows[i] = item.Source
 		mapped[i] = types.NewAccessReviewSource(item.Source)
 		results[i] = &types.CreateAccessReviewSourceResultMCPOutput{
@@ -11194,6 +11187,10 @@ func (r *Resolver) CreateAccessReviewSourcesTool(ctx context.Context, req *mcp.C
 
 	if err := r.fillSourceConnectorIDs(ctx, scope, rows, mapped); err != nil {
 		return nil, types.CreateAccessReviewSourcesOutput{}, mcpx.MapError(ctx, r.logger, "cannot load source connectors", err)
+	}
+
+	if err := r.fillSourceLatestSyncRuns(ctx, scope, rows, mapped); err != nil {
+		return nil, types.CreateAccessReviewSourcesOutput{}, mcpx.MapError(ctx, r.logger, "cannot load latest sync runs", err)
 	}
 
 	return nil, types.CreateAccessReviewSourcesOutput{Results: results}, nil
@@ -11323,7 +11320,7 @@ func (r *Resolver) UnlinkAuditFrameworkTool(ctx context.Context, req *mcp.CallTo
 }
 
 func (r *Resolver) ListDocumentRevisionsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentRevisionsInput) (*mcp.CallToolResult, types.ListDocumentRevisionsOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentRevisionList)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentRevisionList)
 	if err != nil {
 		return nil, types.ListDocumentRevisionsOutput{}, err
 	}
@@ -11362,7 +11359,7 @@ func (r *Resolver) ListDocumentRevisionsTool(ctx context.Context, req *mcp.CallT
 		versionIDs = append(versionIDs, session.VersionIDs...)
 	}
 
-	versions, err := r.proboSvc.Documents.GetVersionTags(ctx, scope, versionIDs)
+	versions, err := r.document.GetVersionTags(ctx, scope, versionIDs)
 	if err != nil {
 		panic(fmt.Errorf("cannot load document revision versions: %w", err))
 	}
@@ -11371,7 +11368,7 @@ func (r *Resolver) ListDocumentRevisionsTool(ctx context.Context, req *mcp.CallT
 }
 
 func (r *Resolver) GetDocumentHistorySnapshotTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentHistorySnapshotInput) (*mcp.CallToolResult, types.GetDocumentHistorySnapshotOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentRevisionGet)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentRevisionGet)
 	if err != nil {
 		return nil, types.GetDocumentHistorySnapshotOutput{}, err
 	}
@@ -11410,7 +11407,7 @@ func (r *Resolver) GetDocumentHistorySnapshotTool(ctx context.Context, req *mcp.
 }
 
 func (r *Resolver) RestoreDocumentHistoryTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RestoreDocumentHistoryInput) (*mcp.CallToolResult, types.RestoreDocumentHistoryOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentUpdate)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentUpdate)
 	if err != nil {
 		return nil, types.RestoreDocumentHistoryOutput{}, err
 	}
@@ -11444,7 +11441,7 @@ func (r *Resolver) RestoreDocumentHistoryTool(ctx context.Context, req *mcp.Call
 		panic(fmt.Errorf("cannot restore document history: %w", err))
 	}
 
-	document, err := r.proboSvc.Documents.Get(ctx, scope, input.DocumentID)
+	document, err := r.document.Get(ctx, scope, input.DocumentID)
 	if err != nil {
 		panic(fmt.Errorf("cannot load restored document: %w", err))
 	}
@@ -11517,7 +11514,7 @@ func (r *Resolver) AddEmployeePortalDocumentTool(ctx context.Context, req *mcp.C
 		return nil, types.AddEmployeePortalDocumentOutput{}, err
 	}
 
-	if _, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentGet); err != nil {
 		return nil, types.AddEmployeePortalDocumentOutput{}, err
 	}
 
@@ -11745,7 +11742,7 @@ func (r *Resolver) ListFindingTasksTool(ctx context.Context, req *mcp.CallToolRe
 }
 
 func (r *Resolver) ListDocumentCommentThreadsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentCommentThreadsInput) (*mcp.CallToolResult, types.ListDocumentCommentThreadsOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentGet)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, types.ListDocumentCommentThreadsOutput{}, err
 	}
@@ -11759,7 +11756,7 @@ func (r *Resolver) ListDocumentCommentThreadsTool(ctx context.Context, req *mcp.
 		pageOrderBy.Direction = input.OrderBy.Direction
 	}
 
-	threads, err := r.proboSvc.Documents.ListCommentThreads(
+	threads, err := r.document.ListCommentThreads(
 		ctx,
 		scope,
 		input.DocumentID,
@@ -11774,12 +11771,12 @@ func (r *Resolver) ListDocumentCommentThreadsTool(ctx context.Context, req *mcp.
 }
 
 func (r *Resolver) GetDocumentCommentThreadTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentCommentThreadInput) (*mcp.CallToolResult, types.GetDocumentCommentThreadOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentGet)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, types.GetDocumentCommentThreadOutput{}, err
 	}
 
-	thread, err := r.proboSvc.Documents.GetCommentThread(ctx, scope, input.ID)
+	thread, err := r.document.GetCommentThread(ctx, scope, input.ID)
 	if err != nil {
 		return nil, types.GetDocumentCommentThreadOutput{}, r.documentReviewError(ctx, "cannot get document comment thread", err)
 	}
@@ -11788,7 +11785,7 @@ func (r *Resolver) GetDocumentCommentThreadTool(ctx context.Context, req *mcp.Ca
 }
 
 func (r *Resolver) ListDocumentCommentsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentCommentsInput) (*mcp.CallToolResult, types.ListDocumentCommentsOutput, error) {
-	scope, err := r.Authorize(ctx, input.ThreadID, probo.ActionDocumentGet)
+	scope, err := r.Authorize(ctx, input.ThreadID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, types.ListDocumentCommentsOutput{}, err
 	}
@@ -11802,7 +11799,7 @@ func (r *Resolver) ListDocumentCommentsTool(ctx context.Context, req *mcp.CallTo
 		pageOrderBy.Direction = input.OrderBy.Direction
 	}
 
-	comments, err := r.proboSvc.Documents.ListComments(
+	comments, err := r.document.ListComments(
 		ctx,
 		scope,
 		input.ThreadID,
@@ -11816,12 +11813,12 @@ func (r *Resolver) ListDocumentCommentsTool(ctx context.Context, req *mcp.CallTo
 }
 
 func (r *Resolver) GetDocumentCommentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentCommentInput) (*mcp.CallToolResult, types.GetDocumentCommentOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentGet)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, types.GetDocumentCommentOutput{}, err
 	}
 
-	comment, err := r.proboSvc.Documents.GetComment(ctx, scope, input.ID)
+	comment, err := r.document.GetComment(ctx, scope, input.ID)
 	if err != nil {
 		return nil, types.GetDocumentCommentOutput{}, r.documentReviewError(ctx, "cannot get document comment", err)
 	}
@@ -11830,7 +11827,7 @@ func (r *Resolver) GetDocumentCommentTool(ctx context.Context, req *mcp.CallTool
 }
 
 func (r *Resolver) CreateDocumentCommentThreadTool(ctx context.Context, req *mcp.CallToolRequest, input *types.CreateDocumentCommentThreadInput) (*mcp.CallToolResult, types.CreateDocumentCommentThreadOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentComment)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentComment)
 	if err != nil {
 		return nil, types.CreateDocumentCommentThreadOutput{}, err
 	}
@@ -11842,10 +11839,10 @@ func (r *Resolver) CreateDocumentCommentThreadTool(ctx context.Context, req *mcp
 		return nil, types.CreateDocumentCommentThreadOutput{}, err
 	}
 
-	thread, comment, err := r.proboSvc.Documents.CreateCommentThread(
+	thread, comment, err := r.document.CreateCommentThread(
 		ctx,
 		scope,
-		probo.CreateDocumentCommentThreadRequest{
+		documentpkg.CreateDocumentCommentThreadRequest{
 			DocumentID:      input.DocumentID,
 			IdentityID:      identity.ID,
 			Content:         content,
@@ -11865,7 +11862,7 @@ func (r *Resolver) CreateDocumentCommentThreadTool(ctx context.Context, req *mcp
 }
 
 func (r *Resolver) CreateDocumentCommentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.CreateDocumentCommentInput) (*mcp.CallToolResult, types.CreateDocumentCommentOutput, error) {
-	scope, err := r.Authorize(ctx, input.ThreadID, probo.ActionDocumentComment)
+	scope, err := r.Authorize(ctx, input.ThreadID, documentpkg.ActionDocumentComment)
 	if err != nil {
 		return nil, types.CreateDocumentCommentOutput{}, err
 	}
@@ -11877,10 +11874,10 @@ func (r *Resolver) CreateDocumentCommentTool(ctx context.Context, req *mcp.CallT
 		return nil, types.CreateDocumentCommentOutput{}, err
 	}
 
-	comment, err := r.proboSvc.Documents.CreateComment(
+	comment, err := r.document.CreateComment(
 		ctx,
 		scope,
-		probo.CreateDocumentCommentRequest{
+		documentpkg.CreateDocumentCommentRequest{
 			ThreadID:   input.ThreadID,
 			IdentityID: identity.ID,
 			Content:    content,
@@ -11894,7 +11891,7 @@ func (r *Resolver) CreateDocumentCommentTool(ctx context.Context, req *mcp.CallT
 }
 
 func (r *Resolver) UpdateDocumentCommentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateDocumentCommentInput) (*mcp.CallToolResult, types.UpdateDocumentCommentOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentCommentUpdate)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentCommentUpdate)
 	if err != nil {
 		return nil, types.UpdateDocumentCommentOutput{}, err
 	}
@@ -11906,10 +11903,10 @@ func (r *Resolver) UpdateDocumentCommentTool(ctx context.Context, req *mcp.CallT
 		return nil, types.UpdateDocumentCommentOutput{}, err
 	}
 
-	comment, err := r.proboSvc.Documents.UpdateComment(
+	comment, err := r.document.UpdateComment(
 		ctx,
 		scope,
-		probo.UpdateDocumentCommentRequest{
+		documentpkg.UpdateDocumentCommentRequest{
 			CommentID:  input.ID,
 			IdentityID: identity.ID,
 			Content:    content,
@@ -11923,14 +11920,14 @@ func (r *Resolver) UpdateDocumentCommentTool(ctx context.Context, req *mcp.CallT
 }
 
 func (r *Resolver) DeleteDocumentCommentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteDocumentCommentInput) (*mcp.CallToolResult, types.DeleteDocumentCommentOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentCommentDelete)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentCommentDelete)
 	if err != nil {
 		return nil, types.DeleteDocumentCommentOutput{}, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	deletedThreadID, err := r.proboSvc.Documents.DeleteComment(ctx, scope, input.ID, identity.ID)
+	deletedThreadID, err := r.document.DeleteComment(ctx, scope, input.ID, identity.ID)
 	if err != nil {
 		return nil, types.DeleteDocumentCommentOutput{}, r.documentReviewError(ctx, "cannot delete document comment", err)
 	}
@@ -11967,7 +11964,7 @@ func (r *Resolver) ReopenDocumentCommentThreadTool(ctx context.Context, req *mcp
 }
 
 func (r *Resolver) ListDocumentSuggestionsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentSuggestionsInput) (*mcp.CallToolResult, types.ListDocumentSuggestionsOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentGet)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, types.ListDocumentSuggestionsOutput{}, err
 	}
@@ -11986,7 +11983,7 @@ func (r *Resolver) ListDocumentSuggestionsTool(ctx context.Context, req *mcp.Cal
 		filter = coredata.NewDocumentSuggestionFilter(input.Status)
 	}
 
-	suggestions, err := r.proboSvc.Documents.ListSuggestions(
+	suggestions, err := r.document.ListSuggestions(
 		ctx,
 		scope,
 		input.DocumentID,
@@ -12006,12 +12003,12 @@ func (r *Resolver) ListDocumentSuggestionsTool(ctx context.Context, req *mcp.Cal
 }
 
 func (r *Resolver) GetDocumentSuggestionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentSuggestionInput) (*mcp.CallToolResult, types.GetDocumentSuggestionOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentGet)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, types.GetDocumentSuggestionOutput{}, err
 	}
 
-	suggestion, err := r.proboSvc.Documents.GetSuggestion(ctx, scope, input.ID)
+	suggestion, err := r.document.GetSuggestion(ctx, scope, input.ID)
 	if err != nil {
 		return nil, types.GetDocumentSuggestionOutput{}, r.documentReviewError(ctx, "cannot get document suggestion", err)
 	}
@@ -12025,7 +12022,7 @@ func (r *Resolver) GetDocumentSuggestionTool(ctx context.Context, req *mcp.CallT
 }
 
 func (r *Resolver) StartDocumentSuggestionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.StartDocumentSuggestionInput) (*mcp.CallToolResult, types.StartDocumentSuggestionOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentSuggest)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentSuggest)
 	if err != nil {
 		return nil, types.StartDocumentSuggestionOutput{}, err
 	}
@@ -12048,15 +12045,15 @@ func (r *Resolver) StartDocumentSuggestionTool(ctx context.Context, req *mcp.Cal
 	}
 
 	if strings.TrimSpace(comment) != "" {
-		if _, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentComment); err != nil {
+		if _, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentComment); err != nil {
 			return nil, types.StartDocumentSuggestionOutput{}, err
 		}
 	}
 
-	suggestion, err := r.proboSvc.Documents.SuggestChange(
+	suggestion, err := r.document.SuggestChange(
 		ctx,
 		scope,
-		probo.SuggestDocumentChangeRequest{
+		documentpkg.SuggestDocumentChangeRequest{
 			DocumentID:  input.DocumentID,
 			IdentityID:  identity.ID,
 			Quote:       quote,
@@ -12073,17 +12070,17 @@ func (r *Resolver) StartDocumentSuggestionTool(ctx context.Context, req *mcp.Cal
 }
 
 func (r *Resolver) AcceptDocumentSuggestionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.AcceptDocumentSuggestionInput) (*mcp.CallToolResult, types.AcceptDocumentSuggestionOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentSuggestAccept)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentSuggestAccept)
 	if err != nil {
 		return nil, types.AcceptDocumentSuggestionOutput{}, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	suggestion, err := r.proboSvc.Documents.DecideSuggestion(
+	suggestion, err := r.document.DecideSuggestion(
 		ctx,
 		scope,
-		probo.DecideDocumentSuggestionRequest{
+		documentpkg.DecideDocumentSuggestionRequest{
 			SuggestionID: input.ID,
 			IdentityID:   identity.ID,
 			Accept:       true,
@@ -12097,17 +12094,17 @@ func (r *Resolver) AcceptDocumentSuggestionTool(ctx context.Context, req *mcp.Ca
 }
 
 func (r *Resolver) RejectDocumentSuggestionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RejectDocumentSuggestionInput) (*mcp.CallToolResult, types.RejectDocumentSuggestionOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionDocumentSuggestReject)
+	scope, err := r.Authorize(ctx, input.ID, documentpkg.ActionDocumentSuggestReject)
 	if err != nil {
 		return nil, types.RejectDocumentSuggestionOutput{}, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	suggestion, err := r.proboSvc.Documents.DecideSuggestion(
+	suggestion, err := r.document.DecideSuggestion(
 		ctx,
 		scope,
-		probo.DecideDocumentSuggestionRequest{
+		documentpkg.DecideDocumentSuggestionRequest{
 			SuggestionID: input.ID,
 			IdentityID:   identity.ID,
 			Accept:       false,
@@ -12381,10 +12378,10 @@ func (r *Resolver) ChangeDocumentTextTool(ctx context.Context, req *mcp.CallTool
 		return nil, types.ChangeDocumentTextOutput{}, err
 	}
 
-	result, err := r.proboSvc.Documents.ChangeText(
+	result, err := r.document.ChangeText(
 		ctx,
 		scope,
-		probo.ChangeDocumentTextRequest{
+		documentpkg.ChangeDocumentTextRequest{
 			Mode:         input.Mode,
 			DocumentID:   ref.UnrefOrZero(input.DocumentID),
 			SuggestionID: ref.UnrefOrZero(input.SuggestionID),
@@ -12412,10 +12409,10 @@ func (r *Resolver) ChangeDocumentFormatTool(ctx context.Context, req *mcp.CallTo
 		return nil, types.ChangeDocumentFormatOutput{}, err
 	}
 
-	result, err := r.proboSvc.Documents.ChangeFormat(
+	result, err := r.document.ChangeFormat(
 		ctx,
 		scope,
-		probo.ChangeDocumentFormatRequest{
+		documentpkg.ChangeDocumentFormatRequest{
 			Mode:         input.Mode,
 			DocumentID:   ref.UnrefOrZero(input.DocumentID),
 			SuggestionID: ref.UnrefOrZero(input.SuggestionID),
@@ -12445,10 +12442,10 @@ func (r *Resolver) ChangeDocumentTableTool(ctx context.Context, req *mcp.CallToo
 		return nil, types.ChangeDocumentTableOutput{}, err
 	}
 
-	result, err := r.proboSvc.Documents.ChangeTable(
+	result, err := r.document.ChangeTable(
 		ctx,
 		scope,
-		probo.ChangeDocumentTableRequest{
+		documentpkg.ChangeDocumentTableRequest{
 			Mode:         input.Mode,
 			DocumentID:   ref.UnrefOrZero(input.DocumentID),
 			SuggestionID: ref.UnrefOrZero(input.SuggestionID),
@@ -12480,10 +12477,10 @@ func (r *Resolver) ChangeDocumentBlockTool(ctx context.Context, req *mcp.CallToo
 		return nil, types.ChangeDocumentBlockOutput{}, err
 	}
 
-	result, err := r.proboSvc.Documents.ChangeBlock(
+	result, err := r.document.ChangeBlock(
 		ctx,
 		scope,
-		probo.ChangeDocumentBlockRequest{
+		documentpkg.ChangeDocumentBlockRequest{
 			Mode:         input.Mode,
 			DocumentID:   ref.UnrefOrZero(input.DocumentID),
 			SuggestionID: ref.UnrefOrZero(input.SuggestionID),
@@ -12940,12 +12937,12 @@ func (r *Resolver) GetAssetChangeEventTool(ctx context.Context, req *mcp.CallToo
 }
 
 func (r *Resolver) ExportDocumentPDFTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ExportDocumentPDFInput) (*mcp.CallToolResult, types.ExportDocumentPDFOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentVersionExportPDF)
+	scope, err := r.Authorize(ctx, input.DocumentID, documentpkg.ActionDocumentVersionExportPDF)
 	if err != nil {
 		return nil, types.ExportDocumentPDFOutput{}, err
 	}
 
-	options := probo.ExportPDFOptions{WithWatermark: input.WithWatermark}
+	options := documentpkg.ExportPDFOptions{WithWatermark: input.WithWatermark}
 
 	if input.WithWatermark {
 		watermarkText := input.WatermarkText
@@ -12961,7 +12958,7 @@ func (r *Resolver) ExportDocumentPDFTool(ctx context.Context, req *mcp.CallToolR
 		options.WatermarkText = watermarkText
 	}
 
-	pdf, err := r.proboSvc.Documents.ExportLivePDF(ctx, scope, input.DocumentID, options)
+	pdf, err := r.document.ExportLivePDF(ctx, scope, input.DocumentID, options)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot export document PDF", log.Error(err))
 		return nil, types.ExportDocumentPDFOutput{}, fmt.Errorf("internal error")
@@ -13509,4 +13506,499 @@ func (r *Resolver) RemoveAssetTool(ctx context.Context, req *mcp.CallToolRequest
 	return nil, types.RemoveAssetOutput{
 		RemovedAssetID: input.ID,
 	}, nil
+}
+
+func (r *Resolver) PublishTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.PublishTreatmentPlanInput) (*mcp.CallToolResult, types.PublishTreatmentPlanOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionTreatmentPlanPublish)
+	if err != nil {
+		return nil, types.PublishTreatmentPlanOutput{}, err
+	}
+
+	svc := r.proboSvc
+
+	document, documentVersion, err := svc.GeneratedDocuments.PublishTreatmentPlan(
+		ctx,
+		scope,
+		input.ID,
+		input.ApproverIds,
+		input.Minor,
+	)
+	if err != nil {
+		return nil, types.PublishTreatmentPlanOutput{}, fmt.Errorf("cannot publish treatment plan: %w", err)
+	}
+
+	return nil, types.PublishTreatmentPlanOutput{
+		DocumentID:        document.ID,
+		DocumentVersionID: documentVersion.ID,
+	}, nil
+}
+
+func (r *Resolver) ApplyTagChangesTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ApplyTagChangesInput) (*mcp.CallToolResult, types.ApplyTagChangesOutput, error) {
+	applyRequest := tag.ApplyRequest{
+		ResourceID:     input.ResourceID,
+		OrganizationID: input.OrganizationID,
+		AttachIDs:      input.AttachTagIds,
+		DetachIDs:      input.DetachTagIds,
+		CreateNames:    input.CreateNames,
+		IdentityID:     callerIdentityID(ctx),
+	}
+	if err := applyRequest.Validate(); err != nil {
+		return nil, types.ApplyTagChangesOutput{}, err
+	}
+
+	scope, err := r.authorizeAppliedTagChanges(ctx, input)
+	if err != nil {
+		return nil, types.ApplyTagChangesOutput{}, err
+	}
+
+	result, err := r.tag.Apply(
+		ctx,
+		scope,
+		applyRequest,
+	)
+	if err != nil {
+		return nil, types.ApplyTagChangesOutput{}, mcpx.MapError(ctx, r.logger, "cannot apply tag changes", err)
+	}
+
+	return nil, types.ApplyTagChangesOutput{
+		AttachedTags: newMCPTags(result.Attached),
+		DetachedTags: newMCPTags(result.Detached),
+		CreatedTags:  newMCPTags(result.Created),
+	}, nil
+}
+
+func newMCPTags(rows []*coredata.Tag) []*types.Tag {
+	tags := make([]*types.Tag, len(rows))
+
+	for i, row := range rows {
+		tags[i] = types.NewTag(row)
+	}
+
+	return tags
+}
+
+func (r *Resolver) ListAccessInventoryGrantsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryGrantsInput) (*mcp.CallToolResult, types.ListAccessInventoryGrantsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryGrantList)
+	if err != nil {
+		return nil, types.ListAccessInventoryGrantsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryGrantOrderField]{
+		Field:     coredata.AccessInventoryGrantOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryGrantOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryGrantFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryGrantFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+			PrincipalID:          input.Filter.PrincipalID,
+			ResourceID:           input.Filter.ResourceID,
+			Presence:             input.Filter.Presence,
+			IncludeDisappeared:   input.Filter.IncludeDisappeared,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryGrantsForOrganizationID(
+		ctx,
+		scope,
+		input.OrganizationID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory grants: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryGrantsOutput(p), nil
+}
+
+func (r *Resolver) GetAccessInventoryGrantTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAccessInventoryGrantInput) (*mcp.CallToolResult, types.GetAccessInventoryGrantOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessInventoryGrantID, accessreview.ActionInventoryGrantGet)
+	if err != nil {
+		return nil, types.GetAccessInventoryGrantOutput{}, err
+	}
+
+	grant, err := r.accessReview.GetInventoryGrant(ctx, scope, input.AccessInventoryGrantID)
+	if err != nil {
+		return nil, types.GetAccessInventoryGrantOutput{}, fmt.Errorf("cannot get access inventory grant: %w", err)
+	}
+
+	return nil, types.GetAccessInventoryGrantOutput{
+		Grant: types.NewAccessInventoryGrant(grant),
+	}, nil
+}
+
+func (r *Resolver) ListAccessInventoryPrincipalsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryPrincipalsInput) (*mcp.CallToolResult, types.ListAccessInventoryPrincipalsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryPrincipalList)
+	if err != nil {
+		return nil, types.ListAccessInventoryPrincipalsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryPrincipalOrderField]{
+		Field:     coredata.AccessInventoryPrincipalOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryPrincipalOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryPrincipalFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryPrincipalFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryPrincipalsForOrganizationID(
+		ctx,
+		scope,
+		input.OrganizationID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory principals: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryPrincipalsOutput(p), nil
+}
+
+func (r *Resolver) ListAccessInventoryResourcesTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryResourcesInput) (*mcp.CallToolResult, types.ListAccessInventoryResourcesOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryResourceList)
+	if err != nil {
+		return nil, types.ListAccessInventoryResourcesOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryResourceOrderField]{
+		Field:     coredata.AccessInventoryResourceOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryResourceOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryResourceFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryResourceFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryResourcesForOrganizationID(
+		ctx,
+		scope,
+		input.OrganizationID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory resources: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryResourcesOutput(p), nil
+}
+
+func (r *Resolver) GetAccessInventorySettingsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAccessInventorySettingsInput) (*mcp.CallToolResult, types.GetAccessInventorySettingsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventorySettingsGet)
+	if err != nil {
+		return nil, types.GetAccessInventorySettingsOutput{}, err
+	}
+
+	settings, err := r.accessReview.GetInventorySettings(ctx, scope, input.OrganizationID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, types.GetAccessInventorySettingsOutput{}, nil
+		}
+
+		return nil, types.GetAccessInventorySettingsOutput{}, fmt.Errorf("cannot get access inventory settings: %w", err)
+	}
+
+	return nil, types.GetAccessInventorySettingsOutput{
+		Settings: types.NewAccessInventorySettings(settings),
+	}, nil
+}
+
+func (r *Resolver) UpdateAccessInventorySettingsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateAccessInventorySettingsInput) (*mcp.CallToolResult, types.UpdateAccessInventorySettingsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventorySettingsUpdate)
+	if err != nil {
+		return nil, types.UpdateAccessInventorySettingsOutput{}, err
+	}
+
+	settings, err := r.accessReview.UpdateInventorySettings(
+		ctx,
+		scope,
+		&accessreview.UpdateInventorySettingsRequest{
+			OrganizationID:        input.OrganizationID,
+			HideAfterMissingSyncs: input.HideAfterMissingSyncs,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateAccessInventorySettingsOutput{}, fmt.Errorf("cannot update access inventory settings: %w", err)
+	}
+
+	return nil, types.UpdateAccessInventorySettingsOutput{
+		Settings: types.NewAccessInventorySettings(settings),
+	}, nil
+}
+
+func (r *Resolver) ListAccessInventoryProviderSyncConfigsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryProviderSyncConfigsInput) (*mcp.CallToolResult, types.ListAccessInventoryProviderSyncConfigsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryProviderSyncConfigList)
+	if err != nil {
+		return nil, types.ListAccessInventoryProviderSyncConfigsOutput{}, err
+	}
+
+	cursor := types.NewCursor(
+		input.Size,
+		input.Cursor,
+		page.OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]{
+			Field:     coredata.AccessInventoryProviderSyncConfigOrderFieldCreatedAt,
+			Direction: page.OrderDirectionDesc,
+		},
+	)
+
+	p, err := r.accessReview.ListInventoryProviderSyncConfigs(ctx, scope, input.OrganizationID, cursor)
+	if err != nil {
+		return nil, types.ListAccessInventoryProviderSyncConfigsOutput{}, fmt.Errorf("cannot list access inventory provider sync configs: %w", err)
+	}
+
+	return nil, types.NewListAccessInventoryProviderSyncConfigsOutput(p), nil
+}
+
+func (r *Resolver) UpdateAccessInventoryProviderSyncConfigTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateAccessInventoryProviderSyncConfigInput) (*mcp.CallToolResult, types.UpdateAccessInventoryProviderSyncConfigOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryProviderSyncConfigUpdate)
+	if err != nil {
+		return nil, types.UpdateAccessInventoryProviderSyncConfigOutput{}, err
+	}
+
+	config, err := r.accessReview.UpdateInventoryProviderSyncConfig(
+		ctx,
+		scope,
+		&accessreview.UpdateInventoryProviderSyncConfigRequest{
+			OrganizationID: input.OrganizationID,
+			ProviderKey:    coredata.AccessInventoryProviderKey(input.ProviderKey),
+			SyncCadence:    input.SyncCadence,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateAccessInventoryProviderSyncConfigOutput{}, fmt.Errorf("cannot update access inventory provider sync config: %w", err)
+	}
+
+	return nil, types.UpdateAccessInventoryProviderSyncConfigOutput{
+		Config: types.NewAccessInventoryProviderSyncConfig(config),
+	}, nil
+}
+
+func (r *Resolver) SyncAccessInventoryTool(ctx context.Context, req *mcp.CallToolRequest, input *types.SyncAccessInventoryInput) (*mcp.CallToolResult, types.SyncAccessInventoryOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessReviewSourceID, accessreview.ActionSourceSync)
+	if err != nil {
+		return nil, types.SyncAccessInventoryOutput{}, err
+	}
+
+	run, err := r.accessReview.SyncNow(ctx, scope, input.AccessReviewSourceID)
+	if err != nil {
+		return nil, types.SyncAccessInventoryOutput{}, mcpx.MapError(ctx, r.logger, "cannot sync access inventory", err)
+	}
+
+	source, err := r.accessReview.GetSource(ctx, scope, input.AccessReviewSourceID)
+	if err != nil {
+		return nil, types.SyncAccessInventoryOutput{}, mcpx.MapError(ctx, r.logger, "cannot get access review source after sync", err)
+	}
+
+	mapped := types.NewAccessReviewSource(source)
+	mapped.LatestSyncRun = types.NewAccessSourceSyncRun(run)
+
+	if err := r.fillSourceConnectorIDs(ctx, scope, []*coredata.AccessReviewSource{source}, []*types.AccessReviewSource{mapped}); err != nil {
+		return nil, types.SyncAccessInventoryOutput{}, mcpx.MapError(ctx, r.logger, "cannot load source connectors", err)
+	}
+
+	return nil, types.SyncAccessInventoryOutput{
+		AccessReviewSource:  mapped,
+		AccessSourceSyncRun: mapped.LatestSyncRun,
+	}, nil
+}
+
+func (r *Resolver) GetAccessSourceSyncRunTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAccessSourceSyncRunInput) (*mcp.CallToolResult, types.GetAccessSourceSyncRunOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessSourceSyncRunID, accessreview.ActionSourceGet)
+	if err != nil {
+		return nil, types.GetAccessSourceSyncRunOutput{}, err
+	}
+
+	run, err := r.accessReview.GetAccessSourceSyncRun(ctx, scope, input.AccessSourceSyncRunID)
+	if err != nil {
+		return nil, types.GetAccessSourceSyncRunOutput{}, mcpx.MapError(ctx, r.logger, "cannot get access source sync run", err)
+	}
+
+	return nil, types.GetAccessSourceSyncRunOutput{
+		AccessSourceSyncRun: types.NewAccessSourceSyncRun(run),
+	}, nil
+}
+
+func (r *Resolver) ListAccessInventoryChangeEventsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryChangeEventsInput) (*mcp.CallToolResult, types.ListAccessInventoryChangeEventsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryChangeEventList)
+	if err != nil {
+		return nil, types.ListAccessInventoryChangeEventsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+		Field:     coredata.AccessInventoryChangeEventOrderFieldEffectiveAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryChangeEventFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryChangeEventFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+			ChangeTypes:          input.Filter.ChangeTypes,
+			ObservedAtOnOrAfter:  input.Filter.ObservedAtOnOrAfter,
+			ObservedAtOnOrBefore: input.Filter.ObservedAtOnOrBefore,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryChangeEventsForOrganizationID(
+		ctx,
+		scope,
+		input.OrganizationID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory change events: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryChangeEventsOutput(p), nil
+}
+
+func (r *Resolver) ListAccessInventoryGrantChangeEventsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryGrantChangeEventsInput) (*mcp.CallToolResult, types.ListAccessInventoryGrantChangeEventsOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessInventoryGrantID, accessreview.ActionInventoryChangeEventList)
+	if err != nil {
+		return nil, types.ListAccessInventoryGrantChangeEventsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+		Field:     coredata.AccessInventoryChangeEventOrderFieldEffectiveAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	var filter *coredata.AccessInventoryChangeEventFilter
+	if input.Filter != nil {
+		filter = &coredata.AccessInventoryChangeEventFilter{
+			AccessReviewSourceID: input.Filter.AccessReviewSourceID,
+			ChangeTypes:          input.Filter.ChangeTypes,
+			ObservedAtOnOrAfter:  input.Filter.ObservedAtOnOrAfter,
+			ObservedAtOnOrBefore: input.Filter.ObservedAtOnOrBefore,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryChangeEventsForGrantID(
+		ctx,
+		scope,
+		input.AccessInventoryGrantID,
+		cursor,
+		filter,
+	)
+	if err != nil {
+		panic(fmt.Errorf("cannot list access inventory grant change events: %w", err))
+	}
+
+	return nil, types.NewListAccessInventoryGrantChangeEventsOutput(p), nil
+}
+
+func (r *Resolver) GetAccessInventoryChangeEventTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAccessInventoryChangeEventInput) (*mcp.CallToolResult, types.GetAccessInventoryChangeEventOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessInventoryChangeEventID, accessreview.ActionInventoryChangeEventGet)
+	if err != nil {
+		return nil, types.GetAccessInventoryChangeEventOutput{}, err
+	}
+
+	event, err := r.accessReview.GetInventoryChangeEvent(ctx, scope, input.AccessInventoryChangeEventID)
+	if err != nil {
+		return nil, types.GetAccessInventoryChangeEventOutput{}, fmt.Errorf("cannot get access inventory change event: %w", err)
+	}
+
+	return nil, types.GetAccessInventoryChangeEventOutput{
+		ChangeEvent: types.NewAccessInventoryChangeEvent(event),
+	}, nil
+}
+
+func (r *Resolver) DeactivateAssetRegionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeactivateAssetRegionInput) (*mcp.CallToolResult, types.DeactivateAssetRegionOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAssetDelete)
+	if err != nil {
+		return nil, types.DeactivateAssetRegionOutput{}, err
+	}
+
+	updated, err := r.proboSvc.Assets.SetDiscoveredRegionStatus(
+		ctx,
+		scope,
+		input.OrganizationID,
+		input.ConnectorAccountID,
+		input.Region,
+		coredata.AssetStatusDeactivated,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, types.DeactivateAssetRegionOutput{}, mcpx.MapError(ctx, r.logger, "cannot update asset region", err)
+	}
+
+	return nil, types.DeactivateAssetRegionOutput{UpdatedCount: updated}, nil
+}
+
+func (r *Resolver) RestoreAssetRegionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RestoreAssetRegionInput) (*mcp.CallToolResult, types.RestoreAssetRegionOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAssetUpdate)
+	if err != nil {
+		return nil, types.RestoreAssetRegionOutput{}, err
+	}
+
+	updated, err := r.proboSvc.Assets.SetDiscoveredRegionStatus(
+		ctx,
+		scope,
+		input.OrganizationID,
+		input.ConnectorAccountID,
+		input.Region,
+		coredata.AssetStatusActive,
+		callerIdentityID(ctx),
+	)
+	if err != nil {
+		return nil, types.RestoreAssetRegionOutput{}, mcpx.MapError(ctx, r.logger, "cannot update asset region", err)
+	}
+
+	return nil, types.RestoreAssetRegionOutput{UpdatedCount: updated}, nil
 }

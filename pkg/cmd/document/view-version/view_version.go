@@ -46,6 +46,7 @@ query DocumentViewVersion($id: ID!) {
       changelog
       documentType
       classification
+      effectiveDate
       publishedAt
       createdAt
       updatedAt
@@ -68,6 +69,7 @@ type viewResponse struct {
 		Changelog      string  `json:"changelog"`
 		DocumentType   string  `json:"documentType"`
 		Classification string  `json:"classification"`
+		EffectiveDate  *string `json:"effectiveDate"`
 		PublishedAt    *string `json:"publishedAt"`
 		CreatedAt      string  `json:"createdAt"`
 		UpdatedAt      string  `json:"updatedAt"`
@@ -142,6 +144,10 @@ func NewCmdViewVersion(f *cmdutil.Factory) *cobra.Command {
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Status:"), v.Status)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Type:"), v.DocumentType)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Classification:"), v.Classification)
+
+			if v.EffectiveDate != nil {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Effective date:"), cmdutil.FormatUTCDay(*v.EffectiveDate))
+			}
 
 			if v.Changelog != "" {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Changelog:"), v.Changelog)

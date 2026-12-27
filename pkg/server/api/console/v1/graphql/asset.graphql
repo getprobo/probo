@@ -37,6 +37,10 @@ enum AssetOrderField
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetOrderFieldAmount")
     NAME
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetOrderFieldName")
+    LAST_SEEN_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AssetOrderFieldLastSeenAt"
+        )
 }
 
 enum DatumOrderField
@@ -137,7 +141,16 @@ type Asset implements Node & Taggable {
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
+    """
+    Discovered name. A typed asset keeps the name from create.
+    """
     name: String!
+    """
+    Name to show. Starts equal to name. Sync copies name into this
+    while it is null or still equal to name, and leaves it once a
+    person sets a different string.
+    """
+    displayName: String
     amount: Int!
     owner: Profile @goField(forceResolver: true)
     thirdParties(
@@ -238,9 +251,47 @@ type DatumEdge {
     node: Datum!
 }
 
+type AssetRegionKindCount {
+    kind: String!
+    count: Int!
+}
+
+type AssetRegion {
+    region: String!
+    connectorAccount: ConnectorAccount!
+    activeCount: Int!
+    deactivatedCount: Int!
+    activeKinds: [AssetRegionKindCount!]!
+    deactivatedKinds: [AssetRegionKindCount!]!
+}
+
+input SetAssetRegionStatusInput {
+    organizationId: ID!
+    connectorAccountId: ID!
+    region: String!
+}
+
+type SetAssetRegionStatusPayload {
+    updatedCount: Int!
+}
+
 extend type Mutation {
     createAsset(input: CreateAssetInput!): CreateAssetPayload!
     updateAsset(input: UpdateAssetInput!): UpdateAssetPayload!
+    """
+    Deactivate every discovered asset in one region of one account.
+    A manual asset stays unchanged.
+    """
+    deactivateAssetRegion(
+        input: SetAssetRegionStatusInput!
+    ): SetAssetRegionStatusPayload!
+    """
+    Restore every discovered asset in one region of one account.
+    A manual asset stays unchanged.
+    """
+    restoreAssetRegion(
+        input: SetAssetRegionStatusInput!
+    ): SetAssetRegionStatusPayload!
     """
     Deactivate an asset. The row stays and can be restored.
     """

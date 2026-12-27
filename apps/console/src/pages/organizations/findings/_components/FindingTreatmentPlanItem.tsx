@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { FileTextIcon, PlusIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { dateFormat } from "@probo/i18n";
 import { TaskStateIcon } from "@probo/tasks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
@@ -38,10 +38,14 @@ import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
 import { SelectList } from "@probo/ui/src/v2/Select/SelectList";
 import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
 import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
+import { Tooltip } from "@probo/ui/src/v2/Tooltip/Tooltip";
+import { TooltipPopup } from "@probo/ui/src/v2/Tooltip/TooltipPopup";
+import { TooltipTrigger } from "@probo/ui/src/v2/Tooltip/TooltipTrigger";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { type FormEvent, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment, useLazyLoadQuery } from "react-relay";
+import { useNavigate } from "react-router";
 
 import type { FindingTreatmentPlanItem_plan$key } from "#/__generated__/core/FindingTreatmentPlanItem_plan.graphql";
 import type {
@@ -56,6 +60,9 @@ import type { FindingTreatmentPlanItemUpdateTaskTypeMutation } from "#/__generat
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { useMutation } from "#/lib/relay/useMutation";
 import { taskDetailsPath } from "#/pages/organizations/tasks/_lib/taskPath";
+
+import { findingDocumentPath } from "../_lib/findingPath";
+import { PublishTreatmentPlanDialog } from "../dialogs/PublishTreatmentPlanDialog";
 
 import { FindingTaskCombobox, type FindingTaskOption } from "./FindingTaskCombobox";
 import { treatmentPlans } from "./variants";
@@ -72,7 +79,14 @@ const planFragment = graphql`
       id
       fullName
     }
+    document {
+      id
+      defaultApprovers @required(action: THROW) {
+        ...PublishListDialog_approver
+      }
+    }
     canDelete: permission(action: "core:treatment-plan:delete")
+    canPublish: permission(action: "core:treatment-plan:publish")
     canListTasks: permission(action: "core:task:list")
   }
 `;
@@ -175,6 +189,8 @@ export function FindingTreatmentPlanItem({
   connectionId,
 }: FindingTreatmentPlanItemProps) {
   const { t, i18n } = useTranslation("organizations/findings");
+  const organizationId = useOrganizationId();
+  const navigate = useNavigate();
   const plan = useFragment<FindingTreatmentPlanItem_plan$key>(planFragment, planKey);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePlan, isDeleting] = useMutation<FindingTreatmentPlanItemDeleteMutation>(
@@ -205,18 +221,73 @@ export function FindingTreatmentPlanItem({
             <Text size={1} color="faint" className={meta()}>{metaParts.join(" · ")}</Text>
           )}
         </div>
-        {plan.canDelete && (
-          <IconButton
-            size={1}
-            variant="ghost"
-            color="neutral"
-            aria-label={t("details.plans.delete")}
-            disabled={isDeleting}
-            onClick={() => setDeleteOpen(true)}
-          >
-            <TrashIcon />
-          </IconButton>
-        )}
+        <div className="flex items-center gap-1">
+          {plan.document && (
+            <Tooltip>
+              <TooltipTrigger
+                render={(
+                  <IconButton
+                    size={1}
+                    variant="ghost"
+                    color="neutral"
+                    aria-label={t("details.plans.viewDocument")}
+                    onClick={() => {
+                      void navigate(findingDocumentPath(organizationId, plan.document!.id));
+                    }}
+                  >
+                    <FileTextIcon />
+                  </IconButton>
+                )}
+              />
+              <TooltipPopup>{t("details.plans.viewDocument")}</TooltipPopup>
+            </Tooltip>
+          )}
+          {plan.canPublish && (
+            <Tooltip>
+              <PublishTreatmentPlanDialog
+                organizationId={organizationId}
+                treatmentPlanId={plan.id}
+                defaultApprovers={plan.document?.defaultApprovers ?? []}
+                onPublished={(documentId) => {
+                  void navigate(findingDocumentPath(organizationId, documentId));
+                }}
+              >
+                <TooltipTrigger
+                  render={(
+                    <IconButton
+                      size={1}
+                      variant="ghost"
+                      color="neutral"
+                      aria-label={t("details.plans.publish")}
+                    >
+                      <UploadSimpleIcon />
+                    </IconButton>
+                  )}
+                />
+              </PublishTreatmentPlanDialog>
+              <TooltipPopup>{t("details.plans.publish")}</TooltipPopup>
+            </Tooltip>
+          )}
+          {plan.canDelete && (
+            <Tooltip>
+              <TooltipTrigger
+                render={(
+                  <IconButton
+                    size={1}
+                    variant="ghost"
+                    color="neutral"
+                    aria-label={t("details.plans.delete")}
+                    disabled={isDeleting}
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <TrashIcon />
+                  </IconButton>
+                )}
+              />
+              <TooltipPopup>{t("details.plans.delete")}</TooltipPopup>
+            </Tooltip>
+          )}
+        </div>
       </div>
       <ConfirmDialog
         open={deleteOpen}

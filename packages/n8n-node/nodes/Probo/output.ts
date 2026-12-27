@@ -182,6 +182,7 @@ export function documentVersionSelection(simplify: boolean): string {
 							changelog
 							classification
 							documentType
+							effectiveDate
 							publishedAt
 							createdAt
 							updatedAt

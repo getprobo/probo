@@ -74,17 +74,18 @@ func TestFinding_CreateNonconformity(t *testing.T) {
 		} `json:"createFinding"`
 	}
 
+	descriptionJSON := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Unauthorized access detected"}]}]}`
+
 	err := owner.Execute(query, map[string]any{
 		"input": map[string]any{
-			"organizationId":   owner.GetOrganizationID().String(),
-			"kind":             "MINOR_NONCONFORMITY",
-			"title":            "Access review gap",
-			"description":      "Unauthorized access detected",
-			"rootCause":        "Insufficient access controls",
-			"correctiveAction": "Implement MFA",
-			"ownerId":          profileID,
-			"status":           "OPEN",
-			"priority":         "HIGH",
+			"organizationId": owner.GetOrganizationID().String(),
+			"kind":           "MINOR_NONCONFORMITY",
+			"title":          "Access review gap",
+			"description":    descriptionJSON,
+			"rootCause":      "Insufficient access controls",
+			"ownerId":        profileID,
+			"status":         "OPEN",
+			"priority":       "HIGH",
 		},
 	}, &result)
 	require.NoError(t, err)
@@ -93,9 +94,9 @@ func TestFinding_CreateNonconformity(t *testing.T) {
 	assert.NotEmpty(t, node.ID)
 	assert.Equal(t, "MINOR_NONCONFORMITY", node.Kind)
 	assert.Equal(t, "Access review gap", node.Title)
-	assert.Equal(t, "Unauthorized access detected", node.Description)
+	assert.Equal(t, descriptionJSON, node.Description)
 	assert.Equal(t, "Insufficient access controls", node.RootCause)
-	assert.Equal(t, "Implement MFA", node.CorrectiveAction)
+	assert.Empty(t, node.CorrectiveAction)
 	assert.Equal(t, "OPEN", node.Status)
 	assert.Equal(t, "HIGH", node.Priority)
 }
@@ -137,12 +138,13 @@ func TestFinding_CreateObservation(t *testing.T) {
 		} `json:"createFinding"`
 	}
 
+	descriptionJSON := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Improve security training program"}]}]}`
 	err := owner.Execute(query, map[string]any{
 		"input": map[string]any{
 			"organizationId": owner.GetOrganizationID().String(),
 			"kind":           "OBSERVATION",
 			"title":          "Access review gap",
-			"description":    "Improve security training program",
+			"description":    descriptionJSON,
 			"source":         "Internal Audit",
 			"ownerId":        profileID,
 			"status":         "OPEN",
@@ -154,7 +156,7 @@ func TestFinding_CreateObservation(t *testing.T) {
 	node := result.CreateFinding.FindingEdge.Node
 	assert.NotEmpty(t, node.ID)
 	assert.Equal(t, "OBSERVATION", node.Kind)
-	assert.Equal(t, "Improve security training program", node.Description)
+	assert.Equal(t, descriptionJSON, node.Description)
 	assert.Equal(t, "Internal Audit", node.Source)
 	assert.Equal(t, "OPEN", node.Status)
 	assert.Equal(t, "MEDIUM", node.Priority)
@@ -192,7 +194,7 @@ func TestFinding_Update(t *testing.T) {
 			"organizationId": owner.GetOrganizationID().String(),
 			"kind":           "MINOR_NONCONFORMITY",
 			"title":          "Access review gap",
-			"description":    "Original description",
+			"description":    `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Original description"}]}]}`,
 			"ownerId":        profileID,
 			"status":         "OPEN",
 			"priority":       "LOW",
@@ -230,23 +232,24 @@ func TestFinding_Update(t *testing.T) {
 		} `json:"updateFinding"`
 	}
 
+	updatedDescriptionJSON := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Updated description"}]}]}`
+
 	err = owner.Execute(query, map[string]any{
 		"input": map[string]any{
-			"id":               findingID,
-			"description":      "Updated description",
-			"rootCause":        "Updated root cause",
-			"correctiveAction": "New corrective action",
-			"status":           "IN_PROGRESS",
-			"priority":         "HIGH",
+			"id":          findingID,
+			"description": updatedDescriptionJSON,
+			"rootCause":   "Updated root cause",
+			"status":      "IN_PROGRESS",
+			"priority":    "HIGH",
 		},
 	}, &result)
 	require.NoError(t, err)
 
 	f := result.UpdateFinding.Finding
 	assert.Equal(t, findingID, f.ID)
-	assert.Equal(t, "Updated description", f.Description)
+	assert.Equal(t, updatedDescriptionJSON, f.Description)
 	assert.Equal(t, "Updated root cause", f.RootCause)
-	assert.Equal(t, "New corrective action", f.CorrectiveAction)
+	assert.Empty(t, f.CorrectiveAction)
 	assert.Equal(t, "IN_PROGRESS", f.Status)
 	assert.Equal(t, "HIGH", f.Priority)
 }
@@ -348,7 +351,7 @@ func TestFinding_List(t *testing.T) {
 				"organizationId": owner.GetOrganizationID().String(),
 				"kind":           "MINOR_NONCONFORMITY",
 				"title":          "Access review gap",
-				"description":    fmt.Sprintf("Finding %d", i),
+				"description":    fmt.Sprintf(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Finding %d"}]}]}`, i),
 				"ownerId":        profileID,
 				"status":         "OPEN",
 				"priority":       "MEDIUM",

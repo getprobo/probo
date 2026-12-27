@@ -43,6 +43,7 @@ type (
 	Asset struct {
 		ID                 gid.GID         `db:"id"`
 		Name               string          `db:"name"`
+		DisplayName        *string         `db:"display_name"`
 		Amount             int             `db:"amount"`
 		OwnerID            *gid.GID        `db:"owner_profile_id"`
 		OrganizationID     gid.GID         `db:"organization_id"`
@@ -62,6 +63,18 @@ type (
 	}
 
 	Assets []*Asset
+
+	// AssetRegionCount is one discovered kind in one region of one account.
+	// Manual assets and blank regions are not counted.
+	AssetRegionCount struct {
+		ConnectorAccountID gid.GID     `db:"connector_account_id"`
+		Region             string      `db:"region"`
+		Status             AssetStatus `db:"status"`
+		Kind               string      `db:"kind"`
+		Count              int         `db:"count"`
+	}
+
+	AssetRegionCounts []AssetRegionCount
 )
 
 func (a *Asset) CursorKey(field AssetOrderField) page.CursorKey {
@@ -71,14 +84,31 @@ func (a *Asset) CursorKey(field AssetOrderField) page.CursorKey {
 	case AssetOrderFieldAmount:
 		return page.NewCursorKey(a.ID, a.Amount)
 	case AssetOrderFieldName:
-		return page.NewCursorKey(a.ID, a.Name)
+		if a.DisplayName == nil {
+			return page.NewCursorKey(a.ID, nil)
+		}
+
+		return page.NewCursorKey(a.ID, *a.DisplayName)
+	case AssetOrderFieldLastSeenAt:
+		lastSeen := time.Time{}
+		if a.LastSeenAt != nil {
+			lastSeen = *a.LastSeenAt
+		}
+
+		return page.NewCursorKey(a.ID, lastSeen)
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", field))
 }
 
 func (a Asset) SearchText() []string {
-	text := []string{a.Name}
+	name := ""
+
+	if a.DisplayName != nil {
+		name = *a.DisplayName
+	}
+
+	text := []string{name}
 	if a.DataTypesStored != nil && *a.DataTypesStored != "" {
 		text = append(text, *a.DataTypesStored)
 	}
@@ -136,6 +166,7 @@ func (a *Asset) LoadByID(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -193,6 +224,7 @@ func (a *Asset) LoadByOwnerID(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -292,6 +324,7 @@ func (a *Assets) LoadByOrganizationID(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -407,6 +440,7 @@ func (a *Assets) LoadInventoryByOrganizationID(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -524,11 +558,17 @@ func (a *Asset) Insert(
 		a.Status = AssetStatusActive
 	}
 
+	if a.DisplayName == nil {
+		name := a.Name
+		a.DisplayName = &name
+	}
+
 	q := `
 INSERT INTO assets (
 	id,
 	tenant_id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -549,6 +589,7 @@ INSERT INTO assets (
 	@id,
 	@tenant_id,
 	@name,
+	@display_name,
 	@organization_id,
 	@owner_profile_id,
 	@amount,
@@ -573,6 +614,7 @@ INSERT INTO assets (
 		"tenant_id":            scope.GetTenantID(),
 		"organization_id":      a.OrganizationID,
 		"name":                 a.Name,
+		"display_name":         a.DisplayName,
 		"owner_profile_id":     a.OwnerID,
 		"amount":               a.Amount,
 		"asset_type":           a.AssetType,
@@ -602,10 +644,14 @@ const discoveredUpsertBatchSize = 500
 
 // UpsertDiscovered inserts or refreshes discovered rows in batches. Amount,
 // owner, data types, status, and the connector stay as they are on a row
-// that already exists. The connector account is the account that first
+// that already exists. name is always the discovered name. A new row
+// stores that name in display_name too. On conflict, display_name becomes
+// the new name when the stored display_name is null or still equal to the
+// stored name, and stays when those differ. The comparison reads the
+// pre-update row. The connector account is the account that first
 // discovered the row: a later sync keeps it, and fills it when it is null.
-// A new row stores amount 1. A repeated identity in the same batch keeps
-// the last row, so one statement does not update the same asset twice.
+// A repeated identity in the same batch keeps the last row, so one
+// statement does not update the same asset twice.
 func (assets Assets) UpsertDiscovered(
 	ctx context.Context,
 	conn pg.Tx,
@@ -660,6 +706,7 @@ func (assets *Assets) LoadByDiscoveredIdentities(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -824,6 +871,7 @@ INSERT INTO assets (
 	id,
 	tenant_id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -844,6 +892,7 @@ INSERT INTO assets (
 SELECT
 	id,
 	@tenant_id,
+	name,
 	name,
 	organization_id,
 	NULL,
@@ -901,6 +950,11 @@ WHERE connector_id IS NOT NULL
 DO UPDATE
 SET
 	name = EXCLUDED.name,
+	display_name = CASE
+		WHEN assets.display_name IS NULL OR assets.display_name = assets.name
+			THEN EXCLUDED.name
+		ELSE assets.display_name
+	END,
 	region = EXCLUDED.region,
 	configuration = EXCLUDED.configuration,
 	schema_version = EXCLUDED.schema_version,
@@ -910,6 +964,7 @@ SET
 RETURNING
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -972,6 +1027,7 @@ func (a *Asset) LoadByDiscoveredIdentity(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -1033,7 +1089,7 @@ func (a *Asset) Update(
 	q := `
 UPDATE assets
 SET
-	name = @name,
+	display_name = @display_name,
 	owner_profile_id = @owner_profile_id,
 	amount = @amount,
 	asset_type = @asset_type,
@@ -1046,6 +1102,7 @@ WHERE
 RETURNING
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -1068,7 +1125,7 @@ RETURNING
 
 	args := pgx.StrictNamedArgs{
 		"id":                a.ID,
-		"name":              a.Name,
+		"display_name":      a.DisplayName,
 		"owner_profile_id":  a.OwnerID,
 		"amount":            a.Amount,
 		"asset_type":        a.AssetType,
@@ -1110,6 +1167,7 @@ WHERE
 RETURNING
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -1231,6 +1289,7 @@ func (a *Assets) LoadByIDs(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -1294,6 +1353,7 @@ func (a *Assets) LoadByIDsWithCursor(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -1469,6 +1529,151 @@ WHERE
 	if err != nil {
 		return fmt.Errorf("cannot delete assets: %w", err)
 	}
+
+	return nil
+}
+
+// LoadByOrganizationID counts discovered assets by account, region, status,
+// and kind. A manual asset, a blank region, and a row with no account are
+// left out. The caller groups the rows.
+func (c *AssetRegionCounts) LoadByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+) error {
+	q := `
+SELECT
+	connector_account_id,
+	region,
+	status,
+	kind,
+	COUNT(*)::int AS count
+FROM
+	assets
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND connector_account_id IS NOT NULL
+	AND connector_id IS NOT NULL
+	AND kind IS NOT NULL
+	AND external_id IS NOT NULL
+	AND region IS NOT NULL
+	AND btrim(region) <> ''
+GROUP BY
+	connector_account_id,
+	region,
+	status,
+	kind
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query discovered asset regions: %w", err)
+	}
+
+	counts, err := pgx.CollectRows(rows, pgx.RowToStructByName[AssetRegionCount])
+	if err != nil {
+		return fmt.Errorf("cannot collect discovered asset regions: %w", err)
+	}
+
+	if counts == nil {
+		counts = []AssetRegionCount{}
+	}
+
+	*c = counts
+
+	return nil
+}
+
+// UpdateDiscoveredRegionStatus sets the status of every discovered asset in
+// one region of one account that is not already in that status. Manual
+// assets stay out. The returned rows are the ones that changed.
+func (a *Assets) UpdateDiscoveredRegionStatus(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	accountID gid.GID,
+	region string,
+	fromStatus AssetStatus,
+	toStatus AssetStatus,
+	updatedAt time.Time,
+) error {
+	q := `
+UPDATE
+	assets
+SET
+	status = @to_status,
+	updated_at = @updated_at
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND connector_account_id = @connector_account_id
+	AND region = @region
+	AND connector_id IS NOT NULL
+	AND kind IS NOT NULL
+	AND external_id IS NOT NULL
+	AND btrim(region) <> ''
+	AND status = @from_status
+RETURNING
+	id,
+	name,
+	display_name,
+	organization_id,
+	owner_profile_id,
+	amount,
+	asset_type,
+	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	connector_account_id,
+	created_at,
+	updated_at
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":      organizationID,
+		"connector_account_id": accountID,
+		"region":               region,
+		"from_status":          fromStatus,
+		"to_status":            toStatus,
+		"updated_at":           updatedAt,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot update discovered asset region: %w", err)
+	}
+
+	updated, err := pgx.CollectRows(rows, pgx.RowToStructByName[Asset])
+	if err != nil {
+		return fmt.Errorf("cannot collect updated discovered assets: %w", err)
+	}
+
+	assets := make(Assets, len(updated))
+	for i := range updated {
+		asset := updated[i]
+		assets[i] = &asset
+	}
+
+	*a = assets
 
 	return nil
 }

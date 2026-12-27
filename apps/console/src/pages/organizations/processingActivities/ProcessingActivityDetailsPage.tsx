@@ -763,7 +763,7 @@ export default function ProcessingActivityDetailsPage(props: Props) {
                 name="thirdPartyIds"
                 selectedThirdParties={thirdParties}
                 label={t("processingActivityDetailsPage.fields.thirdParties")}
-                disabled={!activity.canUpdate}
+                readOnly={!activity.canUpdate}
               />
 
               <div className="flex justify-end pt-4">

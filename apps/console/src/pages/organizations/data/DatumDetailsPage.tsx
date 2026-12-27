@@ -160,7 +160,7 @@ export default function DatumDetailsPage(props: Props) {
           control={control}
           name="thirdPartyIds"
           label={t("datumDetails.fields.thirdParties")}
-          disabled={!datumEntry.canUpdate}
+          readOnly={!datumEntry.canUpdate}
           selectedThirdParties={thirdParties}
         />
 

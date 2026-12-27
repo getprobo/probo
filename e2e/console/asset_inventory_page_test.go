@@ -669,3 +669,230 @@ func loadInventoryAsset(t *testing.T, client *testutil.Client, assetID string) s
 
 	return result
 }
+
+func TestAsset_DeactivateAndRestoreRegion(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	orgID := owner.GetOrganizationID()
+	setAssetInventoryEnabled(t, orgID, true)
+
+	connectorID := factory.CreateConnector(owner)
+	accountID := factory.NewConnectorAccount(owner, connectorID).
+		WithExternalAccountID("111111111111").
+		WithName("Acme production").
+		Create()
+	otherAccountID := factory.NewConnectorAccount(owner, connectorID).
+		WithExternalAccountID("222222222222").
+		WithName("Other account").
+		Create()
+
+	retireConnectorAccountNameSync(t, accountID)
+	retireConnectorAccountNameSync(t, otherAccountID)
+
+	connectorGID := gid.MustParseGID(connectorID)
+	accountGID := gid.MustParseGID(accountID)
+	otherAccountGID := gid.MustParseGID(otherAccountID)
+	kind := "aws.ec2.instance"
+	west := "eu-west-3"
+	east := "us-east-1"
+	first := insertInventoryAssetInRegion(t, orgID, connectorGID, "web", coredata.AssetStatusActive, &kind, &accountGID, &west)
+	second := insertInventoryAssetInRegion(t, orgID, connectorGID, "db", coredata.AssetStatusActive, &kind, &accountGID, &west)
+	other := insertInventoryAssetInRegion(t, orgID, connectorGID, "edge", coredata.AssetStatusActive, &kind, &accountGID, &east)
+	otherAccount := insertInventoryAssetInRegion(t, orgID, connectorGID, "other", coredata.AssetStatusActive, &kind, &otherAccountGID, &west)
+	manual := createManualAsset(t, owner, "Laptop")
+	setAssetRegion(t, manual, west)
+
+	regions := loadAssetRegions(t, owner)
+	assert.Equal(t, 2, regionCount(regions, accountID, west, "active"))
+	assert.Equal(t, 1, regionCount(regions, accountID, east, "active"))
+	assert.Equal(t, 1, regionCount(regions, otherAccountID, west, "active"))
+
+	assert.Equal(t, 2, setAssetRegionStatus(t, owner, "deactivateAssetRegion", accountID, west))
+	assert.Equal(t, "DEACTIVATED", assetStatus(t, owner, first))
+	assert.Equal(t, "DEACTIVATED", assetStatus(t, owner, second))
+	assert.Equal(t, "ACTIVE", assetStatus(t, owner, other))
+	assert.Equal(t, "ACTIVE", assetStatus(t, owner, otherAccount))
+	assert.Equal(t, "ACTIVE", assetStatus(t, owner, manual))
+
+	regions = loadAssetRegions(t, owner)
+	assert.Equal(t, 0, regionCount(regions, accountID, west, "active"))
+	assert.Equal(t, 2, regionCount(regions, accountID, west, "deactivated"))
+
+	assert.Equal(t, 2, setAssetRegionStatus(t, owner, "restoreAssetRegion", accountID, west))
+	assert.Equal(t, "ACTIVE", assetStatus(t, owner, first))
+	assert.Equal(t, "ACTIVE", assetStatus(t, owner, second))
+	assert.Equal(t, "ACTIVE", assetStatus(t, owner, other))
+	assert.Equal(t, "ACTIVE", assetStatus(t, owner, otherAccount))
+	assert.Equal(t, "ACTIVE", assetStatus(t, owner, manual))
+}
+
+func insertInventoryAssetInRegion(
+	t *testing.T,
+	orgID gid.GID,
+	connectorID gid.GID,
+	name string,
+	status coredata.AssetStatus,
+	kind *string,
+	accountID *gid.GID,
+	region *string,
+) string {
+	t.Helper()
+
+	now := time.Now().UTC()
+	assetID := gid.New(orgID.TenantID(), coredata.AssetEntityType)
+	externalID := "i-" + assetID.String()
+	schemaVersion := 1
+	asset := &coredata.Asset{
+		ID:                 assetID,
+		Name:               name,
+		Amount:             1,
+		OrganizationID:     orgID,
+		AssetType:          coredata.AssetTypeVirtual,
+		Kind:               kind,
+		ExternalID:         &externalID,
+		Region:             region,
+		Configuration:      json.RawMessage(`{"instanceType":"t3.micro"}`),
+		SchemaVersion:      &schemaVersion,
+		LastSeenAt:         &now,
+		Status:             status,
+		ConnectorID:        &connectorID,
+		ConnectorAccountID: accountID,
+		CreatedAt:          now,
+		UpdatedAt:          now,
+	}
+	scope := coredata.NewScope(orgID.TenantID(), gid.Nil)
+
+	err := test.PGClient(t).WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		return asset.Insert(ctx, tx, scope)
+	})
+	require.NoError(t, err)
+
+	return assetID.String()
+}
+
+func setAssetRegion(t *testing.T, assetID string, region string) {
+	t.Helper()
+
+	err := test.PGClient(t).WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		_, err := conn.Exec(ctx, `UPDATE assets SET region = $2 WHERE id = $1`, assetID, region)
+
+		return err
+	})
+	require.NoError(t, err)
+}
+
+type assetRegionRow struct {
+	Region           string `json:"region"`
+	ActiveCount      int    `json:"activeCount"`
+	DeactivatedCount int    `json:"deactivatedCount"`
+	ConnectorAccount struct {
+		ID string `json:"id"`
+	} `json:"connectorAccount"`
+}
+
+func loadAssetRegions(t *testing.T, client *testutil.Client) []assetRegionRow {
+	t.Helper()
+
+	const query = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on Organization {
+					assetRegions {
+						region
+						activeCount
+						deactivatedCount
+						connectorAccount { id }
+					}
+				}
+			}
+		}
+	`
+
+	var result struct {
+		Node struct {
+			AssetRegions []assetRegionRow `json:"assetRegions"`
+		} `json:"node"`
+	}
+
+	err := client.Execute(query, map[string]any{
+		"id": client.GetOrganizationID().String(),
+	}, &result)
+	require.NoError(t, err)
+
+	return result.Node.AssetRegions
+}
+
+func regionCount(regions []assetRegionRow, accountID string, region string, which string) int {
+	for _, row := range regions {
+		if row.ConnectorAccount.ID != accountID || row.Region != region {
+			continue
+		}
+
+		if which == "deactivated" {
+			return row.DeactivatedCount
+		}
+
+		return row.ActiveCount
+	}
+
+	return -1
+}
+
+func setAssetRegionStatus(
+	t *testing.T,
+	client *testutil.Client,
+	mutation string,
+	accountID string,
+	region string,
+) int {
+	t.Helper()
+
+	query := `
+		mutation($input: SetAssetRegionStatusInput!) {
+			` + mutation + `(input: $input) {
+				updatedCount
+			}
+		}
+	`
+
+	var result map[string]struct {
+		UpdatedCount int `json:"updatedCount"`
+	}
+
+	err := client.Execute(query, map[string]any{
+		"input": map[string]any{
+			"organizationId":     client.GetOrganizationID().String(),
+			"connectorAccountId": accountID,
+			"region":             region,
+		},
+	}, &result)
+	require.NoError(t, err)
+
+	return result[mutation].UpdatedCount
+}
+
+func assetStatus(t *testing.T, client *testutil.Client, assetID string) string {
+	t.Helper()
+
+	const query = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on Asset {
+					status
+				}
+			}
+		}
+	`
+
+	var result struct {
+		Node struct {
+			Status string `json:"status"`
+		} `json:"node"`
+	}
+
+	err := client.Execute(query, map[string]any{"id": assetID}, &result)
+	require.NoError(t, err)
+
+	return result.Node.Status
+}

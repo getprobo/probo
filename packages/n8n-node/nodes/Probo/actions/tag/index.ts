@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 import type { INodeProperties } from 'n8n-workflow';
+import * as applyOp from './apply.operation';
 import * as attachOp from './attach.operation';
 import * as createOp from './create.operation';
 import * as deleteOp from './delete.operation';
@@ -39,6 +40,12 @@ export const description: INodeProperties[] = [
 			},
 		},
 		options: [
+			{
+				name: 'Apply',
+				value: 'apply',
+				description: 'Attach, detach, and create tags for one resource in one call',
+				action: 'Apply tag changes',
+			},
 			{
 				name: 'Attach',
 				value: 'attach',
@@ -84,6 +91,7 @@ export const description: INodeProperties[] = [
 		],
 		default: 'create',
 	},
+	...applyOp.description,
 	...attachOp.description,
 	...createOp.description,
 	...deleteOp.description,
@@ -94,6 +102,7 @@ export const description: INodeProperties[] = [
 ];
 
 export {
+	applyOp as apply,
 	attachOp as attach,
 	createOp as create,
 	deleteOp as delete,

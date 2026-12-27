@@ -13,6 +13,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
@@ -732,7 +733,7 @@ func (r *compliancePortalConnectionResolver) TotalCount(ctx context.Context, obj
 
 // Document is the resolver for the document field.
 func (r *compliancePortalDocumentResolver) Document(ctx context.Context, obj *types.CompliancePortalDocument) (*types.Document, error) {
-	if _, err := r.authorize(ctx, obj.Document.ID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.authorize(ctx, obj.Document.ID, documentpkg.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 
@@ -772,7 +773,7 @@ func (r *compliancePortalDocumentAccessResolver) Document(ctx context.Context, o
 		return nil, gqlx.Internal(ctx)
 	}
 
-	if _, err := r.authorize(ctx, link.DocumentID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.authorize(ctx, link.DocumentID, documentpkg.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 

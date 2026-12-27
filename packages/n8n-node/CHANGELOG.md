@@ -4,6 +4,45 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.290.0] - 2026-12-21
+
+### Added
+
+- Read and set document effective dates with the Document resource
+
+### Changed
+
+- **Breaking**: Finding descriptions use rich-text JSON instead of
+  plain text
+
+### Removed
+
+- **Breaking**: Finding create and update no longer accept corrective
+  action or effectiveness check fields. Use treatment plans instead
+
+## [0.289.0] - 2026-12-18
+
+### Added
+
+- Get and Get Many operations for live access grants, principals,
+  resources, and change events. Filter change events by observation
+  time and inspect their before and after values
+- Operations to view source sync status, trigger a sync, and configure
+  sync cadence and when missing grants are hidden
+
+## [0.288.0] - 2026-12-16
+
+### Added
+
+- Treatment Plan resource has a Publish operation to publish a treatment
+  plan as a generated document, with optional minor release and approver
+  IDs
+- Asset operations (Create, Get, Get Many, Update) and Business Function
+  Get Many now return `displayName` on assets
+- Treatment Plan Link Task accepts a required `type` parameter
+  (`CORRECTIVE_ACTION` or `EFFECTIVENESS_CHECK`, defaulting to
+  `CORRECTIVE_ACTION`)
+
 ## [0.287.0] - 2026-12-15
 
 ### Added
