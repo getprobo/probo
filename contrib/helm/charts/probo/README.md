@@ -322,7 +322,25 @@ example system CA bundles) as it avoids environment variable size limitations.
 
 ### Backup
 
-Use your PostgreSQL provider's backup solution (e.g., AWS RDS automated backups, GCP Cloud SQL backups).
+Restoring the database alone is not enough. A restore needs all three of
+these:
+
+- **Database**: use your PostgreSQL provider's backup solution (for
+  example, AWS RDS automated backups or GCP Cloud SQL backups).
+- **Object storage**: uploaded files are stored in the S3 bucket, not in
+  the database. Back up the bucket at the same time as the database.
+  The bundled SeaweedFS stores its data in an `emptyDir` unless
+  `seaweedfs.persistence.enabled` is `true`, so its files are lost when
+  the pod is replaced.
+- **Secrets**: keep `probo.encryptionKey` and `probo.auth.passwordPepper`
+  with your backups. Connector credentials and webhook signing secrets
+  are encrypted with the encryption key and cannot be read with a new
+  one. Password hashes use the pepper, so with a new pepper no user can
+  sign in with a password.
+
+Probo starts even when the bucket or a secret does not match the
+database, so check a restore by signing in, opening an uploaded file,
+and testing a connector.
 
 ## Upgrading
 
