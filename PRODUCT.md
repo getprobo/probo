@@ -56,3 +56,4 @@ No testimonials, customer names, case studies, benchmarks, or pricing were suppl
 - Serve the team that runs the program, the auditor who reviews it, and the operator who helps a customer get there.
 - The record has to stand up to review. Access control, an audit log, electronic sign-off, and evidence stay part of the work.
 - Operators work inside a customer's program. A screen has to make sense for someone helping another organization.
+- Console design critique is not based on mobile UI/UX.
