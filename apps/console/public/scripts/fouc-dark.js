@@ -18,13 +18,21 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FOUC guard: apply the OS preference before JS bundles load. Runtime
-// overrides (and further system-preference changes) are owned by
-// @probo/hooks initDisplayMode once the app boots.
+// FOUC guard: apply the remembered display mode, or the OS preference, before
+// JS bundles load. Runtime overrides (and further system-preference changes)
+// are owned by @probo/ui initDisplayMode once the app boots. Keep the storage
+// key in sync with src/main.tsx.
 (function () {
-  if (!window.matchMedia) return;
-  document.documentElement.classList.toggle(
-    "dark",
-    window.matchMedia("(prefers-color-scheme: dark)").matches,
-  );
+  var stored = null;
+  try {
+    stored = window.localStorage.getItem("probo:console:display-mode");
+  } catch (e) {
+    // Storage unavailable: fall back to the OS preference.
+  }
+  var dark =
+    stored === "dark" ||
+    (stored !== "light" &&
+      !!window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
 })();
