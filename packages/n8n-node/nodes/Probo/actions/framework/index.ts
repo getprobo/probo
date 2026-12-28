@@ -24,6 +24,8 @@ import * as updateOp from './update.operation';
 import * as deleteOp from './delete.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as importOp from './import.operation';
+import * as exportOp from './export.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -50,6 +52,12 @@ export const description: INodeProperties[] = [
 				action: 'Delete a framework',
 			},
 			{
+				name: 'Export',
+				value: 'export',
+				description: 'Request an asynchronous export of a framework',
+				action: 'Export a framework',
+			},
+			{
 				name: 'Get',
 				value: 'get',
 				description: 'Get a framework',
@@ -60,6 +68,12 @@ export const description: INodeProperties[] = [
 				value: 'getAll',
 				description: 'Get many frameworks',
 				action: 'Get many frameworks',
+			},
+			{
+				name: 'Import',
+				value: 'import',
+				description: 'Import a framework from a JSON file',
+				action: 'Import a framework',
 			},
 			{
 				name: 'Update',
@@ -75,6 +89,16 @@ export const description: INodeProperties[] = [
 	...deleteOp.description,
 	...getOp.description,
 	...getAllOp.description,
+	...importOp.description,
+	...exportOp.description,
 ];
 
-export { createOp as create, updateOp as update, deleteOp as delete, getOp as get, getAllOp as getAll };
+export {
+	createOp as create,
+	updateOp as update,
+	deleteOp as delete,
+	getOp as get,
+	getAllOp as getAll,
+	importOp as import,
+	exportOp as export,
+};

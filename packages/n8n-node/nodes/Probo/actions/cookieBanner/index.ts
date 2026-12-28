@@ -39,6 +39,10 @@ import * as getScansOp from './getScans.operation';
 import * as getScanResourcesOp from './getScanResources.operation';
 import * as getScanTrackersOp from './getScanTrackers.operation';
 import * as requestScanOp from './requestScan.operation';
+import * as createTrackerResourceOp from './createTrackerResource.operation';
+import * as updateTrackerResourceOp from './updateTrackerResource.operation';
+import * as deleteTrackerResourceOp from './deleteTrackerResource.operation';
+import * as moveTrackerResourceOp from './moveTrackerResource.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -71,6 +75,12 @@ export const description: INodeProperties[] = [
 				action: 'Create a cookie banner',
 			},
 			{
+				name: 'Create Tracker Resource',
+				value: 'createTrackerResource',
+				description: 'Create a new tracker resource',
+				action: 'Create a tracker resource',
+			},
+			{
 				name: 'Deactivate',
 				value: 'deactivate',
 				description: 'Deactivate a cookie banner',
@@ -81,6 +91,12 @@ export const description: INodeProperties[] = [
 				value: 'delete',
 				description: 'Delete a cookie banner',
 				action: 'Delete a cookie banner',
+			},
+			{
+				name: 'Delete Tracker Resource',
+				value: 'deleteTrackerResource',
+				description: 'Delete a tracker resource',
+				action: 'Delete a tracker resource',
 			},
 			{
 				name: 'Get',
@@ -137,6 +153,12 @@ export const description: INodeProperties[] = [
 				action: 'List cookie banner GVL vendors',
 			},
 			{
+				name: 'Move Tracker Resource',
+				value: 'moveTrackerResource',
+				description: 'Move a tracker resource to a different category',
+				action: 'Move a tracker resource',
+			},
+			{
 				name: 'Publish',
 				value: 'publish',
 				description: 'Publish a new cookie banner version',
@@ -172,6 +194,12 @@ export const description: INodeProperties[] = [
 				description: 'Update an existing cookie banner',
 				action: 'Update a cookie banner',
 			},
+			{
+				name: 'Update Tracker Resource',
+				value: 'updateTrackerResource',
+				description: 'Update an existing tracker resource',
+				action: 'Update a tracker resource',
+			},
 		],
 		default: 'create',
 	},
@@ -195,6 +223,10 @@ export const description: INodeProperties[] = [
 	...getScanResourcesOp.description,
 	...getScanTrackersOp.description,
 	...requestScanOp.description,
+	...createTrackerResourceOp.description,
+	...updateTrackerResourceOp.description,
+	...deleteTrackerResourceOp.description,
+	...moveTrackerResourceOp.description,
 ];
 
 export {
@@ -218,4 +250,8 @@ export {
 	getScanResourcesOp as getScanResources,
 	getScanTrackersOp as getScanTrackers,
 	requestScanOp as requestScan,
+	createTrackerResourceOp as createTrackerResource,
+	updateTrackerResourceOp as updateTrackerResource,
+	deleteTrackerResourceOp as deleteTrackerResource,
+	moveTrackerResourceOp as moveTrackerResource,
 };

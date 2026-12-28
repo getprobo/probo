@@ -30,6 +30,7 @@ import * as removeOp from './remove.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as publishOp from './publish.operation';
+import * as refreshInventoryOp from './refreshInventory.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -92,6 +93,12 @@ export const description: INodeProperties[] = [
 				action: 'Publish the asset list',
 			},
 			{
+				name: 'Refresh Inventory',
+				value: 'refreshInventory',
+				description: 'Trigger an asset inventory refresh for an organization',
+				action: 'Refresh asset inventory',
+			},
+			{
 				name: 'Remove',
 				value: 'remove',
 				description: 'Permanently remove a manually created asset',
@@ -123,6 +130,7 @@ export const description: INodeProperties[] = [
 	...getOp.description,
 	...getAllOp.description,
 	...publishOp.description,
+	...refreshInventoryOp.description,
 ];
 
 export {
@@ -137,4 +145,5 @@ export {
 	getOp as get,
 	getAllOp as getAll,
 	publishOp as publish,
+	refreshInventoryOp as refreshInventory,
 };

@@ -22,11 +22,26 @@ import type { INodeProperties } from 'n8n-workflow';
 import * as activateAccessOp from './activateAccess.operation';
 import * as createOp from './create.operation';
 import * as createAccessOp from './createAccess.operation';
+import * as createCustomDomainOp from './createCustomDomain.operation';
+import * as createFileOp from './createFile.operation';
+import * as createFrameworkOp from './createFramework.operation';
 import * as deactivateAccessOp from './deactivateAccess.operation';
 import * as deleteOp from './delete.operation';
+import * as deleteAccessOp from './deleteAccess.operation';
+import * as deleteCustomDomainOp from './deleteCustomDomain.operation';
+import * as deleteFrameworkOp from './deleteFramework.operation';
+import * as deleteNDAOp from './deleteNDA.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as getFileOp from './getFile.operation';
 import * as updateOp from './update.operation';
+import * as updateAccessOp from './updateAccess.operation';
+import * as updateBrandOp from './updateBrand.operation';
+import * as updateCustomLinkOp from './updateCustomLink.operation';
+import * as updateFileOp from './updateFile.operation';
+import * as updateFrameworkOp from './updateFramework.operation';
+import * as updateReferenceOp from './updateReference.operation';
+import * as uploadNDAOp from './uploadNDA.operation';
 import * as getAllReferencesOp from './getAllReferences.operation';
 import * as createReferenceOp from './createReference.operation';
 import * as deleteReferenceOp from './deleteReference.operation';
@@ -92,10 +107,28 @@ export const description: INodeProperties[] = [
 				action: 'Create a compliance portal commitment group',
 			},
 			{
+				name: 'Create Custom Domain',
+				value: 'createCustomDomain',
+				description: 'Create a custom domain for a compliance portal',
+				action: 'Create a custom domain for a compliance portal',
+			},
+			{
 				name: 'Create Custom Link',
 				value: 'createCustomLink',
 				description: 'Create a new compliance custom link',
 				action: 'Create a compliance custom link',
+			},
+			{
+				name: 'Create File',
+				value: 'createFile',
+				description: 'Upload a file to a compliance portal',
+				action: 'Create a compliance portal file',
+			},
+			{
+				name: 'Create Framework',
+				value: 'createFramework',
+				description: 'Add a compliance framework to a compliance portal',
+				action: 'Create a compliance framework',
 			},
 			{
 				name: 'Create Reference',
@@ -116,6 +149,12 @@ export const description: INodeProperties[] = [
 				action: 'Delete a compliance portal',
 			},
 			{
+				name: 'Delete Access',
+				value: 'deleteAccess',
+				description: 'Delete a compliance portal visitor access',
+				action: 'Delete a compliance portal access',
+			},
+			{
 				name: 'Delete Audit',
 				value: 'deleteAudit',
 				description: 'Remove an audit from a compliance portal',
@@ -132,6 +171,12 @@ export const description: INodeProperties[] = [
 				value: 'deleteCommitmentGroup',
 				description: 'Delete a compliance portal commitment group',
 				action: 'Delete a compliance portal commitment group',
+			},
+			{
+				name: 'Delete Custom Domain',
+				value: 'deleteCustomDomain',
+				description: 'Delete a custom domain from a compliance portal',
+				action: 'Delete a compliance portal custom domain',
 			},
 			{
 				name: 'Delete Custom Link',
@@ -152,6 +197,18 @@ export const description: INodeProperties[] = [
 				action: 'Delete a compliance portal file',
 			},
 			{
+				name: 'Delete Framework',
+				value: 'deleteFramework',
+				description: 'Delete a compliance framework from a compliance portal',
+				action: 'Delete a compliance framework',
+			},
+			{
+				name: 'Delete NDA',
+				value: 'deleteNDA',
+				description: 'Delete the NDA from a compliance portal',
+				action: 'Delete a compliance portal NDA',
+			},
+			{
 				name: 'Delete Reference',
 				value: 'deleteReference',
 				description: 'Delete a compliance portal reference',
@@ -168,6 +225,12 @@ export const description: INodeProperties[] = [
 				value: 'get',
 				description: 'Get compliance portal settings',
 				action: 'Get compliance portal settings',
+			},
+			{
+				name: 'Get File',
+				value: 'getFile',
+				description: 'Get a compliance portal file',
+				action: 'Get a compliance portal file',
 			},
 			{
 				name: 'Get Many',
@@ -206,10 +269,22 @@ export const description: INodeProperties[] = [
 				action: 'Update compliance portal settings',
 			},
 			{
+				name: 'Update Access',
+				value: 'updateAccess',
+				description: 'Update a compliance portal visitor access',
+				action: 'Update a compliance portal access',
+			},
+			{
 				name: 'Update Audit Visibility',
 				value: 'updateAuditVisibility',
 				description: 'Update the visibility of an audit on a compliance portal',
 				action: 'Update an audit visibility on a compliance portal',
+			},
+			{
+				name: 'Update Brand',
+				value: 'updateBrand',
+				description: 'Update logos on a compliance portal',
+				action: 'Update a compliance portal brand',
 			},
 			{
 				name: 'Update Commitment',
@@ -224,10 +299,34 @@ export const description: INodeProperties[] = [
 				action: 'Update a compliance portal commitment group',
 			},
 			{
+				name: 'Update Custom Link',
+				value: 'updateCustomLink',
+				description: 'Update a compliance custom link',
+				action: 'Update a compliance custom link',
+			},
+			{
 				name: 'Update Document Visibility',
 				value: 'updateDocumentVisibility',
 				description: 'Update the visibility of a document on a compliance portal',
 				action: 'Update a document visibility on a compliance portal',
+			},
+			{
+				name: 'Update File',
+				value: 'updateFile',
+				description: 'Update a compliance portal file',
+				action: 'Update a compliance portal file',
+			},
+			{
+				name: 'Update Framework',
+				value: 'updateFramework',
+				description: 'Update a compliance framework',
+				action: 'Update a compliance framework',
+			},
+			{
+				name: 'Update Reference',
+				value: 'updateReference',
+				description: 'Update a compliance portal reference',
+				action: 'Update a compliance portal reference',
 			},
 			{
 				name: 'Update Third Party Published',
@@ -235,17 +334,38 @@ export const description: INodeProperties[] = [
 				description: 'Publish or unpublish a third party on a compliance portal',
 				action: 'Update a third party published state on a compliance portal',
 			},
+			{
+				name: 'Upload NDA',
+				value: 'uploadNDA',
+				description: 'Upload an NDA for a compliance portal',
+				action: 'Upload a compliance portal NDA',
+			},
 		],
 		default: 'get',
 	},
 	...activateAccessOp.description,
 	...createOp.description,
 	...createAccessOp.description,
+	...createCustomDomainOp.description,
+	...createFileOp.description,
+	...createFrameworkOp.description,
 	...deactivateAccessOp.description,
 	...deleteOp.description,
+	...deleteAccessOp.description,
+	...deleteCustomDomainOp.description,
+	...deleteFrameworkOp.description,
+	...deleteNDAOp.description,
 	...getOp.description,
 	...getAllOp.description,
+	...getFileOp.description,
 	...updateOp.description,
+	...updateAccessOp.description,
+	...updateBrandOp.description,
+	...updateCustomLinkOp.description,
+	...updateFileOp.description,
+	...updateFrameworkOp.description,
+	...updateReferenceOp.description,
+	...uploadNDAOp.description,
 	...getAllReferencesOp.description,
 	...createReferenceOp.description,
 	...deleteReferenceOp.description,
@@ -273,11 +393,26 @@ export {
 	activateAccessOp as activateAccess,
 	createOp as create,
 	createAccessOp as createAccess,
+	createCustomDomainOp as createCustomDomain,
+	createFileOp as createFile,
+	createFrameworkOp as createFramework,
 	deactivateAccessOp as deactivateAccess,
 	deleteOp as delete,
+	deleteAccessOp as deleteAccess,
+	deleteCustomDomainOp as deleteCustomDomain,
+	deleteFrameworkOp as deleteFramework,
+	deleteNDAOp as deleteNDA,
 	getOp as get,
 	getAllOp as getAll,
+	getFileOp as getFile,
 	updateOp as update,
+	updateAccessOp as updateAccess,
+	updateBrandOp as updateBrand,
+	updateCustomLinkOp as updateCustomLink,
+	updateFileOp as updateFile,
+	updateFrameworkOp as updateFramework,
+	updateReferenceOp as updateReference,
+	uploadNDAOp as uploadNDA,
 	getAllReferencesOp as getAllReferences,
 	createReferenceOp as createReference,
 	deleteReferenceOp as deleteReference,
