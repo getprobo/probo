@@ -302,3 +302,4 @@ Navigation is a row of ghost buttons. The current item keeps the `sand-3` tint a
 - **Don't** fill a control with a text step (11 or 12), except a high-contrast solid, which uses step 12 with step-1 text.
 - **Don't** use Acid Lime as a button fill or as body text.
 - **Don't** put a shadow on a resting card or a default button. A shadow only separates a floating layer.
+- **Don't** base console design critique on mobile UI/UX.
