@@ -253,7 +253,7 @@
       "allAssets": "Alle assets",
       "empty": "Geen assets komen overeen met deze filters."
     },
-    "unreviewed": "Niet beoordeeld",
+    "unreviewed": "Niet bekeken",
     "placeholders": {
       "noPeople": "Geen personen"
     },
@@ -262,7 +262,7 @@
       "select": "Meer acties",
       "doneSelecting": "Klaar met selecteren",
       "updateOwner": "Eigenaar bijwerken",
-      "markAsReviewed": "Als beoordeeld markeren",
+      "markAsReviewed": "Als bekeken markeren",
       "publish": "Publiceren",
       "publishAll": "Alle actieve assets publiceren",
       "publishThese_one": "Dit asset publiceren",
@@ -334,8 +334,8 @@
       "saved": "Asset opgeslagen",
       "ownerUpdated": "Eigenaar bijgewerkt",
       "ownerUpdatedMany": "Eigenaar bijgewerkt voor {{count}} assets",
-      "markedReviewed": "Asset als beoordeeld gemarkeerd",
-      "markedReviewedMany": "{{count}} assets als beoordeeld gemarkeerd",
+      "markedReviewed": "Asset als bekeken gemarkeerd",
+      "markedReviewedMany": "{{count}} assets als bekeken gemarkeerd",
       "refreshStarted": "Assetsynchronisatie aangevraagd"
     },
     "errors": {
@@ -345,8 +345,8 @@
       "save": "De asset kon niet worden opgeslagen",
       "updateOwner": "De eigenaar kon niet worden bijgewerkt",
       "updateOwnerPartial": "Eigenaar bijgewerkt voor {{updated}} van {{count}} assets. De rest is niet opgeslagen.",
-      "markReviewed": "De asset kon niet als beoordeeld worden gemarkeerd",
-      "markReviewedLimit": "Selecteer maximaal {{count}} assets om als beoordeeld te markeren",
+      "markReviewed": "De asset kon niet als bekeken worden gemarkeerd",
+      "markReviewedLimit": "Selecteer maximaal {{count}} assets om als bekeken te markeren",
       "refresh": "De assets konden niet worden vernieuwd",
       "selectFiltered": "De gefilterde assets konden niet worden geselecteerd",
       "selectFilteredLimit": "Te veel assets om in één keer te selecteren",

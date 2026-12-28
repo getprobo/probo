@@ -252,7 +252,7 @@
       "allAssets": "All assets",
       "empty": "No assets match these filters."
     },
-    "unreviewed": "Not reviewed",
+    "unreviewed": "Not viewed",
     "placeholders": {
       "noPeople": "No people"
     },
@@ -261,7 +261,7 @@
       "select": "More actions",
       "doneSelecting": "Done selecting",
       "updateOwner": "Update owner",
-      "markAsReviewed": "Mark as reviewed",
+      "markAsReviewed": "Mark as viewed",
       "publish": "Publish",
       "publishAll": "Publish all active assets",
       "publishThese_one": "Publish this asset",
@@ -333,8 +333,8 @@
       "saved": "Asset saved",
       "ownerUpdated": "Owner updated",
       "ownerUpdatedMany": "Owner updated on {{count}} assets",
-      "markedReviewed": "Asset marked as reviewed",
-      "markedReviewedMany": "{{count}} assets marked as reviewed",
+      "markedReviewed": "Asset marked as viewed",
+      "markedReviewedMany": "{{count}} assets marked as viewed",
       "refreshStarted": "Asset sync queued"
     },
     "errors": {
@@ -344,8 +344,8 @@
       "save": "Couldn't save the asset",
       "updateOwner": "Couldn't update the owner",
       "updateOwnerPartial": "Updated the owner on {{updated}} of {{count}} assets. The rest were not saved.",
-      "markReviewed": "Couldn't mark the asset as reviewed",
-      "markReviewedLimit": "Select at most {{count}} assets to mark as reviewed",
+      "markReviewed": "Couldn't mark the asset as viewed",
+      "markReviewedLimit": "Select at most {{count}} assets to mark as viewed",
       "refresh": "Couldn't refresh assets",
       "selectFiltered": "Couldn't select the filtered assets",
       "selectFilteredLimit": "Too many assets to select at once",
