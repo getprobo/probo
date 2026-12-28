@@ -169,10 +169,10 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
   const emptyLabel = hasFilter
     ? t("list.filters.empty")
     : t(deactivated
-      ? "list.deactivatedEmpty"
-      : notViewed
-        ? "list.notViewedEmpty"
-        : "list.empty");
+        ? "list.deactivatedEmpty"
+        : notViewed
+          ? "list.notViewedEmpty"
+          : "list.empty");
 
   return (
     <AssetTable
