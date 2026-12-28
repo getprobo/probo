@@ -86,6 +86,17 @@ export const auditLogEntryDialog = tv({
     value: "min-w-0 break-all",
     actor: "flex min-w-0 flex-wrap items-center gap-2",
     target: "flex min-w-0 flex-col items-start gap-0.5",
+    loading: "mt-4 flex justify-center",
+  },
+});
+
+export const auditLogEntryChanges = tv({
+  slots: {
+    root: "mt-6 flex flex-col gap-4",
+    change: "flex flex-col gap-2",
+    target: "flex min-w-0 flex-wrap items-center gap-2 break-all",
+    value: "flex min-w-0 flex-col gap-0.5",
+    json: "max-h-60 overflow-auto rounded-2 bg-sand-a2 p-3 font-mono text-1 text-sand-12 whitespace-pre-wrap break-words",
   },
 });
 

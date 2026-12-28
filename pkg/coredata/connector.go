@@ -592,7 +592,7 @@ WHERE %s AND id = @id
 	args := pgx.StrictNamedArgs{"id": c.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "connectors", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23503" || pgErr.Code == "23001" {
@@ -681,7 +681,7 @@ INSERT INTO connectors (
 		"updated_at":           c.UpdatedAt,
 	}
 
-	_, err = conn.Exec(ctx, q, args)
+	_, err = execRecorded(ctx, conn, scope, "connectors", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert connector: %w", err)
 	}
@@ -853,7 +853,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "connectors", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update connector: %w", err)
 	}
@@ -893,7 +893,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "connectors", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update connector name: %w", err)
 	}
@@ -937,7 +937,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "connectors", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update connector settings: %w", err)
 	}
@@ -990,7 +990,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "connectors", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update connector connection: %w", err)
 	}

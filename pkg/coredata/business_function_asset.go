@@ -44,7 +44,7 @@ type (
 
 func (bfa BusinessFunctionAssets) Merge(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	businessFunctionID gid.GID,
 	organizationID gid.GID,
@@ -80,7 +80,7 @@ WHEN NOT MATCHED
 		"asset_ids":            assetIDs,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "business_function_assets", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot merge business function assets: %w", err)
 	}
@@ -118,7 +118,7 @@ FROM asset_ids
 		"asset_ids":            assetIDs,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "business_function_assets", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert business function assets: %w", err)
 	}

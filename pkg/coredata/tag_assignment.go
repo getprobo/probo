@@ -112,7 +112,7 @@ LIMIT 1;
 
 func (a *TagAssignment) Insert(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -143,7 +143,7 @@ VALUES (
 		"created_at":      a.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "tag_assignments", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "tag_assignments_resource_id_tag_id_key" {
@@ -161,7 +161,7 @@ VALUES (
 // ErrResourceNotFound when the tag was not attached.
 func (a *TagAssignment) DeleteByResourceIDAndTagID(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	resourceID gid.GID,
 	tagID gid.GID,
@@ -182,7 +182,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "tag_assignments", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete tag assignment: %w", err)
 	}
@@ -198,7 +198,7 @@ WHERE
 // is and is absent from the returned rows.
 func (as TagAssignments) InsertNew(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) (TagAssignments, error) {
 	if len(as) == 0 {
@@ -260,7 +260,7 @@ RETURNING
 		"created_ats":      createdAts,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "tag_assignments", q, args)
 	if err != nil {
 		return nil, fmt.Errorf("cannot insert tag assignments: %w", err)
 	}
@@ -281,7 +281,7 @@ RETURNING
 // were removed.
 func DeleteTagAssignmentsByPrefixExcept(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	organizationID gid.GID,
 	resourceIDs []gid.GID,
@@ -306,37 +306,32 @@ func DeleteTagAssignmentsByPrefixExcept(
 	}
 
 	q := `
-WITH deleted AS (
-	DELETE FROM tag_assignments
-	WHERE
-		%s
-		AND resource_id = ANY(@resource_ids::text[])
-		AND tag_id IN (
-			SELECT tags.id
-			FROM tags
-			WHERE tags.organization_id = @organization_id
-			AND tags.name LIKE @name_prefix ESCAPE '\'
-			AND NOT EXISTS (
-				SELECT 1
-				FROM unnest(
-					@desired_resource_ids::text[],
-					@desired_names::text[]
-				) AS desired(resource_id, name)
-				WHERE desired.resource_id = tag_assignments.resource_id
-				AND desired.name = tags.name
-			)
+DELETE FROM tag_assignments
+WHERE
+	%s
+	AND resource_id = ANY(@resource_ids::text[])
+	AND tag_id IN (
+		SELECT tags.id
+		FROM tags
+		WHERE tags.organization_id = @organization_id
+		AND tags.name LIKE @name_prefix ESCAPE '\'
+		AND NOT EXISTS (
+			SELECT 1
+			FROM unnest(
+				@desired_resource_ids::text[],
+				@desired_names::text[]
+			) AS desired(resource_id, name)
+			WHERE desired.resource_id = tag_assignments.resource_id
+			AND desired.name = tags.name
 		)
-	RETURNING
-		resource_id,
-		tag_id
-)
-SELECT
-	deleted.resource_id,
-	tags.name
-FROM
-	deleted
-INNER JOIN
-	tags ON tags.id = deleted.tag_id
+	)
+RETURNING
+	resource_id,
+	(
+		SELECT tags.name
+		FROM tags
+		WHERE tags.id = tag_assignments.tag_id
+	) AS name
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
@@ -350,7 +345,7 @@ INNER JOIN
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "tag_assignments", q, args)
 	if err != nil {
 		return nil, fmt.Errorf("cannot delete prefixed tag assignments: %w", err)
 	}

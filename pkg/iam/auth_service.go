@@ -419,7 +419,7 @@ func pendingInvitationForIdentity(
 
 func expirePendingInvitations(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	invitation *coredata.Invitation,
 ) error {
 	invitations := &coredata.Invitations{}

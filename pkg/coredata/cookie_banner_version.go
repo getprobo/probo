@@ -467,7 +467,7 @@ INSERT INTO cookie_banner_versions (
 		"updated_at":       v.UpdatedAt,
 	}
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cookie_banner_versions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert cookie banner version: %w", err)
 	}
@@ -501,7 +501,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "cookie_banner_versions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update cookie banner version: %w", err)
 	}

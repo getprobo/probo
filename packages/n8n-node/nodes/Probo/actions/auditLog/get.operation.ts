@@ -56,6 +56,14 @@ export async function execute(
 					resourceId
 					metadata
 					createdAt
+					changes {
+						changeType
+						resourceType
+						resourceId
+						before
+						after
+						createdAt
+					}
 				}
 			}
 		}

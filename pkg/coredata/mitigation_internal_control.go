@@ -76,7 +76,7 @@ VALUES (
 		"created_at":          tpm.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "mitigations_internal_controls", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "mitigations_internal_controls_pkey" {
@@ -115,7 +115,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "mitigations_internal_controls", q, args)
 	if err != nil {
 		return false, fmt.Errorf("cannot delete mitigation internalControl: %w", err)
 	}

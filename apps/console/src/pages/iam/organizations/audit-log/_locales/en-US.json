@@ -26,6 +26,11 @@
       "API_KEY": "API key",
       "SYSTEM": "System"
     },
+    "changeTypes": {
+      "CREATED": "Created",
+      "UPDATED": "Updated",
+      "DELETED": "Deleted"
+    },
     "outcomes": {
       "ALLOWED": "Allowed",
       "DENIED": "Denied"
@@ -65,6 +70,10 @@
       "userAgent": "User agent",
       "requestId": "Request ID",
       "denialReason": "Denial reason",
+      "changes": "Changes",
+      "changesError": "Failed to load changes",
+      "before": "Before",
+      "after": "After",
       "close": "Close"
     },
     "export": {

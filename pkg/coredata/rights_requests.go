@@ -421,7 +421,7 @@ INSERT INTO rights_requests (
 		"updated_at":           rr.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "rights_requests", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert rights request: %w", err)
 	}
@@ -464,7 +464,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "rights_requests", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update rights request: %w", err)
 	}
@@ -489,7 +489,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": rr.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "rights_requests", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete rights request: %w", err)
 	}

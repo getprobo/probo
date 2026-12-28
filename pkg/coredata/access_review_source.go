@@ -343,7 +343,7 @@ RETURNING id;
 
 	var insertedID gid.GID
 
-	err := conn.QueryRow(ctx, q, args).Scan(&insertedID)
+	err := queryRowRecorded(ctx, conn, scope, "access_review_sources", q, args).Scan(&insertedID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return false, nil
@@ -385,7 +385,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "access_review_sources", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update access_source: %w", err)
 	}
@@ -417,7 +417,7 @@ WHERE %s AND id = @id
 	args := pgx.StrictNamedArgs{"id": as.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "access_review_sources", q, args); err != nil {
 		return fmt.Errorf("cannot delete access_source: %w", err)
 	}
 

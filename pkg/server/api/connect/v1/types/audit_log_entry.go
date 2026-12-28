@@ -97,3 +97,20 @@ func NewAuditLogEntry(e *coredata.AuditLogEntry) *AuditLogEntry {
 		RecordedAt:   e.RecordedAt,
 	}
 }
+
+func NewAuditLogChanges(changes coredata.AuditLogChanges) []*AuditLogChange {
+	items := make([]*AuditLogChange, len(changes))
+
+	for i, c := range changes {
+		items[i] = &AuditLogChange{
+			ChangeType:   c.ChangeType,
+			ResourceType: c.ResourceType,
+			ResourceID:   c.ResourceID,
+			Before:       c.Before,
+			After:        c.After,
+			CreatedAt:    c.CreatedAt,
+		}
+	}
+
+	return items
+}

@@ -75,7 +75,7 @@ VALUES (
 		"created_at":      af.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "audits_frameworks", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "audits_frameworks_pkey" {
 			return ErrResourceAlreadyExists
@@ -109,7 +109,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "audits_frameworks", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete audit framework: %w", err)
 	}

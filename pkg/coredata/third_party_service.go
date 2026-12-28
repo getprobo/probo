@@ -287,7 +287,7 @@ VALUES (
 		"updated_at":             vs.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_services", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert thirdParty service: %w", err)
 	}
@@ -322,7 +322,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_services", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update thirdParty service: %w", err)
 	}
@@ -348,7 +348,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"third_party_service_id": vs.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_services", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete thirdParty service: %w", err)
 	}

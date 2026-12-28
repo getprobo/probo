@@ -713,3 +713,4 @@ team review).
 3. **Order field file** (`entity_order_field.go`) — order field type, constants, `Column`, `IsValid`, marshaling
 4. **Entity type constant** — add to `entity_type_reg.go` and `NewEntityFromID`
 5. **Migration** — `YYYYMMDDTHHMMSSZ.sql` with CREATE TABLE
+6. **Audit log** — add the table to `auditLogTables`, or to `auditLogUnrecordedTables` in the tests (see [`audit-log-changes.md`](audit-log-changes.md))

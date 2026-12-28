@@ -65,7 +65,7 @@ func seedCMPDomainFixture(t *testing.T, ctx context.Context, client *pg.Client, 
 
 		domain.ID = gid.New(tenantID, coredata.CMPDomainEntityType)
 
-		return domain.UpsertByOrganizationAndDomain(ctx, tx, tenantID, orgID, domainName, now)
+		return domain.UpsertByOrganizationAndDomain(ctx, tx, coredata.NewScope(tenantID, gid.Nil), orgID, domainName, now)
 	}))
 
 	t.Cleanup(func() {
@@ -183,7 +183,7 @@ func TestCMPDomain_UpsertIsUniquePerOrganization(t *testing.T) {
 		if err := again.UpsertByOrganizationAndDomain(
 			ctx,
 			tx,
-			fx.tenantID,
+			coredata.NewScope(fx.tenantID, gid.Nil),
 			fx.orgID,
 			"Example.COM",
 			time.Now(),

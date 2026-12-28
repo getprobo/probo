@@ -318,7 +318,7 @@ INSERT INTO cmp_domain_surfaces (
 		"updated_at":                     s.UpdatedAt,
 	}
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cmp_domain_surfaces", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "cmp_domain_surfaces_cmp_domain_id_origin_key" {
@@ -405,7 +405,7 @@ RETURNING id
 		"updated_at":                     s.UpdatedAt,
 	}
 
-	row := tx.QueryRow(ctx, q, args)
+	row := queryRowRecorded(ctx, tx, scope, "cmp_domain_surfaces", q, args)
 
 	if err := row.Scan(&s.ID); err != nil {
 		return fmt.Errorf("cannot upsert cmp domain surface: %w", err)
@@ -444,7 +444,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "cmp_domain_surfaces", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update cmp domain surface: %w", err)
 	}
@@ -476,7 +476,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": s.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cmp_domain_surfaces", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete cmp domain surface: %w", err)
 	}

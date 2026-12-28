@@ -280,7 +280,7 @@ INSERT INTO tracker_resources (
 		"updated_at":            tr.UpdatedAt,
 	}
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "tracker_resources", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_tracker_resources_unique_resource_per_banner" {
@@ -375,7 +375,7 @@ RETURNING
 		"updated_at":            tr.UpdatedAt,
 	}
 
-	rows, err := tx.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, tx, scope, "tracker_resources", q, args)
 	if err != nil {
 		return false, fmt.Errorf("cannot upsert tracker resource: %w", err)
 	}
@@ -425,7 +425,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "tracker_resources", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update tracker resource: %w", err)
 	}
@@ -454,7 +454,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": tr.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "tracker_resources", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete tracker resource: %w", err)
 	}
@@ -768,7 +768,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "tracker_resources", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot move tracker resources to category: %w", err)
 	}

@@ -17,6 +17,7 @@ scalar Upload
 scalar TimeSpan
 scalar BigInt
 scalar EmailAddr
+scalar JSON
 
 type Period {
     start: Datetime

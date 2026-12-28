@@ -15521,9 +15521,50 @@ components:
       type: object
       required:
         - audit_log_entry
+        - changes
       properties:
         audit_log_entry:
           $ref: "#/components/schemas/AuditLogEntry"
+        changes:
+          type: array
+          description: Resources written by the action, in write order
+          items:
+            $ref: "#/components/schemas/AuditLogChange"
+
+    AuditLogChangeType:
+      type: string
+      enum:
+        - CREATED
+        - UPDATED
+        - DELETED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AuditLogChangeType
+
+    AuditLogChange:
+      type: object
+      required:
+        - change_type
+        - resource_type
+        - resource_id
+        - created_at
+      properties:
+        change_type:
+          $ref: "#/components/schemas/AuditLogChangeType"
+        resource_type:
+          type: string
+          description: Type of the resource that was written
+        resource_id:
+          $ref: "#/components/schemas/GID"
+          description: ID of the resource that was written
+        before:
+          type: object
+          description: Changed fields before the write, absent when the resource was created
+        after:
+          type: object
+          description: Changed fields after the write, absent when the resource was deleted
+        created_at:
+          type: string
+          format: date-time
+          description: Write time
 
     AuditLogEntryOrderField:
       type: string

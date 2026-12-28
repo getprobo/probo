@@ -593,7 +593,7 @@ RETURNING rank, priority_rank;
 		"updated_at":             t.UpdatedAt,
 	}
 
-	err := conn.QueryRow(ctx, q, args).Scan(&t.Rank, &t.PriorityRank)
+	err := queryRowRecorded(ctx, conn, scope, "tasks", q, args).Scan(&t.Rank, &t.PriorityRank)
 	if err != nil {
 		return fmt.Errorf("cannot insert task: %w", err)
 	}
@@ -1142,7 +1142,7 @@ WHERE %s
 
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "tasks", q, args)
 
 	return err
 }
@@ -1174,7 +1174,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "tasks", q, args); err != nil {
 		return fmt.Errorf("cannot update task name and content: %w", err)
 	}
 
@@ -1272,7 +1272,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "tasks", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update task rank: %w", err)
 	}
@@ -1298,7 +1298,7 @@ WHERE %s
 
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "tasks", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete task: %w", err)
 	}

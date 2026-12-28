@@ -590,7 +590,7 @@ INSERT INTO devices (
 		"updated_at":       d.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "devices", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert device: %w", err)
 	}
@@ -626,7 +626,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "devices", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_api_key_hash_idx" {
 			return ErrResourceAlreadyExists
@@ -696,7 +696,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "devices", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot discard pending device: %w", err)
 	}
@@ -755,7 +755,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "devices", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_org_hardware_uuid_idx" {
 			return ErrResourceAlreadyExists
@@ -808,7 +808,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "devices", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update device heartbeat: %w", err)
 	}
@@ -848,7 +848,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "devices", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot revoke device: %w", err)
 	}
@@ -892,7 +892,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "devices", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot assign device user: %w", err)
 	}
@@ -1153,7 +1153,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "devices", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot soft delete device: %w", err)
 	}

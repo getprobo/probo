@@ -760,7 +760,7 @@ RETURNING reference_id
 		"updated_at":      r.UpdatedAt,
 	}
 
-	err := conn.QueryRow(ctx, q, args).Scan(&r.ReferenceID)
+	err := queryRowRecorded(ctx, conn, scope, "risks", q, args).Scan(&r.ReferenceID)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "risks_organization_id_reference_id_key" {
@@ -802,7 +802,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "risks", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update risk: %w", err)
 	}
@@ -831,7 +831,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": riskID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risks", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23503" || pgErr.Code == "23001" {

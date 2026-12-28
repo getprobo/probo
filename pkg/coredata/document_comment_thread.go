@@ -366,7 +366,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_comment_threads", q, args); err != nil {
 		return fmt.Errorf("cannot resolve suggestion comment threads: %w", err)
 	}
 
@@ -426,7 +426,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_comment_threads", q, args); err != nil {
 		return fmt.Errorf("cannot reopen suggestion comment threads: %w", err)
 	}
 
@@ -578,7 +578,7 @@ VALUES (
 		"updated_at":             t.UpdatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_comment_threads", q, args); err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok &&
 			pgErr.Code == "23505" &&
 			pgErr.ConstraintName == "document_comment_threads_open_suggestion_key" {
@@ -609,7 +609,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"thread_id": t.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_comment_threads", q, args); err != nil {
 		return fmt.Errorf("cannot delete document comment thread: %w", err)
 	}
 
@@ -649,7 +649,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "document_comment_threads", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok &&
 			pgErr.Code == "23505" &&

@@ -709,7 +709,7 @@ VALUES (
 		"created_at":                       v.CreatedAt,
 		"updated_at":                       v.UpdatedAt,
 	}
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_parties", q, args)
 
 	return err
 }
@@ -731,7 +731,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"third_party_id": v.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_parties", q, args)
 
 	return err
 }
@@ -1188,7 +1188,7 @@ WHERE %s
 
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "third_parties", q, args)
 	if err != nil {
 		return err
 	}
@@ -1202,7 +1202,7 @@ WHERE %s
 
 func (v ThirdParty) ExpireNonExpiredRiskAssessments(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	now := time.Now()
@@ -1226,7 +1226,7 @@ func (v ThirdParty) ExpireNonExpiredRiskAssessments(
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_risk_assessments", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot expire existing risk assessments: %w", err)
 	}

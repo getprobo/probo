@@ -135,7 +135,7 @@ RETURNING
 		"created_at":      fa.CreatedAt,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "findings_audits", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot upsert finding audit: %w", err)
 	}
@@ -174,7 +174,7 @@ WHERE
 	maps.Copy(args, scope.SQLArguments())
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "findings_audits", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete finding audit: %w", err)
 	}

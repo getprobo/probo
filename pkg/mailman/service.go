@@ -137,12 +137,11 @@ func (r *CreateSubscriberRequest) Validate() error {
 
 func (s *Service) UpdateMailingList(
 	ctx context.Context,
+	scope coredata.Scoper,
 	id gid.GID,
 	replyTo *mail.Addr,
 ) (*coredata.MailingList, error) {
 	var ml coredata.MailingList
-
-	scope := coredata.NewScopeFromObjectID(id)
 
 	err := s.pg.WithTx(
 		ctx,
@@ -227,6 +226,7 @@ func (s *Service) GetSubscriberByID(
 
 func (s *Service) CreateSubscriber(
 	ctx context.Context,
+	scope coredata.Scoper,
 	req *CreateSubscriberRequest,
 ) (*coredata.MailingListSubscriber, error) {
 	if err := req.Validate(); err != nil {
@@ -236,8 +236,6 @@ func (s *Service) CreateSubscriber(
 	mailingListID := req.MailingListID
 	email := req.Email
 	fullName := req.FullName
-	scope := coredata.NewScopeFromObjectID(mailingListID)
-
 	status := coredata.MailingListSubscriberStatusPending
 
 	var emailRecord *coredata.Email
@@ -375,9 +373,9 @@ func (s *Service) ConfirmSubscriberByEmail(
 
 func (s *Service) DeleteSubscriber(
 	ctx context.Context,
+	scope coredata.Scoper,
 	id gid.GID,
 ) error {
-	scope := coredata.NewScopeFromObjectID(id)
 
 	return s.pg.WithTx(
 		ctx,
@@ -469,6 +467,7 @@ func (s *Service) ListSubscribers(
 
 func (s *Service) CreateMailingListUpdate(
 	ctx context.Context,
+	scope coredata.Scoper,
 	req *CreateMailingListUpdateRequest,
 ) (*coredata.MailingListUpdate, error) {
 	if err := req.Validate(); err != nil {
@@ -476,7 +475,6 @@ func (s *Service) CreateMailingListUpdate(
 	}
 
 	mailingListID := req.MailingListID
-	scope := coredata.NewScopeFromObjectID(mailingListID)
 	now := time.Now()
 
 	mlu := &coredata.MailingListUpdate{
@@ -547,13 +545,12 @@ func (s *Service) GetMailingListUpdate(
 
 func (s *Service) UpdateMailingListUpdate(
 	ctx context.Context,
+	scope coredata.Scoper,
 	req *UpdateMailingListUpdateRequest,
 ) (*coredata.MailingListUpdate, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid request: %w", err)
 	}
-
-	scope := coredata.NewScopeFromObjectID(req.ID)
 
 	var mlu coredata.MailingListUpdate
 
@@ -598,9 +595,9 @@ func (s *Service) UpdateMailingListUpdate(
 
 func (s *Service) SendMailingListUpdate(
 	ctx context.Context,
+	scope coredata.Scoper,
 	id gid.GID,
 ) (*coredata.MailingListUpdate, error) {
-	scope := coredata.NewScopeFromObjectID(id)
 
 	var mlu coredata.MailingListUpdate
 
@@ -638,9 +635,9 @@ func (s *Service) SendMailingListUpdate(
 
 func (s *Service) DeleteMailingListUpdate(
 	ctx context.Context,
+	scope coredata.Scoper,
 	id gid.GID,
 ) error {
-	scope := coredata.NewScopeFromObjectID(id)
 
 	return s.pg.WithTx(
 		ctx,

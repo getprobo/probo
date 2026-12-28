@@ -72,7 +72,7 @@ VALUES (
 		"created_at":        m.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "treatment_plans_findings", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "treatment_plans_findings_pkey" {
@@ -111,7 +111,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "treatment_plans_findings", q, args); err != nil {
 		return fmt.Errorf("cannot delete treatment plan finding: %w", err)
 	}
 

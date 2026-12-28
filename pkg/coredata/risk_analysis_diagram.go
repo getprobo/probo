@@ -280,7 +280,7 @@ INSERT INTO risk_analysis_diagrams (
 		"updated_at":       s.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risk_analysis_diagrams", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert risk analysis diagram: %w", err)
 	}
@@ -302,7 +302,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": s.ID, "name": s.Name, "updated_at": s.UpdatedAt}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "risk_analysis_diagrams", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update risk analysis diagram: %w", err)
 	}
@@ -324,7 +324,7 @@ WHERE
 	q = fmt.Sprintf(q, scope.SQLFragment())
 	args := pgx.StrictNamedArgs{"id": id}
 	maps.Copy(args, scope.SQLArguments())
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risk_analysis_diagrams", q, args)
 
 	return err
 }

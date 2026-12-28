@@ -43,7 +43,7 @@ type (
 
 func (cm ControlInternalControl) Upsert(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -72,7 +72,7 @@ ON CONFLICT (control_id, internal_control_id) DO NOTHING;
 		"tenant_id":           scope.GetTenantID(),
 		"created_at":          cm.CreatedAt,
 	}
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "controls_internal_controls", q, args)
 
 	return err
 }
@@ -101,7 +101,7 @@ WHERE
 	maps.Copy(args, scope.SQLArguments())
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "controls_internal_controls", q, args)
 
 	return err
 }

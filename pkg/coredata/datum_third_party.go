@@ -42,7 +42,7 @@ type (
 
 func (dv DatumThirdParties) Merge(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	datumID gid.GID,
 	organizationID gid.GID,
@@ -78,7 +78,7 @@ WHEN NOT MATCHED BY SOURCE
 		"third_party_ids": thirdPartyIDs,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "data_third_parties", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot merge data thirdParties: %w", err)
 	}
@@ -116,7 +116,7 @@ FROM third_party_ids
 		"third_party_ids": thirdPartyIDs,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "data_third_parties", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert data thirdParties: %w", err)
 	}

@@ -472,7 +472,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "cp_audits", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot upsert trust center audit: %w", err)
 	}
@@ -505,7 +505,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": id}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_audits", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete trust center audit: %w", err)
 	}

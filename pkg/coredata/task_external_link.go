@@ -279,7 +279,7 @@ ORDER BY
 
 func (l *TaskExternalLink) Insert(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -336,7 +336,7 @@ INSERT INTO task_external_links (
 		"updated_at":          l.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "task_external_links", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" {
@@ -356,7 +356,7 @@ INSERT INTO task_external_links (
 
 func (l *TaskExternalLink) Update(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -390,7 +390,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "task_external_links", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" {
@@ -410,7 +410,7 @@ WHERE
 
 func (l *TaskExternalLink) Delete(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -425,7 +425,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"task_id": l.TaskID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "task_external_links", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete task external link: %w", err)
 	}

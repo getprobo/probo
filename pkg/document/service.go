@@ -1113,7 +1113,7 @@ func (s *Service) BulkRequestSignatures(
 				}
 
 				for _, signatoryID := range req.SignatoryIDs {
-					signature, created, err := s.createSignatureRequestInTx(ctx, scope, tx, document, documentVersion.ID, signatoryID)
+					signature, created, err := s.createSignatureRequestInTx(ctx, scope.ForResource(documentID), tx, document, documentVersion.ID, signatoryID)
 					if err != nil {
 						return fmt.Errorf("cannot create signature request for document %q and signatory %q: %w", documentID, signatoryID, err)
 					}
@@ -1597,7 +1597,7 @@ func (s *Service) BulkArchive(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			for _, documentID := range documentIDs {
-				if err := s.teardownDocumentWorkflowsInTx(ctx, scope, tx, documentID); err != nil {
+				if err := s.teardownDocumentWorkflowsInTx(ctx, scope.ForResource(documentID), tx, documentID); err != nil {
 					return err
 				}
 			}
@@ -1637,7 +1637,7 @@ func (s *Service) BulkUnarchive(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			for _, documentID := range documentIDs {
-				if err := s.ensureDraftReadyOnUnarchiveInTx(ctx, scope, tx, documentID); err != nil {
+				if err := s.ensureDraftReadyOnUnarchiveInTx(ctx, scope.ForResource(documentID), tx, documentID); err != nil {
 					return err
 				}
 			}
@@ -1722,17 +1722,17 @@ func (s *Service) clearDocumentReferences(
 	}
 
 	soa := coredata.StatementOfApplicability{}
-	if err := soa.ClearDocumentIDByDocumentIDs(ctx, tx, documentIDs); err != nil {
+	if err := soa.ClearDocumentIDByDocumentIDs(ctx, tx, scope, documentIDs); err != nil {
 		return err
 	}
 
 	riskAnalysis := coredata.RiskAnalysis{}
-	if err := riskAnalysis.ClearDocumentIDByDocumentIDs(ctx, tx, documentIDs); err != nil {
+	if err := riskAnalysis.ClearDocumentIDByDocumentIDs(ctx, tx, scope, documentIDs); err != nil {
 		return err
 	}
 
 	treatmentPlan := coredata.TreatmentPlan{}
-	if err := treatmentPlan.ClearDocumentIDByDocumentIDs(ctx, tx, documentIDs); err != nil {
+	if err := treatmentPlan.ClearDocumentIDByDocumentIDs(ctx, tx, scope, documentIDs); err != nil {
 		return err
 	}
 

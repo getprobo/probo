@@ -438,7 +438,7 @@ INSERT INTO ai_systems (
 		"updated_at":                s.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "ai_systems", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert ai system: %w", err)
 	}
@@ -502,7 +502,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "ai_systems", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update ai system: %w", err)
 	}
@@ -531,7 +531,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": s.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "ai_systems", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete ai system: %w", err)
 	}

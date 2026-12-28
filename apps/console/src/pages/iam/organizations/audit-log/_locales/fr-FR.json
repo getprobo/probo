@@ -26,6 +26,11 @@
       "API_KEY": "Clé d’API",
       "SYSTEM": "Système"
     },
+    "changeTypes": {
+      "CREATED": "Créé",
+      "UPDATED": "Modifié",
+      "DELETED": "Supprimé"
+    },
     "outcomes": {
       "ALLOWED": "Autorisé",
       "DENIED": "Refusé"
@@ -65,6 +70,10 @@
       "userAgent": "Agent utilisateur",
       "requestId": "ID de requête",
       "denialReason": "Motif du refus",
+      "changes": "Modifications",
+      "changesError": "Impossible de charger les modifications",
+      "before": "Avant",
+      "after": "Après",
       "close": "Fermer"
     },
     "export": {

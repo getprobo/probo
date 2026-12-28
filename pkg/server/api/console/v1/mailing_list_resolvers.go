@@ -104,12 +104,14 @@ func (r *mailingListUpdateConnectionResolver) TotalCount(ctx context.Context, ob
 
 // CreateMailingListUpdate is the resolver for the createMailingListUpdate field.
 func (r *mutationResolver) CreateMailingListUpdate(ctx context.Context, input types.CreateMailingListUpdateInput) (*types.CreateMailingListUpdatePayload, error) {
-	if _, err := r.authorize(ctx, input.MailingListID, management.ActionMailingListUpdateCreate); err != nil {
+	scope, err := r.authorize(ctx, input.MailingListID, management.ActionMailingListUpdateCreate)
+	if err != nil {
 		return nil, err
 	}
 
 	mlu, err := r.mailman.CreateMailingListUpdate(
 		ctx,
+		scope,
 		&mailman.CreateMailingListUpdateRequest{
 			MailingListID: input.MailingListID,
 			Title:         input.Title,
@@ -133,12 +135,14 @@ func (r *mutationResolver) CreateMailingListUpdate(ctx context.Context, input ty
 
 // UpdateMailingListUpdate is the resolver for the updateMailingListUpdate field.
 func (r *mutationResolver) UpdateMailingListUpdate(ctx context.Context, input types.UpdateMailingListUpdateInput) (*types.UpdateMailingListUpdatePayload, error) {
-	if _, err := r.authorize(ctx, input.ID, management.ActionMailingListUpdateUpdate); err != nil {
+	scope, err := r.authorize(ctx, input.ID, management.ActionMailingListUpdateUpdate)
+	if err != nil {
 		return nil, err
 	}
 
 	mlu, err := r.mailman.UpdateMailingListUpdate(
 		ctx,
+		scope,
 		&mailman.UpdateMailingListUpdateRequest{
 			ID:    input.ID,
 			Title: input.Title,
@@ -170,11 +174,12 @@ func (r *mutationResolver) UpdateMailingListUpdate(ctx context.Context, input ty
 
 // SendMailingListUpdate is the resolver for the sendMailingListUpdate field.
 func (r *mutationResolver) SendMailingListUpdate(ctx context.Context, input types.SendMailingListUpdateInput) (*types.SendMailingListUpdatePayload, error) {
-	if _, err := r.authorize(ctx, input.ID, management.ActionMailingListUpdateSend); err != nil {
+	scope, err := r.authorize(ctx, input.ID, management.ActionMailingListUpdateSend)
+	if err != nil {
 		return nil, err
 	}
 
-	mlu, err := r.mailman.SendMailingListUpdate(ctx, input.ID)
+	mlu, err := r.mailman.SendMailingListUpdate(ctx, scope, input.ID)
 	if err != nil {
 		if errors.Is(err, mailman.ErrMailingListUpdateAlreadySent) {
 			return nil, gqlx.Conflictf(ctx, "mailing list update has already been queued for sending")
@@ -196,11 +201,12 @@ func (r *mutationResolver) SendMailingListUpdate(ctx context.Context, input type
 
 // DeleteMailingListUpdate is the resolver for the deleteMailingListUpdate field.
 func (r *mutationResolver) DeleteMailingListUpdate(ctx context.Context, input types.DeleteMailingListUpdateInput) (*types.DeleteMailingListUpdatePayload, error) {
-	if _, err := r.authorize(ctx, input.ID, management.ActionMailingListUpdateDelete); err != nil {
+	scope, err := r.authorize(ctx, input.ID, management.ActionMailingListUpdateDelete)
+	if err != nil {
 		return nil, err
 	}
 
-	if err := r.mailman.DeleteMailingListUpdate(ctx, input.ID); err != nil {
+	if err := r.mailman.DeleteMailingListUpdate(ctx, scope, input.ID); err != nil {
 		if errors.Is(err, mailman.ErrMailingListUpdateNotFound) {
 			return nil, gqlx.NotFoundf(ctx, "mailing list update not found")
 		}
@@ -217,11 +223,12 @@ func (r *mutationResolver) DeleteMailingListUpdate(ctx context.Context, input ty
 
 // UpdateMailingList is the resolver for the updateMailingList field.
 func (r *mutationResolver) UpdateMailingList(ctx context.Context, input types.UpdateMailingListInput) (*types.UpdateMailingListPayload, error) {
-	if _, err := r.authorize(ctx, input.ID, management.ActionMailingListUpdate); err != nil {
+	scope, err := r.authorize(ctx, input.ID, management.ActionMailingListUpdate)
+	if err != nil {
 		return nil, err
 	}
 
-	ml, err := r.mailman.UpdateMailingList(ctx, input.ID, input.ReplyTo)
+	ml, err := r.mailman.UpdateMailingList(ctx, scope, input.ID, input.ReplyTo)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot update mailing list", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -234,12 +241,14 @@ func (r *mutationResolver) UpdateMailingList(ctx context.Context, input types.Up
 
 // CreateMailingListSubscriber is the resolver for the createMailingListSubscriber field.
 func (r *mutationResolver) CreateMailingListSubscriber(ctx context.Context, input types.CreateMailingListSubscriberInput) (*types.CreateMailingListSubscriberPayload, error) {
-	if _, err := r.authorize(ctx, input.MailingListID, management.ActionMailingListSubscriberCreate); err != nil {
+	scope, err := r.authorize(ctx, input.MailingListID, management.ActionMailingListSubscriberCreate)
+	if err != nil {
 		return nil, err
 	}
 
 	subscriber, err := r.mailman.CreateSubscriber(
 		ctx,
+		scope,
 		&mailman.CreateSubscriberRequest{
 			MailingListID: input.MailingListID,
 			Email:         input.Email,
@@ -268,11 +277,12 @@ func (r *mutationResolver) CreateMailingListSubscriber(ctx context.Context, inpu
 
 // DeleteMailingListSubscriber is the resolver for the deleteMailingListSubscriber field.
 func (r *mutationResolver) DeleteMailingListSubscriber(ctx context.Context, input types.DeleteMailingListSubscriberInput) (*types.DeleteMailingListSubscriberPayload, error) {
-	if _, err := r.authorize(ctx, input.ID, management.ActionMailingListSubscriberDelete); err != nil {
+	scope, err := r.authorize(ctx, input.ID, management.ActionMailingListSubscriberDelete)
+	if err != nil {
 		return nil, err
 	}
 
-	if err := r.mailman.DeleteSubscriber(ctx, input.ID); err != nil {
+	if err := r.mailman.DeleteSubscriber(ctx, scope, input.ID); err != nil {
 		if errors.Is(err, mailman.ErrSubscriberNotFound) {
 			return nil, gqlx.NotFoundf(ctx, "mailing list subscriber not found")
 		}

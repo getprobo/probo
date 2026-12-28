@@ -1027,6 +1027,7 @@ WHERE
 func (p *MembershipProfile) Insert(
 	ctx context.Context,
 	conn pg.Tx,
+	scope Scoper,
 ) error {
 	q := `
 INSERT INTO
@@ -1147,7 +1148,7 @@ VALUES (
 		"updated_at":                 p.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_membership_profiles", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 			switch pgErr.ConstraintName {
@@ -1249,7 +1250,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "iam_membership_profiles", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 			switch pgErr.ConstraintName {
@@ -1272,7 +1273,7 @@ WHERE
 
 func (p *MembershipProfiles) ResetSCIMSources(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	organizationID gid.GID,
 ) error {
@@ -1296,7 +1297,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_membership_profiles", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot reset SCIM user sources: %w", err)
 	}
@@ -1306,7 +1307,7 @@ WHERE
 
 func (p *MembershipProfile) ClearExternalID(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	externalID string,
 	organizationID gid.GID,
@@ -1332,7 +1333,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_membership_profiles", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot clear external id: %w", err)
 	}
@@ -1359,7 +1360,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"profile_id": profileID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_membership_profiles", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23503" || pgErr.Code == "23001" {

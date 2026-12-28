@@ -304,7 +304,7 @@ VALUES (
 		"updated_at":             vc.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_contacts", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert thirdParty contact: %w", err)
 	}
@@ -343,7 +343,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_contacts", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update thirdParty contact: %w", err)
 	}
@@ -369,7 +369,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"third_party_contact_id": vc.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_contacts", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete thirdParty contact: %w", err)
 	}

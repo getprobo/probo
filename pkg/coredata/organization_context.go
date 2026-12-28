@@ -134,7 +134,7 @@ INSERT INTO organization_contexts (
 		"updated_at":      oc.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "organization_contexts", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert organization context: %w", err)
 	}
@@ -175,7 +175,7 @@ WHERE
 
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "organization_contexts", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update organization context: %w", err)
 	}

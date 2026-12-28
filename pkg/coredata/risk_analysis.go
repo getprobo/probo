@@ -336,7 +336,7 @@ VALUES (
 		"updated_at":      ra.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risk_analyses", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 			if pgErr.ConstraintName == "risk_analyses_document_id_key" {
@@ -386,7 +386,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "risk_analyses", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 			if pgErr.ConstraintName == "risk_analyses_document_id_key" {
@@ -421,7 +421,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": id}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risk_analyses", q, args)
 
 	return err
 }
@@ -429,6 +429,7 @@ WHERE
 func (ra RiskAnalysis) ClearDocumentIDByDocumentIDs(
 	ctx context.Context,
 	conn pg.Tx,
+	scope Scoper,
 	documentIDs []gid.GID,
 ) error {
 	ids := make([]string, len(documentIDs))
@@ -436,8 +437,11 @@ func (ra RiskAnalysis) ClearDocumentIDByDocumentIDs(
 		ids[i] = id.String()
 	}
 
-	_, err := conn.Exec(
+	_, err := execRecorded(
 		ctx,
+		conn,
+		scope,
+		"risk_analyses",
 		`
 UPDATE
 	risk_analyses

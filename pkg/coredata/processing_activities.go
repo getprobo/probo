@@ -551,7 +551,7 @@ INSERT INTO processing_activities (
 		"updated_at":                               p.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "processing_activities", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert processing activity: %w", err)
 	}
@@ -619,7 +619,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "processing_activities", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update processing activity: %w", err)
 	}
@@ -644,7 +644,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": p.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "processing_activities", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete processing activity: %w", err)
 	}

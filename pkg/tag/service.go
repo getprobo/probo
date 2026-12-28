@@ -282,15 +282,15 @@ func (s *Service) Create(
 		UpdatedAt:      now,
 	}
 
-	err := s.pg.WithConn(
+	err := s.pg.WithTx(
 		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
+		func(ctx context.Context, tx pg.Tx) error {
 			organization := &coredata.Organization{}
-			if err := organization.LoadByID(ctx, conn, scope, req.OrganizationID); err != nil {
+			if err := organization.LoadByID(ctx, tx, scope, req.OrganizationID); err != nil {
 				return fmt.Errorf("cannot load organization: %w", err)
 			}
 
-			if err := tag.Insert(ctx, conn, scope); err != nil {
+			if err := tag.Insert(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot create tag: %w", err)
 			}
 
@@ -1097,7 +1097,7 @@ func loadTagsByID(
 
 func attachTag(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope coredata.Scoper,
 	resourceID gid.GID,
 	row *coredata.Tag,

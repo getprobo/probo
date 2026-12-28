@@ -119,7 +119,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "access_review_sources", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update access review source sync schedule: %w", err)
 	}

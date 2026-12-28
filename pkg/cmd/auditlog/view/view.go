@@ -49,6 +49,13 @@ query AuditlogView($id: ID!) {
       requestId
       createdAt
       recordedAt
+      changes {
+        changeType
+        resourceType
+        resourceId
+        before
+        after
+      }
     }
   }
 }
@@ -71,6 +78,13 @@ type viewResponse struct {
 		RequestID    *string `json:"requestId"`
 		CreatedAt    string  `json:"createdAt"`
 		RecordedAt   string  `json:"recordedAt"`
+		Changes      []struct {
+			ChangeType   string           `json:"changeType"`
+			ResourceType string           `json:"resourceType"`
+			ResourceID   string           `json:"resourceId"`
+			Before       *json.RawMessage `json:"before"`
+			After        *json.RawMessage `json:"after"`
+		} `json:"changes"`
 	} `json:"node"`
 }
 
@@ -169,6 +183,22 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			_, _ = fmt.Fprintln(out)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Created:"), cmdutil.FormatTime(e.CreatedAt))
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Recorded:"), cmdutil.FormatTime(e.RecordedAt))
+
+			if len(e.Changes) > 0 {
+				_, _ = fmt.Fprintf(out, "\n%s\n", bold.Render("Changes"))
+			}
+
+			for _, c := range e.Changes {
+				_, _ = fmt.Fprintf(out, "\n%s%s (%s)\n", label.Render(c.ChangeType), c.ResourceType, c.ResourceID)
+
+				if c.Before != nil {
+					_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Before:"), *c.Before)
+				}
+
+				if c.After != nil {
+					_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("After:"), *c.After)
+				}
+			}
 
 			return nil
 		},

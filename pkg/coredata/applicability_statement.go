@@ -279,7 +279,7 @@ VALUES (
 		"updated_at":                    sac.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "applicability_statements", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "states_of_applicability_contr_state_of_applicability_id_con_key" {
@@ -320,7 +320,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "applicability_statements", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update applicability_statement: %w", err)
 	}
@@ -353,7 +353,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "applicability_statements", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update applicability_statement: %w", err)
 	}
@@ -390,7 +390,7 @@ WHERE statement_of_applicability_id IN (SELECT id FROM current_soa)
 	maps.Copy(args, scope.SQLArguments())
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "applicability_statements", q, args)
 
 	return err
 }
@@ -412,7 +412,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": applicabilityStatementID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "applicability_statements", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete applicability statement: %w", err)
 	}

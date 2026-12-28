@@ -334,7 +334,7 @@ INSERT INTO document_version_approval_decisions (
 		"updated_at":              d.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_approval_decisions", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "document_version_approval_decisions_quorum_id_approver_id_key" {
@@ -350,53 +350,110 @@ INSERT INTO document_version_approval_decisions (
 
 func (ds DocumentVersionApprovalDecisions) BulkInsert(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	if len(ds) == 0 {
 		return nil
 	}
 
-	rows := make([][]any, 0, len(ds))
-	for _, d := range ds {
-		rows = append(
-			rows,
-			[]any{
-				d.ID,
-				scope.GetTenantID(),
-				d.OrganizationID,
-				d.QuorumID,
-				d.ApproverID,
-				d.State,
-				d.Comment,
-				d.ElectronicSignatureID,
-				d.DecidedAt,
-				d.CreatedAt,
-				d.UpdatedAt,
-			},
-		)
-	}
-
-	_, err := conn.CopyFrom(
-		ctx,
-		pgx.Identifier{"document_version_approval_decisions"},
-		[]string{
-			"id",
-			"tenant_id",
-			"organization_id",
-			"quorum_id",
-			"approver_id",
-			"state",
-			"comment",
-			"electronic_signature_id",
-			"decided_at",
-			"created_at",
-			"updated_at",
-		},
-		pgx.CopyFromRows(rows),
+	var (
+		ids                    = make([]gid.GID, len(ds))
+		organizationIDs        = make([]gid.GID, len(ds))
+		quorumIDs              = make([]gid.GID, len(ds))
+		approverIDs            = make([]gid.GID, len(ds))
+		states                 = make([]string, len(ds))
+		comments               = make([]*string, len(ds))
+		electronicSignatureIDs = make([]*gid.GID, len(ds))
+		decidedAts             = make([]*time.Time, len(ds))
+		createdAts             = make([]time.Time, len(ds))
+		updatedAts             = make([]time.Time, len(ds))
 	)
 
-	return err
+	for i, d := range ds {
+		ids[i] = d.ID
+		organizationIDs[i] = d.OrganizationID
+		quorumIDs[i] = d.QuorumID
+		approverIDs[i] = d.ApproverID
+		states[i] = d.State.String()
+		comments[i] = d.Comment
+		electronicSignatureIDs[i] = d.ElectronicSignatureID
+		decidedAts[i] = d.DecidedAt
+		createdAts[i] = d.CreatedAt
+		updatedAts[i] = d.UpdatedAt
+	}
+
+	q := `
+INSERT INTO document_version_approval_decisions (
+	id,
+	tenant_id,
+	organization_id,
+	quorum_id,
+	approver_id,
+	state,
+	comment,
+	electronic_signature_id,
+	decided_at,
+	created_at,
+	updated_at
+)
+SELECT
+	id,
+	@tenant_id,
+	organization_id,
+	quorum_id,
+	approver_id,
+	state::document_version_approval_decision_state,
+	comment,
+	electronic_signature_id,
+	decided_at,
+	created_at,
+	updated_at
+FROM unnest(
+	@ids::text[],
+	@organization_ids::text[],
+	@quorum_ids::text[],
+	@approver_ids::text[],
+	@states::text[],
+	@comments::text[],
+	@electronic_signature_ids::text[],
+	@decided_ats::timestamptz[],
+	@created_ats::timestamptz[],
+	@updated_ats::timestamptz[]
+) AS decisions (
+	id,
+	organization_id,
+	quorum_id,
+	approver_id,
+	state,
+	comment,
+	electronic_signature_id,
+	decided_at,
+	created_at,
+	updated_at
+)
+`
+
+	args := pgx.StrictNamedArgs{
+		"tenant_id":                scope.GetTenantID(),
+		"ids":                      ids,
+		"organization_ids":         organizationIDs,
+		"quorum_ids":               quorumIDs,
+		"approver_ids":             approverIDs,
+		"states":                   states,
+		"comments":                 comments,
+		"electronic_signature_ids": electronicSignatureIDs,
+		"decided_ats":              decidedAts,
+		"created_ats":              createdAts,
+		"updated_ats":              updatedAts,
+	}
+
+	_, err := execRecorded(ctx, conn, scope, "document_version_approval_decisions", q, args)
+	if err != nil {
+		return fmt.Errorf("cannot insert document version approval decisions: %w", err)
+	}
+
+	return nil
 }
 
 func (d *DocumentVersionApprovalDecision) Update(
@@ -430,7 +487,7 @@ WHERE
 
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_approval_decisions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update document version approval decision: %w", err)
 	}
@@ -455,7 +512,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": d.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_approval_decisions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete document version approval decision: %w", err)
 	}
@@ -489,7 +546,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_approval_decisions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot void pending approval decisions: %w", err)
 	}

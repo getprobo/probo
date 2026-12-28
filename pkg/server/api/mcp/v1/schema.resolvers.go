@@ -3243,11 +3243,12 @@ func (r *Resolver) CreateUserTool(ctx context.Context, req *mcp.CallToolRequest,
 }
 
 func (r *Resolver) InviteUserTool(ctx context.Context, req *mcp.CallToolRequest, input *types.InviteUserInput) (*mcp.CallToolResult, types.InviteUserOutput, error) {
-	if _, err := r.Authorize(ctx, input.ProfileID, iam.ActionInvitationCreate); err != nil {
+	scope, err := r.Authorize(ctx, input.ProfileID, iam.ActionInvitationCreate)
+	if err != nil {
 		return nil, types.InviteUserOutput{}, err
 	}
 
-	invitation, err := r.iamSvc.OrganizationService.InviteUser(ctx, &iam.CreateInvitationRequest{
+	invitation, err := r.iamSvc.OrganizationService.InviteUser(ctx, scope, &iam.CreateInvitationRequest{
 		OrganizationID: input.OrganizationID,
 		ProfileID:      input.ProfileID,
 	})
@@ -4005,15 +4006,13 @@ func (r *Resolver) RecordAccessReviewEntryDecisionsTool(ctx context.Context, req
 	// Authorize each entry individually to prevent cross-org bypass.
 	var scope *coredata.Scope
 
-	for i, d := range input.Decisions {
+	for _, d := range input.Decisions {
 		authorizedScope, err := r.Authorize(ctx, d.AccessReviewEntryID, accessreview.ActionEntryDecide)
 		if err != nil {
 			return nil, types.RecordAccessReviewEntryDecisionsOutput{}, err
 		}
 
-		if i == 0 {
-			scope = authorizedScope
-		}
+		scope = coredata.MergeScopes(scope, authorizedScope)
 	}
 
 	identity := authn.IdentityFromContext(ctx)
@@ -4515,7 +4514,8 @@ func (r *Resolver) UpdateOrganizationContextTool(ctx context.Context, req *mcp.C
 }
 
 func (r *Resolver) GetAuditLogEntryTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAuditLogEntryInput) (*mcp.CallToolResult, types.GetAuditLogEntryOutput, error) {
-	if _, err := r.Authorize(ctx, input.ID, iam.ActionAuditLogEntryGet); err != nil {
+	scope, err := r.Authorize(ctx, input.ID, iam.ActionAuditLogEntryGet)
+	if err != nil {
 		return nil, types.GetAuditLogEntryOutput{}, err
 	}
 
@@ -4524,8 +4524,14 @@ func (r *Resolver) GetAuditLogEntryTool(ctx context.Context, req *mcp.CallToolRe
 		panic(fmt.Errorf("cannot get audit log entry: %w", err))
 	}
 
+	changes, err := r.iamSvc.OrganizationService.ListAuditLogChanges(ctx, scope, input.ID)
+	if err != nil {
+		panic(fmt.Errorf("cannot list audit log changes: %w", err))
+	}
+
 	return nil, types.GetAuditLogEntryOutput{
 		AuditLogEntry: types.NewAuditLogEntry(entry),
+		Changes:       types.NewAuditLogChanges(changes),
 	}, nil
 }
 
@@ -6678,11 +6684,12 @@ func (r *Resolver) GetSCIMConfigurationTool(ctx context.Context, req *mcp.CallTo
 }
 
 func (r *Resolver) CreateSCIMConfigurationTool(ctx context.Context, req *mcp.CallToolRequest, input *types.CreateSCIMConfigurationInput) (*mcp.CallToolResult, types.CreateSCIMConfigurationOutput, error) {
-	if _, err := r.Authorize(ctx, input.OrganizationID, iam.ActionSCIMConfigurationCreate); err != nil {
+	scope, err := r.Authorize(ctx, input.OrganizationID, iam.ActionSCIMConfigurationCreate)
+	if err != nil {
 		return nil, types.CreateSCIMConfigurationOutput{}, err
 	}
 
-	config, bridge, token, err := r.iamSvc.OrganizationService.CreateSCIMConfiguration(ctx, input.OrganizationID, input.ConnectorID)
+	config, bridge, token, err := r.iamSvc.OrganizationService.CreateSCIMConfiguration(ctx, scope, input.OrganizationID, input.ConnectorID)
 	if err != nil {
 		return nil, types.CreateSCIMConfigurationOutput{}, fmt.Errorf("cannot create SCIM configuration: %w", err)
 	}
@@ -6700,11 +6707,12 @@ func (r *Resolver) CreateSCIMConfigurationTool(ctx context.Context, req *mcp.Cal
 }
 
 func (r *Resolver) DeleteSCIMConfigurationTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteSCIMConfigurationInput) (*mcp.CallToolResult, types.DeleteSCIMConfigurationOutput, error) {
-	if _, err := r.Authorize(ctx, input.OrganizationID, iam.ActionSCIMConfigurationDelete); err != nil {
+	scope, err := r.Authorize(ctx, input.OrganizationID, iam.ActionSCIMConfigurationDelete)
+	if err != nil {
 		return nil, types.DeleteSCIMConfigurationOutput{}, err
 	}
 
-	err := r.iamSvc.OrganizationService.DeleteSCIMConfiguration(ctx, input.OrganizationID, input.ScimConfigurationID)
+	err = r.iamSvc.OrganizationService.DeleteSCIMConfiguration(ctx, scope, input.OrganizationID, input.ScimConfigurationID)
 	if err != nil {
 		return nil, types.DeleteSCIMConfigurationOutput{}, fmt.Errorf("cannot delete SCIM configuration: %w", err)
 	}
@@ -6713,11 +6721,12 @@ func (r *Resolver) DeleteSCIMConfigurationTool(ctx context.Context, req *mcp.Cal
 }
 
 func (r *Resolver) RegenerateSCIMTokenTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RegenerateSCIMTokenInput) (*mcp.CallToolResult, types.RegenerateSCIMTokenOutput, error) {
-	if _, err := r.Authorize(ctx, input.ScimConfigurationID, iam.ActionSCIMConfigurationUpdate); err != nil {
+	scope, err := r.Authorize(ctx, input.ScimConfigurationID, iam.ActionSCIMConfigurationUpdate)
+	if err != nil {
 		return nil, types.RegenerateSCIMTokenOutput{}, err
 	}
 
-	config, token, err := r.iamSvc.OrganizationService.RegenerateSCIMToken(ctx, input.OrganizationID, input.ScimConfigurationID)
+	config, token, err := r.iamSvc.OrganizationService.RegenerateSCIMToken(ctx, scope, input.OrganizationID, input.ScimConfigurationID)
 	if err != nil {
 		return nil, types.RegenerateSCIMTokenOutput{}, fmt.Errorf("cannot regenerate SCIM token: %w", err)
 	}
@@ -6746,11 +6755,12 @@ func (r *Resolver) GetSCIMBridgeTool(ctx context.Context, req *mcp.CallToolReque
 }
 
 func (r *Resolver) UpdateSCIMBridgeTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateSCIMBridgeInput) (*mcp.CallToolResult, types.UpdateSCIMBridgeOutput, error) {
-	if _, err := r.Authorize(ctx, input.ScimBridgeID, iam.ActionSCIMBridgeUpdate); err != nil {
+	scope, err := r.Authorize(ctx, input.ScimBridgeID, iam.ActionSCIMBridgeUpdate)
+	if err != nil {
 		return nil, types.UpdateSCIMBridgeOutput{}, err
 	}
 
-	bridge, err := r.iamSvc.OrganizationService.UpdateSCIMBridge(ctx, input.OrganizationID, input.ScimBridgeID, input.ExcludedUserNames)
+	bridge, err := r.iamSvc.OrganizationService.UpdateSCIMBridge(ctx, scope, input.OrganizationID, input.ScimBridgeID, input.ExcludedUserNames)
 	if err != nil {
 		return nil, types.UpdateSCIMBridgeOutput{}, fmt.Errorf("cannot update SCIM bridge: %w", err)
 	}
@@ -6759,11 +6769,12 @@ func (r *Resolver) UpdateSCIMBridgeTool(ctx context.Context, req *mcp.CallToolRe
 }
 
 func (r *Resolver) ReactivateSCIMBridgeTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ReactivateSCIMBridgeInput) (*mcp.CallToolResult, types.ReactivateSCIMBridgeOutput, error) {
-	if _, err := r.Authorize(ctx, input.ScimBridgeID, iam.ActionSCIMBridgeUpdate); err != nil {
+	scope, err := r.Authorize(ctx, input.ScimBridgeID, iam.ActionSCIMBridgeUpdate)
+	if err != nil {
 		return nil, types.ReactivateSCIMBridgeOutput{}, err
 	}
 
-	bridge, err := r.iamSvc.OrganizationService.ReactivateSCIMBridge(ctx, input.ScimBridgeID)
+	bridge, err := r.iamSvc.OrganizationService.ReactivateSCIMBridge(ctx, scope, input.ScimBridgeID)
 	if err != nil {
 		if _, ok := errors.AsType[*iam.ErrSCIMBridgeNotFound](err); ok {
 			return nil, types.ReactivateSCIMBridgeOutput{}, fmt.Errorf("SCIM bridge %s not found", input.ScimBridgeID)
@@ -8677,11 +8688,12 @@ func (r *Resolver) GetMailingListTool(ctx context.Context, req *mcp.CallToolRequ
 }
 
 func (r *Resolver) UpdateMailingListTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateMailingListInput) (*mcp.CallToolResult, types.UpdateMailingListOutput, error) {
-	if _, err := r.Authorize(ctx, input.ID, management.ActionMailingListUpdate); err != nil {
+	scope, err := r.Authorize(ctx, input.ID, management.ActionMailingListUpdate)
+	if err != nil {
 		return nil, types.UpdateMailingListOutput{}, err
 	}
 
-	mailingList, err := r.mailman.UpdateMailingList(ctx, input.ID, input.ReplyTo)
+	mailingList, err := r.mailman.UpdateMailingList(ctx, scope, input.ID, input.ReplyTo)
 	if err != nil {
 		return nil, types.UpdateMailingListOutput{}, fmt.Errorf("cannot update mailing list: %w", err)
 	}
@@ -8716,12 +8728,14 @@ func (r *Resolver) ListMailingListSubscribersTool(ctx context.Context, req *mcp.
 }
 
 func (r *Resolver) AddMailingListSubscriberTool(ctx context.Context, req *mcp.CallToolRequest, input *types.AddMailingListSubscriberInput) (*mcp.CallToolResult, types.AddMailingListSubscriberOutput, error) {
-	if _, err := r.Authorize(ctx, input.MailingListID, management.ActionMailingListSubscriberCreate); err != nil {
+	scope, err := r.Authorize(ctx, input.MailingListID, management.ActionMailingListSubscriberCreate)
+	if err != nil {
 		return nil, types.AddMailingListSubscriberOutput{}, err
 	}
 
 	subscriber, err := r.mailman.CreateSubscriber(
 		ctx,
+		scope,
 		&mailman.CreateSubscriberRequest{
 			MailingListID: input.MailingListID,
 			Email:         input.Email,
@@ -8739,11 +8753,12 @@ func (r *Resolver) AddMailingListSubscriberTool(ctx context.Context, req *mcp.Ca
 }
 
 func (r *Resolver) DeleteMailingListSubscriberTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteMailingListSubscriberInput) (*mcp.CallToolResult, types.DeleteMailingListSubscriberOutput, error) {
-	if _, err := r.Authorize(ctx, input.ID, management.ActionMailingListSubscriberDelete); err != nil {
+	scope, err := r.Authorize(ctx, input.ID, management.ActionMailingListSubscriberDelete)
+	if err != nil {
 		return nil, types.DeleteMailingListSubscriberOutput{}, err
 	}
 
-	if err := r.mailman.DeleteSubscriber(ctx, input.ID); err != nil {
+	if err := r.mailman.DeleteSubscriber(ctx, scope, input.ID); err != nil {
 		return nil, types.DeleteMailingListSubscriberOutput{}, fmt.Errorf("cannot delete mailing list subscriber: %w", err)
 	}
 
@@ -8779,12 +8794,14 @@ func (r *Resolver) ListMailingListUpdatesTool(ctx context.Context, req *mcp.Call
 }
 
 func (r *Resolver) AddMailingListUpdateTool(ctx context.Context, req *mcp.CallToolRequest, input *types.AddMailingListUpdateInput) (*mcp.CallToolResult, types.AddMailingListUpdateOutput, error) {
-	if _, err := r.Authorize(ctx, input.MailingListID, management.ActionMailingListUpdateCreate); err != nil {
+	scope, err := r.Authorize(ctx, input.MailingListID, management.ActionMailingListUpdateCreate)
+	if err != nil {
 		return nil, types.AddMailingListUpdateOutput{}, err
 	}
 
 	update, err := r.mailman.CreateMailingListUpdate(
 		ctx,
+		scope,
 		&mailman.CreateMailingListUpdateRequest{
 			MailingListID: input.MailingListID,
 			Title:         input.Title,
@@ -8801,12 +8818,14 @@ func (r *Resolver) AddMailingListUpdateTool(ctx context.Context, req *mcp.CallTo
 }
 
 func (r *Resolver) UpdateMailingListUpdateTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateMailingListUpdateInput) (*mcp.CallToolResult, types.UpdateMailingListUpdateOutput, error) {
-	if _, err := r.Authorize(ctx, input.ID, management.ActionMailingListUpdateUpdate); err != nil {
+	scope, err := r.Authorize(ctx, input.ID, management.ActionMailingListUpdateUpdate)
+	if err != nil {
 		return nil, types.UpdateMailingListUpdateOutput{}, err
 	}
 
 	update, err := r.mailman.UpdateMailingListUpdate(
 		ctx,
+		scope,
 		&mailman.UpdateMailingListUpdateRequest{
 			ID:    input.ID,
 			Title: input.Title,
@@ -8823,11 +8842,12 @@ func (r *Resolver) UpdateMailingListUpdateTool(ctx context.Context, req *mcp.Cal
 }
 
 func (r *Resolver) SendMailingListUpdateTool(ctx context.Context, req *mcp.CallToolRequest, input *types.SendMailingListUpdateInput) (*mcp.CallToolResult, types.SendMailingListUpdateOutput, error) {
-	if _, err := r.Authorize(ctx, input.ID, management.ActionMailingListUpdateSend); err != nil {
+	scope, err := r.Authorize(ctx, input.ID, management.ActionMailingListUpdateSend)
+	if err != nil {
 		return nil, types.SendMailingListUpdateOutput{}, err
 	}
 
-	update, err := r.mailman.SendMailingListUpdate(ctx, input.ID)
+	update, err := r.mailman.SendMailingListUpdate(ctx, scope, input.ID)
 	if err != nil {
 		return nil, types.SendMailingListUpdateOutput{}, fmt.Errorf("cannot send mailing list update: %w", err)
 	}
@@ -8838,11 +8858,12 @@ func (r *Resolver) SendMailingListUpdateTool(ctx context.Context, req *mcp.CallT
 }
 
 func (r *Resolver) DeleteMailingListUpdateTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteMailingListUpdateInput) (*mcp.CallToolResult, types.DeleteMailingListUpdateOutput, error) {
-	if _, err := r.Authorize(ctx, input.ID, management.ActionMailingListUpdateDelete); err != nil {
+	scope, err := r.Authorize(ctx, input.ID, management.ActionMailingListUpdateDelete)
+	if err != nil {
 		return nil, types.DeleteMailingListUpdateOutput{}, err
 	}
 
-	if err := r.mailman.DeleteMailingListUpdate(ctx, input.ID); err != nil {
+	if err := r.mailman.DeleteMailingListUpdate(ctx, scope, input.ID); err != nil {
 		return nil, types.DeleteMailingListUpdateOutput{}, fmt.Errorf("cannot delete mailing list update: %w", err)
 	}
 

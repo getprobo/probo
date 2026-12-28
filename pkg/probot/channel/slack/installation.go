@@ -206,12 +206,12 @@ func (s *InstallationService) RememberTeamName(
 
 	var saved bool
 
-	err = s.pg.WithConn(
+	err = s.pg.WithTx(
 		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
+		func(ctx context.Context, tx pg.Tx) error {
 			var updateErr error
 
-			saved, updateErr = installation.UpdateTeamName(ctx, conn, scope)
+			saved, updateErr = installation.UpdateTeamName(ctx, tx, scope)
 
 			return updateErr
 		},

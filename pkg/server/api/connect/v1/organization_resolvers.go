@@ -127,7 +127,8 @@ func (r *mutationResolver) CreateOrganization(ctx context.Context, input types.C
 
 // UpdateOrganization is the resolver for the updateOrganization field.
 func (r *mutationResolver) UpdateOrganization(ctx context.Context, input types.UpdateOrganizationInput) (*types.UpdateOrganizationPayload, error) {
-	if _, err := r.authorize(ctx, input.OrganizationID, iam.ActionOrganizationUpdate); err != nil {
+	scope, err := r.authorize(ctx, input.OrganizationID, iam.ActionOrganizationUpdate)
+	if err != nil {
 		return nil, err
 	}
 
@@ -156,6 +157,7 @@ func (r *mutationResolver) UpdateOrganization(ctx context.Context, input types.U
 
 	organization, err := r.iam.OrganizationService.UpdateOrganization(
 		ctx,
+		scope,
 		input.OrganizationID,
 		req,
 	)
@@ -191,11 +193,12 @@ func (r *mutationResolver) DeleteOrganization(ctx context.Context, input types.D
 
 // DeleteOrganizationHorizontalLogo is the resolver for the deleteOrganizationHorizontalLogo field.
 func (r *mutationResolver) DeleteOrganizationHorizontalLogo(ctx context.Context, input types.DeleteOrganizationHorizontalLogoInput) (*types.DeleteOrganizationHorizontalLogoPayload, error) {
-	if _, err := r.authorize(ctx, input.OrganizationID, iam.ActionOrganizationUpdate); err != nil {
+	scope, err := r.authorize(ctx, input.OrganizationID, iam.ActionOrganizationUpdate)
+	if err != nil {
 		return nil, err
 	}
 
-	organization, err := r.iam.OrganizationService.DeleteHorizontalLogo(ctx, input.OrganizationID)
+	organization, err := r.iam.OrganizationService.DeleteHorizontalLogo(ctx, scope, input.OrganizationID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot delete organization horizontal logo", log.Error(err))
 		return nil, gqlx.Internal(ctx)

@@ -612,7 +612,7 @@ INSERT INTO cookie_banners (
 		"updated_at":                     b.UpdatedAt,
 	}
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cookie_banners", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_cookie_banners_unique_active_origin" {
@@ -670,7 +670,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "cookie_banners", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_cookie_banners_unique_active_origin" {
@@ -713,7 +713,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "cookie_banners", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update cookie banner show_branding: %w", err)
 	}
@@ -744,7 +744,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": b.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cookie_banners", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete cookie banner: %w", err)
 	}

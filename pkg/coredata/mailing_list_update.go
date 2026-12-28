@@ -135,7 +135,7 @@ INSERT INTO mailing_list_updates (
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "mailing_list_updates", q, args)
 
 	return err
 }
@@ -163,7 +163,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	tag, err := conn.Exec(ctx, q, args)
+	tag, err := execRecorded(ctx, conn, scope, "mailing_list_updates", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update mailing list update: %w", err)
 	}
@@ -189,7 +189,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "mailing_list_updates", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete mailing list update: %w", err)
 	}

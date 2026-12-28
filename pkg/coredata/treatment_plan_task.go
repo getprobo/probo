@@ -121,7 +121,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "treatment_plans_tasks", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update treatment plan task: %w", err)
 	}
@@ -167,7 +167,7 @@ VALUES (
 		"created_at":        m.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "treatment_plans_tasks", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "treatment_plans_tasks_pkey" {
@@ -206,7 +206,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "treatment_plans_tasks", q, args); err != nil {
 		return fmt.Errorf("cannot delete treatment plan task: %w", err)
 	}
 

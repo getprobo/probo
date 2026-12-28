@@ -518,7 +518,7 @@ VALUES (
 		"auto_rejected_at":       s.AutoRejectedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_suggestions", q, args); err != nil {
 		return fmt.Errorf("cannot insert document suggestion: %w", err)
 	}
 
@@ -584,7 +584,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "document_suggestions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update document suggestion: %w", err)
 	}
@@ -640,7 +640,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_suggestions", q, args); err != nil {
 		return fmt.Errorf("cannot mark document suggestions seen: %w", err)
 	}
 
@@ -705,7 +705,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "document_suggestions", q, args)
 	if err != nil {
 		return nil, fmt.Errorf("cannot auto-reject document suggestions: %w", err)
 	}
@@ -775,7 +775,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "document_suggestions", q, args)
 	if err != nil {
 		return nil, fmt.Errorf("cannot reopen document suggestions: %w", err)
 	}

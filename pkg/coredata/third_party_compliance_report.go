@@ -292,7 +292,7 @@ VALUES (
 		"updated_at":      vcr.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_compliance_reports", q, args)
 
 	return err
 }
@@ -319,7 +319,7 @@ RETURNING report_file_id
 
 	var vcrFileId *gid.GID
 
-	err := conn.QueryRow(ctx, q, args).Scan(&vcrFileId)
+	err := queryRowRecorded(ctx, conn, scope, "third_party_compliance_reports", q, args).Scan(&vcrFileId)
 	if err != nil {
 		return fmt.Errorf("cannot delete thirdParty compliance report: %w", err)
 	}

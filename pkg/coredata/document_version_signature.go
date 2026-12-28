@@ -338,7 +338,7 @@ INSERT INTO document_version_signatures (
 		"updated_at":              pvs.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_signatures", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "policy_version_signatures_policy_version_id_signed_by_key" {
@@ -457,7 +457,7 @@ WHERE
 
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_signatures", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update document version signature: %w", err)
 	}
@@ -483,7 +483,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": documentVersionSignatureID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_signatures", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete document version signature: %w", err)
 	}
@@ -513,7 +513,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_version_signatures", q, args); err != nil {
 		return fmt.Errorf("cannot delete requested document version signatures: %w", err)
 	}
 
@@ -554,7 +554,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_version_signatures", q, args); err != nil {
 		return fmt.Errorf("cannot move requested document version signatures to the newly published version: %w", err)
 	}
 
@@ -593,7 +593,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "document_version_signatures", q, args)
 	if err != nil {
 		return nil, fmt.Errorf("cannot delete requested document version signatures from previous major versions: %w", err)
 	}
@@ -685,7 +685,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_version_signatures", q, args); err != nil {
 		return fmt.Errorf("cannot delete requested document version signatures: %w", err)
 	}
 

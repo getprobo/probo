@@ -41,6 +41,9 @@ models:
   EmailAddr:
     model:
       - "go.probo.inc/probo/pkg/server/gqlx/types/mail.AddrScalar"
+  JSON:
+    model:
+      - "go.probo.inc/probo/pkg/server/gqlx/types/json.JSONScalar"
   ProbotIdentityBinding:
     model:
       - "go.probo.inc/probo/pkg/server/api/console/v1/types.ProbotIdentityBinding"

@@ -75,7 +75,7 @@ VALUES (
 		"created_at":      arf.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "audits_report_files", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 			switch pgErr.ConstraintName {
@@ -112,7 +112,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "audits_report_files", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete audit report file: %w", err)
 	}

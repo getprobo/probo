@@ -632,7 +632,7 @@ INSERT INTO assets (
 		"updated_at":           a.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "assets", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert asset: %w", err)
 	}
@@ -1002,7 +1002,7 @@ RETURNING
 		"updated_ats":           updatedAts,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "assets", q, args)
 	if err != nil {
 		return nil, fmt.Errorf("cannot upsert assets: %w", err)
 	}
@@ -1135,7 +1135,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "assets", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update asset: %w", err)
 	}
@@ -1195,7 +1195,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "assets", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot deactivate asset: %w", err)
 	}
@@ -1231,7 +1231,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": a.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "assets", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete asset: %w", err)
 	}
@@ -1598,7 +1598,7 @@ GROUP BY
 // assets stay out. The returned rows are the ones that changed.
 func (a *Assets) UpdateDiscoveredRegionStatus(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	organizationID gid.GID,
 	accountID gid.GID,
@@ -1657,7 +1657,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "assets", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update discovered asset region: %w", err)
 	}

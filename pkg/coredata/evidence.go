@@ -116,7 +116,7 @@ func (e *Evidence) AuthorizationAttributes(
 
 func (e *Evidence) Upsert(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -180,7 +180,7 @@ RETURNING id;
 
 	var id gid.GID
 
-	err := conn.QueryRow(ctx, q, args).Scan(&id)
+	err := queryRowRecorded(ctx, conn, scope, "evidences", q, args).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = conn.QueryRow(
 			ctx,
@@ -262,7 +262,7 @@ VALUES (
 		"description_processing_started_at": e.DescriptionProcessingStartedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "evidences", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "evidences_reference_id_key" {
@@ -638,7 +638,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "evidences", q, args)
 	if err != nil {
 		return err
 	}
@@ -668,7 +668,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"evidence_id": e.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "evidences", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete evidence: %w", err)
 	}

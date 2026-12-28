@@ -16,6 +16,7 @@ scalar CursorKey
 scalar Datetime
 scalar Upload
 scalar EmailAddr
+scalar JSON
 scalar OAuth2Scope
 scalar Map
 

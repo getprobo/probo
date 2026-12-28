@@ -249,7 +249,7 @@ INSERT INTO risk_analysis_threats (
 		"updated_at":               t.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risk_analysis_threats", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "risk_analysis_threats_unique_name" {
 			return ErrResourceAlreadyExists
@@ -283,7 +283,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "risk_analysis_threats", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update risk threat: %w", err)
 	}
@@ -305,7 +305,7 @@ WHERE
 	q = fmt.Sprintf(q, scope.SQLFragment())
 	args := pgx.StrictNamedArgs{"id": id}
 	maps.Copy(args, scope.SQLArguments())
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risk_analysis_threats", q, args)
 
 	return err
 }

@@ -19,7 +19,8 @@ import (
 
 // CreateSAMLConfiguration is the resolver for the createSAMLConfiguration field.
 func (r *mutationResolver) CreateSAMLConfiguration(ctx context.Context, input types.CreateSAMLConfigurationInput) (*types.CreateSAMLConfigurationPayload, error) {
-	if _, err := r.authorize(ctx, input.OrganizationID, iam.ActionSAMLConfigurationCreate); err != nil {
+	scope, err := r.authorize(ctx, input.OrganizationID, iam.ActionSAMLConfigurationCreate)
+	if err != nil {
 		return nil, err
 	}
 
@@ -41,6 +42,7 @@ func (r *mutationResolver) CreateSAMLConfiguration(ctx context.Context, input ty
 
 	samlConfiguration, err := r.iam.OrganizationService.CreateSAMLConfiguration(
 		ctx,
+		scope,
 		input.OrganizationID,
 		req,
 	)
@@ -64,7 +66,8 @@ func (r *mutationResolver) CreateSAMLConfiguration(ctx context.Context, input ty
 
 // UpdateSAMLConfiguration is the resolver for the updateSAMLConfiguration field.
 func (r *mutationResolver) UpdateSAMLConfiguration(ctx context.Context, input types.UpdateSAMLConfigurationInput) (*types.UpdateSAMLConfigurationPayload, error) {
-	if _, err := r.authorize(ctx, input.SamlConfigurationID, iam.ActionSAMLConfigurationUpdate); err != nil {
+	scope, err := r.authorize(ctx, input.SamlConfigurationID, iam.ActionSAMLConfigurationUpdate)
+	if err != nil {
 		return nil, err
 	}
 
@@ -85,6 +88,7 @@ func (r *mutationResolver) UpdateSAMLConfiguration(ctx context.Context, input ty
 
 	samlConfiguration, err := r.iam.OrganizationService.UpdateSAMLConfiguration(
 		ctx,
+		scope,
 		input.OrganizationID,
 		input.SamlConfigurationID,
 		req,
@@ -101,11 +105,12 @@ func (r *mutationResolver) UpdateSAMLConfiguration(ctx context.Context, input ty
 
 // DeleteSAMLConfiguration is the resolver for the deleteSAMLConfiguration field.
 func (r *mutationResolver) DeleteSAMLConfiguration(ctx context.Context, input types.DeleteSAMLConfigurationInput) (*types.DeleteSAMLConfigurationPayload, error) {
-	if _, err := r.authorize(ctx, input.OrganizationID, iam.ActionSAMLConfigurationDelete); err != nil {
+	scope, err := r.authorize(ctx, input.OrganizationID, iam.ActionSAMLConfigurationDelete)
+	if err != nil {
 		return nil, err
 	}
 
-	err := r.iam.OrganizationService.DeleteSAMLConfiguration(ctx, input.OrganizationID, input.SamlConfigurationID)
+	err = r.iam.OrganizationService.DeleteSAMLConfiguration(ctx, scope, input.OrganizationID, input.SamlConfigurationID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot delete saml configuration", log.Error(err))
 		return nil, gqlx.Internal(ctx)

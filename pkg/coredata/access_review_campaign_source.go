@@ -148,7 +148,7 @@ RETURNING id
 		"updated_at":                s.UpdatedAt,
 	}
 
-	if err := conn.QueryRow(ctx, q, args).Scan(&s.ID); err != nil {
+	if err := queryRowRecorded(ctx, conn, scope, "access_review_campaign_sources", q, args).Scan(&s.ID); err != nil {
 		return fmt.Errorf("cannot upsert campaign source: %w", err)
 	}
 
@@ -287,7 +287,7 @@ WHEN NOT MATCHED BY SOURCE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "access_review_campaign_sources", q, args); err != nil {
 		return fmt.Errorf("cannot merge campaign sources: %w", err)
 	}
 
@@ -364,7 +364,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "access_review_campaign_sources", q, args); err != nil {
 		return fmt.Errorf("cannot delete campaign source: %w", err)
 	}
 

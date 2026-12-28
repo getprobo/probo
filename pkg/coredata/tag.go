@@ -465,7 +465,7 @@ ORDER BY
 // names must be unique.
 func (ts *Tags) UpsertByOrganizationAndNames(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	organizationID gid.GID,
 	names []string,
@@ -482,68 +482,29 @@ func (ts *Tags) UpsertByOrganizationAndNames(
 		ids[i] = gid.New(scope.GetTenantID(), TagEntityType).String()
 	}
 
-	q := `
-WITH incoming AS (
-	SELECT id, name
-	FROM unnest(@ids::text[], @names::text[]) AS incoming(id, name)
-),
-inserted AS (
-	INSERT INTO tags (
-		tenant_id,
-		id,
-		organization_id,
-		name,
-		color,
-		created_at,
-		updated_at
-	)
-	SELECT
-		@tenant_id,
-		incoming.id,
-		@organization_id,
-		incoming.name,
-		NULL,
-		@now,
-		@now
-	FROM incoming
-	ON CONFLICT (organization_id, name) DO NOTHING
-	RETURNING
-		id,
-		organization_id,
-		name,
-		color,
-		created_at,
-		updated_at
-)
-SELECT
+	insertQuery := `
+INSERT INTO tags (
+	tenant_id,
 	id,
 	organization_id,
 	name,
 	color,
 	created_at,
 	updated_at
-FROM inserted
-UNION ALL
+)
 SELECT
-	tags.id,
-	tags.organization_id,
-	tags.name,
-	tags.color,
-	tags.created_at,
-	tags.updated_at
-FROM tags
-INNER JOIN incoming ON incoming.name = tags.name
-WHERE
-	tags.organization_id = @organization_id
-	AND tags.tenant_id = @tenant_id
-	AND NOT EXISTS (
-		SELECT 1
-		FROM inserted
-		WHERE inserted.name = tags.name
-	)
+	@tenant_id,
+	incoming.id,
+	@organization_id,
+	incoming.name,
+	NULL,
+	@now,
+	@now
+FROM unnest(@ids::text[], @names::text[]) AS incoming(id, name)
+ON CONFLICT (organization_id, name) DO NOTHING
 `
 
-	args := pgx.StrictNamedArgs{
+	insertArgs := pgx.StrictNamedArgs{
 		"tenant_id":       scope.GetTenantID(),
 		"organization_id": organizationID,
 		"ids":             ids,
@@ -551,9 +512,36 @@ WHERE
 		"now":             now,
 	}
 
+	if _, err := execRecorded(ctx, conn, scope, "tags", insertQuery, insertArgs); err != nil {
+		return fmt.Errorf("cannot upsert tags: %w", err)
+	}
+
+	q := `
+SELECT
+	id,
+	organization_id,
+	name,
+	color,
+	created_at,
+	updated_at
+FROM tags
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND name = ANY(@names::text[])
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+		"names":           names,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return fmt.Errorf("cannot upsert tags: %w", err)
+		return fmt.Errorf("cannot query upserted tags: %w", err)
 	}
 
 	tags, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Tag])
@@ -568,7 +556,7 @@ WHERE
 
 func (t *Tag) Insert(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -602,7 +590,7 @@ VALUES (
 		"updated_at":      t.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "tags", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "tags_organization_id_name_key" {
@@ -618,7 +606,7 @@ VALUES (
 
 func (t *Tag) Update(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -642,7 +630,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "tags", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "tags_organization_id_name_key" {
@@ -662,7 +650,7 @@ WHERE
 
 func (t *Tag) Delete(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -677,7 +665,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": t.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "tags", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete tag: %w", err)
 	}

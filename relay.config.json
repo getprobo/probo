@@ -25,7 +25,8 @@
         "CursorKey": "string",
         "TimeSpan": "string",
         "BigInt": "number",
-        "EmailAddr": "string"
+        "EmailAddr": "string",
+        "JSON": "unknown"
       }
     },
     "iam": {
@@ -41,6 +42,7 @@
         "TimeSpan": "string",
         "BigInt": "number",
         "EmailAddr": "string",
+        "JSON": "unknown",
         "OAuth2Scope": "string",
         "Map": "Record<string, string>"
       }
@@ -67,7 +69,8 @@
         "CursorKey": "string",
         "TimeSpan": "string",
         "BigInt": "number",
-        "EmailAddr": "string"
+        "EmailAddr": "string",
+        "JSON": "unknown"
       }
     },
     "employeeportaliam": {
@@ -83,6 +86,7 @@
         "TimeSpan": "string",
         "BigInt": "number",
         "EmailAddr": "string",
+        "JSON": "unknown",
         "OAuth2Scope": "string",
         "Map": "Record<string, string>"
       }

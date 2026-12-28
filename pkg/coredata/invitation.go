@@ -87,7 +87,7 @@ VALUES (
 		"created_at":      i.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, query, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_invitations", query, args)
 	if err != nil {
 		return fmt.Errorf("cannot create invitation: %w", err)
 	}
@@ -252,7 +252,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, query, args)
+	result, err := execRecorded(ctx, conn, scope, "iam_invitations", query, args)
 	if err != nil {
 		return fmt.Errorf("cannot update invitation: %w", err)
 	}
@@ -280,7 +280,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, query, args)
+	result, err := execRecorded(ctx, conn, scope, "iam_invitations", query, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete invitation: %w", err)
 	}
@@ -348,7 +348,7 @@ WHERE
 
 func (i *Invitations) ExpireByUserID(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	userID gid.GID,
 	filter *InvitationFilter,
@@ -372,7 +372,7 @@ func (i *Invitations) ExpireByUserID(
 	maps.Copy(args, scope.SQLArguments())
 	maps.Copy(args, filter.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "iam_invitations", q, args); err != nil {
 		return fmt.Errorf("cannot expire invitations: %w", err)
 	}
 

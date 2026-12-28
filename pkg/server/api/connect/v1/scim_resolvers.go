@@ -27,11 +27,12 @@ func (r *connectorResolver) Permission(ctx context.Context, obj *types.Connector
 
 // CreateSCIMConfiguration is the resolver for the createSCIMConfiguration field.
 func (r *mutationResolver) CreateSCIMConfiguration(ctx context.Context, input types.CreateSCIMConfigurationInput) (*types.CreateSCIMConfigurationPayload, error) {
-	if _, err := r.authorize(ctx, input.OrganizationID, iam.ActionSCIMConfigurationCreate); err != nil {
+	scope, err := r.authorize(ctx, input.OrganizationID, iam.ActionSCIMConfigurationCreate)
+	if err != nil {
 		return nil, err
 	}
 
-	config, scimBridge, token, err := r.iam.OrganizationService.CreateSCIMConfiguration(ctx, input.OrganizationID, input.ConnectorID)
+	config, scimBridge, token, err := r.iam.OrganizationService.CreateSCIMConfiguration(ctx, scope, input.OrganizationID, input.ConnectorID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceInUse) {
 			return nil, gqlx.Conflict(ctx, err)
@@ -62,11 +63,12 @@ func (r *mutationResolver) CreateSCIMConfiguration(ctx context.Context, input ty
 
 // DeleteSCIMConfiguration is the resolver for the deleteSCIMConfiguration field.
 func (r *mutationResolver) DeleteSCIMConfiguration(ctx context.Context, input types.DeleteSCIMConfigurationInput) (*types.DeleteSCIMConfigurationPayload, error) {
-	if _, err := r.authorize(ctx, input.OrganizationID, iam.ActionSCIMConfigurationDelete); err != nil {
+	scope, err := r.authorize(ctx, input.OrganizationID, iam.ActionSCIMConfigurationDelete)
+	if err != nil {
 		return nil, err
 	}
 
-	err := r.iam.OrganizationService.DeleteSCIMConfiguration(ctx, input.OrganizationID, input.ScimConfigurationID)
+	err = r.iam.OrganizationService.DeleteSCIMConfiguration(ctx, scope, input.OrganizationID, input.ScimConfigurationID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot delete scim configuration", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -77,11 +79,12 @@ func (r *mutationResolver) DeleteSCIMConfiguration(ctx context.Context, input ty
 
 // RegenerateSCIMToken is the resolver for the regenerateSCIMToken field.
 func (r *mutationResolver) RegenerateSCIMToken(ctx context.Context, input types.RegenerateSCIMTokenInput) (*types.RegenerateSCIMTokenPayload, error) {
-	if _, err := r.authorize(ctx, input.ScimConfigurationID, iam.ActionSCIMConfigurationUpdate); err != nil {
+	scope, err := r.authorize(ctx, input.ScimConfigurationID, iam.ActionSCIMConfigurationUpdate)
+	if err != nil {
 		return nil, err
 	}
 
-	config, token, err := r.iam.OrganizationService.RegenerateSCIMToken(ctx, input.OrganizationID, input.ScimConfigurationID)
+	config, token, err := r.iam.OrganizationService.RegenerateSCIMToken(ctx, scope, input.OrganizationID, input.ScimConfigurationID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot regenerate scim token", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -95,11 +98,12 @@ func (r *mutationResolver) RegenerateSCIMToken(ctx context.Context, input types.
 
 // UpdateSCIMBridge is the resolver for the updateSCIMBridge field.
 func (r *mutationResolver) UpdateSCIMBridge(ctx context.Context, input types.UpdateSCIMBridgeInput) (*types.UpdateSCIMBridgePayload, error) {
-	if _, err := r.authorize(ctx, input.ScimBridgeID, iam.ActionSCIMBridgeUpdate); err != nil {
+	scope, err := r.authorize(ctx, input.ScimBridgeID, iam.ActionSCIMBridgeUpdate)
+	if err != nil {
 		return nil, err
 	}
 
-	bridge, err := r.iam.OrganizationService.UpdateSCIMBridge(ctx, input.OrganizationID, input.ScimBridgeID, input.ExcludedUserNames)
+	bridge, err := r.iam.OrganizationService.UpdateSCIMBridge(ctx, scope, input.OrganizationID, input.ScimBridgeID, input.ExcludedUserNames)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot update scim bridge excluded user names", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -112,11 +116,12 @@ func (r *mutationResolver) UpdateSCIMBridge(ctx context.Context, input types.Upd
 
 // ReactivateSCIMBridge is the resolver for the reactivateSCIMBridge field.
 func (r *mutationResolver) ReactivateSCIMBridge(ctx context.Context, input types.ReactivateSCIMBridgeInput) (*types.ReactivateSCIMBridgePayload, error) {
-	if _, err := r.authorize(ctx, input.ScimBridgeID, iam.ActionSCIMBridgeUpdate); err != nil {
+	scope, err := r.authorize(ctx, input.ScimBridgeID, iam.ActionSCIMBridgeUpdate)
+	if err != nil {
 		return nil, err
 	}
 
-	bridge, err := r.iam.OrganizationService.ReactivateSCIMBridge(ctx, input.ScimBridgeID)
+	bridge, err := r.iam.OrganizationService.ReactivateSCIMBridge(ctx, scope, input.ScimBridgeID)
 	if err != nil {
 		if _, ok := errors.AsType[*iam.ErrSCIMBridgeNotFound](err); ok {
 			return nil, gqlx.NotFound(ctx, err)

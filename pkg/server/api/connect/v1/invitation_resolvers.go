@@ -24,12 +24,14 @@ func (r *invitationResolver) Permission(ctx context.Context, obj *types.Invitati
 
 // InviteUser is the resolver for the inviteUser field.
 func (r *mutationResolver) InviteUser(ctx context.Context, input types.InviteUserInput) (*types.InviteUserPayload, error) {
-	if _, err := r.authorize(ctx, input.ProfileID, iam.ActionInvitationCreate); err != nil {
+	scope, err := r.authorize(ctx, input.ProfileID, iam.ActionInvitationCreate)
+	if err != nil {
 		return nil, err
 	}
 
 	invitation, err := r.iam.OrganizationService.InviteUser(
 		ctx,
+		scope,
 		&iam.CreateInvitationRequest{
 			OrganizationID: input.OrganizationID,
 			ProfileID:      input.ProfileID,

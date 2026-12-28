@@ -180,7 +180,7 @@ func (s *ApprovalService) BulkPublishVersions(
 
 				result, err := s.svc.publish(
 					ctx,
-					scope,
+					scope.ForResource(documentID),
 					tx,
 					PublishDocumentRequest{
 						DocumentID:           documentID,

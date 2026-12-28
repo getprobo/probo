@@ -306,7 +306,7 @@ VALUES (
 		"updated_at":      c.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "access_review_campaigns", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert access_review_campaign: %w", err)
 	}
@@ -345,7 +345,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "access_review_campaigns", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update access_review_campaign: %w", err)
 	}
@@ -371,7 +371,7 @@ WHERE %s AND id = @id
 	args := pgx.StrictNamedArgs{"id": c.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "access_review_campaigns", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete access_review_campaign: %w", err)
 	}

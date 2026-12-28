@@ -1327,11 +1327,15 @@ func (r *mutationResolver) RecordAccessReviewEntryDecisions(ctx context.Context,
 	}
 
 	// Authorize each entry individually to prevent cross-org bypass.
+	var scope *coredata.Scope
+
 	for _, d := range input.Decisions {
-		_, err := r.authorize(ctx, d.AccessReviewEntryID, accessreview.ActionEntryDecide)
+		authorized, err := r.authorize(ctx, d.AccessReviewEntryID, accessreview.ActionEntryDecide)
 		if err != nil {
 			return nil, err
 		}
+
+		scope = coredata.MergeScopes(scope, authorized)
 	}
 
 	identity := authn.IdentityFromContext(ctx)
@@ -1339,8 +1343,6 @@ func (r *mutationResolver) RecordAccessReviewEntryDecisions(ctx context.Context,
 		return nil, gqlx.Unauthenticatedf(ctx, "no identity in context")
 	}
 
-	tenantID := input.Decisions[0].AccessReviewEntryID.TenantID()
-	scope := coredata.NewScope(tenantID, identity.ID)
 	decidedByID := &identity.ID
 
 	decisions := make([]accessreview.RecordAccessReviewEntryDecisionRequest, len(input.Decisions))

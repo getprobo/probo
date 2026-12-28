@@ -76,7 +76,7 @@ VALUES (
 		"created_at":          md.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "internal_controls_documents", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "internal_controls_documents_pkey" {
@@ -115,7 +115,7 @@ WHERE
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "internal_controls_documents", q, args)
 
 	return err
 }
@@ -142,7 +142,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "internal_controls_documents", q, args); err != nil {
 		return fmt.Errorf("cannot delete internal control document mappings by document ids: %w", err)
 	}
 

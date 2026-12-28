@@ -299,7 +299,7 @@ func (s *Service) CreateUser(
 				}
 				applyUserAttributes(profile, attrs, externalIdPtr, profileState, now)
 
-				err = profile.Insert(ctx, tx)
+				err = profile.Insert(ctx, tx, scope)
 				if err != nil {
 					if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 						return scimerrors.ScimErrorUniqueness

@@ -80,7 +80,7 @@ ON CONFLICT (internal_control_id, task_id) DO NOTHING;
 		"created_at":          mt.CreatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "internal_controls_tasks", q, args); err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "internal_controls_tasks_internal_control_reference_id_key" {
 				return ErrResourceAlreadyExists
@@ -95,7 +95,7 @@ ON CONFLICT (internal_control_id, task_id) DO NOTHING;
 
 func (ict InternalControlTasks) Merge(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	taskID gid.GID,
 	organizationID gid.GID,
@@ -149,7 +149,7 @@ WHEN NOT MATCHED BY SOURCE
 		"internal_control_ids": internalControlIDs,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "internal_controls_tasks", q, args); err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "internal_controls_tasks_internal_control_reference_id_key" {
 				return ErrResourceAlreadyExists
@@ -204,7 +204,7 @@ ON CONFLICT (internal_control_id, task_id) DO NOTHING;
 		"created_at":   createdAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "internal_controls_tasks", q, args); err != nil {
 		return fmt.Errorf("cannot copy internal control task mappings: %w", err)
 	}
 

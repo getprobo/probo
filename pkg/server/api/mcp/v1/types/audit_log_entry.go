@@ -28,7 +28,7 @@ import (
 )
 
 func NewAuditLogEntry(e *coredata.AuditLogEntry) *AuditLogEntry {
-	entry := &AuditLogEntry{
+	return &AuditLogEntry{
 		ID:             e.ID,
 		OrganizationID: e.OrganizationID,
 		ActorID:        e.ActorID,
@@ -40,21 +40,41 @@ func NewAuditLogEntry(e *coredata.AuditLogEntry) *AuditLogEntry {
 		ResourceID:     e.ResourceID,
 		Outcome:        AuditLogEntryOutcome(e.Outcome),
 		DenialReason:   e.DenialReason,
+		Metadata:       jsonObject(e.Metadata),
 		OriginIP:       e.OriginIP,
 		UserAgent:      e.UserAgent,
 		RequestID:      e.RequestID,
 		CreatedAt:      e.CreatedAt,
 		RecordedAt:     e.RecordedAt,
 	}
+}
 
-	if len(e.Metadata) > 0 {
-		var m map[string]any
-		if json.Unmarshal(e.Metadata, &m) == nil {
-			entry.Metadata = &m
-		}
+func jsonObject(raw json.RawMessage) *map[string]any {
+	var m map[string]any
+	if json.Unmarshal(raw, &m) != nil || m == nil {
+		return nil
 	}
 
-	return entry
+	return &m
+}
+
+func NewAuditLogChanges(changes coredata.AuditLogChanges) []*AuditLogChange {
+	items := make([]*AuditLogChange, 0, len(changes))
+	for _, c := range changes {
+		items = append(
+			items,
+			&AuditLogChange{
+				ChangeType:   c.ChangeType,
+				ResourceType: c.ResourceType,
+				ResourceID:   c.ResourceID,
+				Before:       jsonObject(c.Before),
+				After:        jsonObject(c.After),
+				CreatedAt:    c.CreatedAt,
+			},
+		)
+	}
+
+	return items
 }
 
 func NewListAuditLogEntriesOutput(p *page.Page[*coredata.AuditLogEntry, coredata.AuditLogEntryOrderField]) ListAuditLogEntriesOutput {

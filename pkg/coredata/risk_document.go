@@ -73,7 +73,7 @@ VALUES (
 		"tenant_id":       scope.GetTenantID(),
 		"created_at":      rp.CreatedAt,
 	}
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risks_documents", q, args)
 
 	return err
 }
@@ -103,7 +103,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risks_documents", q, args)
 
 	return err
 }
@@ -130,7 +130,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "risks_documents", q, args); err != nil {
 		return fmt.Errorf("cannot delete risk document mappings by document ids: %w", err)
 	}
 

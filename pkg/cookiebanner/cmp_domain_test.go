@@ -443,7 +443,7 @@ func seedSiblingBanners(
 
 		domain.ID = gid.New(tenantID, coredata.CMPDomainEntityType)
 
-		return domain.UpsertByOrganizationAndDomain(ctx, tx, tenantID, orgID, domainName, now)
+		return domain.UpsertByOrganizationAndDomain(ctx, tx, coredata.NewScope(tenantID, gid.Nil), orgID, domainName, now)
 	}))
 
 	t.Cleanup(func() {

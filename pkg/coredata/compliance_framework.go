@@ -300,7 +300,7 @@ RETURNING rank;
 		"updated_at":           c.UpdatedAt,
 	}
 
-	err := conn.QueryRow(ctx, q, args).Scan(&c.Rank)
+	err := queryRowRecorded(ctx, conn, scope, "compliance_frameworks", q, args).Scan(&c.Rank)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "compliance_frameworks_compliance_portal_id_framework_id_key" {
@@ -360,7 +360,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "compliance_frameworks", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update compliance framework rank: %w", err)
 	}
@@ -391,7 +391,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "compliance_frameworks", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update compliance framework: %w", err)
 	}
@@ -420,7 +420,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": c.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "compliance_frameworks", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete compliance framework: %w", err)
 	}

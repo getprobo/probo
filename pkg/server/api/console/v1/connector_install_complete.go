@@ -349,7 +349,7 @@ func handleConnectorInstallComplete(
 		// network round-trip is not the decision that should authorize an
 		// insert. The residual window shrinks to the microseconds between here
 		// and the transaction, from however long the vendor took to reply.
-		if _, err := iamSvc.Authorizer.Authorize(
+		authorizedScope, err := iamSvc.Authorizer.Authorize(
 			claimedCtx,
 			iam.AuthorizeParams{
 				Principal: identity.ID,
@@ -358,7 +358,8 @@ func handleConnectorInstallComplete(
 				Action:    probo.ActionConnectorInitiate,
 				Request:   authz.RequestMetadataFromHTTP(r),
 			},
-		); err != nil {
+		)
+		if err != nil {
 			// A denial is final for this state; a storage failure is not, and
 			// burning on one would cost the customer a ceremony they completed
 			// correctly.
@@ -388,7 +389,7 @@ func handleConnectorInstallComplete(
 		// the Probo-held key at every use, so anything stored here is discarded.
 		cnnctr, err := proboSvc.Connectors.CompleteInstall(
 			claimedCtx,
-			scope,
+			authorizedScope,
 			connector.CompleteConnectorInstallRequest{
 				OrganizationID:  organizationID,
 				Provider:        p,

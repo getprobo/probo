@@ -391,14 +391,14 @@ func (s ControlService) CreateInternalControlMapping(
 	control := &coredata.Control{}
 	internalControl := &coredata.InternalControl{}
 
-	err := s.svc.pg.WithConn(
+	err := s.svc.pg.WithTx(
 		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			if err := control.LoadByID(ctx, conn, scope, controlID); err != nil {
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := control.LoadByID(ctx, tx, scope, controlID); err != nil {
 				return fmt.Errorf("cannot load control: %w", err)
 			}
 
-			if err := internalControl.LoadByID(ctx, conn, scope, internalControlID); err != nil {
+			if err := internalControl.LoadByID(ctx, tx, scope, internalControlID); err != nil {
 				return fmt.Errorf("cannot load internalControl: %w", err)
 			}
 
@@ -410,7 +410,7 @@ func (s ControlService) CreateInternalControlMapping(
 				CreatedAt:         time.Now(),
 			}
 
-			return controlInternalControl.Upsert(ctx, conn, scope)
+			return controlInternalControl.Upsert(ctx, tx, scope)
 		},
 	)
 	if err != nil {
@@ -539,14 +539,14 @@ func (s ControlService) CreateAuditMapping(
 	control := &coredata.Control{}
 	audit := &coredata.Audit{}
 
-	err := s.svc.pg.WithConn(
+	err := s.svc.pg.WithTx(
 		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			if err := control.LoadByID(ctx, conn, scope, controlID); err != nil {
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := control.LoadByID(ctx, tx, scope, controlID); err != nil {
 				return fmt.Errorf("cannot load control: %w", err)
 			}
 
-			if err := audit.LoadByID(ctx, conn, scope, auditID); err != nil {
+			if err := audit.LoadByID(ctx, tx, scope, auditID); err != nil {
 				return fmt.Errorf("cannot load audit: %w", err)
 			}
 
@@ -557,7 +557,7 @@ func (s ControlService) CreateAuditMapping(
 				CreatedAt:      time.Now(),
 			}
 
-			if err := controlAudit.Upsert(ctx, conn, scope); err != nil {
+			if err := controlAudit.Upsert(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot create control audit mapping: %w", err)
 			}
 
@@ -613,14 +613,14 @@ func (s ControlService) CreateObligationMapping(
 	control := &coredata.Control{}
 	obligation := &coredata.Obligation{}
 
-	err := s.svc.pg.WithConn(
+	err := s.svc.pg.WithTx(
 		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			if err := control.LoadByID(ctx, conn, scope, controlID); err != nil {
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := control.LoadByID(ctx, tx, scope, controlID); err != nil {
 				return fmt.Errorf("cannot load control: %w", err)
 			}
 
-			if err := obligation.LoadByID(ctx, conn, scope, obligationID); err != nil {
+			if err := obligation.LoadByID(ctx, tx, scope, obligationID); err != nil {
 				return fmt.Errorf("cannot load obligation: %w", err)
 			}
 
@@ -630,7 +630,7 @@ func (s ControlService) CreateObligationMapping(
 				CreatedAt:    time.Now(),
 			}
 
-			if err := controlObligation.Upsert(ctx, conn, scope); err != nil {
+			if err := controlObligation.Upsert(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot create control obligation mapping: %w", err)
 			}
 

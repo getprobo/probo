@@ -11,6 +11,7 @@ import (
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/complianceportal/visitor"
+	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/mailman"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/complianceportal"
@@ -30,6 +31,7 @@ func (r *mutationResolver) SubscribeToMailingList(ctx context.Context) (*types.S
 
 	subscriber, err := r.mailman.CreateSubscriber(
 		ctx,
+		coredata.NewScope(compliancePortal.OrganizationID.TenantID(), identity.ID),
 		&mailman.CreateSubscriberRequest{
 			MailingListID: compliancePortal.MailingListID,
 			Email:         identity.EmailAddress,
@@ -74,7 +76,11 @@ func (r *mutationResolver) UnsubscribeFromMailingList(ctx context.Context) (*typ
 		return nil, gqlx.NotFoundf(ctx, "not subscribed to this mailing list")
 	}
 
-	if err := r.mailman.DeleteSubscriber(ctx, subscriber.ID); err != nil {
+	if err := r.mailman.DeleteSubscriber(
+		ctx,
+		coredata.NewScope(compliancePortal.OrganizationID.TenantID(), identity.ID),
+		subscriber.ID,
+	); err != nil {
 		if errors.Is(err, mailman.ErrSubscriberNotFound) {
 			return nil, gqlx.NotFoundf(ctx, "not subscribed to this mailing list")
 		}

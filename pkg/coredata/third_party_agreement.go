@@ -303,7 +303,7 @@ VALUES (
 		"updated_at":      a.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_agreements", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert third party agreement: %w", err)
 	}
@@ -342,7 +342,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "third_party_agreements", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update third party agreement: %w", err)
 	}
@@ -372,7 +372,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": a.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_agreements", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete third party agreement: %w", err)
 	}

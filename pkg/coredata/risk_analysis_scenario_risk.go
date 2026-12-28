@@ -65,7 +65,7 @@ INSERT INTO risk_analysis_scenario_risks (
 		"created_at":                sr.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risk_analysis_scenario_risks", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "risk_analysis_scenario_risks_pkey" {
 			return ErrResourceAlreadyExists
@@ -91,7 +91,7 @@ WHERE
 		"risk_id":                   sr.RiskID,
 	}
 	maps.Copy(args, scope.SQLArguments())
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risk_analysis_scenario_risks", q, args)
 
 	return err
 }

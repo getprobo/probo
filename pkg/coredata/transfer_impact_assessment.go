@@ -502,7 +502,7 @@ INSERT INTO processing_activity_transfer_impact_assessments (
 		"updated_at":             tia.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "processing_activity_transfer_impact_assessments", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "processing_activity_tias_processing_activity_id_uniq" {
@@ -547,7 +547,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "processing_activity_transfer_impact_assessments", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update transfer impact assessment: %w", err)
 	}
@@ -572,7 +572,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": tia.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "processing_activity_transfer_impact_assessments", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete transfer impact assessment: %w", err)
 	}
