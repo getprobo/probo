@@ -4,6 +4,27 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.382.0] - 2026-12-28
+
+### Added
+
+- Deactivate or restore discovered assets for a specific cloud account
+  and region from the Regions page
+- Add MCP operations to configure access review sources and connector
+  organizations, disable connector accounts, delete connectors,
+  refresh asset inventory, and import common third parties
+
+### Changed
+
+- Use a shared, searchable third-party picker across assets, data,
+  business functions, and processing activities
+- Update the Deepgram icon to match its current branding
+
+### Fixed
+
+- Correct wording in the data list and statement of applicability
+  document templates
+
 ## [0.381.0] - 2026-12-23
 
 ### Added
