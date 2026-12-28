@@ -35,9 +35,14 @@ import type { DeleteControlDialog_control$key } from "#/__generated__/core/Delet
 import type { DeleteControlDialog_deleteMutation } from "#/__generated__/core/DeleteControlDialog_deleteMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
+import { adjustFrameworkControlCount } from "../_lib/adjustFrameworkControlCount";
+
 const fragment = graphql`
   fragment DeleteControlDialog_control on Control {
     id
+    framework @required(action: THROW) {
+      id
+    }
   }
 `;
 
@@ -84,6 +89,7 @@ export function DeleteControlDialog({
         },
         connections: [connectionId],
       },
+      updater: store => adjustFrameworkControlCount(store, control.framework.id, -1),
     }).then(
       () => {
         onOpenChange(false);

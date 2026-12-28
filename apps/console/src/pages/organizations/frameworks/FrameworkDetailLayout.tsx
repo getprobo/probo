@@ -94,6 +94,9 @@ const frameworkDetailFragment = graphql`
     canDelete: permission(action: "core:framework:delete")
     canCreateControl: permission(action: "core:control:create")
     ...DeleteFrameworkDialog_framework
+    allControls: controls(first: 0) @required(action: THROW) {
+      totalCount @required(action: THROW)
+    }
     controls(
       first: $first
       after: $after
@@ -259,6 +262,7 @@ export function FrameworkDetailLayout({ queryRef }: FrameworkDetailLayoutProps) 
     sidebar,
     sidebarHeader,
     sidebarList,
+    sidebarLoadError,
     sidebarFooter,
     addControlButton,
     content,
@@ -388,7 +392,7 @@ export function FrameworkDetailLayout({ queryRef }: FrameworkDetailLayoutProps) 
               {t("frameworkDetailPage.requirementCategories")}
             </Text>
             <Badge variant="soft" color="neutral" size={1}>
-              {controls.length}
+              {framework.allControls.totalCount}
             </Badge>
           </div>
           <Separator />
@@ -408,8 +412,10 @@ export function FrameworkDetailLayout({ queryRef }: FrameworkDetailLayoutProps) 
               />
             )}
             {hasNext && hasLoadFailed && (
-              <div className="flex flex-col items-start gap-2 p-4 text-sm text-txt-secondary">
-                {t("frameworkDetailPage.errors.loadControls")}
+              <div className={sidebarLoadError()}>
+                <Text size={2} color="faint">
+                  {t("frameworkDetailPage.errors.loadControls")}
+                </Text>
                 <Button
                   type="button"
                   variant="surface"
