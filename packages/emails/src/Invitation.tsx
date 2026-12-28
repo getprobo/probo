@@ -32,7 +32,7 @@ export const Invitation = () => {
     <EmailLayout
       subject={'Invitation to join {{.OrganizationName}} on Probo'}
       preview={'Activate your {{.OrganizationName}} employee portal access on Probo.'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Employee Portal"
       showSecurityHelp
     >

@@ -26,26 +26,20 @@ import EmailLayout, {
   button,
   buttonContainer,
 } from './components/EmailLayout';
-import {
-  FlushListSection,
-  clickableRowSnippet,
-  overflowRowSnippet,
-} from './components/ItemCard';
+import { TaskRows } from './components/ItemList';
 
 export const TaskMentioned = () => {
-  const rowsHtml = `{{range .Tasks}}${clickableRowSnippet(false, 'Open')}{{end}}${overflowRowSnippet('RemainingCount', 'task', 'tasks')}`;
-
   return (
     <EmailLayout
       subject={'{{.OrganizationName}}: you were mentioned in compliance tasks'}
       preview={'You were mentioned in {{if eq .TotalCount 1}}1 open task{{else}}{{.TotalCount}} open tasks{{end}} at {{.OrganizationName}}.'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Employee Portal"
       showSecurityHelp
-      showNotificationSettings
-      flushSections={
+      footerAction="notification-settings"
+      cardFooter={
         <>
-          <FlushListSection rowsHtml={rowsHtml} />
+          <TaskRows />
           <SafeSignInHint />
         </>
       }

@@ -18,56 +18,103 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { Img, Link } from 'react-email';
 import * as React from 'react';
 
 interface LogoProps {
-  brandMode?: 'org' | 'probo';
+  brandMode?: 'organization' | 'probo';
 }
 
-const orgLogoImgHtml = `<img src="{{.SenderCompanyLogoURL}}" alt="{{.SenderCompanyName}}" height="28" style="display:block;max-height:28px;max-width:180px;width:auto;height:auto;border:0;outline:none;font-size:16px;font-weight:500;letter-spacing:-0.01em;color:#21201c;line-height:22px;" />`;
+function OrganizationLogoImage() {
+  return (
+    <Img
+      src="{{.SenderCompanyLogoURL}}"
+      alt="{{.SenderCompanyName}}"
+      height="28"
+      style={organizationLogoImg}
+    />
+  );
+}
 
-/**
- * Renders the unboxed top brand mark sitting directly on --sand-2 above the card:
- * - brandMode="probo": official Probo wordmark at 22px height for account/auth/admin emails.
- * - brandMode="org": customer uploaded logo clamped to max-height 28px / max-width 180px,
- *   falling back to clean 16px medium --sand-12 org name text (never Probo's logo).
- *   Every Go html/template branch contains complete, balanced HTML elements.
- */
-export function Logo({ brandMode = 'org' }: LogoProps) {
+export function Logo({ brandMode = 'organization' }: LogoProps) {
   if (brandMode === 'probo') {
     return (
-      <span className="pe-logo-badge" style={{ display: 'inline-block' }}>
-        <a
-          href="{{.SenderCompanyWebsiteURL}}"
-          style={{ textDecoration: 'none', display: 'inline-block' }}
-        >
-          <img
+      <span className="pe-logo-badge" style={logoBadge}>
+        <Link href="{{.SenderCompanyWebsiteURL}}" style={logoLink}>
+          <Img
             src="{{.SenderCompanyLogoURL}}"
             alt="Probo"
             height="22"
-            style={{
-              display: 'block',
-              height: '22px',
-              width: 'auto',
-              border: 0,
-              outline: 'none',
-              fontSize: '16px',
-              fontWeight: 500,
-              letterSpacing: '-0.01em',
-              color: '#21201c',
-              lineHeight: '22px',
-            }}
+            style={proboLogoImg}
           />
-        </a>
+        </Link>
       </span>
     );
   }
 
   return (
-    <div
-      dangerouslySetInnerHTML={{
-        __html: `{{if .SenderCompanyLogoURL}}<span class="pe-logo-badge" style="display:inline-block;">{{if .SenderCompanyWebsiteURL}}<a href="{{.SenderCompanyWebsiteURL}}" style="text-decoration:none;display:inline-block;">${orgLogoImgHtml}</a>{{else}}${orgLogoImgHtml}{{end}}</span>{{else}}<span class="pe-ink" style="display:inline-block;font-size:16px;font-weight:500;letter-spacing:-0.01em;color:#21201c;line-height:22px;">{{.SenderCompanyName}}</span>{{end}}`,
-      }}
-    />
+    <>
+      {'{{if .SenderCompanyLogoURL}}'}
+      <span className="pe-logo-badge" style={logoBadge}>
+        {'{{if .SenderCompanyWebsiteURL}}'}
+        <Link href="{{.SenderCompanyWebsiteURL}}" style={logoLink}>
+          <OrganizationLogoImage />
+        </Link>
+        {'{{else}}'}
+        <OrganizationLogoImage />
+        {'{{end}}'}
+      </span>
+      {'{{else}}'}
+      <span className="pe-ink" style={organizationNameText}>
+        {'{{.SenderCompanyName}}'}
+      </span>
+      {'{{end}}'}
+    </>
   );
 }
+
+const logoBadge: React.CSSProperties = {
+  display: 'inline-block',
+};
+
+const logoLink: React.CSSProperties = {
+  textDecoration: 'none',
+  display: 'inline-block',
+};
+
+const proboLogoImg: React.CSSProperties = {
+  display: 'block',
+  height: '22px',
+  width: 'auto',
+  border: 0,
+  outline: 'none',
+  fontSize: '16px',
+  fontWeight: '500',
+  letterSpacing: '-0.01em',
+  color: '#21201c',
+  lineHeight: '22px',
+};
+
+const organizationLogoImg: React.CSSProperties = {
+  display: 'block',
+  maxHeight: '28px',
+  maxWidth: '180px',
+  width: 'auto',
+  height: 'auto',
+  border: 0,
+  outline: 'none',
+  fontSize: '16px',
+  fontWeight: '500',
+  letterSpacing: '-0.01em',
+  color: '#21201c',
+  lineHeight: '22px',
+};
+
+const organizationNameText: React.CSSProperties = {
+  display: 'inline-block',
+  fontSize: '16px',
+  fontWeight: '500',
+  letterSpacing: '-0.01em',
+  color: '#21201c',
+  lineHeight: '22px',
+};

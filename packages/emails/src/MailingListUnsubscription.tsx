@@ -27,7 +27,7 @@ export const MailingListUnsubscription = () => {
     <EmailLayout
       subject={"{{.OrganizationName}} – You've been unsubscribed"}
       preview={'You will no longer receive compliance update emails from {{.OrganizationName}}.'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Compliance Page"
     >
       <Text className="pe-ink" style={bodyText}>

@@ -18,46 +18,86 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Text } from 'react-email';
+import { Column, Row, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { footerText } from './components/EmailLayout';
+import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
 
 export const ElectronicSignatureCertificate = () => {
-  const fileRowHtml = `
-<table role="presentation" cellpadding="0" cellspacing="0" width="100%" class="pe-file-box" style="width:100%;border-collapse:separate;border-spacing:0;margin-top:18px;border:1px solid #dad9d6;border-radius:6px;">
-  <tbody>
-    <tr>
-      <td class="pe-ink" style="padding:10px 14px;font-size:13.5px;font-weight:500;line-height:20px;color:#21201c;vertical-align:middle;word-break:break-word;">
-        {{.DocumentName}}
-      </td>
-      <td width="1" align="right" style="padding:10px 14px 10px 8px;vertical-align:middle;white-space:nowrap;">
-        <span class="pe-file-badge" style="display:inline-block;padding:2px 6px;border-radius:3px;background-color:#f1f0ef;color:#63635e;font-size:11px;font-weight:500;line-height:15px;">PDF</span>
-      </td>
-    </tr>
-  </tbody>
-</table>
-`.trim();
-
   return (
     <EmailLayout
       subject={'{{.Subject}}'}
       preview={'Certificate of Completion for {{.DocumentName}} is attached as a PDF.'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Signature Certificate"
     >
-      <div
-        dangerouslySetInnerHTML={{
-          __html: `<p class="pe-ink" style="margin:0;color:#21201c;font-size:16px;font-weight:400;line-height:24px;">{{if and .SenderCompanyName (ne .SenderCompanyName "Probo")}}{{.SenderCompanyName}} attached your Certificate of Completion for <strong style="font-weight:500;">{{.DocumentName}}</strong> as a PDF document.{{else}}Your Certificate of Completion for <strong style="font-weight:500;">{{.DocumentName}}</strong> is attached as a PDF document.{{end}}</p>`,
-        }}
-      />
+      <Text className="pe-ink" style={bodyText}>
+        {'{{if and .SenderCompanyName .ShowPoweredBy}}{{.SenderCompanyName}} attached your Certificate of Completion for '}
+        <strong style={docNameStrong}>{'{{.DocumentName}}'}</strong>
+        {' as a PDF document.{{else}}Your Certificate of Completion for '}
+        <strong style={docNameStrong}>{'{{.DocumentName}}'}</strong>
+        {' is attached as a PDF document.{{end}}'}
+      </Text>
 
-      <div dangerouslySetInnerHTML={{ __html: fileRowHtml }} />
+      <CertificateFileRow />
 
       <Text className="pe-muted" style={footerText}>
         Keep this PDF for your signing records. If you have any questions, please contact support.
       </Text>
     </EmailLayout>
   );
+};
+
+function CertificateFileRow() {
+  return (
+    <Row className="pe-file-box" style={fileBox}>
+      <Column className="pe-ink" style={fileNameCell}>
+        {'{{.DocumentName}}'}
+      </Column>
+      <Column width="1" align="right" style={fileBadgeCell}>
+        <span className="pe-file-badge" style={fileBadge}>PDF</span>
+      </Column>
+    </Row>
+  );
+}
+
+const docNameStrong: React.CSSProperties = {
+  fontWeight: '500',
+};
+
+const fileBox: React.CSSProperties = {
+  width: '100%',
+  borderCollapse: 'separate',
+  borderSpacing: 0,
+  marginTop: '18px',
+  border: '1px solid #dad9d6',
+  borderRadius: '6px',
+};
+
+const fileNameCell: React.CSSProperties = {
+  padding: '10px 14px',
+  fontSize: '13.5px',
+  fontWeight: '500',
+  lineHeight: '20px',
+  color: '#21201c',
+  verticalAlign: 'middle',
+  wordBreak: 'break-word',
+};
+
+const fileBadgeCell: React.CSSProperties = {
+  padding: '10px 14px 10px 8px',
+  verticalAlign: 'middle',
+  whiteSpace: 'nowrap',
+};
+
+const fileBadge: React.CSSProperties = {
+  display: 'inline-block',
+  padding: '2px 6px',
+  borderRadius: '3px',
+  backgroundColor: '#f1f0ef',
+  color: '#63635e',
+  fontSize: '11px',
+  fontWeight: '500',
+  lineHeight: '15px',
 };
 
 export default ElectronicSignatureCertificate;

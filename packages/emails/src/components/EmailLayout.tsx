@@ -20,112 +20,55 @@
 
 import {
   Body,
+  Column,
   Container,
   Head,
   Html,
+  Img,
+  Link,
+  Preview,
+  Row,
   Section,
   Text,
 } from 'react-email';
 import * as React from 'react';
 import { Logo } from './Logo';
+import { responsiveStyles } from './responsiveStyles';
 
 interface EmailLayoutProps {
   subject: string;
-  preview?: string;
-  brandMode?: 'org' | 'probo';
+  preview: string;
+  brandMode?: 'organization' | 'probo';
   contextEyebrow?: string;
   showSecurityHelp?: boolean;
-  showNotificationSettings?: boolean;
-  unsubscribeUrl?: string;
-  /** Flush full-bleed bands rendered directly inside the single flat card below the hero zone. */
-  flushSections?: React.ReactNode;
+  footerAction?: 'notification-settings' | 'unsubscribe';
+  cardFooter?: React.ReactNode;
   children: React.ReactNode;
 }
 
-const emailStylesCss = `
-  :root {
-    color-scheme: light dark;
-    supported-color-schemes: light dark;
-  }
-  @media (max-width: 480px) {
-    .pe-hero > tbody > tr > td {
-      padding: 24px 20px 22px 20px !important;
-    }
-    .pe-shelf > tbody > tr > td {
-      padding-left: 20px !important;
-      padding-right: 20px !important;
-    }
-    .pe-row-pad {
-      padding-left: 20px !important;
-      padding-right: 20px !important;
-    }
-    .pe-eyebrow-cell {
-      display: none !important;
-    }
-    .pe-card-short {
-      height: 220px !important;
-    }
-  }
-  @media (prefers-color-scheme: dark) {
-    .pe-body,
-    .pe-body > table > tbody > tr > td {
-      background-color: #191918 !important;
-      color: #eeeeec !important;
-    }
-    .pe-card {
-      background-color: #111110 !important;
-      border-color: #2c2b29 !important;
-    }
-    .pe-ink {
-      color: #eeeeec !important;
-    }
-    .pe-muted {
-      color: #b5b3ad !important;
-    }
-    .pe-powered-logo {
-      filter: invert(1);
-    }
-    .pe-btn {
-      background-color: #978365 !important;
-      color: #111110 !important;
-    }
-    .pe-row-action {
-      background-color: #222221 !important;
-      color: #eeeeec !important;
-    }
-    .pe-row-border {
-      border-top-color: #232321 !important;
-    }
-    .pe-code {
-      background-color: #24231f !important;
-      color: #cbb99f !important;
-    }
-    .pe-file-box {
-      border-color: #3b3a37 !important;
-    }
-    .pe-file-badge {
-      background-color: #222221 !important;
-      color: #b5b3ad !important;
-    }
-    .pe-logo-badge {
-      background-color: #fdfdfc !important;
-      padding: 4px 8px !important;
-      border-radius: 4px !important;
-    }
-  }
-`;
+const footerActions = {
+  'notification-settings': {
+    href: '{{.NotificationSettingsUrl}}',
+    label: 'Notification settings',
+  },
+  unsubscribe: {
+    href: '{{.UnsubscribeURL}}',
+    label: 'Unsubscribe',
+  },
+} as const;
 
 export const EmailLayout = ({
   subject,
   preview,
-  brandMode = 'org',
+  brandMode = 'organization',
   contextEyebrow,
   showSecurityHelp = false,
-  showNotificationSettings = false,
-  unsubscribeUrl,
-  flushSections,
+  footerAction,
+  cardFooter,
   children,
 }: EmailLayoutProps) => {
+  const footerLink = footerAction ? footerActions[footerAction] : undefined;
+
   return (
     <Html lang="en">
       <Head>
@@ -133,79 +76,39 @@ export const EmailLayout = ({
         <meta name="color-scheme" content="light dark" />
         <meta name="supported-color-schemes" content="light dark" />
         <title>{subject}</title>
-        <style>{emailStylesCss}</style>
+        <style>{responsiveStyles}</style>
       </Head>
+      {preview && <Preview>{preview}</Preview>}
       <Body className="pe-body" style={main}>
-        {preview && (
-          <div
-            style={{
-              display: 'none',
-              overflow: 'hidden',
-              lineHeight: '1px',
-              opacity: 0,
-              maxHeight: 0,
-              maxWidth: 0,
-            }}
-          >
-            {preview}
-            {'\u00a0\u200c\u200b\u200d\ufeff'.repeat(16)}
-          </div>
-        )}
-
         <Container style={outerFrame}>
-          {/* Unboxed Brand Header above Card — mirrors Employee Portal TopBar */}
-          <table
-            role="presentation"
-            cellPadding={0}
-            cellSpacing={0}
-            width="100%"
-            style={topBarTable}
+          <Row>
+            <Column style={topBarLogo}>
+              <Logo brandMode={brandMode} />
+            </Column>
+            {brandMode === 'organization' && contextEyebrow && (
+              <Column align="right" className="pe-eyebrow pe-muted" style={topBarEyebrow}>
+                {contextEyebrow}
+              </Column>
+            )}
+          </Row>
+
+          <Row
+            className={cardFooter ? 'pe-card' : 'pe-card pe-card-short'}
+            style={cardFooter ? card : shortCard}
           >
-            <tbody>
-              <tr>
-                <td style={{ padding: '0 4px 16px 4px', verticalAlign: 'middle' }}>
-                  <Logo brandMode={brandMode} />
-                </td>
-                {brandMode === 'org' && contextEyebrow && (
-                  <td
-                    align="right"
-                    className="pe-eyebrow-cell pe-muted"
-                    style={topBarEyebrowCell}
-                  >
-                    {contextEyebrow}
-                  </td>
-                )}
-              </tr>
-            </tbody>
-          </table>
+            <Column valign="top" style={cardContent}>
+              <Section className="pe-hero" style={heroSection}>
+                <Text className="pe-muted" style={greetingText}>
+                  {'{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}'}
+                </Text>
 
-          {/* Single Flat Probo v2 Card (rounded-4 = 8px, border-sand-a3, zero shadow) */}
-          <table
-            role="presentation"
-            cellPadding={0}
-            cellSpacing={0}
-            width="100%"
-            className={flushSections ? 'pe-card' : 'pe-card pe-card-short'}
-            style={flushSections ? cardContainer : shortCardContainer}
-          >
-            <tbody>
-              <tr>
-                <td valign="top" style={{ padding: 0, verticalAlign: 'top' }}>
-                  <Section className="pe-hero" style={heroSection}>
-                    <Text className="pe-muted" style={greetingText}>
-                      {'{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}'}
-                    </Text>
+                {children}
+              </Section>
 
-                    {children}
-                  </Section>
+              {cardFooter}
+            </Column>
+          </Row>
 
-                  {flushSections}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          {/* Unboxed Quiet Footer directly on --sand-2 Canvas */}
           <Section style={footerSection}>
             {brandMode === 'probo' ? (
               <Text className="pe-muted" style={footerLineLast}>
@@ -219,17 +122,28 @@ export const EmailLayout = ({
                   </Text>
                 )}
 
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: `{{if .SenderCompanyHeadquarterAddress}}<p class="pe-muted" style="margin:0 0 6px 0;color:#63635e;font-size:12px;line-height:18px;">{{.SenderCompanyHeadquarterAddress}}</p>{{end}}`,
-                  }}
-                />
+                {'{{if .SenderCompanyHeadquarterAddress}}'}
+                <Text className="pe-muted" style={footerLine}>
+                  {'{{.SenderCompanyHeadquarterAddress}}'}
+                </Text>
+                {'{{end}}'}
 
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: `${showNotificationSettings || unsubscribeUrl ? '' : '{{if ne .SenderCompanyName "Probo"}}'}<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;margin-top:${showSecurityHelp ? '10px' : '4px'};"><tbody><tr><td class="pe-muted" style="padding:0;color:#63635e;font-size:12px;line-height:18px;vertical-align:middle;">{{if ne .SenderCompanyName "Probo"}}<span style="vertical-align:middle;">Sent via </span><a href="https://www.probo.com" class="pe-muted" style="display:inline-block;vertical-align:middle;color:#63635e;text-decoration:none;"><img src="{{.PoweredByLogoURL}}" alt="Probo" height="13" class="pe-muted pe-powered-logo" style="vertical-align:middle;height:13px;width:auto;display:inline-block;border:0;font-size:12px;font-weight:500;color:#63635e;" /></a>{{end}}</td>${showNotificationSettings ? `<td align="right" style="padding:0;color:#63635e;font-size:12px;line-height:18px;vertical-align:middle;text-align:right;white-space:nowrap;"><a href="{{.NotificationSettingsUrl}}" class="pe-muted" style="color:#63635e;text-decoration:underline;text-underline-offset:2px;">Notification settings</a></td>` : unsubscribeUrl ? `<td align="right" style="padding:0;color:#63635e;font-size:12px;line-height:18px;vertical-align:middle;text-align:right;white-space:nowrap;"><a href="${unsubscribeUrl}" class="pe-muted" style="color:#63635e;text-decoration:underline;text-underline-offset:2px;">Unsubscribe</a></td>` : ''}</tr></tbody></table>${showNotificationSettings || unsubscribeUrl ? '' : '{{end}}'}`,
-                  }}
-                />
+                {!footerLink && '{{if .ShowPoweredBy}}'}
+                <Row style={showSecurityHelp ? footerMetaSpaced : footerMeta}>
+                  <Column className="pe-muted" style={footerMetaCell}>
+                    {'{{if .ShowPoweredBy}}'}
+                    <PoweredBy />
+                    {'{{end}}'}
+                  </Column>
+                  {footerLink && (
+                    <Column align="right" style={footerLinkCell}>
+                      <Link href={footerLink.href} className="pe-muted" style={footerLinkText}>
+                        {footerLink.label}
+                      </Link>
+                    </Column>
+                  )}
+                </Row>
+                {!footerLink && '{{end}}'}
               </>
             )}
           </Section>
@@ -241,19 +155,32 @@ export const EmailLayout = ({
 
 export default EmailLayout;
 
-/**
- * Flush bottom safe sign-in shelf inside the single flat card, using Probo v2's
- * inline Code styling (--gold-3 #f2f0e7 bg, --gold-11 #71624b monospace text).
- */
+function PoweredBy() {
+  return (
+    <>
+      <span style={{ verticalAlign: 'middle' }}>Sent via </span>
+      <Link href="https://www.probo.com" className="pe-muted" style={poweredByLink}>
+        <Img
+          src="{{.PoweredByLogoURL}}"
+          alt="Probo"
+          height="13"
+          className="pe-muted pe-powered-logo"
+          style={poweredByLogo}
+        />
+      </Link>
+    </>
+  );
+}
+
 export function SafeSignInHint() {
   return (
-    <Section className="pe-row-border pe-shelf" style={signInShelf}>
+    <Section className="pe-row" style={signInShelf}>
       <Text className="pe-muted" style={signInHintText}>
         Prefer not to click links in emails? Go directly to{' '}
         <span className="pe-code" style={inlineCode}>
           {'{{.DisplayBaseURL}}'}
         </span>{' '}
-        and sign in with your {'{{.OrganizationName}}'} email.
+        and sign in with your email.
       </Text>
     </Section>
   );
@@ -275,12 +202,12 @@ const outerFrame: React.CSSProperties = {
   margin: '0 auto',
 };
 
-const topBarTable: React.CSSProperties = {
-  width: '100%',
-  borderCollapse: 'collapse',
+const topBarLogo: React.CSSProperties = {
+  padding: '0 4px 16px 4px',
+  verticalAlign: 'middle',
 };
 
-const topBarEyebrowCell: React.CSSProperties = {
+const topBarEyebrow: React.CSSProperties = {
   padding: '0 4px 16px 12px',
   verticalAlign: 'middle',
   textAlign: 'right',
@@ -290,7 +217,7 @@ const topBarEyebrowCell: React.CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
-const cardContainer: React.CSSProperties = {
+const card: React.CSSProperties = {
   width: '100%',
   backgroundColor: '#fdfdfc',
   border: '1px solid #e9e8e3',
@@ -300,9 +227,14 @@ const cardContainer: React.CSSProperties = {
   overflow: 'hidden',
 };
 
-const shortCardContainer: React.CSSProperties = {
-  ...cardContainer,
+const shortCard: React.CSSProperties = {
+  ...card,
   height: '272px',
+};
+
+const cardContent: React.CSSProperties = {
+  padding: '0',
+  verticalAlign: 'top',
 };
 
 const heroSection: React.CSSProperties = {
@@ -388,4 +320,50 @@ const footerLineLast: React.CSSProperties = {
   color: '#63635e',
   fontSize: '12px',
   lineHeight: '18px',
+};
+
+const footerMeta: React.CSSProperties = {
+  marginTop: '4px',
+};
+
+const footerMetaSpaced: React.CSSProperties = {
+  marginTop: '10px',
+};
+
+const footerMetaCell: React.CSSProperties = {
+  padding: '0',
+  color: '#63635e',
+  fontSize: '12px',
+  lineHeight: '18px',
+  verticalAlign: 'middle',
+};
+
+const footerLinkCell: React.CSSProperties = {
+  ...footerMetaCell,
+  textAlign: 'right',
+  whiteSpace: 'nowrap',
+};
+
+const footerLinkText: React.CSSProperties = {
+  color: '#63635e',
+  textDecoration: 'underline',
+  textUnderlineOffset: '2px',
+};
+
+const poweredByLink: React.CSSProperties = {
+  display: 'inline-block',
+  verticalAlign: 'middle',
+  color: '#63635e',
+  textDecoration: 'none',
+};
+
+const poweredByLogo: React.CSSProperties = {
+  display: 'inline-block',
+  verticalAlign: 'middle',
+  height: '13px',
+  width: 'auto',
+  border: 0,
+  fontSize: '12px',
+  fontWeight: '500',
+  color: '#63635e',
 };

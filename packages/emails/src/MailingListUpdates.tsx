@@ -31,9 +31,9 @@ export const MailingListUpdates = () => {
     <EmailLayout
       subject={'{{.OrganizationName}} – {{.NewsTitle}}'}
       preview={'{{.OrganizationName}} published a new compliance update: {{.NewsTitle}}.'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Compliance Page"
-      unsubscribeUrl={'{{.UnsubscribeURL}}'}
+      footerAction="unsubscribe"
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} published a new compliance update.'}

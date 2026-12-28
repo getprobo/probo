@@ -60,6 +60,7 @@ type (
 		SenderCompanyWebsiteURL         string
 		SenderCompanyLogoURL            string
 		SenderCompanyHeadquarterAddress string
+		ShowPoweredBy                   bool
 
 		// Other common variables
 		RecipientFullName string
@@ -218,24 +219,26 @@ func (p *Presenter) getCommonVariables() (*CommonVariables, error) {
 		SenderCompanyWebsiteURL:         p.config.SenderCompanyWebsiteURL,
 		SenderCompanyLogoURL:            senderCompanyLogoURL,
 		SenderCompanyHeadquarterAddress: p.config.SenderCompanyHeadquarterAddress,
+		ShowPoweredBy:                   p.config.SenderCompanyName != "Probo",
 		RecipientFullName:               p.RecipientFullName,
 	}, nil
 }
 
-// orgVariables resolves org-branded header & footer variables for organization emails.
-// When a caller has not configured an org logo (or still passes DefaultPresenterConfig),
-// it falls back to the organization name in clean text and omits Probo's logo and HQ address.
-func (p *Presenter) orgVariables(organizationName string) (*CommonVariables, error) {
+// getOrganizationVariables swaps Probo branding for the organization name
+// when no organization logo is configured.
+func (p *Presenter) getOrganizationVariables(organizationName string) (*CommonVariables, error) {
 	vars, err := p.getCommonVariables()
 	if err != nil {
 		return nil, err
 	}
 
-	if organizationName != "" && vars.SenderCompanyName == "Probo" && p.config.SenderCompanyLogoPath == brand.StaticPath(brand.SenderCompanyLogo) {
+	hasNoCustomLogo := p.config.SenderCompanyLogoPath == "" || p.config.SenderCompanyLogoPath == brand.StaticPath(brand.SenderCompanyLogo)
+	if organizationName != "" && vars.SenderCompanyName == "Probo" && hasNoCustomLogo {
 		vars.SenderCompanyName = organizationName
 		vars.SenderCompanyLogoURL = ""
 		vars.SenderCompanyWebsiteURL = ""
 		vars.SenderCompanyHeadquarterAddress = ""
+		vars.ShowPoweredBy = organizationName != "Probo"
 	}
 
 	return vars, nil
@@ -292,7 +295,7 @@ func (p *Presenter) RenderPasswordReset(ctx context.Context, resetPasswordURLPat
 }
 
 func (p *Presenter) RenderInvitation(ctx context.Context, invitationURLPath string, invitationToken string, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -325,7 +328,7 @@ func (p *Presenter) RenderDocumentApproval(
 	documents []DocumentSummary,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -362,7 +365,7 @@ func (p *Presenter) RenderDocumentSigning(
 	documents []DocumentSummary,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -399,7 +402,7 @@ func (p *Presenter) RenderTaskAssigned(
 	tasks []TaskSummary,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -436,7 +439,7 @@ func (p *Presenter) RenderTaskMentioned(
 	tasks []TaskSummary,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -471,7 +474,7 @@ func (p *Presenter) RenderNotificationDigest(
 	organization NotificationDigestOrganization,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organization.Name)
+	vars, err := p.getOrganizationVariables(organization.Name)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -580,7 +583,7 @@ func (p *Presenter) RenderLogExport(ctx context.Context, downloadUrl string, isS
 }
 
 func (p *Presenter) RenderCompliancePortalAccess(ctx context.Context, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -603,7 +606,7 @@ func (p *Presenter) RenderCompliancePortalDocumentAccessRejected(
 	fileNames []string,
 	organizationName string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -630,7 +633,7 @@ func (p *Presenter) RenderCompliancePortalDocumentAccessRejected(
 }
 
 func (p *Presenter) RenderMagicLink(ctx context.Context, magicLinkUrlPath string, tokenString string, tokenDuration time.Duration, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -674,7 +677,7 @@ func (p *Presenter) RenderElectronicSignatureCertificate(ctx context.Context, si
 }
 
 func (p *Presenter) RenderMailingListSubscription(ctx context.Context, organizationName string, confirmURL string, unsubscribeURL string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -700,7 +703,7 @@ func (p *Presenter) RenderMailingListSubscription(ctx context.Context, organizat
 }
 
 func (p *Presenter) RenderMailingListUnsubscription(ctx context.Context, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -722,7 +725,7 @@ func (p *Presenter) RenderMailingListUnsubscription(ctx context.Context, organiz
 }
 
 func (p *Presenter) RenderMailingListNews(ctx context.Context, organizationName string, newsTitle string, newsBody string, compliancePageURL string, unsubscribeURL string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.orgVariables(organizationName)
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}

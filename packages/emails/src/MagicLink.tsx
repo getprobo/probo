@@ -32,7 +32,7 @@ export const MagicLink = () => {
     <EmailLayout
       subject={'Connect to {{.OrganizationName}}'}
       preview={'One-time link to open the {{.OrganizationName}} compliance page (expires in {{.DurationInMinutes}} minutes).'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Compliance Page"
     >
       <Text className="pe-ink" style={bodyText}>

@@ -26,26 +26,20 @@ import EmailLayout, {
   button,
   buttonContainer,
 } from './components/EmailLayout';
-import {
-  FlushListSection,
-  clickableRowSnippet,
-  overflowRowSnippet,
-} from './components/ItemCard';
+import { DocumentRows } from './components/ItemList';
 
 export const DocumentApproval = () => {
-  const rowsHtml = `{{range .Documents}}${clickableRowSnippet(true, 'Review')}{{end}}${overflowRowSnippet('RemainingCount', 'document', 'documents')}`;
-
   return (
     <EmailLayout
       subject={'{{.OrganizationName}}: compliance documents awaiting your approval'}
       preview={'Review and approve {{.OrganizationName}} compliance documents before publication.'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Employee Portal"
       showSecurityHelp
-      showNotificationSettings
-      flushSections={
+      footerAction="notification-settings"
+      cardFooter={
         <>
-          <FlushListSection rowsHtml={rowsHtml} />
+          <DocumentRows actionLabel="Review" />
           <SafeSignInHint />
         </>
       }

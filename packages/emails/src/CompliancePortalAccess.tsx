@@ -31,7 +31,7 @@ export const CompliancePortalAccess = () => {
     <EmailLayout
       subject={'{{.OrganizationName}}: your compliance page access is ready'}
       preview={'You now have access to {{.OrganizationName}} security and compliance documentation.'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Compliance Page"
     >
       <Text className="pe-ink" style={bodyText}>

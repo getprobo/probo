@@ -27,28 +27,24 @@ import EmailLayout, {
   buttonContainer,
 } from './components/EmailLayout';
 import {
-  FlushListSection,
-  clickableRowSnippet,
-  digestGroupHeaderSnippet,
-  digestGroupSpacerSnippet,
-  overflowRowSnippet,
-} from './components/ItemCard';
+  ClickableItemRow,
+  DigestGroupHeader,
+  DigestGroupSpacer,
+  OverflowRow,
+} from './components/ItemList';
 
 export const NotificationDigest = () => {
-  const spacer = digestGroupSpacerSnippet();
-  const rowsHtml = `{{range .Organizations}}{{if .Signatures}}${digestGroupHeaderSnippet('Signatures')}{{range .Signatures}}${clickableRowSnippet(true, 'Sign')}{{end}}${overflowRowSnippet('RemainingSignatures', 'signature', 'signatures')}{{if or .Approvals .Tasks}}${spacer}{{end}}{{end}}{{if .Approvals}}${digestGroupHeaderSnippet('Approvals')}{{range .Approvals}}${clickableRowSnippet(true, 'Review')}{{end}}${overflowRowSnippet('RemainingApprovals', 'approval', 'approvals')}{{if .Tasks}}${spacer}{{end}}{{end}}{{if .Tasks}}${digestGroupHeaderSnippet('Tasks')}{{range .Tasks}}${clickableRowSnippet(false, 'Open')}{{end}}${overflowRowSnippet('RemainingTasks', 'task', 'tasks')}{{end}}{{end}}`;
-
   return (
     <EmailLayout
       subject={'{{.OrganizationName}}: weekly compliance summary'}
       preview={'{{if eq .TotalCount 1}}1 compliance item is{{else}}{{.TotalCount}} compliance items are{{end}} still waiting on you this week at {{.OrganizationName}}.'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Employee Portal"
       showSecurityHelp
-      showNotificationSettings
-      flushSections={
+      footerAction="notification-settings"
+      cardFooter={
         <>
-          <FlushListSection rowsHtml={rowsHtml} />
+          <DigestSections />
           <SafeSignInHint />
         </>
       }
@@ -65,5 +61,55 @@ export const NotificationDigest = () => {
     </EmailLayout>
   );
 };
+
+function DigestSections() {
+  return (
+    <>
+      {'{{range .Organizations}}'}
+      {'{{if .Signatures}}'}
+      <DigestGroupHeader label="Signatures" />
+      {'{{range .Signatures}}'}
+      <ClickableItemRow withType actionLabel="Sign" />
+      {'{{end}}'}
+      <OverflowRow
+        fieldName="RemainingSignatures"
+        singular="signature"
+        plural="signatures"
+      />
+      {'{{if or .Approvals .Tasks}}'}
+      <DigestGroupSpacer />
+      {'{{end}}'}
+      {'{{end}}'}
+
+      {'{{if .Approvals}}'}
+      <DigestGroupHeader label="Approvals" />
+      {'{{range .Approvals}}'}
+      <ClickableItemRow withType actionLabel="Review" />
+      {'{{end}}'}
+      <OverflowRow
+        fieldName="RemainingApprovals"
+        singular="approval"
+        plural="approvals"
+      />
+      {'{{if .Tasks}}'}
+      <DigestGroupSpacer />
+      {'{{end}}'}
+      {'{{end}}'}
+
+      {'{{if .Tasks}}'}
+      <DigestGroupHeader label="Tasks" />
+      {'{{range .Tasks}}'}
+      <ClickableItemRow actionLabel="Open" />
+      {'{{end}}'}
+      <OverflowRow
+        fieldName="RemainingTasks"
+        singular="task"
+        plural="tasks"
+      />
+      {'{{end}}'}
+      {'{{end}}'}
+    </>
+  );
+}
 
 export default NotificationDigest;

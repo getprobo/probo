@@ -26,26 +26,20 @@ import EmailLayout, {
   button,
   buttonContainer,
 } from './components/EmailLayout';
-import {
-  FlushListSection,
-  clickableRowSnippet,
-  overflowRowSnippet,
-} from './components/ItemCard';
+import { DocumentRows } from './components/ItemList';
 
 export const DocumentSigning = () => {
-  const rowsHtml = `{{range .Documents}}${clickableRowSnippet(true, 'Sign')}{{end}}${overflowRowSnippet('RemainingCount', 'document', 'documents')}`;
-
   return (
     <EmailLayout
       subject={'{{.OrganizationName}}: compliance documents to review and sign'}
       preview={'{{if eq .TotalCount 1}}1 {{.OrganizationName}} compliance document is{{else}}{{.TotalCount}} {{.OrganizationName}} compliance documents are{{end}} ready for your review and signature.'}
-      brandMode="org"
+      brandMode="organization"
       contextEyebrow="Employee Portal"
       showSecurityHelp
-      showNotificationSettings
-      flushSections={
+      footerAction="notification-settings"
+      cardFooter={
         <>
-          <FlushListSection rowsHtml={rowsHtml} />
+          <DocumentRows actionLabel="Sign" />
           <SafeSignInHint />
         </>
       }
