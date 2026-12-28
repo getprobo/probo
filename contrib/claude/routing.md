@@ -247,6 +247,7 @@ function OrganizationIndex() {
     case Role.AUDITOR:  return <Navigate to="measures" />;
     case Role.COMPLIANCE_PORTAL_MANAGER: return <Navigate to="compliance-portals" />;
     case Role.COMPLIANCE_PORTAL_ACCESS_MANAGER: return <Navigate to="compliance-portals" />;
+    case Role.DEVICE_MANAGER: return <Navigate to="itam/devices" />;
     default:            return <Navigate to="tasks" />;
   }
 }

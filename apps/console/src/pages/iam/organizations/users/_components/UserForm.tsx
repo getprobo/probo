@@ -49,6 +49,7 @@ const roleDescriptionKeys = {
   EMPLOYEE: "employee",
   COMPLIANCE_PORTAL_MANAGER: "compliancePortalManager",
   COMPLIANCE_PORTAL_ACCESS_MANAGER: "compliancePortalAccessManager",
+  DEVICE_MANAGER: "deviceManager",
 } as const;
 
 export interface UserFormValues {

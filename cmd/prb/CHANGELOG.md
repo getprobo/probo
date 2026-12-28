@@ -4,6 +4,10 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `DEVICE_MANAGER` membership role, filterable via `prb user list --role`
+
 ## [0.290.1] - 2026-12-28
 
 ### Fixed

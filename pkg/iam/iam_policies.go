@@ -426,3 +426,27 @@ var IAMCompliancePortalAccessManagerPolicy = policy.NewPolicy(
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 ).
 	WithDescription("Minimal IAM access for compliance portal access managers")
+
+// IAMDeviceManagerPolicy defines the minimal IAM access needed by device
+// managers. The role manages ITAM devices and has no business browsing
+// members, invitations, or audit logs; access to its own identity,
+// memberships, and profile comes from the identity-scoped self-manage
+// policies. MembershipProfileGet and MembershipProfileList are granted so
+// the device owner field and owner picker can resolve without
+// MembershipList, which would open the People directory.
+var IAMDeviceManagerPolicy = policy.NewPolicy(
+	"iam:device-manager",
+	"Device Manager",
+
+	policy.Allow(ActionOrganizationGet).
+		WithSID("org-read-access").
+		When(policy.Equals("principal.organization_id", "resource.organization_id")),
+
+	policy.Allow(
+		ActionMembershipProfileGet,
+		ActionMembershipProfileList,
+	).
+		WithSID("membership-profile-access").
+		When(policy.Equals("principal.organization_id", "resource.organization_id")),
+).
+	WithDescription("Minimal IAM access for device managers")

@@ -35,6 +35,7 @@ const (
 	MembershipRoleAuditor                       MembershipRole = "AUDITOR"
 	MembershipRoleCompliancePortalManager       MembershipRole = "COMPLIANCE_PORTAL_MANAGER"
 	MembershipRoleCompliancePortalAccessManager MembershipRole = "COMPLIANCE_PORTAL_ACCESS_MANAGER"
+	MembershipRoleDeviceManager                 MembershipRole = "DEVICE_MANAGER"
 )
 
 var (
@@ -52,7 +53,8 @@ func (v MembershipRole) IsValid() bool {
 		MembershipRoleViewer,
 		MembershipRoleAuditor,
 		MembershipRoleCompliancePortalManager,
-		MembershipRoleCompliancePortalAccessManager:
+		MembershipRoleCompliancePortalAccessManager,
+		MembershipRoleDeviceManager:
 		return true
 	}
 

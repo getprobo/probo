@@ -79,3 +79,30 @@ func TestCompliancePortalPolicies_EmployeePolicySigning(t *testing.T) {
 		})
 	}
 }
+
+func TestPolicySet_DeviceManagerCannotListDocuments(t *testing.T) {
+	t.Parallel()
+
+	organizationID := gid.New(gid.NewTenantID(), 1)
+	evaluator := policy.NewEvaluator()
+	policies := document.PolicySet().RolePolicies["DEVICE_MANAGER"]
+
+	result := evaluator.Evaluate(
+		policy.AuthorizationRequest{
+			Principal: organizationID,
+			Resource:  organizationID,
+			Action:    document.ActionDocumentList,
+			ConditionContext: policy.ConditionContext{
+				Principal: map[string]string{
+					"organization_id": organizationID.String(),
+				},
+				Resource: map[string]string{
+					"organization_id": organizationID.String(),
+				},
+			},
+		},
+		policies,
+	)
+
+	assert.False(t, result.IsAllowed())
+}

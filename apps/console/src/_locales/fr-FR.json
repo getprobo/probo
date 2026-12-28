@@ -1214,7 +1214,8 @@
       "auditor": "Auditeur",
       "employee": "Employé",
       "compliancePortalManager": "Gestionnaire du portail de conformité",
-      "compliancePortalAccessManager": "Gestionnaire d’accès du portail de conformité"
+      "compliancePortalAccessManager": "Gestionnaire d’accès du portail de conformité",
+      "deviceManager": "Gestionnaire d’appareils"
     },
     "registryStatus": {
       "open": "Ouvert",
@@ -2287,7 +2288,8 @@
       "auditor": "Accès en lecture seule sans les paramètres et les tâches",
       "employee": "Accès à la page employé",
       "compliancePortalManager": "Peut gérer le portail de conformité",
-      "compliancePortalAccessManager": "Peut gérer les accès visiteurs du portail de conformité"
+      "compliancePortalAccessManager": "Peut gérer les accès visiteurs du portail de conformité",
+      "deviceManager": "Peut gérer les appareils"
     },
     "kinds": {
       "EMPLOYEE": "Employé",

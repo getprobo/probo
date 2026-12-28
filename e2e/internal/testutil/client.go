@@ -54,6 +54,7 @@ const (
 	RoleAuditor                       TestRole = "AUDITOR"
 	RoleCompliancePortalManager       TestRole = "COMPLIANCE_PORTAL_MANAGER"
 	RoleCompliancePortalAccessManager TestRole = "COMPLIANCE_PORTAL_ACCESS_MANAGER"
+	RoleDeviceManager                 TestRole = "DEVICE_MANAGER"
 )
 
 type Client struct {

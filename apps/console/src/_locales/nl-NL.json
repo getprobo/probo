@@ -1213,7 +1213,8 @@
       "auditor": "Auditor",
       "employee": "Werknemer",
       "compliancePortalManager": "Complianceportaalbeheerder",
-      "compliancePortalAccessManager": "Toegangsbeheerder complianceportaal"
+      "compliancePortalAccessManager": "Toegangsbeheerder complianceportaal",
+      "deviceManager": "Apparaatbeheerder"
     },
     "registryStatus": {
       "open": "Open",
@@ -2286,7 +2287,8 @@
       "auditor": "Alleen-lezen toegang zonder instellingen en taken",
       "employee": "Toegang tot de medewerkerspagina",
       "compliancePortalManager": "Kan het compliance-portaal beheren",
-      "compliancePortalAccessManager": "Kan bezoekers toegang tot het compliance-portaal beheren"
+      "compliancePortalAccessManager": "Kan bezoekers toegang tot het compliance-portaal beheren",
+      "deviceManager": "Kan apparaten beheren"
     },
     "kinds": {
       "EMPLOYEE": "Werknemer",

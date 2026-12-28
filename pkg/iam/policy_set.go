@@ -72,6 +72,7 @@ func IAMPolicySet() *PolicySet {
 		AddRolePolicy("AUDITOR", IAMViewerPolicy).
 		AddRolePolicy("COMPLIANCE_PORTAL_MANAGER", IAMViewerPolicy).
 		AddRolePolicy("COMPLIANCE_PORTAL_ACCESS_MANAGER", IAMCompliancePortalAccessManagerPolicy).
+		AddRolePolicy("DEVICE_MANAGER", IAMDeviceManagerPolicy).
 		AddIdentityScopedPolicy(
 			IAMSelfManageIdentityPolicy,
 			IAMSelfManageSessionPolicy,

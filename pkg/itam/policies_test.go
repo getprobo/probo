@@ -195,3 +195,81 @@ func TestITAMPolicySet_CompliancePortalRolesCanListEmployeeDevices(t *testing.T)
 		})
 	}
 }
+
+func TestITAMPolicySet_DeviceManagerHasFullAccess(t *testing.T) {
+	t.Parallel()
+
+	organizationID := gid.New(gid.NewTenantID(), 1)
+	otherOrganizationID := gid.New(gid.NewTenantID(), 1)
+	evaluator := policy.NewEvaluator()
+	policies := itam.ITAMPolicySet().RolePolicies["DEVICE_MANAGER"]
+
+	t.Run("device list is allowed", func(t *testing.T) {
+		t.Parallel()
+
+		result := evaluator.Evaluate(
+			policy.AuthorizationRequest{
+				Principal: organizationID,
+				Resource:  organizationID,
+				Action:    itam.ActionDeviceList,
+				ConditionContext: policy.ConditionContext{
+					Principal: map[string]string{
+						"organization_id": organizationID.String(),
+					},
+					Resource: map[string]string{
+						"organization_id": organizationID.String(),
+					},
+				},
+			},
+			policies,
+		)
+
+		assert.True(t, result.IsAllowed())
+	})
+
+	t.Run("device create is allowed", func(t *testing.T) {
+		t.Parallel()
+
+		result := evaluator.Evaluate(
+			policy.AuthorizationRequest{
+				Principal: organizationID,
+				Resource:  organizationID,
+				Action:    itam.ActionDeviceCreate,
+				ConditionContext: policy.ConditionContext{
+					Principal: map[string]string{
+						"organization_id": organizationID.String(),
+					},
+					Resource: map[string]string{
+						"organization_id": organizationID.String(),
+					},
+				},
+			},
+			policies,
+		)
+
+		assert.True(t, result.IsAllowed())
+	})
+
+	t.Run("other organization is denied", func(t *testing.T) {
+		t.Parallel()
+
+		result := evaluator.Evaluate(
+			policy.AuthorizationRequest{
+				Principal: organizationID,
+				Resource:  otherOrganizationID,
+				Action:    itam.ActionDeviceList,
+				ConditionContext: policy.ConditionContext{
+					Principal: map[string]string{
+						"organization_id": organizationID.String(),
+					},
+					Resource: map[string]string{
+						"organization_id": otherOrganizationID.String(),
+					},
+				},
+			},
+			policies,
+		)
+
+		assert.False(t, result.IsAllowed())
+	})
+}

@@ -228,6 +228,16 @@ var CompliancePortalAccessManagerPolicy = policy.NewPolicy(
 	).WithSID("compliance-portal-access-related").When(organizationCondition),
 ).WithDescription("Organization-scoped read of entities that portal access requests may reference")
 
+// DeviceManagerPolicy grants the console organization read needed to open
+// the shell. ITAM access is registered separately on the ITAM policy set.
+var DeviceManagerPolicy = policy.NewPolicy(
+	"probo:device-manager",
+	"Probo Device Manager",
+	policy.Allow(ActionOrganizationGet).
+		WithSID("org-read-access").
+		When(organizationCondition),
+).WithDescription("Organization-scoped console access for device managers")
+
 // ProboPolicySet returns the PolicySet for the probo service.
 func ProboPolicySet() *iam.PolicySet {
 	return iam.NewPolicySet().
@@ -238,6 +248,7 @@ func ProboPolicySet() *iam.PolicySet {
 		AddRolePolicy("EMPLOYEE", EmployeePolicy).
 		AddRolePolicy("COMPLIANCE_PORTAL_MANAGER", CompliancePortalManagerPolicy).
 		AddRolePolicy("COMPLIANCE_PORTAL_ACCESS_MANAGER", CompliancePortalAccessManagerPolicy).
+		AddRolePolicy("DEVICE_MANAGER", DeviceManagerPolicy).
 		AddIdentityScopedPolicy(CommonThirdPartyCatalogPolicy).
 		AddIdentityScopedPolicy(CommonGVLVendorCatalogPolicy)
 }
