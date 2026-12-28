@@ -18,20 +18,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArrowsClockwiseIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
+import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Table } from "@probo/ui/src/v2/Table/Table";
 import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
-import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
 import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
 import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useDropzone } from "react-dropzone";
 import { useTranslation } from "react-i18next";
 import {
@@ -52,6 +52,8 @@ import { auditsQuery } from "../../../hooks/graph/AuditGraph";
 
 import { AuditListItem } from "./_components/AuditListItem";
 import { AuditProgramFilterSelect } from "./_components/AuditProgramFilterSelect";
+import { AuditProgramsCountBadge } from "./_components/AuditProgramsCountBadge";
+import { AuditsTabs } from "./_components/AuditsTabs";
 
 const PAGE_SIZE = 10;
 
@@ -154,8 +156,8 @@ export default function AuditsPage(props: Props) {
   );
 
   const canCreateAudit = data.node.canCreateAudit;
-  const canListAuditPrograms = data.node.canListAuditPrograms;
-  const programsPath = `/organizations/${organizationId}/governance/audits/programs`;
+  const canListAuditPrograms = data.node.canListAuditPrograms ?? false;
+  const auditsCount = data.node.allAudits?.totalCount ?? 0;
   const [isDragging, setIsDragging] = useState(false);
   const dragCounterRef = useRef(0);
 
@@ -251,16 +253,6 @@ export default function AuditsPage(props: Props) {
           </Text>
         </div>
         <div className="flex items-center gap-2">
-          {canListAuditPrograms && (
-            <ButtonLink
-              to={programsPath}
-              variant="soft"
-              color="neutral"
-              iconStart={<ArrowsClockwiseIcon />}
-            >
-              {t("auditsPage.actions.programs")}
-            </ButtonLink>
-          )}
           {canCreateAudit && (
             <ButtonLink to={newAuditPath} iconStart={<PlusIcon />}>
               {t("auditsPage.actions.addAudit")}
@@ -268,53 +260,70 @@ export default function AuditsPage(props: Props) {
           )}
         </div>
       </div>
+      <AuditsTabs
+        activeTab="audits"
+        auditsCount={auditsCount}
+        canListAuditPrograms={canListAuditPrograms}
+        programsCountNode={canListAuditPrograms
+          ? (
+              <Suspense fallback={null}>
+                <AuditProgramsCountBadge />
+              </Suspense>
+            )
+          : undefined}
+      />
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <div className="w-64 shrink-0">
-            <AuditProgramFilterSelect
-              organizationId={organizationId}
-              value={auditProgramId}
-              onChange={setAuditProgramId}
-            />
+        {canListAuditPrograms && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="w-64 shrink-0">
+              <AuditProgramFilterSelect
+                organizationId={organizationId}
+                value={auditProgramId}
+                onChange={setAuditProgramId}
+              />
+            </div>
           </div>
-        </div>
+        )}
         <div
           aria-busy={isPending}
           className={`transition-opacity ${isPending ? "opacity-60" : ""}`}
         >
-          <Table variant="surface">
-            <TableHeader>
-              <TableRow>
-                <TableColumnHeaderCell>{t("auditsPage.columns.name")}</TableColumnHeaderCell>
-                <TableColumnHeaderCell>{t("auditsPage.columns.framework")}</TableColumnHeaderCell>
-                <TableColumnHeaderCell>{t("auditsPage.columns.program")}</TableColumnHeaderCell>
-                <TableColumnHeaderCell>{t("auditsPage.columns.state")}</TableColumnHeaderCell>
-                <TableColumnHeaderCell>{t("auditsPage.columns.auditPeriod")}</TableColumnHeaderCell>
-                <TableColumnHeaderCell>{t("auditsPage.columns.validityPeriod")}</TableColumnHeaderCell>
-                <TableColumnHeaderCell>{t("auditsPage.columns.report")}</TableColumnHeaderCell>
-                {hasAnyAction && <TableColumnHeaderCell />}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {audits.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={hasAnyAction ? 8 : 7} className="py-8 text-center">
-                    <Text size={2} color="neutral">
+          {audits.length === 0
+            ? (
+                <Card variant="soft" size={2}>
+                  <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+                    <Text size={2} color="faint">
                       {auditProgramId ? t("auditsPage.emptyFiltered") : t("auditsPage.empty")}
                     </Text>
-                  </TableCell>
-                </TableRow>
+                  </div>
+                </Card>
+              )
+            : (
+                <Table variant="surface">
+                  <TableHeader>
+                    <TableRow>
+                      <TableColumnHeaderCell>{t("auditsPage.columns.name")}</TableColumnHeaderCell>
+                      <TableColumnHeaderCell>{t("auditsPage.columns.framework")}</TableColumnHeaderCell>
+                      <TableColumnHeaderCell>{t("auditsPage.columns.program")}</TableColumnHeaderCell>
+                      <TableColumnHeaderCell>{t("auditsPage.columns.state")}</TableColumnHeaderCell>
+                      <TableColumnHeaderCell>{t("auditsPage.columns.auditPeriod")}</TableColumnHeaderCell>
+                      <TableColumnHeaderCell>{t("auditsPage.columns.validityPeriod")}</TableColumnHeaderCell>
+                      <TableColumnHeaderCell>{t("auditsPage.columns.report")}</TableColumnHeaderCell>
+                      {hasAnyAction && <TableColumnHeaderCell />}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {audits.map(entry => (
+                      <AuditListItem
+                        key={entry.id}
+                        auditKey={entry}
+                        connectionId={connectionId}
+                        hasAnyAction={hasAnyAction}
+                      />
+                    ))}
+                  </TableBody>
+                </Table>
               )}
-              {audits.map(entry => (
-                <AuditListItem
-                  key={entry.id}
-                  auditKey={entry}
-                  connectionId={connectionId}
-                  hasAnyAction={hasAnyAction}
-                />
-              ))}
-            </TableBody>
-          </Table>
         </div>
       </div>
       {hasNext && (
