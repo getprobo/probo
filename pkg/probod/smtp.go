@@ -23,6 +23,7 @@ package probod
 import (
 	"errors"
 	"fmt"
+	"net"
 
 	"go.probo.inc/probo/pkg/mailer"
 	"go.probo.inc/probo/pkg/mailer/microsoft"
@@ -34,7 +35,12 @@ func newSMTPAuth(cfg SMTPConfig) (mailer.AuthFunc, error) {
 	switch cfg.Auth {
 	case "", probodconfig.SMTPAuthPassword:
 		if cfg.User == "" || cfg.Password == "" {
-			return nil, nil
+			// Mail is sent without sign-in unless a password sign-in was asked for.
+			if cfg.Auth == "" {
+				return nil, nil
+			}
+
+			return nil, errors.New("user and password are required")
 		}
 
 		return mailer.PlainAuth(cfg.User, cfg.Password), nil
@@ -42,6 +48,17 @@ func newSMTPAuth(cfg SMTPConfig) (mailer.AuthFunc, error) {
 	case probodconfig.SMTPAuthMicrosoftOAuth2:
 		if cfg.User == "" {
 			return nil, errors.New("user is required")
+		}
+
+		// XOAUTH2 refuses to send the token over an unencrypted connection, so
+		// fail now instead of on every message.
+		host, _, err := net.SplitHostPort(cfg.Addr)
+		if err != nil {
+			return nil, fmt.Errorf("invalid address %q: %w", cfg.Addr, err)
+		}
+
+		if !cfg.TLSRequired && !isLocalSMTPHost(host) {
+			return nil, errors.New("TLS is required to sign in with an access token")
 		}
 
 		token, err := microsoft.NewTokenFunc(
@@ -59,4 +76,10 @@ func newSMTPAuth(cfg SMTPConfig) (mailer.AuthFunc, error) {
 	default:
 		return nil, fmt.Errorf("unsupported authentication %q", cfg.Auth)
 	}
+}
+
+// isLocalSMTPHost matches the hosts to which the mailer sends a token without
+// TLS.
+func isLocalSMTPHost(host string) bool {
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
