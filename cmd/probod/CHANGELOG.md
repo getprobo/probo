@@ -4,6 +4,17 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Changed
+
+- **Breaking**: Audit program calendar subscription links are now
+  personal, and links created before this release stop working. Each
+  link follows the access of the user who created it: it is refused once
+  that user is removed, deactivated, or can no longer view the audit
+  program. Calendar apps subscribed with an older link receive
+  `401 Unauthorized` and stop updating. To resume, each user must delete
+  the old subscription and add the calendar again from the audit program
+  page
+
 ## [0.382.0] - 2026-12-28
 
 ### Added

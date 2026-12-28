@@ -7907,10 +7907,10 @@ components:
           description: RFC 5545 iCalendar (.ics) content
         feed_url:
           type: string
-          description: HTTPS subscription feed URL for the live .ics calendar
+          description: Personal HTTPS subscription feed URL for the live .ics calendar. Stops working when the caller loses access to the audit program
         webcal_url:
           type: string
-          description: WebCal subscription URL (webcal://) for calendar apps
+          description: Personal WebCal subscription URL (webcal://) for calendar apps. Stops working when the caller loses access to the audit program
 
     LinkAuditFrameworkInput:
       type: object

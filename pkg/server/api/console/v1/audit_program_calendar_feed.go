@@ -27,13 +27,18 @@ import (
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/probo"
+	"go.probo.inc/probo/pkg/server/api/authz"
+	"go.probo.inc/probo/pkg/server/api/calendarfeed"
 	"go.probo.inc/probo/pkg/statelesstoken"
 )
 
 func handleAuditProgramCalendarFeed(
 	logger *log.Logger,
 	proboSvc *probo.Service,
+	iamSvc *iam.Service,
+	calendarFeedSecret string,
 ) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
@@ -44,8 +49,13 @@ func handleAuditProgramCalendarFeed(
 			return
 		}
 
-		ics, filename, err := proboSvc.AuditPrograms.ExportCalendarICSByToken(ctx, token)
+		feed, err := calendarfeed.ValidateToken(calendarFeedSecret, token)
 		if err != nil {
+			if errors.Is(err, calendarfeed.ErrWithoutIdentity) {
+				http.Error(w, "invalid token", http.StatusUnauthorized)
+				return
+			}
+
 			if _, ok := errors.AsType[*statelesstoken.ErrInvalidToken](err); ok {
 				http.Error(w, "invalid token", http.StatusUnauthorized)
 				return
@@ -56,6 +66,40 @@ func handleAuditProgramCalendarFeed(
 				return
 			}
 
+			logger.ErrorCtx(ctx, "cannot validate audit program calendar feed token", log.Error(err))
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+
+			return
+		}
+
+		scope, err := iamSvc.Authorizer.Authorize(
+			ctx,
+			iam.AuthorizeParams{
+				Principal: feed.IdentityID,
+				Resource:  feed.AuditProgramID,
+				Action:    probo.ActionAuditProgramGet,
+				Request:   authz.RequestMetadataFromHTTP(r),
+			},
+		)
+		if err != nil {
+			if _, ok := errors.AsType[*iam.ErrInsufficientPermissions](err); ok {
+				http.Error(w, "forbidden", http.StatusForbidden)
+				return
+			}
+
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				http.Error(w, "audit program not found", http.StatusNotFound)
+				return
+			}
+
+			logger.ErrorCtx(ctx, "cannot authorize audit program calendar feed", log.Error(err))
+			http.Error(w, "internal server error", http.StatusInternalServerError)
+
+			return
+		}
+
+		ics, filename, err := proboSvc.AuditPrograms.ExportCalendarICS(ctx, scope, feed.AuditProgramID)
+		if err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
 				http.Error(w, "audit program not found", http.StatusNotFound)
 				return

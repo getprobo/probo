@@ -92,6 +92,7 @@ func NewGraphQLHandler(
 	awsConnectorInstall cloudaws.ConnectorInstallConfig,
 	gcpConnectorInstall cloudgcp.ConnectorInstallConfig,
 	azureConnectorInstall cloudazure.ConnectorInstallConfig,
+	calendarFeedSecret string,
 ) http.Handler {
 	config := schema.Config{
 		Resolvers: &Resolver{
@@ -116,6 +117,7 @@ func NewGraphQLHandler(
 			customDomainCname:       customDomainCname,
 			fileManager:             fileManagerSvc,
 			baseURL:                 baseURL,
+			calendarFeedSecret:      calendarFeedSecret,
 			itam:                    itamSvc,
 			task:                    taskSvc,
 			document:                documentSvc,

@@ -121,7 +121,9 @@ type (
 		TokenSecret             string
 		// InstallStateKey signs the app-install state tokens the connector
 		// install ceremony carries across the vendor.
-		InstallStateKey      string
+		InstallStateKey string
+		// CalendarFeedSecret signs audit program calendar feed tokens.
+		CalendarFeedSecret   string
 		ConnectorRegistry    *connectorprotocol.Registry
 		ProviderRegistry     *provider.Registry
 		CustomDomainCname    string
@@ -352,6 +354,7 @@ func NewServer(cfg Config) (*Server, error) {
 			cfg.AWSConnectorInstall,
 			cfg.GCPConnectorInstall,
 			cfg.AzureConnectorInstall,
+			cfg.CalendarFeedSecret,
 		),
 		cookieBannerHandler: cookiebanner_v1.NewMux(
 			cfg.Logger.Named("cookiebanner.v1"),
@@ -393,6 +396,7 @@ func NewServer(cfg Config) (*Server, error) {
 			cfg.SlackbotInstallations,
 			cfg.BotDeliveryDestinations,
 			mcp_v1.NewFeedbackConfig(cfg.MCPFeedbackURL),
+			cfg.CalendarFeedSecret,
 		),
 		slackHandler: slack_v1.NewMux(
 			cfg.Logger.Named("slack.v1"),

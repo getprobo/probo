@@ -107,6 +107,7 @@ type (
 		logger                  *log.Logger
 		fileManager             *filemanager.Service
 		baseURL                 *baseurl.BaseURL
+		calendarFeedSecret      string
 		customDomainCname       string
 		identityFederation      *identityfederation.Issuer
 		awsConnectorInstall     cloudaws.ConnectorInstallConfig
@@ -157,6 +158,7 @@ func NewMux(
 	awsConnectorInstall cloudaws.ConnectorInstallConfig,
 	gcpConnectorInstall cloudgcp.ConnectorInstallConfig,
 	azureConnectorInstall cloudazure.ConnectorInstallConfig,
+	calendarFeedSecret string,
 ) *chi.Mux {
 	r := chi.NewMux()
 
@@ -196,6 +198,7 @@ func NewMux(
 		awsConnectorInstall,
 		gcpConnectorInstall,
 		azureConnectorInstall,
+		calendarFeedSecret,
 	)
 
 	r.Group(func(r chi.Router) {
@@ -320,7 +323,7 @@ func NewMux(
 	// during authorization, with no Probo credentials. Mounted outside the
 	// auth group above.
 	r.Get("/connectors/oauth-client-metadata", handleConnectorOAuth2ClientMetadata(baseURL))
-	r.Get("/audit-programs/calendar.ics", handleAuditProgramCalendarFeed(logger, proboSvc))
+	r.Get("/audit-programs/calendar.ics", handleAuditProgramCalendarFeed(logger, proboSvc, iamSvc, calendarFeedSecret))
 
 	return r
 }

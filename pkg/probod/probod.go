@@ -99,6 +99,7 @@ import (
 	"go.probo.inc/probo/pkg/riskmanagement"
 	"go.probo.inc/probo/pkg/securecookie"
 	"go.probo.inc/probo/pkg/server"
+	"go.probo.inc/probo/pkg/server/api/calendarfeed"
 	complianceportal_v1 "go.probo.inc/probo/pkg/server/api/complianceportal/v1"
 	"go.probo.inc/probo/pkg/server/gqlx"
 	"go.probo.inc/probo/pkg/server/trustedproxy"
@@ -1124,6 +1125,7 @@ func (impl *Implm) Run(
 			CustomDomainCname:        impl.cfg.CustomDomains.CnameTarget,
 			TokenSecret:              impl.cfg.Auth.Cookie.Secret,
 			InstallStateKey:          installStateKey,
+			CalendarFeedSecret:       calendarfeed.Secret(encryptionKey),
 			Logger:                   l.Named("http.server"),
 			Cookie:                   authCookie,
 			IdentityFederationIssuer: identityFederationIssuer,

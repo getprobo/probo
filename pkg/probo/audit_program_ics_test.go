@@ -27,7 +27,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.probo.inc/probo/pkg/baseurl"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
@@ -162,17 +161,4 @@ func TestFormatAuditProgramICSFilename(t *testing.T) {
 
 	assert.Equal(t, "iso-27001-certification.ics", FormatAuditProgramICSFilename("ISO 27001 Certification!"))
 	assert.Equal(t, "audit-program.ics", FormatAuditProgramICSFilename("   "))
-}
-
-func TestFormatAuditProgramCalendarFeedURLs(t *testing.T) {
-	t.Parallel()
-
-	baseURL, err := baseurl.Parse("https://console.getprobo.com")
-	require.NoError(t, err)
-
-	feedURL, webcalURL, err := FormatAuditProgramCalendarFeedURLs(baseURL, "tok.sig")
-	require.NoError(t, err)
-
-	assert.Equal(t, "https://console.getprobo.com/api/console/v1/audit-programs/calendar.ics?token=tok.sig", feedURL)
-	assert.Equal(t, "webcal://console.getprobo.com/api/console/v1/audit-programs/calendar.ics?token=tok.sig", webcalURL)
 }

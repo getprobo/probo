@@ -98,6 +98,7 @@ type Resolver struct {
 	logger                *log.Logger
 	fileManager           *filemanager.Service
 	baseURL               *baseurl.BaseURL
+	calendarFeedSecret    string
 	identityFederation    *identityfederation.Issuer
 	awsConnectorInstall   cloudaws.ConnectorInstallConfig
 	gcpConnectorInstall   cloudgcp.ConnectorInstallConfig

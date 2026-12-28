@@ -16,6 +16,8 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
+	"go.probo.inc/probo/pkg/server/api/authn"
+	"go.probo.inc/probo/pkg/server/api/calendarfeed"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
@@ -273,7 +275,9 @@ func (r *mutationResolver) ExportAuditProgramCalendar(ctx context.Context, input
 		return nil, err
 	}
 
-	exported, err := r.probo.AuditPrograms.ExportCalendar(ctx, scope, input.AuditProgramID)
+	identity := authn.IdentityFromContext(ctx)
+
+	ics, filename, err := r.probo.AuditPrograms.ExportCalendarICS(ctx, scope, input.AuditProgramID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFoundf(ctx, "audit program %q not found", input.AuditProgramID)
@@ -284,11 +288,25 @@ func (r *mutationResolver) ExportAuditProgramCalendar(ctx context.Context, input
 		return nil, gqlx.Internal(ctx)
 	}
 
+	token, err := calendarfeed.NewToken(r.calendarFeedSecret, input.AuditProgramID, identity.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot create audit program calendar feed token", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	feedURL, webcalURL, err := calendarfeed.FormatURLs(r.baseURL, token)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot format audit program calendar feed URLs", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
 	return &types.ExportAuditProgramCalendarPayload{
-		Data:      fmt.Sprintf("data:text/calendar;charset=utf-8;base64,%s", base64.StdEncoding.EncodeToString(exported.ICS)),
-		Filename:  exported.Filename,
-		FeedURL:   exported.FeedURL,
-		WebcalURL: exported.WebcalURL,
+		Data:      fmt.Sprintf("data:text/calendar;charset=utf-8;base64,%s", base64.StdEncoding.EncodeToString(ics)),
+		Filename:  filename,
+		FeedURL:   feedURL,
+		WebcalURL: webcalURL,
 	}, nil
 }
 

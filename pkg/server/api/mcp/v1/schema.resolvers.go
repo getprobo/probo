@@ -44,6 +44,7 @@ import (
 	"go.probo.inc/probo/pkg/riskmanagement"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/authz"
+	"go.probo.inc/probo/pkg/server/api/calendarfeed"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 	"go.probo.inc/probo/pkg/tag"
@@ -13393,16 +13394,28 @@ func (r *Resolver) ExportAuditProgramCalendarTool(ctx context.Context, req *mcp.
 		return nil, types.ExportAuditProgramCalendarOutput{}, err
 	}
 
-	exported, err := r.proboSvc.AuditPrograms.ExportCalendar(ctx, scope, input.ID)
+	identity := authn.IdentityFromContext(ctx)
+
+	ics, filename, err := r.proboSvc.AuditPrograms.ExportCalendarICS(ctx, scope, input.ID)
 	if err != nil {
 		return nil, types.ExportAuditProgramCalendarOutput{}, fmt.Errorf("cannot export audit program calendar: %w", err)
 	}
 
+	token, err := calendarfeed.NewToken(r.calendarFeedSecret, input.ID, identity.ID)
+	if err != nil {
+		return nil, types.ExportAuditProgramCalendarOutput{}, fmt.Errorf("cannot create audit program calendar feed token: %w", err)
+	}
+
+	feedURL, webcalURL, err := calendarfeed.FormatURLs(r.baseURL, token)
+	if err != nil {
+		return nil, types.ExportAuditProgramCalendarOutput{}, fmt.Errorf("cannot format audit program calendar feed URLs: %w", err)
+	}
+
 	return nil, types.ExportAuditProgramCalendarOutput{
-		Filename:  exported.Filename,
-		Content:   string(exported.ICS),
-		FeedURL:   exported.FeedURL,
-		WebcalURL: exported.WebcalURL,
+		Filename:  filename,
+		Content:   string(ics),
+		FeedURL:   feedURL,
+		WebcalURL: webcalURL,
 	}, nil
 }
 

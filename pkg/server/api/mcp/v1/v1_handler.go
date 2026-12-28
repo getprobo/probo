@@ -87,6 +87,7 @@ func NewMux(
 	slackbotInstallations *slackchannel.InstallationService,
 	slackDestinations SlackDestinations,
 	feedback FeedbackConfig,
+	calendarFeedSecret string,
 ) *chi.Mux {
 	logger = logger.Named("mcp.v1")
 
@@ -111,6 +112,7 @@ func NewMux(
 		logger:                logger,
 		fileManager:           fileManagerSvc,
 		baseURL:               baseURL,
+		calendarFeedSecret:    calendarFeedSecret,
 		identityFederation:    identityFederation,
 		awsConnectorInstall:   awsConnectorInstall,
 		gcpConnectorInstall:   gcpConnectorInstall,

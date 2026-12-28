@@ -119,7 +119,9 @@ type Config struct {
 	TokenSecret             string
 	// InstallStateKey signs the app-install state tokens the connector install
 	// ceremony carries across the vendor.
-	InstallStateKey      string
+	InstallStateKey string
+	// CalendarFeedSecret signs audit program calendar feed tokens.
+	CalendarFeedSecret   string
 	ConnectorRegistry    *connectorprotocol.Registry
 	ProviderRegistry     *provider.Registry
 	CustomDomainCname    string
@@ -196,6 +198,7 @@ func NewServer(cfg Config) (*Server, error) {
 		Cookie:                   cfg.Cookie,
 		TokenSecret:              cfg.TokenSecret,
 		InstallStateKey:          cfg.InstallStateKey,
+		CalendarFeedSecret:       cfg.CalendarFeedSecret,
 		ConnectorRegistry:        cfg.ConnectorRegistry,
 		ProviderRegistry:         cfg.ProviderRegistry,
 		CustomDomainCname:        cfg.CustomDomainCname,
