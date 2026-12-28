@@ -100,11 +100,37 @@ func mockEnumerator(env map[string]string) EnvEnumerator {
 
 func requiredEnv() map[string]string {
 	return map[string]string{
-		"PROBOD_ENCRYPTION_KEY":            "test-encryption-key-32-bytes-long",
+		"PROBOD_ENCRYPTION_KEY":            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"PROBOD_CALENDAR_FEED_SECRET":      strings.Repeat("b", 64),
 		"PROBOD_AUTH_COOKIE_SECRET":        "test-cookie-secret-32-bytes-long!",
 		"PROBOD_AUTH_PASSWORD_PEPPER":      "test-password-pepper-32-bytes-lo",
 		"PROBOD_OAUTH2_SERVER_SIGNING_KEY": testSigningKeyPEM(),
 	}
+}
+
+func TestBuilder_CalendarSigningSecret(t *testing.T) {
+	t.Parallel()
+
+	env := requiredEnv()
+	env["PROBOD_CALENDAR_FEED_SECRET"] = "awssm://feed"
+	resolver := NewResolver(mockEnv(env))
+	resolver.smCache = map[string]string{"feed": strings.Repeat("b", 64)}
+	cfg, err := NewBuilder(resolver).Build()
+	require.NoError(t, err)
+	assert.Equal(t, resolver.smCache["feed"], cfg.Probod.CalendarFeedSecret)
+	secret, err := cfg.Probod.CalendarSigningSecret()
+	require.NoError(t, err)
+	assert.Equal(t, resolver.smCache["feed"], secret)
+
+	env["PROBOD_CALENDAR_FEED_SECRET"] = "invalid-private-value"
+	_, err = NewBuilder(NewResolver(mockEnv(env))).Build()
+	require.ErrorContains(t, err, "PROBOD_CALENDAR_FEED_SECRET")
+	assert.NotContains(t, err.Error(), "invalid-private-value")
+
+	var empty probodconfig.Config
+
+	_, err = empty.CalendarSigningSecret()
+	require.Error(t, err)
 }
 
 func TestBuilder_Build_InvalidHTTPRateLimit(t *testing.T) {

@@ -301,6 +301,12 @@ func (impl *Implm) Run(
 		return fmt.Errorf("cannot parse base URL: %w", err)
 	}
 
+	calendarFeedSecret, err := impl.cfg.CalendarSigningSecret()
+	if err != nil {
+		rootSpan.RecordError(err)
+		return fmt.Errorf("cannot configure calendar signing: %w", err)
+	}
+
 	var encryptionKey cipher.EncryptionKey
 	if err := encryptionKey.UnmarshalText([]byte(impl.cfg.EncryptionKey)); err != nil {
 		rootSpan.RecordError(err)
@@ -858,6 +864,7 @@ func (impl *Implm) Run(
 	proboService, err := probo.NewService(
 		ctx,
 		encryptionKey,
+		calendarFeedSecret,
 		pgClient,
 		s3Client,
 		impl.cfg.AWS.Bucket,

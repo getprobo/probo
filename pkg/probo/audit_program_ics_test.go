@@ -30,7 +30,35 @@ import (
 	"go.probo.inc/probo/pkg/baseurl"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/probodconfig"
+	"go.probo.inc/probo/pkg/statelesstoken"
 )
+
+func TestCalendarFeedSecret_ExistingSubscriptions(t *testing.T) {
+	t.Parallel()
+
+	// Frozen output of the original derivation for a 32-byte zero test key.
+	const legacy = "47bbb005a2ea75b2632f801ba4641df50c4a64ac349bebdf8984a29ca32733d1"
+
+	data := auditProgramCalendarFeedTokenData{AuditProgramID: gid.New(gid.NewTenantID(), coredata.AuditProgramEntityType)}
+	token, err := statelesstoken.NewToken(legacy, auditProgramCalendarFeedTokenType, auditProgramCalendarFeedTokenTTL, data)
+	require.NoError(t, err)
+
+	cfg := probodconfig.Config{EncryptionKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}
+	secret, err := cfg.CalendarSigningSecret()
+	require.NoError(t, err)
+	require.Equal(t, legacy, secret)
+
+	cfg.CalendarFeedSecret = secret
+	cfg.EncryptionKey = ""
+	secret, err = cfg.CalendarSigningSecret()
+	require.NoError(t, err)
+
+	s := AuditProgramService{svc: &Service{calendarFeedSecret: secret}}
+	payload, err := statelesstoken.ValidateToken[auditProgramCalendarFeedTokenData](s.calendarFeedSecret(), auditProgramCalendarFeedTokenType, token)
+	require.NoError(t, err)
+	assert.Equal(t, data, payload.Data)
+}
 
 func TestBuildAuditProgramICS(t *testing.T) {
 	t.Parallel()

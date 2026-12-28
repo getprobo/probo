@@ -22,8 +22,6 @@ package probo
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"net/url"
 	"strings"
@@ -57,8 +55,7 @@ type (
 )
 
 func (s *AuditProgramService) calendarFeedSecret() string {
-	sum := sha256.Sum256(append([]byte("audit-program-calendar-feed:"), s.svc.encryptionKey[:]...))
-	return hex.EncodeToString(sum[:])
+	return s.svc.calendarFeedSecret
 }
 
 func (s *AuditProgramService) ExportCalendar(

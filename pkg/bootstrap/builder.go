@@ -133,9 +133,10 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 			},
 		},
 		Probod: probodconfig.Config{
-			BaseURL:       b.resolver.getEnv("PROBOD_BASE_URL"),
-			EncryptionKey: b.resolver.getEnv("PROBOD_ENCRYPTION_KEY"),
-			ChromeDPAddr:  b.resolver.getEnv("PROBOD_CHROME_DP_ADDR"),
+			BaseURL:            b.resolver.getEnv("PROBOD_BASE_URL"),
+			EncryptionKey:      b.resolver.getEnv("PROBOD_ENCRYPTION_KEY"),
+			CalendarFeedSecret: b.resolver.getEnv("PROBOD_CALENDAR_FEED_SECRET"),
+			ChromeDPAddr:       b.resolver.getEnv("PROBOD_CHROME_DP_ADDR"),
 			Api: probodconfig.APIConfig{
 				Addr: b.resolver.getEnv("PROBOD_API_ADDR"),
 				ProxyProtocol: probodconfig.ProxyProtocolConfig{
@@ -738,6 +739,10 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 
 	if b.resolver.Err() != nil {
 		return nil, b.resolver.Err()
+	}
+
+	if _, err := cfg.Probod.CalendarSigningSecret(); err != nil {
+		return nil, fmt.Errorf("cannot configure calendar signing: %w", err)
 	}
 
 	if err := cfg.Probod.Auth.Cookie.Validate(); err != nil {

@@ -180,6 +180,14 @@ Identity or IRSA. In that mode, setting only one of the two keys fails at
 install time. Off AWS, set `seaweedfs.enabled=false`, set `s3.endpoint`, and
 set both keys; an empty pair is rejected when `s3.endpoint` is set.
 
+### Calendar subscriptions
+
+Configure `probo.calendarFeedSecret` or `probo.calendarFeedExistingSecret`
+(a Secret containing `calendar-feed-secret`). With neither set, the original
+`probo.encryptionKey` is required to derive the signing secret. Before
+removing it, [export the current signer](../../../../cmd/probod-bootstrap/README.md)
+and confirm an existing subscription still works.
+
 ### Secret Format Quick Reference
 
 - `probo.encryptionKey`, `probo.auth.cookieSecret`,

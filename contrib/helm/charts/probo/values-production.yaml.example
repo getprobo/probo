@@ -103,6 +103,11 @@ probo:
   cookieBanner:
     tcfCmpId: 4095
 
+  # Pin the current signer before changing the original encryption key.
+  # See cmd/probod-bootstrap/README.md. Use one of:
+  # calendarFeedSecret: "<64 lowercase hex characters>"
+  # calendarFeedExistingSecret: probo-signing
+
   # REQUIRED: Generate with: openssl rand -base64 32
   encryptionKey: "CHANGE_ME_ENCRYPTION_KEY"
 
