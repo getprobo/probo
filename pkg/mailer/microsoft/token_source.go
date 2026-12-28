@@ -36,44 +36,37 @@ import (
 // permissions granted on Office 365 Exchange Online (SMTP.SendAsApp).
 const ExchangeOnlineScope = "https://outlook.office365.com/.default"
 
-type (
-	TokenSource struct {
-		credential azcore.TokenCredential
-		scope      string
-	}
-)
-
-var _ mailer.TokenSource = (*TokenSource)(nil)
-
-// NewTokenSource returns a source of Microsoft Entra tokens for scope. With a
-// client secret it authenticates as that application. Without one it uses the
-// Azure default credential chain (managed identity, workload identity,
-// environment variables).
-func NewTokenSource(
+// NewTokenFunc returns a function that gets Microsoft Entra tokens for scope.
+// With a client secret it authenticates as that application. Without one it
+// uses the Azure default credential chain (managed identity, workload
+// identity, environment variables).
+func NewTokenFunc(
 	tenantID string,
 	clientID string,
 	clientSecret string,
 	scope string,
-) (*TokenSource, error) {
+) (mailer.TokenFunc, error) {
 	credential, err := newCredential(tenantID, clientID, clientSecret)
 	if err != nil {
 		return nil, err
 	}
 
-	return &TokenSource{credential: credential, scope: scope}, nil
+	return tokenFunc(credential, scope), nil
 }
 
-// Token returns an access token. The Azure credential caches it.
-func (s *TokenSource) Token(ctx context.Context) (string, error) {
-	token, err := s.credential.GetToken(
-		ctx,
-		policy.TokenRequestOptions{Scopes: []string{s.scope}},
-	)
-	if err != nil {
-		return "", fmt.Errorf("cannot get Microsoft Entra token: %w", err)
-	}
+// tokenFunc requests a token for scope. The Azure credential caches it.
+func tokenFunc(credential azcore.TokenCredential, scope string) mailer.TokenFunc {
+	return func(ctx context.Context) (string, error) {
+		token, err := credential.GetToken(
+			ctx,
+			policy.TokenRequestOptions{Scopes: []string{scope}},
+		)
+		if err != nil {
+			return "", fmt.Errorf("cannot get Microsoft Entra token: %w", err)
+		}
 
-	return token.Token, nil
+		return token.Token, nil
+	}
 }
 
 func newCredential(

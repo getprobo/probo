@@ -35,13 +35,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type staticTokenSource struct {
-	token string
-	err   error
-}
-
-func (s staticTokenSource) Token(context.Context) (string, error) {
-	return s.token, s.err
+func staticToken(token string, err error) TokenFunc {
+	return func(context.Context) (string, error) {
+		return token, err
+	}
 }
 
 // serveSMTP accepts one session, answers AUTH with authReplies in order and
@@ -107,14 +104,13 @@ func serveSMTP(t *testing.T, authReplies ...string) (string, <-chan []string) {
 	return listener.Addr().String(), received
 }
 
-func newTestHandler(addr string, tokenSource TokenSource) *sendingHandler {
+func newTestHandler(addr string, auth AuthFunc) *sendingHandler {
 	return &sendingHandler{
 		senderEmail: "sender@example.com",
 		smtp: SMTPConfig{
-			Addr:        addr,
-			User:        "sender@example.com",
-			HelloName:   "localhost",
-			TokenSource: tokenSource,
+			Addr:      addr,
+			HelloName: "localhost",
+			Auth:      auth,
 		},
 	}
 }
@@ -136,13 +132,13 @@ func TestSendMail_Authentication(t *testing.T) {
 	}
 
 	t.Run(
-		"signs in with XOAUTH2 when a token source is set",
+		"signs in with XOAUTH2",
 		func(t *testing.T) {
 			t.Parallel()
 
 			addr, received := serveSMTP(t, "235 Authenticated")
 
-			require.NoError(t, send(t, newTestHandler(addr, staticTokenSource{token: "token"})))
+			require.NoError(t, send(t, newTestHandler(addr, XOAuth2("sender@example.com", staticToken("token", nil)))))
 
 			lines := <-received
 			assert.Contains(
@@ -155,13 +151,12 @@ func TestSendMail_Authentication(t *testing.T) {
 	)
 
 	t.Run(
-		"signs in with PLAIN when a password is set",
+		"signs in with PLAIN",
 		func(t *testing.T) {
 			t.Parallel()
 
 			addr, received := serveSMTP(t, "235 Authenticated")
-			h := newTestHandler(addr, nil)
-			h.smtp.Password = "password"
+			h := newTestHandler(addr, PlainAuth("sender@example.com", "password"))
 
 			require.NoError(t, send(t, h))
 			assert.Contains(t, <-received, authLine("PLAIN", "\x00sender@example.com\x00password"))
@@ -179,7 +174,7 @@ func TestSendMail_Authentication(t *testing.T) {
 
 				addr, received := serveSMTP(t, replies...)
 
-				err := send(t, newTestHandler(addr, staticTokenSource{token: "token"}))
+				err := send(t, newTestHandler(addr, XOAuth2("sender@example.com", staticToken("token", nil))))
 
 				require.ErrorContains(t, err, "SMTP authentication error")
 
@@ -196,7 +191,7 @@ func TestSendMail_Authentication(t *testing.T) {
 			t.Parallel()
 
 			tokenErr := errors.New("no identity")
-			h := newTestHandler("127.0.0.1:1", staticTokenSource{err: tokenErr})
+			h := newTestHandler("127.0.0.1:1", XOAuth2("sender@example.com", staticToken("", tokenErr)))
 
 			require.ErrorIs(t, send(t, h), tokenErr)
 		},

@@ -295,7 +295,7 @@ func (impl *Implm) Run(
 		return fmt.Errorf("cannot validate compliance portal TLS config: %w", err)
 	}
 
-	smtpTokenSource, err := newSMTPTokenSource(impl.cfg.Notifications.Mailer.SMTP)
+	smtpAuth, err := newSMTPAuth(impl.cfg.Notifications.Mailer.SMTP)
 	if err != nil {
 		rootSpan.RecordError(err)
 		return fmt.Errorf("cannot configure SMTP authentication: %w", err)
@@ -1224,11 +1224,9 @@ func (impl *Implm) Run(
 		impl.cfg.Notifications.Mailer.SenderEmail,
 		mailer.SMTPConfig{
 			Addr:        impl.cfg.Notifications.Mailer.SMTP.Addr,
-			User:        impl.cfg.Notifications.Mailer.SMTP.User,
-			Password:    impl.cfg.Notifications.Mailer.SMTP.Password,
 			TLSRequired: impl.cfg.Notifications.Mailer.SMTP.TLSRequired,
 			HelloName:   impl.cfg.Notifications.Mailer.SMTP.HelloName,
-			TokenSource: smtpTokenSource,
+			Auth:        smtpAuth,
 		},
 		l.Named("sending-worker"),
 		[]mailer.SendingWorkerOption{

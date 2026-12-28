@@ -21,7 +21,6 @@
 package mailer
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net/smtp"
@@ -63,23 +62,4 @@ func (a *xoauth2Auth) Next(fromServer []byte, more bool) ([]byte, error) {
 
 func isLocalhost(name string) bool {
 	return name == "localhost" || name == "127.0.0.1" || name == "::1"
-}
-
-// smtpAuth returns the authentication to use against host, or nil when none is
-// configured.
-func (h *sendingHandler) smtpAuth(ctx context.Context, host string) (smtp.Auth, error) {
-	if h.smtp.TokenSource != nil {
-		token, err := h.smtp.TokenSource.Token(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("cannot get access token: %w", err)
-		}
-
-		return &xoauth2Auth{user: h.smtp.User, token: token, host: host}, nil
-	}
-
-	if h.smtp.User != "" && h.smtp.Password != "" {
-		return smtp.PlainAuth("", h.smtp.User, h.smtp.Password, host), nil
-	}
-
-	return nil, nil
 }

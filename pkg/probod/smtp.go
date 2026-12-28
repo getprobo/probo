@@ -29,18 +29,22 @@ import (
 	"go.probo.inc/probo/pkg/probodconfig"
 )
 
-// newSMTPTokenSource returns nil when SMTP signs in with a password.
-func newSMTPTokenSource(cfg SMTPConfig) (mailer.TokenSource, error) {
+// newSMTPAuth returns nil when SMTP needs no sign-in.
+func newSMTPAuth(cfg SMTPConfig) (mailer.AuthFunc, error) {
 	switch cfg.Auth {
 	case "", probodconfig.SMTPAuthPassword:
-		return nil, nil
+		if cfg.User == "" || cfg.Password == "" {
+			return nil, nil
+		}
+
+		return mailer.PlainAuth(cfg.User, cfg.Password), nil
 
 	case probodconfig.SMTPAuthMicrosoftOAuth2:
 		if cfg.User == "" {
 			return nil, errors.New("user is required")
 		}
 
-		source, err := microsoft.NewTokenSource(
+		token, err := microsoft.NewTokenFunc(
 			cfg.Microsoft.TenantID,
 			cfg.Microsoft.ClientID,
 			cfg.Microsoft.ClientSecret,
@@ -50,7 +54,7 @@ func newSMTPTokenSource(cfg SMTPConfig) (mailer.TokenSource, error) {
 			return nil, fmt.Errorf("cannot create Microsoft token source: %w", err)
 		}
 
-		return source, nil
+		return mailer.XOAuth2(cfg.User, token), nil
 
 	default:
 		return nil, fmt.Errorf("unsupported authentication %q", cfg.Auth)

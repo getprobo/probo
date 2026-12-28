@@ -53,19 +53,11 @@ type (
 
 	SMTPConfig struct {
 		Addr        string
-		User        string
-		Password    string
 		TLSRequired bool
 		HelloName   string
-		// TokenSource, when set, signs in as User with XOAUTH2 and
-		// Password is ignored.
-		TokenSource TokenSource
-	}
-
-	// TokenSource provides the access token for XOAUTH2. Token is called for
-	// every message, so implementations should cache tokens.
-	TokenSource interface {
-		Token(ctx context.Context) (string, error)
+		// Auth signs in to the server. Without it, mail is sent without
+		// authentication.
+		Auth AuthFunc
 	}
 
 	SendingWorkerOption func(*sendingHandler)
@@ -315,9 +307,12 @@ func (h *sendingHandler) sendMail(ctx context.Context, to []string, msg []byte) 
 	}
 
 	// Fetched before dialing so that no SMTP connection idles meanwhile.
-	auth, err := h.smtpAuth(ctx, host)
-	if err != nil {
-		return fmt.Errorf("cannot set up SMTP authentication: %w", err)
+	var auth smtp.Auth
+	if h.smtp.Auth != nil {
+		auth, err = h.smtp.Auth(ctx, host)
+		if err != nil {
+			return fmt.Errorf("cannot set up SMTP authentication: %w", err)
+		}
 	}
 
 	var d net.Dialer

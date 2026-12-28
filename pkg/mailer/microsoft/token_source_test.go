@@ -47,7 +47,7 @@ func (c *staticCredential) GetToken(
 	return azcore.AccessToken{Token: c.token, ExpiresOn: time.Now().Add(time.Hour)}, c.err
 }
 
-func TestTokenSource_Token(t *testing.T) {
+func TestTokenFunc(t *testing.T) {
 	t.Parallel()
 
 	t.Run(
@@ -56,9 +56,7 @@ func TestTokenSource_Token(t *testing.T) {
 			t.Parallel()
 
 			credential := &staticCredential{token: "token"}
-			source := &TokenSource{credential: credential, scope: ExchangeOnlineScope}
-
-			token, err := source.Token(context.Background())
+			token, err := tokenFunc(credential, ExchangeOnlineScope)(context.Background())
 
 			require.NoError(t, err)
 			assert.Equal(t, "token", token)
@@ -72,16 +70,14 @@ func TestTokenSource_Token(t *testing.T) {
 			t.Parallel()
 
 			credentialErr := errors.New("no identity")
-			source := &TokenSource{credential: &staticCredential{err: credentialErr}}
-
-			_, err := source.Token(context.Background())
+			_, err := tokenFunc(&staticCredential{err: credentialErr}, ExchangeOnlineScope)(context.Background())
 
 			require.ErrorIs(t, err, credentialErr)
 		},
 	)
 }
 
-func TestNewTokenSource_Validation(t *testing.T) {
+func TestNewTokenFunc_Validation(t *testing.T) {
 	t.Parallel()
 
 	for name, tc := range map[string]struct{ tenantID, clientID, clientSecret string }{
@@ -95,7 +91,7 @@ func TestNewTokenSource_Validation(t *testing.T) {
 			func(t *testing.T) {
 				t.Parallel()
 
-				_, err := NewTokenSource(tc.tenantID, tc.clientID, tc.clientSecret, ExchangeOnlineScope)
+				_, err := NewTokenFunc(tc.tenantID, tc.clientID, tc.clientSecret, ExchangeOnlineScope)
 
 				assert.Error(t, err)
 			},
