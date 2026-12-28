@@ -18,14 +18,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { CaretLeftIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
-import { Link } from "@probo/ui/src/v2/Link/Link";
+import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Table } from "@probo/ui/src/v2/Table/Table";
 import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
-import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
 import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
 import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
@@ -45,6 +45,8 @@ import type { AuditProgramsPageQuery } from "#/__generated__/core/AuditProgramsP
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
+import { AuditsTabs } from "../_components/AuditsTabs";
+
 import { AuditProgramListItem } from "./_components/AuditProgramListItem";
 
 const PAGE_SIZE = 20;
@@ -56,6 +58,9 @@ export const auditProgramsPageQuery = graphql`
       ... on Organization {
         canListAuditPrograms: permission(action: "core:audit-program:list")
         canCreateAuditProgram: permission(action: "core:audit-program:create")
+        auditsCount: audits(first: 0) {
+          totalCount
+        }
         ...AuditProgramsPage_auditPrograms
       }
     }
@@ -80,6 +85,7 @@ const auditProgramsFragment = graphql`
       orderBy: $orderBy
     ) @connection(key: "AuditProgramsPage_auditPrograms") @required(action: THROW) {
       __id
+      totalCount
       edges {
         node {
           id
@@ -113,21 +119,13 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
   const { hasNext, isLoadingNext, loadNext } = pagination;
   const connectionId = pagination.data.auditPrograms.__id;
   const auditPrograms = pagination.data.auditPrograms.edges.map(edge => edge.node);
+  const auditsCount = organization.auditsCount?.totalCount ?? 0;
+  const programsCount = pagination.data.auditPrograms.totalCount ?? 0;
 
   usePageTitle(t("auditPrograms.list.title"));
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to={`/organizations/${organizationId}/governance/audits`}
-        size={2}
-        color="neutral"
-        underline={false}
-        iconStart={<CaretLeftIcon />}
-        className="self-start"
-      >
-        {t("auditsPage.title", { ns: "translation" })}
-      </Link>
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           <Heading level={1} size={6} weight="medium" highContrast>
@@ -143,36 +141,45 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
           </ButtonLink>
         )}
       </div>
-      <Table variant="surface">
-        <TableHeader>
-          <TableRow>
-            <TableColumnHeaderCell>{t("auditPrograms.list.columns.name")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditPrograms.list.columns.framework")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditPrograms.list.columns.validity")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditPrograms.list.columns.nextAudit")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditPrograms.list.columns.audits")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {auditPrograms.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={6} className="py-8 text-center">
-                <Text size={2} color="neutral">
+      <AuditsTabs
+        activeTab="programs"
+        auditsCount={auditsCount}
+        programsCountNode={<Badge color="neutral">{programsCount}</Badge>}
+        canListAuditPrograms
+      />
+      {auditPrograms.length === 0
+        ? (
+            <Card variant="soft" size={2}>
+              <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+                <Text size={2} color="faint">
                   {t("auditPrograms.list.empty")}
                 </Text>
-              </TableCell>
-            </TableRow>
+              </div>
+            </Card>
+          )
+        : (
+            <Table variant="surface">
+              <TableHeader>
+                <TableRow>
+                  <TableColumnHeaderCell>{t("auditPrograms.list.columns.name")}</TableColumnHeaderCell>
+                  <TableColumnHeaderCell>{t("auditPrograms.list.columns.framework")}</TableColumnHeaderCell>
+                  <TableColumnHeaderCell>{t("auditPrograms.list.columns.validity")}</TableColumnHeaderCell>
+                  <TableColumnHeaderCell>{t("auditPrograms.list.columns.nextAudit")}</TableColumnHeaderCell>
+                  <TableColumnHeaderCell>{t("auditPrograms.list.columns.audits")}</TableColumnHeaderCell>
+                  <TableColumnHeaderCell />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {auditPrograms.map(auditProgram => (
+                  <AuditProgramListItem
+                    key={auditProgram.id}
+                    auditProgramKey={auditProgram}
+                    connectionId={connectionId}
+                  />
+                ))}
+              </TableBody>
+            </Table>
           )}
-          {auditPrograms.map(auditProgram => (
-            <AuditProgramListItem
-              key={auditProgram.id}
-              auditProgramKey={auditProgram}
-              connectionId={connectionId}
-            />
-          ))}
-        </TableBody>
-      </Table>
       {hasNext && (
         <Button
           variant="soft"

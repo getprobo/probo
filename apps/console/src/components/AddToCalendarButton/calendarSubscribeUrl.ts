@@ -26,7 +26,8 @@ export function buildCalendarSubscribeUrl(
 ): string {
   switch (provider) {
     case "google":
-      return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(feed.feedUrl)}`;
+      // Google rejects https feed URLs in `cid` ("Unable to add calendar").
+      return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(feed.webcalUrl)}`;
     case "outlook":
       return `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(feed.feedUrl)}`;
     case "office365":

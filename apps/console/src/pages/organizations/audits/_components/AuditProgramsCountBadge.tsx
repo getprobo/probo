@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -18,16 +18,33 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Img } from 'react-email';
-import * as React from 'react';
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { graphql, useLazyLoadQuery } from "react-relay";
 
-export function ProboLogo() {
-  return (
-    <Img
-      style={{verticalAlign: "middle", height: "100%"}}
-      src="{{.PoweredByLogoURL}}"
-      alt="Probo"
-      height="16"
-    />
+import type { AuditProgramsCountBadgeQuery } from "#/__generated__/core/AuditProgramsCountBadgeQuery.graphql";
+import { useOrganizationId } from "#/hooks/useOrganizationId";
+
+const auditProgramsCountBadgeQuery = graphql`
+  query AuditProgramsCountBadgeQuery($organizationId: ID!) {
+    node(id: $organizationId) {
+      ... on Organization {
+        auditPrograms(first: 0) {
+          totalCount
+        }
+      }
+    }
+  }
+`;
+
+// Mounted only when the caller holds core:audit-program:list, since the
+// auditPrograms field rejects callers without that permission.
+export function AuditProgramsCountBadge() {
+  const organizationId = useOrganizationId();
+  const data = useLazyLoadQuery<AuditProgramsCountBadgeQuery>(
+    auditProgramsCountBadgeQuery,
+    { organizationId },
+    { fetchPolicy: "store-or-network" },
   );
+
+  return <Badge color="neutral">{data.node?.auditPrograms?.totalCount ?? 0}</Badge>;
 }

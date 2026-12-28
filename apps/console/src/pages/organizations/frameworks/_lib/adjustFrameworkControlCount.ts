@@ -18,27 +18,17 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Link, Text } from 'react-email';
-import * as React from 'react';
+import type { RecordSourceSelectorProxy } from "relay-runtime";
 
-export function NotificationSettingsLink() {
-  return (
-    <Text style={settingsText}>
-      <Link href={'{{.NotificationSettingsUrl}}'} style={settingsLink}>
-        Notification settings
-      </Link>
-    </Text>
-  );
+// No mutation payload carries the total, so create/delete adjust it here.
+export function adjustFrameworkControlCount(
+  store: RecordSourceSelectorProxy,
+  frameworkId: string,
+  delta: number,
+) {
+  const allControls = store.get(frameworkId)?.getLinkedRecord("controls", { first: 0 });
+  const totalCount: unknown = allControls?.getValue("totalCount");
+  if (allControls != null && typeof totalCount === "number") {
+    allControls.setValue(totalCount + delta, "totalCount");
+  }
 }
-
-const settingsText: React.CSSProperties = {
-  margin: '16px 0 16px 0',
-  color: '#6b716a',
-  fontSize: '14px',
-  lineHeight: '20px',
-};
-
-const settingsLink: React.CSSProperties = {
-  color: '#6b716a',
-  textDecoration: 'underline',
-};

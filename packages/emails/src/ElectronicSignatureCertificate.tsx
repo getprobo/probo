@@ -18,32 +18,86 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Text } from "react-email";
-import * as React from "react";
-import EmailLayout, {
-  bodyText,
-  footerText,
-} from "./components/EmailLayout";
+import { Column, Row, Text } from 'react-email';
+import * as React from 'react';
+import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
 
 export const ElectronicSignatureCertificate = () => {
   return (
-    <EmailLayout subject={'{{.Subject}}'}>
-      <Text style={bodyText}>
-        A Certificate of Completion for{" "}
-        <strong>{"{{.DocumentName}}"}</strong> is attached to this email as a
-        PDF document.
+    <EmailLayout
+      subject={'{{.Subject}}'}
+      preview={'Certificate of Completion for {{.DocumentName}} is attached as a PDF.'}
+      brandMode="organization"
+      contextEyebrow="Signature Certificate"
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{if and .SenderCompanyName .ShowPoweredBy}}{{.SenderCompanyName}} attached your Certificate of Completion for '}
+        <strong style={docNameStrong}>{'{{.DocumentName}}'}</strong>
+        {' as a PDF document.{{else}}Your Certificate of Completion for '}
+        <strong style={docNameStrong}>{'{{.DocumentName}}'}</strong>
+        {' is attached as a PDF document.{{end}}'}
       </Text>
 
-      <Text style={bodyText}>
-        The certificate contains a complete record of the signing event,
-        including the integrity seal, timestamp, and full audit trail.
-      </Text>
+      <CertificateFileRow />
 
-      <Text style={footerText}>
-        If you have any questions, please contact support.
+      <Text className="pe-muted" style={footerText}>
+        Keep this PDF for your signing records. If you have any questions, please contact support.
       </Text>
     </EmailLayout>
   );
+};
+
+function CertificateFileRow() {
+  return (
+    <Row className="pe-file-box" style={fileBox}>
+      <Column className="pe-ink" style={fileNameCell}>
+        {'{{.DocumentName}}'}
+      </Column>
+      <Column width="1" align="right" style={fileBadgeCell}>
+        <span className="pe-file-badge" style={fileBadge}>PDF</span>
+      </Column>
+    </Row>
+  );
+}
+
+const docNameStrong: React.CSSProperties = {
+  fontWeight: '500',
+};
+
+const fileBox: React.CSSProperties = {
+  width: '100%',
+  borderCollapse: 'separate',
+  borderSpacing: 0,
+  marginTop: '18px',
+  border: '1px solid #dad9d6',
+  borderRadius: '6px',
+};
+
+const fileNameCell: React.CSSProperties = {
+  padding: '10px 14px',
+  fontSize: '13.5px',
+  fontWeight: '500',
+  lineHeight: '20px',
+  color: '#21201c',
+  verticalAlign: 'middle',
+  wordBreak: 'break-word',
+};
+
+const fileBadgeCell: React.CSSProperties = {
+  padding: '10px 14px 10px 8px',
+  verticalAlign: 'middle',
+  whiteSpace: 'nowrap',
+};
+
+const fileBadge: React.CSSProperties = {
+  display: 'inline-block',
+  padding: '2px 6px',
+  borderRadius: '3px',
+  backgroundColor: '#f1f0ef',
+  color: '#63635e',
+  fontSize: '11px',
+  fontWeight: '500',
+  lineHeight: '15px',
 };
 
 export default ElectronicSignatureCertificate;

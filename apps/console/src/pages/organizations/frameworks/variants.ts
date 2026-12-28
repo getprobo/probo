@@ -117,6 +117,7 @@ export const frameworkDetailLayout = tv({
     sidebar: "sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden max-lg:static max-lg:max-h-96",
     sidebarHeader: "flex items-center justify-between gap-2 px-4 py-3",
     sidebarList: "flex flex-1 flex-col gap-0.5 overflow-y-auto p-2",
+    sidebarLoadError: "flex flex-col items-start gap-2 p-4",
     sidebarFooter: "p-2",
     addControlButton: "w-full justify-start",
     content: "min-w-0",

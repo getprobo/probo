@@ -1,12 +1,10 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+Confirm your email address to finish setting up your Probo account.
 
-Thanks for joining Probo! Please confirm your email address by clicking the link below:
+Confirm email address: {{.ConfirmationUrl}}
 
-{{.ConfirmationUrl}}
+If you did not create a Probo account, you can safely ignore this email.
 
-If you did not sign up for Probo, please ignore this email.
-
+---
 {{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
