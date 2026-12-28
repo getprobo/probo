@@ -220,8 +220,8 @@ func TestBackfillInventoryFromLatestCampaignEntries_SkipsWhenSyncSucceeded(t *te
 }
 
 func TestBackfillAllInventoryFromLatestCampaignEntries(t *testing.T) {
-	t.Parallel()
-
+	// Not parallel: BackfillAll scans every org in the shared test DB and
+	// can mutate concurrent tests' fixtures mid-setup.
 	client := test.PGClient(t)
 	ctx := context.Background()
 	logger := log.NewLogger(log.WithOutput(io.Discard))
