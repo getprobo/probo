@@ -4,6 +4,14 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.291.0] - 2026-12-28
+
+### Added
+
+- Add a Mailing List resource and operations for applicability
+  statements, access review source configuration, connector
+  management, asset inventory refresh, and common third-party import
+
 ## [0.290.0] - 2026-12-21
 
 ### Added
