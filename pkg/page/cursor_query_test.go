@@ -24,6 +24,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,6 +45,7 @@ const pageRowsDDL = `
 CREATE TEMP TABLE page_rows (
 	id text PRIMARY KEY,
 	name text,
+	required_name text NOT NULL DEFAULT '',
 	section_title text,
 	_title text,
 	next_evidence_due timestamptz,
@@ -109,6 +111,79 @@ func TestCursor_QueryText(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestCursor_QueryNotNull(t *testing.T) {
+	t.Parallel()
+
+	ids := newTestIDs(t, 5)
+	a1 := storedRow{id: ids[0], value: "a", label: "a/1"}
+	a2 := storedRow{id: ids[1], value: "a", label: "a/2"}
+	b1 := storedRow{id: ids[2], value: "b", label: "b/1"}
+	b2 := storedRow{id: ids[3], value: "b", label: "b/2"}
+	z := storedRow{id: ids[4], value: "z", label: "z"}
+
+	tests := []struct {
+		name      string
+		direction OrderDirection
+		want      []storedRow
+	}{
+		{name: "ascending", direction: OrderDirectionAsc, want: []storedRow{a1, a2, b1, b2, z}},
+		{name: "descending", direction: OrderDirectionDesc, want: []storedRow{z, b2, b1, a2, a1}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			withPageDB(t, func(ctx context.Context, tx pgx.Tx) {
+				insertColumn(t, ctx, tx, "required_name", tt.want)
+				assertCursorPages(t, ctx, tx, "required_name", tt.direction, tt.want)
+			})
+		})
+	}
+}
+
+// A plain index serves every page of a NOT NULL column: no page sorts, and a
+// page after a cursor starts at the cursor instead of the end of the index.
+func TestCursor_QueryNotNullUsesIndex(t *testing.T) {
+	t.Parallel()
+
+	key := NewCursorKey(newTestIDs(t, 1)[0], "b")
+
+	for _, direction := range []OrderDirection{OrderDirectionAsc, OrderDirectionDesc} {
+		for _, position := range []Position{Head, Tail} {
+			t.Run(string(direction)+" "+string(position), func(t *testing.T) {
+				t.Parallel()
+
+				withPageDB(t, func(ctx context.Context, tx pgx.Tx) {
+					_, err := tx.Exec(ctx, `CREATE INDEX ON page_rows (required_name DESC, id DESC)`)
+					require.NoError(t, err)
+
+					// The table is tiny, so steer the planner off a scan and sort.
+					_, err = tx.Exec(ctx, `SET LOCAL enable_seqscan = off; SET LOCAL enable_bitmapscan = off; SET LOCAL enable_sort = off`)
+					require.NoError(t, err)
+
+					orderBy := OrderBy[testOrderField]{Field: "required_name", Direction: direction}
+
+					first := explainPage(t, ctx, tx, NewCursor(2, nil, position, orderBy))
+					assert.NotContains(t, first, "Sort")
+
+					next := explainPage(t, ctx, tx, NewCursor(2, &key, position, orderBy))
+					assert.NotContains(t, next, "Sort")
+					assert.Contains(t, next, "Index Cond: (required_name")
+				})
+			})
+		}
+	}
+}
+
+func TestIsNullable(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, isNullable(undeclaredOrderField("name")), "undeclared")
+	assert.True(t, isNullable(testOrderField("name")), "declared nullable")
+	assert.False(t, isNullable(testOrderField("required_name")), "declared not null")
 }
 
 func TestCursor_QueryFunction(t *testing.T) {
@@ -394,6 +469,19 @@ func queryPage(
 	return got
 }
 
+func explainPage(t *testing.T, ctx context.Context, tx pgx.Tx, cursor *Cursor[testOrderField]) string {
+	t.Helper()
+
+	statement := "EXPLAIN (COSTS OFF) SELECT id FROM page_rows WHERE " + cursor.SQLFragment()
+	rows, err := tx.Query(ctx, statement, cursor.SQLArguments())
+	require.NoError(t, err, statement)
+
+	lines, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(t, err)
+
+	return strings.Join(lines, "\n")
+}
+
 func withPageDB(t *testing.T, fn func(context.Context, pgx.Tx)) {
 	t.Helper()
 
@@ -455,6 +543,8 @@ func insertColumn(t *testing.T, ctx context.Context, tx pgx.Tx, column string, r
 	switch column {
 	case "name":
 		statement = `INSERT INTO page_rows (id, name) VALUES ($1, $2)`
+	case "required_name":
+		statement = `INSERT INTO page_rows (id, required_name) VALUES ($1, $2)`
 	case "_title":
 		statement = `INSERT INTO page_rows (id, _title) VALUES ($1, $2)`
 	case "section_title":

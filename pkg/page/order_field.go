@@ -29,4 +29,21 @@ type (
 		Column() string
 		fmt.Stringer
 	}
+
+	// NullableOrderField reports whether Column can be NULL. An order field
+	// that does not implement it is treated as nullable. Return false only
+	// for a column declared NOT NULL: paging skips NULL rows otherwise.
+	NullableOrderField interface {
+		OrderField
+		Nullable() bool
+	}
 )
+
+func isNullable[T OrderField](field T) bool {
+	nullable, ok := any(field).(NullableOrderField)
+	if !ok {
+		return true
+	}
+
+	return nullable.Nullable()
+}

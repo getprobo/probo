@@ -69,6 +69,7 @@ func (c *Cursor[T]) SQLFragment() string {
 	field := c.OrderBy.Field.Column()
 	value := cursorValue(field)
 	direction := c.sqlDirection()
+	nullable := isNullable(c.OrderBy.Field)
 	// NULLs sort after every real value. A reverse page flips that with the scan.
 	nullsLast := c.Position != Tail
 
@@ -76,12 +77,17 @@ func (c *Cursor[T]) SQLFragment() string {
 
 	where := "TRUE"
 	if c.Key != nil {
-		where = cursorWhere(field, value, tieBreak, direction, nullsLast, c.Key.Value == nil)
+		where = cursorWhere(field, value, tieBreak, direction, nullable, nullsLast, c.Key.Value == nil)
 	}
 
-	nulls := " NULLS FIRST"
-	if nullsLast {
-		nulls = " NULLS LAST"
+	// Postgres does not match an index to an explicit NULLS placement that
+	// differs from the index, even when the column is NOT NULL.
+	nulls := ""
+	if nullable {
+		nulls = " NULLS FIRST"
+		if nullsLast {
+			nulls = " NULLS LAST"
+		}
 	}
 
 	orderBy := field + " " + direction + nulls + ", " + tieBreak + " " + direction
@@ -166,7 +172,7 @@ func (c *Cursor[T]) sqlDirection() string {
 	}
 }
 
-func cursorWhere(field string, value string, tieBreak string, direction string, nullsLast bool, valueNull bool) string {
+func cursorWhere(field string, value string, tieBreak string, direction string, nullable bool, nullsLast bool, valueNull bool) string {
 	cmp := ">="
 	idExclude := tieBreak + " < @cursor_id"
 
@@ -176,6 +182,10 @@ func cursorWhere(field string, value string, tieBreak string, direction string, 
 	}
 
 	matched := "(" + field + " " + cmp + " " + value + ") AND NOT (" + field + " = " + value + " AND " + idExclude + ")"
+
+	if !nullable {
+		return matched
+	}
 
 	if !nullsLast {
 		if valueNull {

@@ -591,6 +591,25 @@ func (f XXXOrderField) Column() string {
 }
 ```
 
+### Nullable order columns
+
+By default, the cursor treats undeclared and nullable order columns as nullable. Forward pages sort NULLs last and include `IS NULL` in the page predicate, while reverse pages flip this to NULLs first. Postgres then cannot use a plain index such as `(organization_id, created_at DESC, id DESC)`, even when the column is `NOT NULL`: it sorts every matching row.
+
+When an index backs the list and the column is `NOT NULL`, implement `page.NullableOrderField`:
+
+```go
+func (p XXXOrderField) Nullable() bool {
+    switch p {
+    case XXXOrderFieldCreatedAt:
+        return false
+    }
+
+    return true
+}
+```
+
+Never return `false` for a nullable column: paging would silently skip its NULL rows. `created_at` is nullable on some tables, so check the schema. Add the type and its table to `declaredNullableOrderFields` in `order_field_nullable_test.go`, which compares each declaration with the migrated schema.
+
 Each entity implements `CursorKey(field)` returning `page.NewCursorKey(entity.ID, sortValue)`, with a `panic` on unknown fields.
 
 ## Entity type registry

@@ -35,6 +35,7 @@ const (
 
 var (
 	_ page.OrderField          = DocumentSuggestionOrderField("")
+	_ page.NullableOrderField  = DocumentSuggestionOrderField("")
 	_ fmt.Stringer             = DocumentSuggestionOrderField("")
 	_ encoding.TextMarshaler   = DocumentSuggestionOrderField("")
 	_ encoding.TextUnmarshaler = (*DocumentSuggestionOrderField)(nil)
@@ -69,4 +70,13 @@ func (p DocumentSuggestionOrderField) Column() string {
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", p))
+}
+
+func (p DocumentSuggestionOrderField) Nullable() bool {
+	switch p {
+	case DocumentSuggestionOrderFieldCreatedAt:
+		return false
+	}
+
+	return true
 }

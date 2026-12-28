@@ -35,6 +35,7 @@ const (
 
 var (
 	_ page.OrderField          = ConnectorHealthEventOrderField("")
+	_ page.NullableOrderField  = ConnectorHealthEventOrderField("")
 	_ fmt.Stringer             = ConnectorHealthEventOrderField("")
 	_ encoding.TextMarshaler   = ConnectorHealthEventOrderField("")
 	_ encoding.TextUnmarshaler = (*ConnectorHealthEventOrderField)(nil)
@@ -69,4 +70,13 @@ func (p ConnectorHealthEventOrderField) Column() string {
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", p))
+}
+
+func (p ConnectorHealthEventOrderField) Nullable() bool {
+	switch p {
+	case ConnectorHealthEventOrderFieldObservedAt:
+		return false
+	}
+
+	return true
 }

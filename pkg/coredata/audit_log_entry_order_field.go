@@ -35,6 +35,7 @@ const (
 
 var (
 	_ page.OrderField          = AuditLogEntryOrderField("")
+	_ page.NullableOrderField  = AuditLogEntryOrderField("")
 	_ fmt.Stringer             = AuditLogEntryOrderField("")
 	_ encoding.TextMarshaler   = AuditLogEntryOrderField("")
 	_ encoding.TextUnmarshaler = (*AuditLogEntryOrderField)(nil)
@@ -69,4 +70,13 @@ func (p AuditLogEntryOrderField) Column() string {
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", p))
+}
+
+func (p AuditLogEntryOrderField) Nullable() bool {
+	switch p {
+	case AuditLogEntryOrderFieldCreatedAt:
+		return false
+	}
+
+	return true
 }

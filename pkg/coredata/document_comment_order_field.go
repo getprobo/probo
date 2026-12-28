@@ -35,6 +35,7 @@ const (
 
 var (
 	_ page.OrderField          = DocumentCommentOrderField("")
+	_ page.NullableOrderField  = DocumentCommentOrderField("")
 	_ fmt.Stringer             = DocumentCommentOrderField("")
 	_ encoding.TextMarshaler   = DocumentCommentOrderField("")
 	_ encoding.TextUnmarshaler = (*DocumentCommentOrderField)(nil)
@@ -69,4 +70,13 @@ func (p DocumentCommentOrderField) Column() string {
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", p))
+}
+
+func (p DocumentCommentOrderField) Nullable() bool {
+	switch p {
+	case DocumentCommentOrderFieldCreatedAt:
+		return false
+	}
+
+	return true
 }

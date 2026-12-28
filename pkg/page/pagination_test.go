@@ -35,6 +35,13 @@ type testOrderField string
 
 func (f testOrderField) Column() string { return string(f) }
 func (f testOrderField) String() string { return string(f) }
+func (f testOrderField) Nullable() bool { return f != "required_name" }
+
+// undeclaredOrderField does not say whether its column is nullable.
+type undeclaredOrderField string
+
+func (f undeclaredOrderField) Column() string { return string(f) }
+func (f undeclaredOrderField) String() string { return string(f) }
 
 // record is one row. CursorKey is the value the next page resumes from.
 type record struct {
@@ -47,7 +54,8 @@ func (r record) CursorKey(testOrderField) CursorKey {
 }
 
 var (
-	_ OrderField                = testOrderField("")
+	_ NullableOrderField        = testOrderField("")
+	_ OrderField                = undeclaredOrderField("")
 	_ Paginable[testOrderField] = record{}
 )
 

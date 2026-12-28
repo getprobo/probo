@@ -37,6 +37,7 @@ const (
 
 var (
 	_ page.OrderField          = SCIMEventOrderField("")
+	_ page.NullableOrderField  = SCIMEventOrderField("")
 	_ fmt.Stringer             = SCIMEventOrderField("")
 	_ encoding.TextMarshaler   = SCIMEventOrderField("")
 	_ encoding.TextUnmarshaler = (*SCIMEventOrderField)(nil)
@@ -66,4 +67,13 @@ func (v *SCIMEventOrderField) UnmarshalText(text []byte) error {
 
 func (p SCIMEventOrderField) Column() string {
 	return string(p)
+}
+
+func (p SCIMEventOrderField) Nullable() bool {
+	switch p {
+	case SCIMEventOrderFieldCreatedAt:
+		return false
+	}
+
+	return true
 }
