@@ -3,6 +3,7 @@
     "title": "Assets",
     "description": "Manual and discovered assets in the register.",
     "empty": "No active assets yet.",
+    "notViewedEmpty": "No assets to view.",
     "deactivatedEmpty": "No deactivated assets.",
     "emptyValue": "—",
     "columns": {
@@ -240,6 +241,7 @@
     "views": {
       "ariaLabel": "Asset lists",
       "active": "Active",
+      "notViewed": "Not viewed",
       "deactivated": "Deactivated"
     },
     "filters": {

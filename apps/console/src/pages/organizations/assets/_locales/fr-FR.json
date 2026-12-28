@@ -3,6 +3,7 @@
     "title": "Actifs",
     "description": "Actifs saisis et découverts dans le registre.",
     "empty": "Aucun asset pour le moment",
+    "notViewedEmpty": "Aucun actif à voir.",
     "deactivatedEmpty": "Aucun actif désactivé.",
     "emptyValue": "—",
     "columns": {
@@ -240,6 +241,7 @@
     "views": {
       "ariaLabel": "Listes d'actifs",
       "active": "Actifs",
+      "notViewed": "Non vu",
       "deactivated": "Désactivés"
     },
     "filters": {

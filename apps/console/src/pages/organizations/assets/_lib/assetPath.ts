@@ -50,8 +50,11 @@ export function assetDetailSearch(
 ) {
   const params = new URLSearchParams(current);
   params.delete("from");
-  if (fromDeactivated) {
+  const view = current.get("view");
+  if (fromDeactivated || view === "deactivated") {
     params.set("view", "deactivated");
+  } else if (view === "not-viewed") {
+    params.set("view", "not-viewed");
   } else {
     params.delete("view");
   }

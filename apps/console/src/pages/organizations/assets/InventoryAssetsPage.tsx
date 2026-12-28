@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArchiveIcon, CheckIcon, DotsThreeVerticalIcon, FileTextIcon, GlobeIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, CheckIcon, DotsThreeVerticalIcon, EyeSlashIcon, FileTextIcon, GlobeIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
 import { useList, usePageTitle } from "@probo/hooks";
 import { hasThirdPartyLogo, ThirdPartyLogo } from "@probo/ui";
 import { Button } from "@probo/ui/src/v2/Button/Button";
@@ -75,6 +75,7 @@ import {
   defaultInventoryAssetListOrder,
   type InventoryAssetListFilter,
   type InventoryAssetListOrder,
+  isActiveInventoryAssetListView,
   isInventoryAssetListView,
   useInventoryAssetListFilters,
 } from "./_lib/useInventoryAssetListFilters";
@@ -257,6 +258,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     : view === "deactivated"
       ? data.node.deactivatedAssets.totalCount
       : data.node.inventoryAssets.totalCount;
+  const activeRegister = isActiveInventoryAssetListView(view);
   const [totalCount, setTotalCount] = useState(queriedCount);
   const [seenQueryCount, setSeenQueryCount] = useState(queriedCount);
   if (queriedCount !== seenQueryCount) {
@@ -312,7 +314,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const canDelete = organization.canDeleteAsset ?? false;
   const canPublish = organization.canPublishAssets ?? false;
   const canRefresh = organization.canRefreshAssetInventory ?? false;
-  const canOfferSelection = view === "active"
+  const canOfferSelection = activeRegister
     ? (canPublish || canDelete || canUpdate)
     : canUpdate;
   const canSelect = canOfferSelection && selecting;
@@ -368,7 +370,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       }
     : undefined;
   const showRegions = canDelete || canUpdate;
-  const showPublish = view === "active" && canPublish;
+  const showPublish = activeRegister && canPublish;
   const showActionsMenu = canCreate || canRefresh || showRegions;
   const selectLabel = selecting ? t("list.actions.doneSelecting") : t("list.actions.select");
   const kindChoices = kindOptions(organization.inventoryAssetKinds, kinds);
@@ -489,8 +491,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
         providers: filter.providers,
         kinds: filter.kinds,
         ownerId: filter.ownerId,
+        unacknowledged: filter.unacknowledged,
       },
-      view === "active",
+      activeRegister,
     ).then((assets) => {
       if (selectionRequest.current !== request) {
         return;
@@ -670,6 +673,10 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               <PackageIcon />
               {t("list.views.active")}
             </SegmentedControlItem>
+            <SegmentedControlItem value="not-viewed">
+              <EyeSlashIcon />
+              {t("list.views.notViewed")}
+            </SegmentedControlItem>
             <SegmentedControlItem value="deactivated">
               <ArchiveIcon />
               {t("list.views.deactivated")}
@@ -790,7 +797,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 />
               )}
             </Button>
-            {view === "active" && canUpdate && (
+            {activeRegister && canUpdate && (
               <Button
                 variant="ghost"
                 color="neutral"
@@ -804,7 +811,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 {t("list.actions.updateOwner")}
               </Button>
             )}
-            {view === "active" && canUpdate && (
+            {activeRegister && canUpdate && (
               <Button
                 variant="ghost"
                 color="neutral"
@@ -829,7 +836,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 {t("list.actions.publish")}
               </Button>
             )}
-            {view === "active" && canDelete && (
+            {activeRegister && canDelete && (
               <Button
                 variant="ghost"
                 color="red"
@@ -853,7 +860,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
             )}
           </div>
         )}
-        {view === "active"
+        {activeRegister
           ? (
               <InventoryAssetList
                 organizationKey={organization}
@@ -865,6 +872,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 loadedPagination={loadedPagination}
                 loadOnMount={reloadOnMount}
                 hasFilter={hasFilter}
+                notViewed={view === "not-viewed"}
                 selection={listSelection}
                 onTotalCount={handleTotalCount}
               />
@@ -911,6 +919,7 @@ function inventoryFilterFromVariables(
     providers: providers == null || providers.length === 0 ? null : [...providers],
     kinds: kinds == null || kinds.length === 0 ? null : [...kinds],
     ownerId: filter?.ownerId ?? null,
+    unacknowledged: filter?.unacknowledged === true ? true : null,
   };
 }
 

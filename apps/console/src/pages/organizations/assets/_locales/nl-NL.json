@@ -3,6 +3,7 @@
     "title": "Assets",
     "description": "Handmatige en ontdekte assets in het register.",
     "empty": "Nog geen actieve assets.",
+    "notViewedEmpty": "Geen assets om te bekijken.",
     "deactivatedEmpty": "Geen gedeactiveerde assets.",
     "emptyValue": "—",
     "columns": {
@@ -240,6 +241,7 @@
     "views": {
       "ariaLabel": "Assetlijsten",
       "active": "Actief",
+      "notViewed": "Niet bekeken",
       "deactivated": "Gedeactiveerd"
     },
     "filters": {

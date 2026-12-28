@@ -99,6 +99,7 @@ interface AssetConnectionListProps {
   // Active rows and deactivated rows share this list. The flag chooses the
   // empty copy and the row actions.
   deactivated: boolean;
+  notViewed?: boolean;
 }
 
 export function AssetConnectionList(props: AssetConnectionListProps) {
@@ -116,6 +117,7 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     onTotalCount,
     selection,
     deactivated,
+    notViewed = false,
   } = props;
   const { t } = useTranslation("organizations/assets");
   const { graphqlPagination, setAfter, setBefore } = useInventoryAssetListFilters();
@@ -166,7 +168,11 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
   const selectedVisibleCount = visibleIds.filter(id => selectedIdSet.has(id)).length;
   const emptyLabel = hasFilter
     ? t("list.filters.empty")
-    : t(deactivated ? "list.deactivatedEmpty" : "list.empty");
+    : t(deactivated
+      ? "list.deactivatedEmpty"
+      : notViewed
+        ? "list.notViewedEmpty"
+        : "list.empty");
 
   return (
     <AssetTable
