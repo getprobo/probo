@@ -188,6 +188,11 @@ Configure `probo.calendarFeedSecret` or `probo.calendarFeedExistingSecret`
 removing it, [export the current signer](../../../../cmd/probod-bootstrap/README.md)
 and confirm an existing subscription still works.
 
+Pods read the signer at startup. If you update an external Secret in place,
+restart all Probo pods: the rollout checksum covers only the chart-managed
+Secret. Alternatively, change `probo.calendarFeedExistingSecret` to a new
+Secret name to trigger a rollout. Preserve the signing value in either case.
+
 ### Secret Format Quick Reference
 
 - `probo.encryptionKey`, `probo.auth.cookieSecret`,

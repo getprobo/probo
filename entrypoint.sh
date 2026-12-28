@@ -4,9 +4,9 @@ set -e
 # Configuration file path
 CONFIG_FILE="${CONFIG_FILE:-/etc/probod/config.yml}"
 
-# Never ignore an explicitly configured signer in favor of a stale file.
-if [[ -v PROBOD_ENCRYPTION_KEY ||
-  -v PROBOD_CALENDAR_FEED_SECRET ]]; then
+# Empty Compose substitutions must not override a mounted configuration.
+if [[ -n "${PROBOD_ENCRYPTION_KEY:-}" ||
+  -n "${PROBOD_CALENDAR_FEED_SECRET:-}" ]]; then
   echo "Generating configuration file from environment variables at: $CONFIG_FILE"
   probod-bootstrap -output "$CONFIG_FILE"
 elif [ -f "$CONFIG_FILE" ]; then

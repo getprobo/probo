@@ -145,10 +145,13 @@ func writeCalendarSecret(path, value string) error {
 
 	if _, err := f.WriteString(value); err != nil {
 		_ = f.Close()
+		_ = os.Remove(path)
+
 		return fmt.Errorf("cannot write signing secret: %w", err)
 	}
 
 	if err := f.Close(); err != nil {
+		_ = os.Remove(path)
 		return fmt.Errorf("cannot close signing secret file: %w", err)
 	}
 

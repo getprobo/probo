@@ -108,6 +108,20 @@ func requiredEnv() map[string]string {
 	}
 }
 
+func TestBuilder_LegacyCalendarSigningSecret(t *testing.T) {
+	t.Parallel()
+
+	env := requiredEnv()
+	delete(env, "PROBOD_CALENDAR_FEED_SECRET")
+	cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+	require.NoError(t, err)
+	assert.Empty(t, cfg.Probod.CalendarFeedSecret)
+
+	secret, err := cfg.Probod.CalendarSigningSecret()
+	require.NoError(t, err)
+	assert.Equal(t, "47bbb005a2ea75b2632f801ba4641df50c4a64ac349bebdf8984a29ca32733d1", secret)
+}
+
 func TestBuilder_CalendarSigningSecret(t *testing.T) {
 	t.Parallel()
 
