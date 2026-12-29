@@ -21,7 +21,6 @@
 package bedrock
 
 import (
-	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -31,6 +30,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/document"
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
+	"github.com/google/jsonschema-go/jsonschema"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -159,8 +159,69 @@ func toolResult(msg llm.Message) (types.ToolResultBlock, error) {
 	return result, nil
 }
 
-func validArguments(raw []byte) bool {
-	return bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) && json.Valid(raw)
+// Validate every call before the agent can start any of them. In
+// particular, an unknown sibling must not leave a partly executed batch.
+func validateToolTurn(tools []llm.Tool, calls []llm.ToolCall, finish llm.FinishReason) error {
+	if finish == "" || (len(calls) > 0) != (finish == llm.FinishReasonToolCalls) {
+		return errors.New("inconsistent Bedrock tool calls and message stop")
+	}
+
+	if len(calls) == 0 {
+		return nil
+	}
+
+	schemas := make(map[string]json.RawMessage, len(tools))
+	for _, tool := range tools {
+		schemas[tool.Name] = tool.Parameters
+	}
+
+	seen := make(map[string]bool, len(calls))
+	for i, call := range calls {
+		if strings.TrimSpace(call.ID) == "" || seen[call.ID] {
+			return fmt.Errorf("missing or duplicate ID for Bedrock tool call %d", i)
+		}
+
+		seen[call.ID] = true
+
+		schema, ok := schemas[call.Function.Name]
+		if !ok {
+			return fmt.Errorf("unavailable tool in Bedrock call %d", i)
+		}
+
+		if err := validateToolInput(schema, call.Function.Arguments); err != nil {
+			return fmt.Errorf("invalid Bedrock tool call %d: %w", i, err)
+		}
+	}
+
+	return nil
+}
+
+func validateToolInput(parameters json.RawMessage, arguments string) error {
+	var input map[string]any
+	if err := json.Unmarshal([]byte(arguments), &input); err != nil || input == nil {
+		return errors.New("expected a JSON object")
+	}
+
+	if parameters == nil {
+		return nil
+	}
+
+	var schema jsonschema.Schema
+	if err := json.Unmarshal(parameters, &schema); err != nil {
+		return errors.New("invalid parameter schema")
+	}
+
+	resolved, err := schema.Resolve(nil)
+	if err != nil {
+		return errors.New("cannot resolve the parameter schema")
+	}
+
+	if err := resolved.Validate(input); err != nil {
+		// Validation errors can quote sensitive arguments.
+		return errors.New("arguments do not match the parameter schema")
+	}
+
+	return nil
 }
 
 func assistantBlocks(msg llm.Message) ([]types.ContentBlock, error) {

@@ -12,6 +12,11 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   ITAM permissions as an admin, so owners can delegate device management
   without granting the rest of the console
 
+### Fixed
+
+- Bedrock agents check every requested tool and its arguments before
+  starting a batch. Streamed calls wait for the full reply and usage.
+
 ## [0.383.0] - 2026-12-29
 
 ### Added
