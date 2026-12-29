@@ -47,58 +47,62 @@ func (s *Service) SaveFile(
 	scope coredata.Scoper,
 	req SaveFileRequest,
 ) (*coredata.File, error) {
-	organization := &coredata.Organization{}
-
-	err := s.pg.WithConn(
-		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			return organization.LoadByID(ctx, conn, scope, req.OrganizationID)
-		},
+	var (
+		file   *coredata.File
+		stored bool
 	)
-	if err != nil {
-		return nil, fmt.Errorf("cannot load organization: %w", err)
-	}
 
-	now := time.Now()
-	file := &coredata.File{
-		ID:             gid.New(scope.GetTenantID(), coredata.FileEntityType),
-		OrganizationID: organization.ID,
-		BucketName:     s.bucket,
-		MimeType:       req.MimeType,
-		FileName:       req.FileName,
-		FileKey:        uuid.MustNewV7().String(),
-		Visibility:     coredata.FileVisibilityPrivate,
-		CreatedAt:      now,
-		UpdatedAt:      now,
-	}
-
-	size, err := s.PutFile(
-		ctx,
-		file,
-		req.Content,
-		map[string]string{
-			"type":            "file",
-			"organization-id": organization.ID.String(),
-		},
-	)
-	if err != nil {
-		s.deleteUnreferencedObject(ctx, file)
-
-		return nil, fmt.Errorf("cannot store file: %w", err)
-	}
-
-	file.FileSize = size
-
-	err = s.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			return file.Insert(ctx, tx, scope)
+			organization := &coredata.Organization{}
+			if err := organization.LoadByID(ctx, tx, scope, req.OrganizationID); err != nil {
+				return fmt.Errorf("cannot load organization: %w", err)
+			}
+
+			now := time.Now()
+			file = &coredata.File{
+				ID:             gid.New(scope.GetTenantID(), coredata.FileEntityType),
+				OrganizationID: organization.ID,
+				BucketName:     s.bucket,
+				MimeType:       req.MimeType,
+				FileName:       req.FileName,
+				FileKey:        uuid.MustNewV7().String(),
+				Visibility:     coredata.FileVisibilityPrivate,
+				CreatedAt:      now,
+				UpdatedAt:      now,
+			}
+
+			stored = true
+
+			size, err := s.PutFile(
+				ctx,
+				file,
+				req.Content,
+				map[string]string{
+					"type":            "file",
+					"organization-id": organization.ID.String(),
+				},
+			)
+			if err != nil {
+				return fmt.Errorf("cannot store file: %w", err)
+			}
+
+			file.FileSize = size
+
+			if err := file.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert file: %w", err)
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
-		s.deleteUnreferencedObject(ctx, file)
+		if stored {
+			s.deleteUnreferencedObject(ctx, file)
+		}
 
-		return nil, fmt.Errorf("cannot insert file: %w", err)
+		return nil, err
 	}
 
 	return file, nil
