@@ -155,7 +155,11 @@ func (s *Service) ReceiveUpload(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := upload.LoadByHashedToken(ctx, conn, noScope, hashedToken); err != nil {
-				return uploadLoadError(err)
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrUploadNotFound
+				}
+
+				return fmt.Errorf("cannot load file upload: %w", err)
 			}
 
 			return nil
@@ -184,7 +188,11 @@ func (s *Service) ReceiveUpload(
 		func(ctx context.Context, tx pg.Tx) error {
 			locked := &coredata.FileUpload{}
 			if err := locked.LoadByHashedTokenForUpdate(ctx, tx, noScope, hashedToken); err != nil {
-				return uploadLoadError(err)
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrUploadNotFound
+				}
+
+				return fmt.Errorf("cannot load file upload: %w", err)
 			}
 
 			if err := checkUploadReceivable(locked, identityID); err != nil {
@@ -227,7 +235,11 @@ func (s *Service) CompleteUpload(
 		func(ctx context.Context, tx pg.Tx) error {
 			upload := &coredata.FileUpload{}
 			if err := upload.LoadByHashedTokenForUpdate(ctx, tx, scope, hash.SHA256String(token)); err != nil {
-				return uploadLoadError(err)
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrUploadNotFound
+				}
+
+				return fmt.Errorf("cannot load file upload: %w", err)
 			}
 
 			now := time.Now()
@@ -455,12 +467,4 @@ func checkUploadReceivable(upload *coredata.FileUpload, identityID gid.GID) erro
 	}
 
 	return nil
-}
-
-func uploadLoadError(err error) error {
-	if errors.Is(err, coredata.ErrResourceNotFound) {
-		return ErrUploadNotFound
-	}
-
-	return fmt.Errorf("cannot load file upload: %w", err)
 }
