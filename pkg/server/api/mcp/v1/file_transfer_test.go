@@ -391,6 +391,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 		require.True(t, ok)
 		require.Len(t, meta.Uploads, 1)
 		assert.Equal(t, "file-oob", meta.Uploads[0].FileID)
+		assert.Equal(t, "/uploads/"+token, meta.Uploads[0].Path)
 
 		require.NoError(t, store.storePayload(token, identityID, payload))
 

@@ -452,7 +452,7 @@ func handleUploadFileTransfer(
 		token,
 		mcpfiles.UploadTarget{
 			FileID: fileID,
-			Path:   "uploads/" + token,
+			Path:   "/uploads/" + token,
 			Method: http.MethodPut,
 			Headers: map[string]string{
 				"Content-Type": "application/octet-stream",
