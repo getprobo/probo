@@ -148,8 +148,7 @@ func NewMux(
 
 	configureFeedbackTool(mcpServer, feedback)
 
-	fileTransfers := newProboFileTransferStore(proboSvc)
-	registerFileTransferTool(mcpServer, resolver, fileTransfers, true)
+	registerFileTransferTool(mcpServer, resolver)
 
 	mcpServer.AddReceivingMiddleware(mcpx.LoggingMiddleware(logger))
 	mcpServer.AddReceivingMiddleware(mcpx.ListToolsCacheMiddleware(5 * time.Minute))
@@ -170,7 +169,7 @@ func NewMux(
 	r := chi.NewMux()
 	r.Use(authn.NewOAuth2AccessTokenMiddleware(iamSvc))
 	r.Use(authn.NewIdentityPresenceMiddleware(baseURL))
-	r.Put("/uploads/{token}", handleFileUploadHTTP(fileTransfers))
+	r.Put("/uploads/{token}", resolver.receiveFileUpload)
 	r.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		ctx := gqlx.WithHTTPContext(req.Context(), w, req)
 

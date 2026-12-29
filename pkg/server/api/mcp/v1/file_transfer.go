@@ -23,23 +23,24 @@ package mcp_v1
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/hash"
+	"go.probo.inc/probo/pkg/fileupload"
+	"go.probo.inc/probo/pkg/filevalidation"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/authn"
@@ -61,421 +62,42 @@ type (
 		File           mcpfiles.FileInput `json:"file"`
 	}
 
-	pendingFileUpload struct {
-		token          string
-		identityID     gid.GID
-		organizationID gid.GID
-		fileID         string
-		fileName       string
-		mimeType       string
-		expectedSize   int64
-		expectedDigest *mcpfiles.FileDigest
-		stagingKey     string
-		expiresAt      time.Time
-		uploaded       bool
-		finalizing     bool
-		payload        []byte
-		completed      *types.UploadFileOutput
-	}
-
-	fileTransferStore interface {
-		create(ctx context.Context, entry *pendingFileUpload) (string, error)
-		storePayload(ctx context.Context, token string, identityID gid.GID, payload []byte) error
-		claimForFinalization(
-			ctx context.Context,
-			token string,
-			identityID gid.GID,
-			orgID gid.GID,
-			fileID string,
-			fileName string,
-			mimeType string,
-			size int64,
-			digest *mcpfiles.FileDigest,
-		) (entry *pendingFileUpload, completed *types.UploadFileOutput, err error)
-		releaseFinalization(ctx context.Context, token string)
-		markCompleted(ctx context.Context, token string, stagingKey string, out types.UploadFileOutput)
-	}
-
-	proboFileTransferStore struct {
-		files *probo.FileService
-	}
-
-	memoryFileTransferStore struct {
-		mu      sync.Mutex
-		uploads map[string]*pendingFileUpload
-	}
-
-	fileTransferDeps struct {
-		authorize func(ctx context.Context, orgID gid.GID) (*coredata.Scope, error)
-		saveFile  func(ctx context.Context, scope *coredata.Scope, orgID gid.GID, fileName, mimeType string, payload []byte) (types.UploadFileOutput, error)
-		logError  func(ctx context.Context, msg string, err error)
-		allowOOB  bool
+	// fileTransferRequest is a validated tool call without its inline data.
+	// A retry after an out-of-band upload must carry the same values.
+	fileTransferRequest struct {
+		OrganizationID gid.GID
+		FileID         string
+		FileName       string
+		MimeType       string
+		FileSize       int64
+		SHA256Digest   []byte
 	}
 )
 
-var (
-	_ fileTransferStore = (*proboFileTransferStore)(nil)
-	_ fileTransferStore = (*memoryFileTransferStore)(nil)
-)
-
-func newProboFileTransferStore(svc *probo.Service) *proboFileTransferStore {
-	return &proboFileTransferStore{files: svc.Files}
-}
-
-func (s *proboFileTransferStore) create(ctx context.Context, entry *pendingFileUpload) (string, error) {
-	var digestAlg, digestVal *string
-	if entry.expectedDigest != nil {
-		digestAlg = &entry.expectedDigest.Algorithm
-		digestVal = &entry.expectedDigest.Value
-	}
-
-	return s.files.CreateMCPUpload(
-		ctx,
-		probo.MCPUploadCreateRequest{
-			IdentityID:      entry.identityID,
-			OrganizationID:  entry.organizationID,
-			FileID:          entry.fileID,
-			FileName:        entry.fileName,
-			MIMEType:        entry.mimeType,
-			ExpectedSize:    entry.expectedSize,
-			DigestAlgorithm: digestAlg,
-			DigestValue:     digestVal,
-			ExpiresAt:       entry.expiresAt,
-		},
-	)
-}
-
-func (s *proboFileTransferStore) storePayload(
-	ctx context.Context,
-	token string,
-	identityID gid.GID,
-	payload []byte,
-) error {
-	return s.files.StageMCPUploadPayload(
-		ctx,
-		token,
-		identityID,
-		payload,
-		func(data []byte, alg, val *string) error {
-			if alg == nil || val == nil {
-				return nil
-			}
-
-			return verifyFileDigest(data, &mcpfiles.FileDigest{Algorithm: *alg, Value: *val})
-		},
-	)
-}
-
-func (s *proboFileTransferStore) claimForFinalization(
-	ctx context.Context,
-	token string,
-	identityID gid.GID,
-	orgID gid.GID,
-	fileID string,
-	fileName string,
-	mimeType string,
-	size int64,
-	digest *mcpfiles.FileDigest,
-) (*pendingFileUpload, *types.UploadFileOutput, error) {
-	var digestAlg, digestVal *string
-	if digest != nil {
-		digestAlg = &digest.Algorithm
-		digestVal = &digest.Value
-	}
-
-	rec, completed, payload, err := s.files.ClaimMCPUploadForFinalization(
-		ctx,
-		token,
-		identityID,
-		orgID,
-		fileID,
-		fileName,
-		mimeType,
-		size,
-		digestAlg,
-		digestVal,
-	)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if completed != nil {
-		return nil, &types.UploadFileOutput{
-			ID:       completed.ID,
-			FileName: completed.FileName,
-			MimeType: completed.MIMEType,
-			Size:     completed.Size,
-		}, nil
-	}
-
-	return &pendingFileUpload{
-		token:          rec.Token,
-		identityID:     rec.IdentityID,
-		organizationID: rec.OrganizationID,
-		fileID:         rec.FileID,
-		fileName:       rec.FileName,
-		mimeType:       rec.MIMEType,
-		expectedSize:   rec.ExpectedSize,
-		stagingKey:     rec.StagingKey,
-		payload:        payload,
-	}, nil, nil
-}
-
-func (s *proboFileTransferStore) releaseFinalization(ctx context.Context, token string) {
-	_ = s.files.ReleaseMCPUploadFinalization(ctx, token)
-}
-
-func (s *proboFileTransferStore) markCompleted(
-	ctx context.Context,
-	token string,
-	stagingKey string,
-	out types.UploadFileOutput,
-) {
-	_ = s.files.MarkMCPUploadCompleted(
-		ctx,
-		token,
-		stagingKey,
-		probo.MCPUploadCompleted{
-			ID:       out.ID,
-			FileName: out.FileName,
-			MIMEType: out.MimeType,
-			Size:     out.Size,
-		},
-	)
-}
-
-func newMemoryFileTransferStore() *memoryFileTransferStore {
-	return &memoryFileTransferStore{
-		uploads: make(map[string]*pendingFileUpload),
-	}
-}
-
-func (s *memoryFileTransferStore) create(_ context.Context, entry *pendingFileUpload) (string, error) {
-	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
-		return "", fmt.Errorf("cannot generate upload token: %w", err)
-	}
-
-	token := base64.RawURLEncoding.EncodeToString(buf)
-	entry.token = token
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	s.pruneLocked(time.Now())
-	s.uploads[token] = entry
-
-	return token, nil
-}
-
-func (s *memoryFileTransferStore) get(token string, identityID gid.GID) (*pendingFileUpload, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	s.pruneLocked(time.Now())
-
-	entry, ok := s.uploads[token]
-	if !ok || entry.identityID != identityID {
-		return nil, false
-	}
-
-	cp := *entry
-
-	return &cp, true
-}
-
-func (s *memoryFileTransferStore) storePayload(
-	_ context.Context,
-	token string,
-	identityID gid.GID,
-	payload []byte,
-) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	s.pruneLocked(time.Now())
-
-	entry, ok := s.uploads[token]
-	if !ok || entry.identityID != identityID {
-		return probo.ErrMCPUploadNotFound
-	}
-
-	if entry.finalizing || entry.completed != nil {
-		return probo.ErrMCPUploadConsumed
-	}
-
-	if entry.expectedSize > 0 && int64(len(payload)) != entry.expectedSize {
-		return fmt.Errorf("uploaded size %d does not match declared size %d", len(payload), entry.expectedSize)
-	}
-
-	if err := verifyFileDigest(payload, entry.expectedDigest); err != nil {
-		return err
-	}
-
-	entry.payload = payload
-	entry.uploaded = true
-
-	return nil
-}
-
-func (s *memoryFileTransferStore) claimForFinalization(
-	_ context.Context,
-	token string,
-	identityID gid.GID,
-	orgID gid.GID,
-	fileID string,
-	fileName string,
-	mimeType string,
-	size int64,
-	digest *mcpfiles.FileDigest,
-) (*pendingFileUpload, *types.UploadFileOutput, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	s.pruneLocked(time.Now())
-
-	stored, ok := s.uploads[token]
-	if !ok || stored.identityID != identityID {
-		return nil, nil, probo.ErrMCPUploadNotFound
-	}
-
-	if !matchesPendingUpload(stored, orgID, fileID, fileName, mimeType, size, digest) {
-		return nil, nil, probo.ErrMCPUploadArgsMismatch
-	}
-
-	if stored.completed != nil {
-		out := *stored.completed
-
-		return nil, &out, nil
-	}
-
-	if stored.finalizing {
-		return nil, nil, probo.ErrMCPUploadInProgress
-	}
-
-	if !stored.uploaded {
-		return nil, nil, probo.ErrMCPUploadNotReady
-	}
-
-	stored.finalizing = true
-	cp := *stored
-
-	return &cp, nil, nil
-}
-
-func (s *memoryFileTransferStore) releaseFinalization(_ context.Context, token string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if entry, ok := s.uploads[token]; ok && entry.completed == nil {
-		entry.finalizing = false
-	}
-}
-
-func (s *memoryFileTransferStore) markCompleted(
-	_ context.Context,
-	token string,
-	_ string,
-	out types.UploadFileOutput,
-) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if entry, ok := s.uploads[token]; ok {
-		entry.finalizing = false
-		entry.payload = nil
-		entry.completed = &out
-	}
-}
-
-func (s *memoryFileTransferStore) pruneLocked(now time.Time) {
-	for k, v := range s.uploads {
-		if now.After(v.expiresAt) {
-			delete(s.uploads, k)
-		}
-	}
-}
-
-func matchesPendingUpload(
-	entry *pendingFileUpload,
-	orgID gid.GID,
-	fileID string,
-	fileName string,
-	mimeType string,
-	size int64,
-	digest *mcpfiles.FileDigest,
-) bool {
-	if entry.organizationID != orgID ||
-		entry.fileID != fileID ||
-		entry.fileName != fileName ||
-		entry.mimeType != mimeType ||
-		entry.expectedSize != size {
-		return false
-	}
-
-	return equalFileDigest(entry.expectedDigest, digest)
-}
-
-func equalFileDigest(a, b *mcpfiles.FileDigest) bool {
-	if a == nil && b == nil {
-		return true
-	}
-
-	if a == nil || b == nil {
-		return false
-	}
-
-	return a.Algorithm == b.Algorithm && a.Value == b.Value
-}
-
-func registerFileTransferTool(
-	srv *mcp.Server,
-	r *Resolver,
-	store fileTransferStore,
-	allowOOB bool,
-) {
-	deps := fileTransferDeps{
-		authorize: func(ctx context.Context, orgID gid.GID) (*coredata.Scope, error) {
-			return r.Authorize(ctx, orgID, probo.ActionFileUpload)
-		},
-		saveFile: r.saveUploadedFile,
-		logError: func(ctx context.Context, msg string, err error) {
-			r.logger.ErrorCtx(ctx, msg, log.Error(err))
-		},
-		allowOOB: allowOOB,
-	}
-
-	maxSize := int64(mcpFilesMaxInlineBytes)
-	if allowOOB {
-		maxSize = probo.AttachmentMaxFileSize()
-	}
-
-	tool := &mcp.Tool{
-		Name:        uploadFileTransferToolName,
-		Description: "Upload a file to an organization using the io.modelcontextprotocol/files extension.",
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"organization_id": map[string]any{
-					"type":        "string",
-					"description": "The ID of the organization to upload the file to.",
+func registerFileTransferTool(srv *mcp.Server, r *Resolver) {
+	srv.AddTool(
+		&mcp.Tool{
+			Name:        uploadFileTransferToolName,
+			Description: "Upload a file to an organization using the io.modelcontextprotocol/files extension.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"organization_id": map[string]any{
+						"type":        "string",
+						"description": "The ID of the organization to upload the file to.",
+					},
+					"file": mcpfiles.FileInputJSONSchema(nil, probo.AttachmentMaxFileSize()),
 				},
-				"file": mcpfiles.FileInputJSONSchema(nil, maxSize),
+				"required": []string{"organization_id", "file"},
 			},
-			"required": []string{"organization_id", "file"},
 		},
-	}
-
-	srv.AddTool(tool, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		return handleUploadFileTransfer(ctx, req, store, deps)
-	})
+		r.uploadFileTransfer,
+	)
 }
 
-func handleUploadFileTransfer(
+func (r *Resolver) uploadFileTransfer(
 	ctx context.Context,
 	req *mcp.CallToolRequest,
-	store fileTransferStore,
-	deps fileTransferDeps,
 ) (*mcp.CallToolResult, error) {
 	identity := authn.IdentityFromContext(ctx)
 	if identity == nil {
@@ -487,125 +109,60 @@ func handleUploadFileTransfer(
 		return toolErrorResult(fmt.Sprintf("invalid arguments: %s", err.Error())), nil
 	}
 
-	fileID := strings.TrimSpace(args.File.ID)
-	if fileID == "" || utf8.RuneCountInString(fileID) > maxFileIDLength {
-		return toolErrorResult("file.id is required and must be 1 to 128 characters"), nil
-	}
-
-	maxSize := probo.AttachmentMaxFileSize()
-	if args.File.Size < 0 || args.File.Size > maxSize {
-		return toolErrorResult(fmt.Sprintf("file size exceeds maximum allowed size of %d bytes", maxSize)), nil
-	}
-
-	fileName := strings.TrimSpace(args.File.Name)
-	if fileName == "" {
-		fileName = "file"
-	}
-
-	mimeType := strings.TrimSpace(args.File.MIMEType)
-	if mimeType == "" || mimeType == "application/octet-stream" {
-		if inferred, ok := probo.ContentTypeForAttachment(fileName); ok {
-			mimeType = inferred
-		}
-	}
-
-	if mimeType == "" {
-		return toolErrorResult(fmt.Sprintf("cannot infer mime_type for %q: file extension is missing or not supported", fileName)), nil
-	}
-
-	// Retry after out-of-band upload.
-	if req.Params.RequestState != "" {
-		entry, completed, err := store.claimForFinalization(
-			ctx,
-			req.Params.RequestState,
-			identity.ID,
-			args.OrganizationID,
-			fileID,
-			fileName,
-			mimeType,
-			args.File.Size,
-			args.File.Digest,
-		)
-		if err != nil {
-			return toolErrorResult(err.Error()), nil
-		}
-
-		if completed != nil {
-			return uploadOutputResult(*completed)
-		}
-
-		scope, err := deps.authorize(ctx, entry.organizationID)
-		if err != nil {
-			store.releaseFinalization(ctx, req.Params.RequestState)
-
-			return toolErrorResult(err.Error()), nil
-		}
-
-		out, err := deps.saveFile(ctx, scope, entry.organizationID, entry.fileName, entry.mimeType, entry.payload)
-		if err != nil {
-			store.releaseFinalization(ctx, req.Params.RequestState)
-
-			return toolErrorResult(err.Error()), nil
-		}
-
-		store.markCompleted(ctx, req.Params.RequestState, entry.stagingKey, out)
-
-		return uploadOutputResult(out)
-	}
-
-	scope, err := deps.authorize(ctx, args.OrganizationID)
+	transfer, err := newFileTransferRequest(args)
 	if err != nil {
 		return toolErrorResult(err.Error()), nil
 	}
 
-	// Inline upload or zero-byte file.
-	if args.File.Data != nil || args.File.Size == 0 {
-		var payload []byte
-
-		if args.File.Data != nil && *args.File.Data != "" {
-			payload, err = decodeFileContent(*args.File.Data, mcpFilesMaxInlineBytes)
-			if err != nil {
-				return toolErrorResult(err.Error()), nil
-			}
-		}
-
-		if int64(len(payload)) != args.File.Size {
-			return toolErrorResult(fmt.Sprintf("decoded size %d does not match declared size %d", len(payload), args.File.Size)), nil
-		}
-
-		if err := verifyFileDigest(payload, args.File.Digest); err != nil {
-			return toolErrorResult(err.Error()), nil
-		}
-
-		out, err := deps.saveFile(ctx, scope, args.OrganizationID, fileName, mimeType, payload)
-		if err != nil {
-			return toolErrorResult(err.Error()), nil
-		}
-
-		return uploadOutputResult(out)
+	scope, err := r.Authorize(ctx, transfer.OrganizationID, probo.ActionFileUpload)
+	if err != nil {
+		return toolErrorResult(err.Error()), nil
 	}
 
-	if !deps.allowOOB || !mcpfiles.ParseFilesClientCapabilities(req).Upload {
-		return toolErrorResult("out-of-band upload is not enabled for this request; send file data inline or use uploadFile"), nil
+	if req.Params.RequestState != "" {
+		return r.completeFileTransfer(ctx, scope, identity.ID, req.Params.RequestState, transfer)
+	}
+
+	if args.File.Data != nil {
+		return r.saveInlineFile(ctx, scope, transfer, *args.File.Data)
+	}
+
+	if !mcpfiles.ParseFilesClientCapabilities(req).Upload {
+		return nil, missingUploadCapabilityError()
+	}
+
+	return r.requestFileUpload(ctx, scope, identity.ID, transfer)
+}
+
+func (r *Resolver) requestFileUpload(
+	ctx context.Context,
+	scope *coredata.Scope,
+	identityID gid.GID,
+	transfer fileTransferRequest,
+) (*mcp.CallToolResult, error) {
+	fingerprint, err := transfer.fingerprint()
+	if err != nil {
+		return nil, err
 	}
 
 	expiresAt := time.Now().Add(mcpFilesUploadTTL)
 
-	token, err := store.create(
+	token, err := r.proboSvc.FileUploads.Create(
 		ctx,
-		&pendingFileUpload{
-			identityID:     identity.ID,
-			organizationID: args.OrganizationID,
-			fileID:         fileID,
-			fileName:       fileName,
-			mimeType:       mimeType,
-			expectedSize:   args.File.Size,
-			expectedDigest: args.File.Digest,
-			expiresAt:      expiresAt,
+		scope,
+		fileupload.CreateRequest{
+			OrganizationID:     transfer.OrganizationID,
+			IdentityID:         identityID,
+			FileName:           transfer.FileName,
+			MimeType:           transfer.MimeType,
+			FileSize:           transfer.FileSize,
+			SHA256Digest:       transfer.SHA256Digest,
+			RequestFingerprint: fingerprint,
+			ExpiresAt:          expiresAt,
 		},
 	)
 	if err != nil {
-		deps.logError(ctx, "cannot create pending file upload", err)
+		r.logger.ErrorCtx(ctx, "cannot create file upload", log.Error(err))
 
 		return toolErrorResult("internal error"), nil
 	}
@@ -613,7 +170,7 @@ func handleUploadFileTransfer(
 	return mcpfiles.NewUploadRequestResult(
 		token,
 		mcpfiles.UploadTarget{
-			FileID: fileID,
+			FileID: transfer.FileID,
 			Path:   "/uploads/" + token,
 			Method: http.MethodPut,
 			Headers: map[string]string{
@@ -625,103 +182,218 @@ func handleUploadFileTransfer(
 	), nil
 }
 
-func (r *Resolver) saveUploadedFile(
+func (r *Resolver) completeFileTransfer(
 	ctx context.Context,
 	scope *coredata.Scope,
-	organizationID gid.GID,
-	fileName string,
-	mimeType string,
-	payload []byte,
-) (types.UploadFileOutput, error) {
+	identityID gid.GID,
+	requestState string,
+	transfer fileTransferRequest,
+) (*mcp.CallToolResult, error) {
+	fingerprint, err := transfer.fingerprint()
+	if err != nil {
+		return nil, err
+	}
+
+	file, err := r.proboSvc.FileUploads.Complete(ctx, scope, requestState, identityID, fingerprint)
+	if err != nil {
+		switch {
+		case errors.Is(err, fileupload.ErrNotFound):
+			return nil, invalidRequestStateError(fileupload.ErrNotFound)
+		case errors.Is(err, fileupload.ErrRequestMismatch):
+			return nil, invalidRequestStateError(fileupload.ErrRequestMismatch)
+		case errors.Is(err, fileupload.ErrNotReceived):
+			return toolErrorResult(fileupload.ErrNotReceived.Error()), nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot complete file upload", log.Error(err))
+
+		return toolErrorResult("internal error"), nil
+	}
+
+	return uploadOutputResult(file)
+}
+
+func (r *Resolver) saveInlineFile(
+	ctx context.Context,
+	scope *coredata.Scope,
+	transfer fileTransferRequest,
+	data string,
+) (*mcp.CallToolResult, error) {
+	payload, err := decodeFileContent(data, mcpFilesMaxInlineBytes)
+	if err != nil {
+		return toolErrorResult(
+			fmt.Sprintf("file.data must be valid base64 of at most %d decoded bytes", mcpFilesMaxInlineBytes),
+		), nil
+	}
+
+	if err := transfer.verify(payload); err != nil {
+		return toolErrorResult(err.Error()), nil
+	}
+
 	file, err := r.proboSvc.Files.UploadFile(
 		ctx,
 		scope,
 		probo.AttachmentUpload{
-			OrganizationID: organizationID,
+			OrganizationID: transfer.OrganizationID,
 			File: &probo.FileUpload{
 				Content:     bytes.NewReader(payload),
-				Filename:    fileName,
-				Size:        int64(len(payload)),
-				ContentType: mimeType,
+				Filename:    transfer.FileName,
+				Size:        transfer.FileSize,
+				ContentType: transfer.MimeType,
 			},
 		},
 	)
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-			return types.UploadFileOutput{}, fmt.Errorf("%s", validationErrors.Error())
+			return toolErrorResult(validationErrors.Error()), nil
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot upload file", log.Error(err))
 
-		return types.UploadFileOutput{}, fmt.Errorf("internal error")
+		return toolErrorResult("internal error"), nil
 	}
 
-	return types.UploadFileOutput{
-		ID:       file.ID,
-		FileName: file.FileName,
-		MimeType: file.MimeType,
-		Size:     int(file.FileSize),
+	return uploadOutputResult(file)
+}
+
+// receiveFileUpload serves the PUT that carries the bytes of an out-of-band
+// upload.
+func (r *Resolver) receiveFileUpload(w http.ResponseWriter, req *http.Request) {
+	ctx := req.Context()
+
+	identity := authn.IdentityFromContext(ctx)
+	if identity == nil {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+
+		return
+	}
+
+	err := r.proboSvc.FileUploads.Receive(ctx, chi.URLParam(req, "token"), identity.ID, req.Body)
+	if err != nil {
+		status, message := fileUploadHTTPError(err)
+		if status == http.StatusInternalServerError {
+			r.logger.ErrorCtx(ctx, "cannot receive file upload", log.Error(err))
+		}
+
+		http.Error(w, message, status)
+
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func newFileTransferRequest(args uploadFileTransferArgs) (fileTransferRequest, error) {
+	fileID := strings.TrimSpace(args.File.ID)
+	if fileID == "" || utf8.RuneCountInString(fileID) > maxFileIDLength {
+		return fileTransferRequest{}, fmt.Errorf("file.id is required and must be 1 to %d characters", maxFileIDLength)
+	}
+
+	if args.File.Size < 0 {
+		return fileTransferRequest{}, errors.New("file.size must not be negative")
+	}
+
+	fileName := strings.TrimSpace(args.File.Name)
+	mimeType := filevalidation.ResolveContentType(args.File.MIMEType, fileName)
+
+	if err := probo.ValidateAttachment(fileName, mimeType, args.File.Size); err != nil {
+		return fileTransferRequest{}, err
+	}
+
+	digest, err := decodeFileDigest(args.File.Digest)
+	if err != nil {
+		return fileTransferRequest{}, err
+	}
+
+	return fileTransferRequest{
+		OrganizationID: args.OrganizationID,
+		FileID:         fileID,
+		FileName:       fileName,
+		MimeType:       mimeType,
+		FileSize:       args.File.Size,
+		SHA256Digest:   digest,
 	}, nil
 }
 
-func handleFileUploadHTTP(store fileTransferStore) http.HandlerFunc {
-	return func(w http.ResponseWriter, req *http.Request) {
-		identity := authn.IdentityFromContext(req.Context())
-		if identity == nil {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-
-			return
-		}
-
-		token := chi.URLParam(req, "token")
-		if token == "" {
-			http.Error(w, "missing upload token", http.StatusBadRequest)
-
-			return
-		}
-
-		maxSize := probo.AttachmentMaxFileSize()
-
-		payload, err := io.ReadAll(io.LimitReader(req.Body, maxSize+1))
-		if err != nil {
-			http.Error(w, "cannot read request body", http.StatusBadRequest)
-
-			return
-		}
-
-		if int64(len(payload)) > maxSize {
-			http.Error(w, "file size exceeds maximum allowed size", http.StatusRequestEntityTooLarge)
-
-			return
-		}
-
-		if err := store.storePayload(req.Context(), token, identity.ID, payload); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-
-			return
-		}
-
-		w.WriteHeader(http.StatusNoContent)
+func (t fileTransferRequest) fingerprint() ([]byte, error) {
+	raw, err := json.Marshal(t)
+	if err != nil {
+		return nil, fmt.Errorf("cannot marshal file transfer request: %w", err)
 	}
+
+	return hash.SHA256(raw), nil
 }
 
-func verifyFileDigest(payload []byte, digest *mcpfiles.FileDigest) error {
-	if digest == nil {
-		return nil
+func (t fileTransferRequest) verify(payload []byte) error {
+	if int64(len(payload)) != t.FileSize {
+		return fmt.Errorf("decoded size %d does not match declared size %d", len(payload), t.FileSize)
 	}
 
-	if digest.Algorithm != "sha-256" {
-		return fmt.Errorf("unsupported digest algorithm %q", digest.Algorithm)
-	}
-
-	sum := sha256.Sum256(payload)
-	got := base64.RawURLEncoding.EncodeToString(sum[:])
-
-	if got != digest.Value {
-		return fmt.Errorf("file digest mismatch")
+	if t.SHA256Digest != nil && !bytes.Equal(hash.SHA256(payload), t.SHA256Digest) {
+		return errors.New("file digest mismatch")
 	}
 
 	return nil
+}
+
+func decodeFileDigest(digest *mcpfiles.FileDigest) ([]byte, error) {
+	if digest == nil {
+		return nil, nil
+	}
+
+	if digest.Algorithm != "sha-256" {
+		return nil, fmt.Errorf("unsupported digest algorithm %q", digest.Algorithm)
+	}
+
+	value, err := base64.RawURLEncoding.DecodeString(digest.Value)
+	if err != nil || len(value) != sha256.Size {
+		return nil, errors.New("file.digest.value must be a base64url-encoded SHA-256 digest without padding")
+	}
+
+	return value, nil
+}
+
+func fileUploadHTTPError(err error) (int, string) {
+	switch {
+	case errors.Is(err, fileupload.ErrNotFound):
+		return http.StatusNotFound, fileupload.ErrNotFound.Error()
+	case errors.Is(err, fileupload.ErrAlreadyReceived):
+		return http.StatusConflict, fileupload.ErrAlreadyReceived.Error()
+	case errors.Is(err, fileupload.ErrSizeMismatch):
+		return http.StatusBadRequest, fileupload.ErrSizeMismatch.Error()
+	case errors.Is(err, fileupload.ErrDigestMismatch):
+		return http.StatusBadRequest, fileupload.ErrDigestMismatch.Error()
+	case errors.Is(err, fileupload.ErrBodyRead):
+		return http.StatusBadRequest, fileupload.ErrBodyRead.Error()
+	default:
+		return http.StatusInternalServerError, "internal error"
+	}
+}
+
+func invalidRequestStateError(err error) error {
+	return &jsonrpc.Error{
+		Code:    jsonrpc.CodeInvalidParams,
+		Message: fmt.Sprintf("invalid requestState: %s", err.Error()),
+	}
+}
+
+func missingUploadCapabilityError() error {
+	required := &mcp.ClientCapabilities{}
+	required.AddExtension(
+		mcpfiles.FilesExtensionID,
+		map[string]any{"upload": map[string]any{}},
+	)
+
+	data, err := json.Marshal(mcp.MissingRequiredClientCapabilityData{RequiredCapabilities: required})
+	if err != nil {
+		return fmt.Errorf("cannot marshal required client capabilities: %w", err)
+	}
+
+	return &jsonrpc.Error{
+		Code:    mcp.CodeMissingRequiredClientCapabilities,
+		Message: "out-of-band upload requires the client's files upload capability; send file.data inline or use uploadFile",
+		Data:    data,
+	}
 }
 
 func toolErrorResult(msg string) *mcp.CallToolResult {
@@ -731,7 +403,14 @@ func toolErrorResult(msg string) *mcp.CallToolResult {
 	}
 }
 
-func uploadOutputResult(out types.UploadFileOutput) (*mcp.CallToolResult, error) {
+func uploadOutputResult(file *coredata.File) (*mcp.CallToolResult, error) {
+	out := types.UploadFileOutput{
+		ID:       file.ID,
+		FileName: file.FileName,
+		MimeType: file.MimeType,
+		Size:     int(file.FileSize),
+	}
+
 	raw, err := json.Marshal(out)
 	if err != nil {
 		return nil, fmt.Errorf("cannot marshal upload output: %w", err)

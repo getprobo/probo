@@ -49,6 +49,32 @@ func AttachmentMaxFileSize() int64 {
 	return attachmentValidator.MaxFileSize
 }
 
+// ValidateAttachment reports whether UploadFile accepts a file with this name,
+// type and size. Rejections are validator.ValidationErrors.
+func ValidateAttachment(filename, contentType string, size int64) error {
+	if err := attachmentValidator.Validate(filename, contentType, size); err != nil {
+		return validator.ValidationErrors{
+			{
+				Field:   "file",
+				Code:    validator.ErrorCodeInvalidFormat,
+				Message: err.Error(),
+			},
+		}
+	}
+
+	if len(filename) > prosemirror.MaxFileNameBytes {
+		return validator.ValidationErrors{
+			{
+				Field:   "file",
+				Code:    validator.ErrorCodeTooLong,
+				Message: fmt.Sprintf("file name must be at most %d bytes", prosemirror.MaxFileNameBytes),
+			},
+		}
+	}
+
+	return nil
+}
+
 type (
 	FileService struct {
 		svc *Service
@@ -130,24 +156,8 @@ func (s FileService) UploadFile(
 	scope coredata.Scoper,
 	req AttachmentUpload,
 ) (*coredata.File, error) {
-	if err := attachmentValidator.Validate(req.File.Filename, req.File.ContentType, req.File.Size); err != nil {
-		return nil, validator.ValidationErrors{
-			{
-				Field:   "file",
-				Code:    validator.ErrorCodeInvalidFormat,
-				Message: err.Error(),
-			},
-		}
-	}
-
-	if len(req.File.Filename) > prosemirror.MaxFileNameBytes {
-		return nil, validator.ValidationErrors{
-			{
-				Field:   "file",
-				Code:    validator.ErrorCodeTooLong,
-				Message: fmt.Sprintf("file name must be at most %d bytes", prosemirror.MaxFileNameBytes),
-			},
-		}
+	if err := ValidateAttachment(req.File.Filename, req.File.ContentType, req.File.Size); err != nil {
+		return nil, err
 	}
 
 	organization := &coredata.Organization{}

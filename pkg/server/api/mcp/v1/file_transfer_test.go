@@ -21,457 +21,183 @@
 package mcp_v1
 
 import (
-	"bytes"
-	"context"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
-	"net/http/httptest"
-	"sync"
-	"sync/atomic"
+	"strings"
 	"testing"
-	"time"
 
-	"github.com/go-chi/chi/v5"
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/hash"
+	"go.probo.inc/probo/pkg/fileupload"
 	"go.probo.inc/probo/pkg/gid"
-	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
-	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 )
 
-func TestFileTransferStore(t *testing.T) {
-	t.Parallel()
-
-	tenantID := gid.NewTenantID()
-	identityID := gid.New(tenantID, coredata.IdentityEntityType)
-	otherIdentityID := gid.New(tenantID, coredata.IdentityEntityType)
-	orgID := gid.New(tenantID, coredata.OrganizationEntityType)
-
-	payload := []byte("hello world")
-	sum := sha256.Sum256(payload)
-	digest := &mcpfiles.FileDigest{
-		Algorithm: "sha-256",
-		Value:     base64.RawURLEncoding.EncodeToString(sum[:]),
-	}
-
-	store := newMemoryFileTransferStore()
-	token, err := store.create(
-		context.Background(),
-		&pendingFileUpload{
-			identityID:     identityID,
-			organizationID: orgID,
-			fileID:         "file-1",
-			fileName:       "hello.txt",
-			mimeType:       "text/plain",
-			expectedSize:   int64(len(payload)),
-			expectedDigest: digest,
-			expiresAt:      time.Now().Add(time.Minute),
-		},
-	)
-	require.NoError(t, err)
-	require.NotEmpty(t, token)
-
-	_, ok := store.get(token, otherIdentityID)
-	assert.False(t, ok, "other identity must not see pending upload")
-
-	err = store.storePayload(context.Background(), token, identityID, []byte("wrong"))
-	assert.ErrorContains(t, err, "does not match declared size")
-
-	// Same-size incorrect payload must fail digest enforcement.
-	err = store.storePayload(context.Background(), token, identityID, []byte("HELLO WORLD"))
-	assert.ErrorContains(t, err, "digest mismatch")
-
-	err = store.storePayload(context.Background(), token, identityID, payload)
-	require.NoError(t, err)
-
-	entry, ok := store.get(token, identityID)
-	require.True(t, ok)
-	assert.True(t, entry.uploaded)
-	assert.Equal(t, payload, entry.payload)
-
-	out := types.UploadFileOutput{
-		ID:       gid.New(tenantID, coredata.FileEntityType),
-		FileName: "hello.txt",
-		MimeType: "text/plain",
-		Size:     len(payload),
-	}
-	store.markCompleted(context.Background(), token, "", out)
-
-	entry, ok = store.get(token, identityID)
-	require.True(t, ok)
-	require.NotNil(t, entry.completed)
-	assert.Equal(t, out.ID, entry.completed.ID)
-	assert.Nil(t, entry.payload)
-}
-
-func TestHandleFileUploadHTTP(t *testing.T) {
-	t.Parallel()
-
-	tenantID := gid.NewTenantID()
-	identityID := gid.New(tenantID, coredata.IdentityEntityType)
-	orgID := gid.New(tenantID, coredata.OrganizationEntityType)
-	payload := []byte("pdf-bytes")
-
-	store := newMemoryFileTransferStore()
-	token, err := store.create(
-		context.Background(),
-		&pendingFileUpload{
-			identityID:     identityID,
-			organizationID: orgID,
-			fileID:         "file-1",
-			fileName:       "doc.pdf",
-			mimeType:       "application/pdf",
-			expectedSize:   int64(len(payload)),
-			expiresAt:      time.Now().Add(time.Minute),
-		},
-	)
-	require.NoError(t, err)
-
-	r := chi.NewMux()
-	r.Put("/uploads/{token}", handleFileUploadHTTP(store))
-
-	t.Run("missing identity returns 401", func(t *testing.T) {
-		t.Parallel()
-
-		req := httptest.NewRequest(http.MethodPut, "/uploads/"+token, bytes.NewReader(payload))
-		rec := httptest.NewRecorder()
-		r.ServeHTTP(rec, req)
-		assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	})
-
-	t.Run("valid upload returns 204", func(t *testing.T) {
-		t.Parallel()
-
-		ctx := authn.ContextWithIdentity(
-			context.Background(),
-			&coredata.Identity{ID: identityID},
-		)
-		req := httptest.NewRequest(http.MethodPut, "/uploads/"+token, bytes.NewReader(payload)).WithContext(ctx)
-		rec := httptest.NewRecorder()
-		r.ServeHTTP(rec, req)
-		assert.Equal(t, http.StatusNoContent, rec.Code)
-
-		entry, ok := store.get(token, identityID)
-		require.True(t, ok)
-		assert.True(t, entry.uploaded)
-		assert.Equal(t, payload, entry.payload)
-	})
-}
-
-func TestHandleUploadFileTransfer(t *testing.T) {
-	t.Parallel()
-
-	tenantID := gid.NewTenantID()
-	identityID := gid.New(tenantID, coredata.IdentityEntityType)
-	orgID := gid.New(tenantID, coredata.OrganizationEntityType)
-	otherOrgID := gid.New(tenantID, coredata.OrganizationEntityType)
-
-	authedCtx := authn.ContextWithIdentity(
-		context.Background(),
-		&coredata.Identity{ID: identityID},
-	)
-
-	makeDeps := func(allowOOB bool, saveFn func(ctx context.Context, scope *coredata.Scope, orgID gid.GID, fileName, mimeType string, payload []byte) (types.UploadFileOutput, error)) fileTransferDeps {
-		return fileTransferDeps{
-			authorize: func(ctx context.Context, oid gid.GID) (*coredata.Scope, error) {
-				return coredata.NewScopeFromObjectID(oid), nil
-			},
-			saveFile: saveFn,
-			logError: func(ctx context.Context, msg string, err error) {},
-			allowOOB: allowOOB,
-		}
-	}
-
-	makeArgs := func(t *testing.T, args uploadFileTransferArgs) json.RawMessage {
-		t.Helper()
-
-		raw, err := json.Marshal(args)
-		require.NoError(t, err)
-
-		return raw
-	}
-
-	uploadCapMeta := mcp.Meta{
-		mcpfiles.ClientCapabilitiesMetaKey: map[string]any{
-			"extensions": map[string]any{
-				mcpfiles.FilesExtensionID: map[string]any{
-					"upload": map[string]any{},
-				},
+func validFileTransferArgs() uploadFileTransferArgs {
+	return uploadFileTransferArgs{
+		OrganizationID: gid.New(gid.NewTenantID(), coredata.OrganizationEntityType),
+		File: mcpfiles.FileInput{
+			ID:       "file-1",
+			Name:     "report.pdf",
+			MIMEType: "application/pdf",
+			Size:     7,
+			Digest: &mcpfiles.FileDigest{
+				Algorithm: "sha-256",
+				Value:     base64.RawURLEncoding.EncodeToString(hash.SHA256String("content")),
 			},
 		},
 	}
-
-	t.Run("inline base64 upload succeeds with digest", func(t *testing.T) {
-		t.Parallel()
-
-		payload := []byte("inline content")
-		encoded := base64.StdEncoding.EncodeToString(payload)
-		sum := sha256.Sum256(payload)
-		digest := &mcpfiles.FileDigest{
-			Algorithm: "sha-256",
-			Value:     base64.RawURLEncoding.EncodeToString(sum[:]),
-		}
-
-		var gotPayload []byte
-
-		deps := makeDeps(false, func(_ context.Context, _ *coredata.Scope, _ gid.GID, fileName, mimeType string, data []byte) (types.UploadFileOutput, error) {
-			gotPayload = data
-
-			return types.UploadFileOutput{
-				ID:       gid.New(tenantID, coredata.FileEntityType),
-				FileName: fileName,
-				MimeType: mimeType,
-				Size:     len(data),
-			}, nil
-		})
-
-		req := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Name: uploadFileTransferToolName,
-				Arguments: makeArgs(t, uploadFileTransferArgs{
-					OrganizationID: orgID,
-					File: mcpfiles.FileInput{
-						ID:       "file-1",
-						Name:     "note.txt",
-						MIMEType: "text/plain",
-						Size:     int64(len(payload)),
-						Digest:   digest,
-						Data:     &encoded,
-					},
-				}),
-			},
-		}
-
-		res, err := handleUploadFileTransfer(authedCtx, req, newMemoryFileTransferStore(), deps)
-		require.NoError(t, err)
-		require.NotNil(t, res)
-		assert.False(t, res.IsError)
-		assert.Equal(t, payload, gotPayload)
-	})
-
-	t.Run("zero byte upload succeeds without data", func(t *testing.T) {
-		t.Parallel()
-
-		deps := makeDeps(false, func(_ context.Context, _ *coredata.Scope, _ gid.GID, fileName, mimeType string, data []byte) (types.UploadFileOutput, error) {
-			return types.UploadFileOutput{
-				ID:       gid.New(tenantID, coredata.FileEntityType),
-				FileName: fileName,
-				MimeType: mimeType,
-				Size:     len(data),
-			}, nil
-		})
-
-		req := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Name: uploadFileTransferToolName,
-				Arguments: makeArgs(t, uploadFileTransferArgs{
-					OrganizationID: orgID,
-					File: mcpfiles.FileInput{
-						ID:       "empty-1",
-						Name:     "empty.txt",
-						MIMEType: "text/plain",
-						Size:     0,
-					},
-				}),
-			},
-		}
-
-		res, err := handleUploadFileTransfer(authedCtx, req, newMemoryFileTransferStore(), deps)
-		require.NoError(t, err)
-		require.NotNil(t, res)
-		assert.False(t, res.IsError)
-	})
-
-	t.Run("rejects empty file id", func(t *testing.T) {
-		t.Parallel()
-
-		deps := makeDeps(true, nil)
-		req := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Name: uploadFileTransferToolName,
-				Meta: uploadCapMeta,
-				Arguments: makeArgs(t, uploadFileTransferArgs{
-					OrganizationID: orgID,
-					File: mcpfiles.FileInput{
-						ID:       "",
-						Name:     "doc.pdf",
-						MIMEType: "application/pdf",
-						Size:     10,
-					},
-				}),
-			},
-		}
-
-		res, err := handleUploadFileTransfer(authedCtx, req, newMemoryFileTransferStore(), deps)
-		require.NoError(t, err)
-		assert.True(t, res.IsError)
-	})
-
-	t.Run("rejects out-of-band when client omits upload capability", func(t *testing.T) {
-		t.Parallel()
-
-		deps := makeDeps(true, nil)
-		req := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Name: uploadFileTransferToolName,
-				Arguments: makeArgs(t, uploadFileTransferArgs{
-					OrganizationID: orgID,
-					File: mcpfiles.FileInput{
-						ID:       "file-1",
-						Name:     "doc.pdf",
-						MIMEType: "application/pdf",
-						Size:     10,
-					},
-				}),
-			},
-		}
-
-		res, err := handleUploadFileTransfer(authedCtx, req, newMemoryFileTransferStore(), deps)
-		require.NoError(t, err)
-		assert.True(t, res.IsError)
-	})
-
-	t.Run("out-of-band upload flow enforces argument binding and atomic finalization", func(t *testing.T) {
-		t.Parallel()
-
-		store := newMemoryFileTransferStore()
-		payload := []byte("large-file-payload")
-		sum := sha256.Sum256(payload)
-		digest := &mcpfiles.FileDigest{
-			Algorithm: "sha-256",
-			Value:     base64.RawURLEncoding.EncodeToString(sum[:]),
-		}
-
-		var saveCalls atomic.Int32
-
-		blockSave := make(chan struct{})
-		saveStarted := make(chan struct{})
-
-		deps := makeDeps(true, func(_ context.Context, _ *coredata.Scope, _ gid.GID, fileName, mimeType string, data []byte) (types.UploadFileOutput, error) {
-			saveCalls.Add(1)
-			close(saveStarted)
-			<-blockSave
-
-			return types.UploadFileOutput{
-				ID:       gid.New(tenantID, coredata.FileEntityType),
-				FileName: fileName,
-				MimeType: mimeType,
-				Size:     len(data),
-			}, nil
-		})
-
-		origArgs := uploadFileTransferArgs{
-			OrganizationID: orgID,
-			File: mcpfiles.FileInput{
-				ID:       "file-oob",
-				Name:     "report.pdf",
-				MIMEType: "application/pdf",
-				Size:     int64(len(payload)),
-				Digest:   digest,
-			},
-		}
-
-		initialReq := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Name:      uploadFileTransferToolName,
-				Meta:      uploadCapMeta,
-				Arguments: makeArgs(t, origArgs),
-			},
-		}
-
-		uploadRes, err := handleUploadFileTransfer(authedCtx, initialReq, store, deps)
-		require.NoError(t, err)
-		require.NotNil(t, uploadRes)
-		assert.Empty(t, uploadRes.Content)
-		assert.Empty(t, uploadRes.InputRequests)
-
-		token := uploadRes.RequestState
-		require.NotEmpty(t, token)
-
-		meta, ok := uploadRes.Meta[mcpfiles.FilesExtensionID].(mcpfiles.UploadRequestMeta)
-		require.True(t, ok)
-		require.Len(t, meta.Uploads, 1)
-		assert.Equal(t, "file-oob", meta.Uploads[0].FileID)
-		assert.Equal(t, "/uploads/"+token, meta.Uploads[0].Path)
-
-		require.NoError(t, store.storePayload(context.Background(), token, identityID, payload))
-
-		// Retry with a different organization_id must be rejected.
-		tamperedArgs := origArgs
-		tamperedArgs.OrganizationID = otherOrgID
-		tamperedReq := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Name:         uploadFileTransferToolName,
-				Meta:         uploadCapMeta,
-				Arguments:    makeArgs(t, tamperedArgs),
-				RequestState: token,
-			},
-		}
-
-		tamperedRes, err := handleUploadFileTransfer(authedCtx, tamperedReq, store, deps)
-		require.NoError(t, err)
-		assert.True(t, tamperedRes.IsError)
-
-		// Concurrent retries: only one should call saveFile.
-		retryReq := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Name:         uploadFileTransferToolName,
-				Meta:         uploadCapMeta,
-				Arguments:    makeArgs(t, origArgs),
-				RequestState: token,
-			},
-		}
-
-		var wg sync.WaitGroup
-
-		wg.Add(1)
-
-		var (
-			firstRes *mcp.CallToolResult
-			firstErr error
-		)
-
-		go func() {
-			defer wg.Done()
-
-			firstRes, firstErr = handleUploadFileTransfer(authedCtx, retryReq, store, deps)
-		}()
-
-		<-saveStarted
-
-		secondRes, secondErr := handleUploadFileTransfer(authedCtx, retryReq, store, deps)
-		require.NoError(t, secondErr)
-		assert.True(t, secondRes.IsError)
-
-		close(blockSave)
-		wg.Wait()
-
-		require.NoError(t, firstErr)
-		assert.False(t, firstRes.IsError)
-		assert.Equal(t, int32(1), saveCalls.Load())
-
-		// Subsequent retry after completion returns cached result without calling saveFile again.
-		idempotentRes, err := handleUploadFileTransfer(authedCtx, retryReq, store, deps)
-		require.NoError(t, err)
-		assert.False(t, idempotentRes.IsError)
-		assert.Equal(t, int32(1), saveCalls.Load())
-	})
 }
 
-func TestVerifyFileDigest(t *testing.T) {
+func TestNewFileTransferRequest(t *testing.T) {
 	t.Parallel()
 
-	payload := []byte("sample")
-	sum := sha256.Sum256(payload)
-	valid := base64.RawURLEncoding.EncodeToString(sum[:])
+	t.Run("accepts valid arguments", func(t *testing.T) {
+		t.Parallel()
 
-	assert.NoError(t, verifyFileDigest(payload, nil))
-	assert.NoError(t, verifyFileDigest(payload, &mcpfiles.FileDigest{Algorithm: "sha-256", Value: valid}))
-	assert.ErrorContains(t, verifyFileDigest(payload, &mcpfiles.FileDigest{Algorithm: "sha-256", Value: "bad"}), "digest mismatch")
-	assert.ErrorContains(t, verifyFileDigest(payload, &mcpfiles.FileDigest{Algorithm: "md5", Value: valid}), "unsupported digest algorithm")
+		args := validFileTransferArgs()
+		transfer, err := newFileTransferRequest(args)
+		require.NoError(t, err)
+		assert.Equal(t, args.OrganizationID, transfer.OrganizationID)
+		assert.Equal(t, "report.pdf", transfer.FileName)
+		assert.Equal(t, hash.SHA256String("content"), transfer.SHA256Digest)
+	})
+
+	t.Run("infers a generic type from the file name", func(t *testing.T) {
+		t.Parallel()
+
+		args := validFileTransferArgs()
+		args.File.MIMEType = "application/octet-stream"
+		transfer, err := newFileTransferRequest(args)
+		require.NoError(t, err)
+		assert.Equal(t, "application/pdf", transfer.MimeType)
+	})
+
+	t.Run("counts file id characters rather than bytes", func(t *testing.T) {
+		t.Parallel()
+
+		args := validFileTransferArgs()
+		args.File.ID = strings.Repeat("é", maxFileIDLength)
+		_, err := newFileTransferRequest(args)
+		assert.NoError(t, err)
+	})
+
+	rejected := []struct {
+		name   string
+		mutate func(*uploadFileTransferArgs)
+		want   string
+	}{
+		{"empty file id", func(a *uploadFileTransferArgs) { a.File.ID = " " }, "file.id is required"},
+		{"long file id", func(a *uploadFileTransferArgs) { a.File.ID = strings.Repeat("a", maxFileIDLength+1) }, "file.id is required"},
+		{"negative size", func(a *uploadFileTransferArgs) { a.File.Size = -1 }, "must not be negative"},
+		{"empty file", func(a *uploadFileTransferArgs) { a.File.Size = 0 }, "can't be empty"},
+		{"oversized file", func(a *uploadFileTransferArgs) { a.File.Size = 1 << 40 }, "exceeds maximum"},
+		{"unsupported type", func(a *uploadFileTransferArgs) { a.File.Name = "run.exe" }, "not allowed"},
+		{"unknown digest algorithm", func(a *uploadFileTransferArgs) { a.File.Digest.Algorithm = "md5" }, "unsupported digest algorithm"},
+		{"malformed digest", func(a *uploadFileTransferArgs) { a.File.Digest.Value = "bad" }, "file.digest.value"},
+	}
+	for _, tt := range rejected {
+		t.Run("rejects "+tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			args := validFileTransferArgs()
+			tt.mutate(&args)
+
+			_, err := newFileTransferRequest(args)
+			assert.ErrorContains(t, err, tt.want)
+		})
+	}
+}
+
+func TestFileTransferRequest_Fingerprint(t *testing.T) {
+	t.Parallel()
+
+	base, err := newFileTransferRequest(validFileTransferArgs())
+	require.NoError(t, err)
+
+	want, err := base.fingerprint()
+	require.NoError(t, err)
+
+	same, err := base.fingerprint()
+	require.NoError(t, err)
+	assert.Equal(t, want, same)
+
+	mutations := map[string]func(*fileTransferRequest){
+		"organization": func(r *fileTransferRequest) {
+			r.OrganizationID = gid.New(gid.NewTenantID(), coredata.OrganizationEntityType)
+		},
+		"file id":   func(r *fileTransferRequest) { r.FileID = "file-2" },
+		"file name": func(r *fileTransferRequest) { r.FileName = "other.pdf" },
+		"mime type": func(r *fileTransferRequest) { r.MimeType = "text/plain" },
+		"size":      func(r *fileTransferRequest) { r.FileSize++ },
+		"digest":    func(r *fileTransferRequest) { r.SHA256Digest = nil },
+	}
+	for name, mutate := range mutations {
+		t.Run("changes with the "+name, func(t *testing.T) {
+			t.Parallel()
+
+			changed := base
+			mutate(&changed)
+
+			got, err := changed.fingerprint()
+			require.NoError(t, err)
+			assert.NotEqual(t, want, got)
+		})
+	}
+}
+
+func TestFileTransferRequest_Verify(t *testing.T) {
+	t.Parallel()
+
+	transfer, err := newFileTransferRequest(validFileTransferArgs())
+	require.NoError(t, err)
+
+	assert.NoError(t, transfer.verify([]byte("content")))
+	assert.ErrorContains(t, transfer.verify([]byte("short")), "does not match declared size")
+	assert.ErrorContains(t, transfer.verify([]byte("CONTENT")), "digest mismatch")
+}
+
+func TestFileUploadHTTPError(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		err  error
+		want int
+	}{
+		{fileupload.ErrNotFound, http.StatusNotFound},
+		{fileupload.ErrAlreadyReceived, http.StatusConflict},
+		{fileupload.ErrSizeMismatch, http.StatusBadRequest},
+		{fileupload.ErrDigestMismatch, http.StatusBadRequest},
+		{fmt.Errorf("%w: connection reset", fileupload.ErrBodyRead), http.StatusBadRequest},
+		{errors.New("dial tcp 10.0.0.1: refused"), http.StatusInternalServerError},
+	}
+	for _, tt := range tests {
+		t.Run(tt.err.Error(), func(t *testing.T) {
+			t.Parallel()
+
+			status, message := fileUploadHTTPError(tt.err)
+			assert.Equal(t, tt.want, status)
+			assert.NotContains(t, message, "10.0.0.1")
+			assert.NotContains(t, message, "connection reset")
+		})
+	}
+}
+
+func TestMissingUploadCapabilityError(t *testing.T) {
+	t.Parallel()
+
+	var rpcErr *jsonrpc.Error
+	require.ErrorAs(t, missingUploadCapabilityError(), &rpcErr)
+	assert.Equal(t, int64(mcp.CodeMissingRequiredClientCapabilities), int64(rpcErr.Code))
+
+	var data map[string]map[string]map[string]any
+	require.NoError(t, json.Unmarshal(rpcErr.Data, &data))
+	assert.Contains(t, data["requiredCapabilities"]["extensions"], mcpfiles.FilesExtensionID)
 }

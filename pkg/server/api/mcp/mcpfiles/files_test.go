@@ -135,6 +135,8 @@ func TestNewUploadRequestResult(t *testing.T) {
 	first := uploads[0].(map[string]any)
 	assert.Equal(t, "file-1", first["fileId"])
 	assert.Equal(t, "/uploads/tok-123", first["path"])
+	assert.Equal(t, "PUT", first["method"])
+	assert.Equal(t, map[string]any{"Content-Type": "application/octet-stream"}, first["headers"])
 	assert.Equal(t, "include", first["credentials"])
 }
 
