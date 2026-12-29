@@ -415,14 +415,20 @@ func TestService_DeleteExpiredWaitsForRowLock(t *testing.T) {
 	longAgo := time.Now().Add(-1000 * time.Hour)
 	f.expire(t, token, longAgo)
 
-	// Hold the upload's row lock, as a concurrent Complete would.
+	// Hold the upload's row lock, as a concurrent Complete would. The lock
+	// transaction runs on a cancellable context so a failure cannot leave
+	// this goroutine, or the test, blocked forever.
+	lockCtx, stopLock := context.WithCancel(context.Background())
+	defer stopLock()
+
 	locked := make(chan struct{})
-	release := make(chan struct{})
 	lockDone := make(chan error, 1)
 
 	go func() {
+		// WithoutCancel: cancelling lockCtx releases the lock from inside
+		// the callback; it must not abort the commit that follows.
 		lockDone <- f.pg.WithTx(
-			context.Background(),
+			context.WithoutCancel(lockCtx),
 			func(ctx context.Context, tx pg.Tx) error {
 				upload := &coredata.FileUpload{}
 				if err := upload.LoadByHashedTokenForUpdate(ctx, tx, coredata.NewNoScope(), hash.SHA256String(token)); err != nil {
@@ -430,14 +436,18 @@ func TestService_DeleteExpiredWaitsForRowLock(t *testing.T) {
 				}
 
 				close(locked)
-				<-release
+				<-lockCtx.Done()
 
 				return nil
 			},
 		)
 	}()
 
-	<-locked
+	select {
+	case <-locked:
+	case err := <-lockDone:
+		t.Fatalf("cannot lock upload row: %v", err)
+	}
 
 	gcDone := make(chan error, 1)
 
@@ -452,7 +462,7 @@ func TestService_DeleteExpiredWaitsForRowLock(t *testing.T) {
 	case <-time.After(300 * time.Millisecond):
 	}
 
-	close(release)
+	stopLock()
 	require.NoError(t, <-lockDone)
 	require.NoError(t, <-gcDone)
 
