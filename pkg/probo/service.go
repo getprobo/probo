@@ -37,6 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/filemanager"
+	"go.probo.inc/probo/pkg/fileupload"
 	"go.probo.inc/probo/pkg/filevalidation"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/html2pdf"
@@ -119,6 +120,7 @@ type (
 		StatementsOfApplicability       *StatementOfApplicabilityService
 		GeneratedDocuments              *GeneratedDocumentService
 		Files                           *FileService
+		FileUploads                     *fileupload.Service
 		LogExports                      ExportService
 	}
 )
@@ -227,6 +229,7 @@ func NewService(
 	svc.StatementsOfApplicability = &StatementOfApplicabilityService{svc: svc}
 	svc.GeneratedDocuments = &GeneratedDocumentService{svc: svc}
 	svc.Files = &FileService{svc: svc}
+	svc.FileUploads = fileupload.NewService(pgClient, fileManagerService, bucket, logger.Named("file-upload"))
 	svc.LogExports = iamService.LogExports
 
 	return svc, nil

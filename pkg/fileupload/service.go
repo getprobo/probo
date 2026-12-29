@@ -1,0 +1,438 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+// Package fileupload stores files whose bytes arrive separately from the
+// request that asked for them. State lives in Postgres and object storage, so
+// each step can be served by a different probod instance.
+//
+// An upload moves through three calls: Create returns a single-use token,
+// Receive stores the bytes sent with that token, and Complete turns them into a
+// coredata.File.
+package fileupload
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"io"
+	"time"
+
+	"go.gearno.de/crypto/uuid"
+	"go.gearno.de/kit/log"
+	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/hash"
+	"go.probo.inc/probo/pkg/filemanager"
+	"go.probo.inc/probo/pkg/gid"
+)
+
+const (
+	tokenBytes       = 32
+	expiredBatchSize = 100
+)
+
+var (
+	// ErrNotFound covers unknown and expired tokens, and tokens presented
+	// by an identity other than the one that created the upload.
+	ErrNotFound        = errors.New("file upload not found or expired")
+	ErrRequestMismatch = errors.New("request does not match the original file upload request")
+	ErrNotReceived     = errors.New("file has not been uploaded yet")
+	ErrAlreadyReceived = errors.New("file has already been uploaded")
+	ErrSizeMismatch    = errors.New("uploaded size does not match the declared size")
+	ErrDigestMismatch  = errors.New("uploaded content does not match the declared digest")
+	ErrBodyRead        = errors.New("cannot read uploaded content")
+)
+
+type (
+	Service struct {
+		pg          *pg.Client
+		fileManager *filemanager.Service
+		bucket      string
+		logger      *log.Logger
+	}
+
+	// CreateRequest declares the file to receive. The caller validates the
+	// name, type and size against its own rules before calling Create.
+	CreateRequest struct {
+		OrganizationID gid.GID
+		IdentityID     gid.GID
+		FileName       string
+		MimeType       string
+		FileSize       int64
+		SHA256Digest   []byte
+		// RequestFingerprint identifies the caller's request. Complete
+		// rejects a different one.
+		RequestFingerprint []byte
+		ExpiresAt          time.Time
+	}
+
+	bodyReader struct {
+		r   io.Reader
+		n   int64
+		err error
+	}
+)
+
+func NewService(
+	pgClient *pg.Client,
+	fileManager *filemanager.Service,
+	bucket string,
+	logger *log.Logger,
+) *Service {
+	return &Service{
+		pg:          pgClient,
+		fileManager: fileManager,
+		bucket:      bucket,
+		logger:      logger,
+	}
+}
+
+// Create records a pending upload and returns its token. Only the token's hash
+// is stored.
+func (s *Service) Create(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req CreateRequest,
+) (string, error) {
+	raw := make([]byte, tokenBytes)
+	if _, err := rand.Read(raw); err != nil {
+		return "", fmt.Errorf("cannot generate upload token: %w", err)
+	}
+
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	now := time.Now()
+
+	upload := &coredata.FileUpload{
+		ID:                 gid.New(scope.GetTenantID(), coredata.FileUploadEntityType),
+		OrganizationID:     req.OrganizationID,
+		IdentityID:         req.IdentityID,
+		HashedToken:        hash.SHA256String(token),
+		RequestFingerprint: req.RequestFingerprint,
+		Status:             coredata.FileUploadStatusPending,
+		FileName:           req.FileName,
+		MimeType:           req.MimeType,
+		FileSize:           req.FileSize,
+		SHA256Digest:       req.SHA256Digest,
+		BucketName:         s.bucket,
+		ExpiresAt:          req.ExpiresAt,
+		CreatedAt:          now,
+		UpdatedAt:          now,
+	}
+
+	err := s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			return upload.Insert(ctx, tx, scope)
+		},
+	)
+	if err != nil {
+		return "", fmt.Errorf("cannot create file upload: %w", err)
+	}
+
+	return token, nil
+}
+
+// Receive stores the bytes of a pending upload. It reads at most one byte more
+// than the declared size.
+func (s *Service) Receive(
+	ctx context.Context,
+	token string,
+	identityID gid.GID,
+	body io.Reader,
+) error {
+	hashedToken := hash.SHA256String(token)
+
+	// The token is the only thing the client presents, so the tenant is
+	// unknown until the upload is loaded.
+	noScope := coredata.NewNoScope()
+	upload := &coredata.FileUpload{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return upload.LoadByHashedToken(ctx, conn, noScope, hashedToken)
+		},
+	)
+	if err != nil {
+		return loadError(err)
+	}
+
+	if err := checkReceivable(upload, identityID); err != nil {
+		return err
+	}
+
+	// Each attempt writes its own object. A shared key would let a slow
+	// duplicate request overwrite bytes that were already verified.
+	key, err := uuid.NewV7()
+	if err != nil {
+		return fmt.Errorf("cannot generate object key: %w", err)
+	}
+
+	object := storedFile(upload, key.String())
+
+	if err := s.store(ctx, upload, object, body); err != nil {
+		s.deleteObject(ctx, object)
+
+		return err
+	}
+
+	err = s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			locked := &coredata.FileUpload{}
+			if err := locked.LoadByHashedTokenForUpdate(ctx, tx, noScope, hashedToken); err != nil {
+				return loadError(err)
+			}
+
+			if err := checkReceivable(locked, identityID); err != nil {
+				return err
+			}
+
+			locked.Status = coredata.FileUploadStatusReceived
+			locked.FileKey = &object.FileKey
+			locked.UpdatedAt = time.Now()
+
+			if err := locked.Update(ctx, tx, noScope); err != nil {
+				return fmt.Errorf("cannot mark file upload as received: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		s.deleteObject(ctx, object)
+
+		return err
+	}
+
+	return nil
+}
+
+// Complete turns a received upload into a file. The file row and the upload
+// status commit together, so repeating the call returns the same file.
+func (s *Service) Complete(
+	ctx context.Context,
+	scope coredata.Scoper,
+	token string,
+	identityID gid.GID,
+	requestFingerprint []byte,
+) (*coredata.File, error) {
+	var file *coredata.File
+
+	err := s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			upload := &coredata.FileUpload{}
+			if err := upload.LoadByHashedTokenForUpdate(ctx, tx, scope, hash.SHA256String(token)); err != nil {
+				return loadError(err)
+			}
+
+			now := time.Now()
+
+			if upload.IdentityID != identityID || !now.Before(upload.ExpiresAt) {
+				return ErrNotFound
+			}
+
+			if !bytes.Equal(upload.RequestFingerprint, requestFingerprint) {
+				return ErrRequestMismatch
+			}
+
+			if upload.FileID != nil {
+				file = &coredata.File{}
+				if err := file.LoadByID(ctx, tx, scope, *upload.FileID); err != nil {
+					return fmt.Errorf("cannot load completed file: %w", err)
+				}
+
+				return nil
+			}
+
+			if upload.FileKey == nil {
+				return ErrNotReceived
+			}
+
+			file = storedFile(upload, *upload.FileKey)
+			file.ID = gid.New(scope.GetTenantID(), coredata.FileEntityType)
+			file.Visibility = coredata.FileVisibilityPrivate
+			file.CreatedAt = now
+			file.UpdatedAt = now
+
+			if err := file.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert file: %w", err)
+			}
+
+			upload.Status = coredata.FileUploadStatusCompleted
+			upload.FileID = &file.ID
+			upload.UpdatedAt = now
+
+			if err := upload.Update(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot complete file upload: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return file, nil
+}
+
+// DeleteExpired removes uploads that expired before the given time, along with
+// the stored bytes of those that never completed. It returns how many uploads
+// it removed.
+func (s *Service) DeleteExpired(ctx context.Context, before time.Time) (int, error) {
+	noScope := coredata.NewNoScope()
+	deleted := 0
+
+	for {
+		var uploads coredata.FileUploads
+
+		err := s.pg.WithConn(
+			ctx,
+			func(ctx context.Context, conn pg.Querier) error {
+				return uploads.LoadExpired(ctx, conn, noScope, before, expiredBatchSize)
+			},
+		)
+		if err != nil {
+			return deleted, fmt.Errorf("cannot load expired file uploads: %w", err)
+		}
+
+		for _, upload := range uploads {
+			// The object goes first: if this fails, the row survives and
+			// the next run retries. A completed upload's object belongs
+			// to its file.
+			if upload.FileKey != nil && upload.FileID == nil {
+				if err := s.fileManager.DeleteFile(ctx, storedFile(upload, *upload.FileKey)); err != nil {
+					return deleted, fmt.Errorf("cannot delete expired upload content: %w", err)
+				}
+			}
+
+			err := s.pg.WithTx(
+				ctx,
+				func(ctx context.Context, tx pg.Tx) error {
+					return upload.Delete(ctx, tx, noScope)
+				},
+			)
+			if err != nil {
+				return deleted, fmt.Errorf("cannot delete expired file upload: %w", err)
+			}
+
+			deleted++
+		}
+
+		if len(uploads) < expiredBatchSize {
+			return deleted, nil
+		}
+	}
+}
+
+func (s *Service) store(
+	ctx context.Context,
+	upload *coredata.FileUpload,
+	object *coredata.File,
+	body io.Reader,
+) error {
+	digest := sha256.New()
+	reader := &bodyReader{r: io.LimitReader(body, upload.FileSize+1)}
+
+	_, err := s.fileManager.PutFile(
+		ctx,
+		object,
+		io.TeeReader(reader, digest),
+		map[string]string{
+			"type":            "file",
+			"organization-id": upload.OrganizationID.String(),
+		},
+	)
+	if reader.err != nil {
+		return fmt.Errorf("%w: %w", ErrBodyRead, reader.err)
+	}
+
+	if err != nil {
+		return fmt.Errorf("cannot store uploaded content: %w", err)
+	}
+
+	if reader.n != upload.FileSize {
+		return ErrSizeMismatch
+	}
+
+	if upload.SHA256Digest != nil && !bytes.Equal(digest.Sum(nil), upload.SHA256Digest) {
+		return ErrDigestMismatch
+	}
+
+	return nil
+}
+
+// deleteObject runs even when the request was cancelled, since no row points
+// at the object for the garbage collector to find.
+func (s *Service) deleteObject(ctx context.Context, object *coredata.File) {
+	ctx = context.WithoutCancel(ctx)
+
+	if err := s.fileManager.DeleteFile(ctx, object); err != nil {
+		s.logger.ErrorCtx(ctx, "cannot delete rejected upload content", log.Error(err))
+	}
+}
+
+func (r *bodyReader) Read(p []byte) (int, error) {
+	n, err := r.r.Read(p)
+	r.n += int64(n)
+
+	if err != nil && !errors.Is(err, io.EOF) {
+		r.err = err
+	}
+
+	return n, err
+}
+
+func storedFile(upload *coredata.FileUpload, key string) *coredata.File {
+	return &coredata.File{
+		OrganizationID: upload.OrganizationID,
+		BucketName:     upload.BucketName,
+		MimeType:       upload.MimeType,
+		FileName:       upload.FileName,
+		FileKey:        key,
+		FileSize:       upload.FileSize,
+	}
+}
+
+func checkReceivable(upload *coredata.FileUpload, identityID gid.GID) error {
+	if upload.IdentityID != identityID || !time.Now().Before(upload.ExpiresAt) {
+		return ErrNotFound
+	}
+
+	if upload.Status != coredata.FileUploadStatusPending {
+		return ErrAlreadyReceived
+	}
+
+	return nil
+}
+
+func loadError(err error) error {
+	if errors.Is(err, coredata.ErrResourceNotFound) {
+		return ErrNotFound
+	}
+
+	return fmt.Errorf("cannot load file upload: %w", err)
+}

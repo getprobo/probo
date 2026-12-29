@@ -76,6 +76,7 @@ import (
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/evidencedescriber"
 	"go.probo.inc/probo/pkg/filemanager"
+	"go.probo.inc/probo/pkg/fileupload"
 	"go.probo.inc/probo/pkg/geoloc"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/html2pdf"
@@ -1763,6 +1764,17 @@ func (impl *Implm) Run(
 		},
 	)
 
+	fileUploadGC := fileupload.NewGarbageCollector(proboService.FileUploads, l.Named("file-upload"))
+	fileUploadGCCtx, stopFileUploadGC := context.WithCancel(context.Background())
+
+	wg.Go(
+		func() {
+			if err := fileUploadGC.Run(fileUploadGCCtx); err != nil {
+				cancel(fmt.Errorf("file upload garbage collector crashed: %w", err))
+			}
+		},
+	)
+
 	esignServiceCtx, stopESignService := context.WithCancel(context.Background())
 
 	wg.Go(
@@ -2065,6 +2077,7 @@ func (impl *Implm) Run(
 	stopAuditLogRetentionWorker()
 	stopIAMService()
 	stopITAMGC()
+	stopFileUploadGC()
 	stopMailer()
 	stopSlackSender()
 	stopAgentExecutionWorker()
