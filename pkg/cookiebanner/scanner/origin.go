@@ -24,9 +24,9 @@ import (
 	"fmt"
 	"net"
 	"net/url"
-	"strings"
 
 	"go.probo.inc/probo/pkg/netcheck"
+	"go.probo.inc/probo/pkg/uri"
 )
 
 // origin is a scheme, host and port. The host has no leading "www." and
@@ -48,9 +48,7 @@ func parseOrigin(raw string) (origin, bool) {
 		return origin{}, false
 	}
 
-	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
-
-	host = strings.TrimSuffix(host, ".")
+	host, port := uri.CanonicalSiteHost(u)
 	if host == "" {
 		return origin{}, false
 	}
@@ -58,16 +56,8 @@ func parseOrigin(raw string) (origin, bool) {
 	return origin{
 		scheme: u.Scheme,
 		host:   host,
-		port:   normalizedPort(u.Scheme, u.Port()),
+		port:   port,
 	}, true
-}
-
-func normalizedPort(scheme, port string) string {
-	if (scheme == "https" && port == "443") || (scheme == "http" && port == "80") {
-		return ""
-	}
-
-	return port
 }
 
 func (o origin) hostPort() string {
@@ -80,7 +70,7 @@ func (o origin) hostPort() string {
 
 // String is the origin without a path, such as "https://example.com".
 func (o origin) String() string {
-	return o.scheme + "://" + o.hostPort()
+	return uri.FormatOrigin(o.scheme, o.host, o.port)
 }
 
 func (o origin) root() string {
