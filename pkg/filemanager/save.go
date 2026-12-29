@@ -47,10 +47,22 @@ func (s *Service) SaveFile(
 	scope coredata.Scoper,
 	req SaveFileRequest,
 ) (*coredata.File, error) {
+	organization := &coredata.Organization{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return organization.LoadByID(ctx, conn, scope, req.OrganizationID)
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot load organization: %w", err)
+	}
+
 	now := time.Now()
 	file := &coredata.File{
 		ID:             gid.New(scope.GetTenantID(), coredata.FileEntityType),
-		OrganizationID: req.OrganizationID,
+		OrganizationID: organization.ID,
 		BucketName:     s.bucket,
 		MimeType:       req.MimeType,
 		FileName:       req.FileName,
@@ -60,7 +72,7 @@ func (s *Service) SaveFile(
 		UpdatedAt:      now,
 	}
 
-	size, err := s.PutFile(ctx, file, req.Content, fileMetadata(req.OrganizationID))
+	size, err := s.PutFile(ctx, file, req.Content, fileMetadata(organization.ID))
 	if err != nil {
 		s.deleteUnreferencedObject(ctx, file)
 

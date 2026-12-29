@@ -499,4 +499,25 @@ func TestService_SaveFile(t *testing.T) {
 	_, err = f.service.SaveFile(t.Context(), f.scope, req)
 	require.Error(t, err)
 	assert.Equal(t, 1, f.objects.len(), "a failed save must not leave an object behind")
+
+	other := newUploadFixture(t)
+	req.Content = strings.NewReader(uploadContent)
+	_, err = f.service.SaveFile(t.Context(), other.scope, req)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
+	assert.Equal(t, 1, f.objects.len(), "a cross-tenant organization must be rejected before S3 upload")
+
+	_, err = f.service.CreateUpload(
+		t.Context(),
+		other.scope,
+		filemanager.CreateUploadRequest{
+			OrganizationID:     f.organizationID,
+			IdentityID:         f.identityID,
+			FileName:           "notes.txt",
+			MimeType:           "text/plain",
+			FileSize:           int64(len(uploadContent)),
+			RequestFingerprint: []byte("request"),
+			ExpiresAt:          time.Now().Add(time.Hour),
+		},
+	)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
 }
