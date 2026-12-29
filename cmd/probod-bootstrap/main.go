@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// probod-bootstrap generates a probod configuration file from environment variables.
+// probod-bootstrap generates a probod configuration from environment variables.
 package main
 
 import (
@@ -27,6 +27,7 @@ import (
 	"os"
 
 	"go.probo.inc/probo/pkg/bootstrap"
+	"go.probo.inc/probo/pkg/probodconfig"
 )
 
 var (
@@ -34,41 +35,161 @@ var (
 )
 
 func main() {
-	outputPath := flag.String("output", "/etc/probod/config.yml", "output path for the generated config file")
-	format := flag.String("format", "yaml", "output format for the generated config file (yaml or json)")
-	showVersion := flag.Bool("version", false, "print version and exit")
+	os.Exit(run(os.Args[1:]))
+}
 
-	flag.Parse()
+func run(args []string) int {
+	if len(args) > 0 && args[0] == "exec" {
+		return runExec(args[1:])
+	}
+
+	return runWrite(args)
+}
+
+func runWrite(args []string) int {
+	fs := flag.NewFlagSet("probod-bootstrap", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+
+	outputPath := fs.String("output", "/etc/probod/config.yml", "output path for the generated config file")
+	format := fs.String("format", "yaml", "output format for the generated config file (yaml or json)")
+	showVersion := fs.Bool("version", false, "print version and exit")
+
+	if err := fs.Parse(args); err != nil {
+		return 1
+	}
 
 	if *showVersion {
 		fmt.Println(version)
-		return
+		return 0
 	}
 
-	var configFormat bootstrap.Format
-
-	switch *format {
-	case "yaml":
-		configFormat = bootstrap.FormatYAML
-	case "json":
-		configFormat = bootstrap.FormatJSON
-	default:
-		fmt.Fprintf(os.Stderr, "error: unsupported format %q, must be yaml or json\n", *format)
-		os.Exit(1)
-	}
-
-	builder := bootstrap.NewBuilder(bootstrap.NewResolver(nil))
-
-	cfg, err := builder.Build()
+	configFormat, err := parseFormat(*format)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(1)
+		return 1
+	}
+
+	cfg, err := buildConfig()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 1
 	}
 
 	if err := bootstrap.WriteConfig(cfg, *outputPath, configFormat); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(1)
+		return 1
 	}
 
 	fmt.Printf("Configuration file generated at: %s\n", *outputPath)
+
+	return 0
+}
+
+func runExec(args []string) int {
+	flagArgs, commandArgs, err := splitExecArgs(args)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 1
+	}
+
+	fs := flag.NewFlagSet("probod-bootstrap exec", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+
+	format := fs.String("format", "yaml", "config format written to the child stdin (yaml or json)")
+	fs.String("output", "", "not valid in exec mode")
+
+	if err := fs.Parse(flagArgs); err != nil {
+		return 1
+	}
+
+	if fs.NArg() != 0 {
+		fmt.Fprintf(os.Stderr, "error: unexpected argument %q\n", fs.Arg(0))
+		return 1
+	}
+
+	outputSet := false
+
+	fs.Visit(
+		func(f *flag.Flag) {
+			if f.Name == "output" {
+				outputSet = true
+			}
+		},
+	)
+
+	if outputSet {
+		fmt.Fprintf(os.Stderr, "error: -output cannot be used with exec\n")
+		return 1
+	}
+
+	if len(commandArgs) == 0 {
+		fmt.Fprintf(os.Stderr, "error: exec requires a command after --\n")
+		return 1
+	}
+
+	command := commandArgs[0]
+
+	childArgs := commandArgs[1:]
+	if err := bootstrap.RejectChildConfigFlags(childArgs); err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 1
+	}
+
+	configFormat, err := parseFormat(*format)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 1
+	}
+
+	cfg, err := buildConfig()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 1
+	}
+
+	data, err := bootstrap.MarshalConfig(cfg, configFormat)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		return 1
+	}
+
+	code, err := bootstrap.Exec(command, childArgs, data, os.Environ())
+
+	clear(data)
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+
+		if code == 0 {
+			return 1
+		}
+	}
+
+	return code
+}
+
+func splitExecArgs(args []string) ([]string, []string, error) {
+	for i, arg := range args {
+		if arg == "--" {
+			return args[:i], args[i+1:], nil
+		}
+	}
+
+	return nil, nil, fmt.Errorf("exec requires a command after --")
+}
+
+func parseFormat(format string) (bootstrap.Format, error) {
+	switch format {
+	case "yaml":
+		return bootstrap.FormatYAML, nil
+	case "json":
+		return bootstrap.FormatJSON, nil
+	default:
+		return "", fmt.Errorf("unsupported format %q, must be yaml or json", format)
+	}
+}
+
+func buildConfig() (*probodconfig.FullConfig, error) {
+	builder := bootstrap.NewBuilder(bootstrap.NewResolver(nil))
+	return builder.Build()
 }

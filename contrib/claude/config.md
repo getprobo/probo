@@ -18,6 +18,15 @@ When a configuration field is added, renamed, or removed in the Go config struct
 | 10 | `contrib/helm/charts/probo/templates/deployment.yaml` | Helm deployment — maps values → env vars |
 | 11 | `contrib/helm/charts/probo/templates/secret.yaml` | Helm secret — sensitive values |
 
+## Bootstrap output
+
+`probod-bootstrap` writes a YAML or JSON file by default (`-output`, `-format`).
+`probod-bootstrap exec -- <command>` builds the same config in memory and pipes
+it to the child on stdin. The child must accept kit's `-cfg-stdin` flag;
+bootstrap injects that flag and rejects a child `-cfg-file` or `-cfg-stdin`.
+File write remains the default for Docker, Helm, `make dev-config`, e2e, and
+Lima.
+
 ## Flow
 
 ```

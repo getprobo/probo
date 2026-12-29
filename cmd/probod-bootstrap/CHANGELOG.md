@@ -4,6 +4,14 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `probod-bootstrap exec [-format yaml|json] -- <command> [args...]` builds
+  the configuration in memory, starts the command with `-cfg-stdin`, and
+  writes the marshaled config to the child's stdin. File generation remains
+  the default. The child environment drops `PROBOD_*` after bootstrap has
+  resolved those values.
+
 ## [0.6.1] - 2026-12-16
 
 ### Fixed
