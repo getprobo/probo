@@ -42,6 +42,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/internal/claude"
 )
 
 func TestResolveThinkingBudget(t *testing.T) {
@@ -91,7 +92,7 @@ func TestResolveThinkingBudget(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, ok := resolveThinkingBudget(tt.maxTokens, tt.thinking)
+			got, ok := claude.ResolveThinkingBudget(tt.maxTokens, tt.thinking)
 
 			assert.Equal(t, tt.wantOK, ok)
 			assert.Equal(t, tt.want, got)
@@ -1493,7 +1494,7 @@ func TestProfileFor_SystemTurns(t *testing.T) {
 		"claude-haiku-4-5":           false,
 		"my-proxy-alias":             false,
 	} {
-		assert.Equal(t, want, profileFor(model).systemTurns, model)
+		assert.Equal(t, want, claude.ProfileFor(model).SystemTurns, model)
 	}
 }
 

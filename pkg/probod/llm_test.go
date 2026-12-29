@@ -111,6 +111,56 @@ func TestBuildLLMClient_BaseURL(t *testing.T) {
 	}
 }
 
+func TestResolveAgentClient_Bedrock(t *testing.T) {
+	t.Parallel()
+
+	impl := New()
+	impl.cfg.Agents = AgentsConfig{
+		Providers: map[string]LLMProviderConfig{
+			"bedrock": {Type: "bedrock", Region: "us-east-1"},
+		},
+		Default: LLMAgentConfig{Provider: "bedrock", ModelName: "us.anthropic.claude-haiku-4-5-20251001-v1:0"},
+	}
+	cfg, client, err := impl.resolveAgentClient(
+		"evidence-describer",
+		impl.cfg.Agents.EvidenceDescriber,
+		log.NewLogger(log.WithOutput(io.Discard)),
+		noop.NewTracerProvider(),
+		prometheus.NewRegistry(),
+	)
+	require.NoError(t, err)
+	assert.NotNil(t, client)
+	assert.Equal(t, impl.cfg.Agents.Default, cfg)
+}
+
+func TestBuildLLMClient_RejectsUnsafeBedrockConfig(t *testing.T) {
+	t.Parallel()
+
+	const endpoint = "https://vpce-123.bedrock-runtime.us-east-1.vpce.amazonaws.com"
+
+	for _, cfg := range []LLMProviderConfig{
+		{Type: "bedrock"},
+		{Type: "bedrock", Region: "us-east-1", APIKey: "not-iam"},
+		{Type: "bedrock", Region: "us-east-1.example.com"},
+		{Type: "bedrock", Region: "us-west-2", BaseURL: endpoint},
+		{Type: "bedrock", Region: "us-east-1", BaseURL: "http://vpce-123.bedrock-runtime.us-east-1.vpce.amazonaws.com"},
+		{Type: "bedrock", Region: "us-east-1", BaseURL: "https://user@vpce-123.bedrock-runtime.us-east-1.vpce.amazonaws.com"},
+		{Type: "bedrock", Region: "us-east-1", BaseURL: endpoint + ".example.com"},
+		{Type: "bedrock", Region: "us-east-1", BaseURL: endpoint + "/proxy"},
+		{Type: "bedrock", Region: "us-east-1", BaseURL: endpoint + "?token=secret"},
+	} {
+		client, err := New().buildLLMClient(
+			cfg,
+			log.NewLogger(log.WithOutput(io.Discard)),
+			noop.NewTracerProvider(),
+			prometheus.NewRegistry(),
+		)
+		require.Error(t, err)
+		assert.NotContains(t, err.Error(), "secret")
+		assert.Nil(t, client)
+	}
+}
+
 func TestBuildLLMClient_InvalidBaseURL(t *testing.T) {
 	t.Parallel()
 

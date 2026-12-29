@@ -77,7 +77,7 @@
 2. Configure email delivery:
    Update probo.mailer.smtp settings with your SMTP server details
 
-{{- if not .Values.probo.openai.apiKey }}
+{{- if not (or .Values.probo.openai.apiKey .Values.probo.anthropic.apiKey .Values.probo.bedrock.enabled) }}
 3. (Optional) Configure OpenAI integration for AI-powered features:
    Set probo.openai.apiKey in values.yaml
 {{- end }}

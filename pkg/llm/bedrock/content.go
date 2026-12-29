@@ -1,0 +1,242 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+package bedrock
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"mime"
+	"strings"
+
+	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/document"
+	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
+	"go.probo.inc/probo/pkg/llm"
+)
+
+var (
+	imageFormats = map[string]types.ImageFormat{
+		"image/png":  types.ImageFormatPng,
+		"image/jpeg": types.ImageFormatJpeg,
+		"image/gif":  types.ImageFormatGif,
+		"image/webp": types.ImageFormatWebp,
+	}
+	documentFormats = map[string]types.DocumentFormat{
+		"application/pdf":          types.DocumentFormatPdf,
+		"text/csv":                 types.DocumentFormatCsv,
+		"text/plain":               types.DocumentFormatTxt,
+		"text/markdown":            types.DocumentFormatMd,
+		"text/html":                types.DocumentFormatHtml,
+		"application/msword":       types.DocumentFormatDoc,
+		"application/vnd.ms-excel": types.DocumentFormatXls,
+		"application/vnd.openxmlformats-officedocument.wordprocessingml.document": types.DocumentFormatDocx,
+		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":       types.DocumentFormatXlsx,
+	}
+)
+
+func userBlocks(msg llm.Message) ([]types.ContentBlock, error) {
+	var (
+		blocks    []types.ContentBlock
+		documents int
+	)
+
+	for _, p := range msg.Parts {
+		var mediaType, data string
+
+		switch part := p.(type) {
+		case llm.TextPart:
+			if strings.TrimSpace(part.Text) != "" {
+				blocks = append(blocks, &types.ContentBlockMemberText{Value: part.Text})
+			}
+
+			continue
+		case llm.FilePart:
+			var err error
+
+			mediaType, _, err = mime.ParseMediaType(part.MimeType)
+			if err != nil {
+				return nil, errors.New("invalid evidence MIME type")
+			}
+
+			data = part.Data
+		case llm.ImagePart:
+			header, encoded, found := strings.Cut(part.URL, ";base64,")
+
+			mediaType, _ = strings.CutPrefix(header, "data:")
+			if !found || !strings.HasPrefix(header, "data:image/") {
+				return nil, errors.New("expected inline base64 data URL for Bedrock image")
+			}
+
+			data = encoded
+		default:
+			return nil, fmt.Errorf("unsupported Bedrock input part %T", p)
+		}
+
+		content, err := base64.StdEncoding.DecodeString(data)
+		if err != nil || len(content) == 0 {
+			return nil, errors.New("invalid or empty base64 file data")
+		}
+
+		if format, ok := imageFormats[mediaType]; ok {
+			image := types.ImageBlock{
+				Format: format,
+				Source: &types.ImageSourceMemberBytes{Value: content},
+			}
+			blocks = append(blocks, &types.ContentBlockMemberImage{Value: image})
+
+			continue
+		}
+
+		format, ok := documentFormats[mediaType]
+		if !ok {
+			return nil, fmt.Errorf("unsupported Bedrock file type %q", mediaType)
+		}
+
+		// Converse treats names as instructions. The evidence describer
+		// already supplies the original filename in its text prompt.
+		documents++
+		doc := types.DocumentBlock{
+			Name:   new(fmt.Sprintf("Document %d", documents)),
+			Format: format,
+			Source: &types.DocumentSourceMemberBytes{Value: content},
+		}
+		blocks = append(blocks, &types.ContentBlockMemberDocument{Value: doc})
+	}
+
+	if documents > 0 && msg.Role == llm.RoleUser && strings.TrimSpace(msg.Text()) == "" {
+		return nil, errors.New("missing text alongside Bedrock document")
+	}
+
+	if len(blocks) == 0 {
+		return nil, errors.New("empty Bedrock message")
+	}
+
+	return blocks, nil
+}
+
+func toolResult(msg llm.Message) (types.ToolResultBlock, error) {
+	result := types.ToolResultBlock{ToolUseId: &msg.ToolCallID}
+	if msg.IsError {
+		result.Status = types.ToolResultStatusError
+	}
+
+	blocks, err := userBlocks(msg)
+	if err != nil {
+		return result, fmt.Errorf("cannot convert tool content: %w", err)
+	}
+
+	for _, b := range blocks {
+		switch v := b.(type) {
+		case *types.ContentBlockMemberText:
+			result.Content = append(result.Content, &types.ToolResultContentBlockMemberText{Value: v.Value})
+		case *types.ContentBlockMemberImage:
+			result.Content = append(result.Content, &types.ToolResultContentBlockMemberImage{Value: v.Value})
+		case *types.ContentBlockMemberDocument:
+			result.Content = append(result.Content, &types.ToolResultContentBlockMemberDocument{Value: v.Value})
+		}
+	}
+
+	return result, nil
+}
+
+func validArguments(raw []byte) bool {
+	return bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) && json.Valid(raw)
+}
+
+func assistantBlocks(msg llm.Message) ([]types.ContentBlock, error) {
+	calls := make(map[string]types.ContentBlock, len(msg.ToolCalls))
+	for _, tc := range msg.ToolCalls {
+		var args map[string]any
+		if err := json.Unmarshal([]byte(tc.Function.Arguments), &args); err != nil || args == nil {
+			return nil, fmt.Errorf("invalid arguments for tool %q", tc.Function.Name)
+		}
+
+		if tc.ID == "" || tc.Function.Name == "" || calls[tc.ID] != nil {
+			return nil, errors.New("incomplete or duplicate tool call")
+		}
+
+		calls[tc.ID] = &types.ContentBlockMemberToolUse{
+			Value: types.ToolUseBlock{
+				ToolUseId: &tc.ID,
+				Name:      &tc.Function.Name,
+				Input:     document.NewLazyDocument(args),
+			},
+		}
+	}
+
+	var blocks []types.ContentBlock
+
+	for _, p := range msg.Parts {
+		switch part := p.(type) {
+		case llm.TextPart:
+			if part.Text != "" {
+				blocks = append(blocks, &types.ContentBlockMemberText{Value: part.Text})
+			}
+		case llm.ThinkingPart:
+			if part.Provider != ProviderName {
+				continue
+			}
+
+			var reasoning types.ReasoningContentBlock
+
+			if part.Redacted {
+				data, err := base64.StdEncoding.DecodeString(part.Signature)
+				if err != nil {
+					return nil, fmt.Errorf("cannot decode redacted Bedrock thinking: %w", err)
+				}
+
+				reasoning = &types.ReasoningContentBlockMemberRedactedContent{Value: data}
+			} else {
+				text := types.ReasoningTextBlock{Text: &part.Text}
+				if part.Signature != "" {
+					text.Signature = &part.Signature
+				}
+
+				reasoning = &types.ReasoningContentBlockMemberReasoningText{Value: text}
+			}
+
+			blocks = append(blocks, &types.ContentBlockMemberReasoningContent{Value: reasoning})
+		case llm.ToolCallPart:
+			if call := calls[part.ID]; call != nil {
+				blocks = append(blocks, call)
+
+				delete(calls, part.ID)
+			}
+		case llm.OpaquePart:
+			if part.Provider == ProviderName {
+				return nil, errors.New("unsupported Bedrock assistant block")
+			}
+		default:
+			return nil, fmt.Errorf("unsupported Bedrock assistant part %T", p)
+		}
+	}
+
+	// Messages saved before ToolCallPart put all tool calls last.
+	for _, tc := range msg.ToolCalls {
+		if call := calls[tc.ID]; call != nil {
+			blocks = append(blocks, call)
+		}
+	}
+
+	return blocks, nil
+}

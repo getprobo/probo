@@ -149,7 +149,7 @@ func TestProvider_SendsAdditionalModelRequestFields(t *testing.T) {
 						Region:      "us-east-1",
 						Credentials: credentials.NewStaticCredentialsProvider("id", "secret", ""),
 					},
-					WithBaseEndpoint(server.URL),
+					WithIAM(server.URL),
 				)
 
 				err := tt.call(
@@ -211,7 +211,11 @@ func TestMapUsage_CountsCachedInput(t *testing.T) {
 	}
 	want := llm.Usage{InputTokens: 305, OutputTokens: 7, CacheReadInputTokens: 200, CacheWriteInputTokens: 100}
 
-	resp := mapResponse(&bedrockruntime.ConverseOutput{Usage: usage}, "anthropic.claude-opus-5-5")
+	resp, err := mapResponse(
+		&bedrockruntime.ConverseOutput{Usage: usage, Output: &types.ConverseOutputMemberMessage{}},
+		"anthropic.claude-opus-5-5",
+	)
+	require.NoError(t, err)
 	assert.Equal(t, want, resp.Usage)
 
 	event, ok := (&bedrockStream{}).mapEvent(&types.ConverseStreamOutputMemberMetadata{
@@ -293,7 +297,10 @@ func TestBuildMessages_PlacesSystemMessages(t *testing.T) {
 
 			var gotTurns []string
 
-			for _, m := range buildMessages(rest) {
+			messages, err := buildMessages(rest)
+			require.NoError(t, err)
+
+			for _, m := range messages {
 				var blocks []string
 
 				for _, c := range m.Content {
@@ -337,12 +344,11 @@ func TestBuild_IgnoresToolSearch(t *testing.T) {
 	tool := llm.Tool{Name: "update", Parameters: json.RawMessage(`{"type":"object"}`)}
 	deferred := tool
 	deferred.DeferLoading = true
-	assert.Equal(
-		t,
-		buildToolConfig(&llm.ChatCompletionRequest{Tools: []llm.Tool{tool}}),
-		buildToolConfig(&llm.ChatCompletionRequest{Tools: []llm.Tool{deferred}}),
-		"a deferred tool is sent as any other",
-	)
+	eagerConfig, err := buildToolConfig(&llm.ChatCompletionRequest{Tools: []llm.Tool{tool}})
+	require.NoError(t, err)
+	deferredConfig, err := buildToolConfig(&llm.ChatCompletionRequest{Tools: []llm.Tool{deferred}})
+	require.NoError(t, err)
+	assert.Equal(t, eagerConfig, deferredConfig, "a deferred tool is sent as any other")
 
 	user := llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "hi"}}}
 	answer := llm.Message{Role: llm.RoleAssistant, Parts: []llm.Part{llm.TextPart{Text: "ok"}}}
@@ -350,5 +356,9 @@ func TestBuild_IgnoresToolSearch(t *testing.T) {
 		Role:  llm.RoleAssistant,
 		Parts: []llm.Part{llm.OpaquePart{Provider: "anthropic", Raw: json.RawMessage(`{"type":"server_tool_use"}`)}, llm.TextPart{Text: "ok"}},
 	}
-	assert.Equal(t, buildMessages([]llm.Message{user, answer}), buildMessages([]llm.Message{user, withBlocks}), "another provider's blocks are left out")
+	want, err := buildMessages([]llm.Message{user, answer})
+	require.NoError(t, err)
+	got, err := buildMessages([]llm.Message{user, withBlocks})
+	require.NoError(t, err)
+	assert.Equal(t, want, got, "another provider's blocks are left out")
 }

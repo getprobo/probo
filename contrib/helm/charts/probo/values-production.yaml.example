@@ -5,7 +5,7 @@
 # Use specific version tag
 image:
   repository: artifact.probo.inc/probo/probo
-  tag: "0.74.7"
+  tag: "v0.384.0"
   pullPolicy: IfNotPresent
 
 # Scale for high availability
@@ -241,6 +241,14 @@ probo:
   #   apiKey: "CHANGE_ME_ANTHROPIC_API_KEY"
   #   # Anthropic compatible endpoint. Empty uses api.anthropic.com.
   #   baseUrl: ""
+
+  # Amazon Bedrock with the pod's IAM identity. Clear openai.apiKey above
+  # when using only Bedrock. The example profile routes across US regions.
+  # bedrock:
+  #   enabled: true
+  #   region: "us-east-1"
+  #   defaultModelName: "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  #   endpoint: ""
 
   # Agent tools (optional, shared across agents)
   # agentTools:

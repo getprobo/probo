@@ -21,14 +21,18 @@
 package probod
 
 import (
+	"context"
 	"fmt"
+	"net/http"
 
+	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.gearno.de/kit/httpclient"
 	"go.gearno.de/kit/log"
 	"go.opentelemetry.io/otel/trace"
 	"go.probo.inc/probo/pkg/llm"
 	llmanthropic "go.probo.inc/probo/pkg/llm/anthropic"
+	llmbedrock "go.probo.inc/probo/pkg/llm/bedrock"
 	llmopenai "go.probo.inc/probo/pkg/llm/openai"
 )
 
@@ -99,7 +103,30 @@ func (impl *Implm) buildLLMClient(
 			llm.WithTracerProvider(tp),
 		), nil
 	case "bedrock":
-		return nil, fmt.Errorf("bedrock provider not yet wired; requires aws.Config")
+		// Use the server's AWS identity, independent of the S3 client.
+		// Role credentials and PrivateLink may require private addresses.
+		httpClient.CheckRedirect = func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}
+
+		awsCfg, err := config.LoadDefaultConfig(
+			context.Background(),
+			config.WithRegion(cfg.Region),
+			config.WithHTTPClient(httpClient),
+			config.WithRetryMaxAttempts(1),
+		)
+		if err != nil {
+			return nil, fmt.Errorf("cannot load Bedrock configuration for %s: %w", cfg.Region, err)
+		}
+
+		p := llmbedrock.NewProvider(awsCfg, llmbedrock.WithIAM(cfg.BaseURL))
+
+		return llm.NewClient(
+			llm.RetryProvider(p, llm.RetryPolicy{}),
+			llmbedrock.ProviderName,
+			llm.WithLogger(l),
+			llm.WithTracerProvider(tp),
+		), nil
 	default:
 		return nil, fmt.Errorf("unsupported LLM provider type: %q", providerType)
 	}

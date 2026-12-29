@@ -4,6 +4,11 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- Register Bedrock with `PROBOD_BEDROCK_ENABLED` and configure its region
+  and optional VPC endpoint independently of object storage.
+
 ## [0.6.1] - 2026-12-16
 
 ### Fixed

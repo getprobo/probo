@@ -21,6 +21,7 @@
 package bootstrap
 
 import (
+	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -571,6 +572,72 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 
 	// No connectors by default
 	assert.Empty(t, cfg.Probod.Connectors)
+}
+
+func TestBuilder_Bedrock(t *testing.T) {
+	t.Parallel()
+
+	const model = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+	const endpoint = "https://vpce-123-abc.bedrock-runtime.us-east-1.vpce.amazonaws.com"
+
+	for _, tt := range []struct {
+		name     string
+		region   string
+		endpoint string
+		want     string
+	}{
+		{name: "fallback to storage region only", want: "eu-west-1"},
+		{name: "own region and private endpoint", region: "us-east-1", endpoint: endpoint, want: "us-east-1"},
+	} {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				env := requiredEnv()
+				env["PROBOD_AWS_REGION"] = "eu-west-1"
+				env["PROBOD_AWS_ENDPOINT"] = "https://storage.example.com"
+				env["PROBOD_AWS_SECRET_ACCESS_KEY"] = "storage-only"
+				env["PROBOD_BEDROCK_ENABLED"] = "true"
+				env["PROBOD_BEDROCK_REGION"] = tt.region
+				env["PROBOD_BEDROCK_ENDPOINT"] = tt.endpoint
+				env["PROBOD_AGENT_DEFAULT_PROVIDER"] = "bedrock"
+				env["PROBOD_AGENT_DEFAULT_MODEL_NAME"] = model
+
+				cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+				require.NoError(t, err)
+				saved, err := json.Marshal(cfg.Probod.Agents)
+				require.NoError(t, err)
+				assert.NotContains(t, string(saved), "storage-only")
+
+				var agents probodconfig.AgentsConfig
+				require.NoError(t, json.Unmarshal(saved, &agents))
+				require.Len(t, agents.Providers, 1)
+
+				p := agents.Providers["bedrock"]
+				assert.False(t, p.IsZero())
+				assert.Equal(t, probodconfig.LLMProviderConfig{Type: "bedrock", Region: tt.want, BaseURL: tt.endpoint}, p)
+				assert.Equal(t, "bedrock", agents.ResolveAgent(agents.ThirdPartyVetter).Provider)
+				assert.Equal(t, model, agents.ResolveAgent(agents.EvidenceDescriber).ModelName)
+			},
+		)
+	}
+}
+
+func TestBuilder_BedrockRequiresOptInAndModel(t *testing.T) {
+	t.Parallel()
+
+	env := requiredEnv()
+	env["PROBOD_AGENT_DEFAULT_PROVIDER"] = "bedrock"
+	env["PROBOD_BEDROCK_REGION"] = "us-east-1"
+
+	_, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+	require.ErrorContains(t, err, "PROBOD_BEDROCK_ENABLED")
+
+	env["PROBOD_BEDROCK_ENABLED"] = "true"
+	_, err = NewBuilder(NewResolver(mockEnv(env))).Build()
+	require.ErrorContains(t, err, "PROBOD_AGENT_DEFAULT_MODEL_NAME")
 }
 
 func TestBuilder_Build_CustomValues(t *testing.T) {

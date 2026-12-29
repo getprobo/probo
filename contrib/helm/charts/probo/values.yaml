@@ -441,12 +441,20 @@ probo:
     # Anthropic compatible endpoint. Empty uses api.anthropic.com.
     baseUrl: ""
 
+  # Use the pod's IAM identity for Amazon Bedrock. Set defaultModelName
+  # to make Bedrock the default or select it on individual agents.
+  bedrock:
+    enabled: false
+    region: "" # defaults to s3.region
+    endpoint: "" # optional Bedrock Runtime VPC endpoint
+    defaultModelName: ""
+
   # Agent tools (optional, shared across agents)
   agentTools:
     # Firecrawl web search API key (used by tracker mapping and third-party vetter agents)
     firecrawlApiKey: ""
 
-  # Third-party vetter agent (optional, requires openai.apiKey or anthropic key)
+  # Third-party vetter agent (optional, inherits the default provider)
   thirdPartyVetter:
     provider: ""
     modelName: ""
@@ -461,7 +469,7 @@ probo:
     maxConcurrency: 1
     staleAfter: 1500
 
-  # Tracker mapping agent (optional, requires openai.apiKey or anthropic key)
+  # Tracker mapping agent (optional, inherits the default provider)
   trackerMapping:
     provider: ""
     modelName: ""

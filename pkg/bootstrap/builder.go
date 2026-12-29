@@ -744,6 +744,12 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		return nil, fmt.Errorf("cannot validate auth cookie config: %w", err)
 	}
 
+	if bedrock, ok := cfg.Probod.Agents.Providers["bedrock"]; ok {
+		if err := bedrock.Validate(); err != nil {
+			return nil, fmt.Errorf("cannot configure Bedrock: %w", err)
+		}
+	}
+
 	return cfg, nil
 }
 
@@ -798,6 +804,16 @@ func (b *Builder) validateRequired() error {
 			if b.resolver.getEnv(key) == "" {
 				missing = append(missing, key+" (required when PROBOD_FARO_ENABLED is true)")
 			}
+		}
+	}
+
+	if b.resolver.getEnv("PROBOD_AGENT_DEFAULT_PROVIDER") == "bedrock" {
+		if !b.resolver.getEnvBoolOrDefault("PROBOD_BEDROCK_ENABLED", false) {
+			missing = append(missing, "PROBOD_BEDROCK_ENABLED=true (required for the Bedrock provider)")
+		}
+
+		if b.resolver.getEnv("PROBOD_AGENT_DEFAULT_MODEL_NAME") == "" {
+			missing = append(missing, "PROBOD_AGENT_DEFAULT_MODEL_NAME (required for the Bedrock provider)")
 		}
 	}
 
@@ -1071,6 +1087,14 @@ func (b *Builder) buildLLMProviders() map[string]probodconfig.LLMProviderConfig 
 			Type:    "anthropic",
 			APIKey:  apiKey,
 			BaseURL: b.resolver.getEnv("PROBOD_ANTHROPIC_BASE_URL"),
+		}
+	}
+
+	if b.resolver.getEnvBoolOrDefault("PROBOD_BEDROCK_ENABLED", false) {
+		providers["bedrock"] = probodconfig.LLMProviderConfig{
+			Type:    "bedrock",
+			Region:  b.resolver.getEnvOrDefault("PROBOD_BEDROCK_REGION", b.resolver.getEnv("PROBOD_AWS_REGION")),
+			BaseURL: b.resolver.getEnv("PROBOD_BEDROCK_ENDPOINT"),
 		}
 	}
 

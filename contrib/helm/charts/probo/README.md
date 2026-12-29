@@ -209,11 +209,81 @@ set both keys; an empty pair is rejected when `s3.endpoint` is set.
 | `s3.usePathStyle`      | Use path-style URLs for selected S3-compatible backends | `false` |
 | `probo.openai.baseUrl` | OpenAI compatible endpoint (e.g. Azure OpenAI) | `""` (api.openai.com) |
 | `probo.anthropic.baseUrl` | Anthropic compatible endpoint | `""` (api.anthropic.com) |
+| `probo.bedrock.enabled` | Register Amazon Bedrock using the pod's IAM identity | `false` |
+| `probo.bedrock.region` | AWS region for inference | `""` (s3.region) |
+| `probo.bedrock.endpoint` | HTTPS origin of a Bedrock Runtime VPC interface endpoint in that region | `""` (AWS default) |
+| `probo.bedrock.defaultModelName` | Set Bedrock as the default agent provider with this model or inference profile | `""` (leave defaults unchanged) |
 | `chrome.enabled`       | Deploy Chrome                   | `true` |
 | `chrome.external.addr` | External Chrome (if disabled)   | `""` |
 | `ingress.enabled`      | Enable ingress                  | `false` |
 
 See [values.yaml](values.yaml) for all available options.
+
+### Amazon Bedrock
+
+Enable model access in the chosen AWS account and region. Assign the pod a
+role through EKS Pod Identity or IAM roles for service accounts. The server
+uses the AWS SDK credential chain and signs requests with SigV4. Every agent
+assigned to this provider uses that identity. S3 credentials, the S3 endpoint
+and `AWS_BEARER_TOKEN_BEDROCK` do not configure it.
+
+```yaml
+probo:
+  bedrock:
+    enabled: true
+    region: us-east-1
+    defaultModelName: "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+```
+
+Apply these values with your existing settings and run an evidence
+description on a test PDF. Inference incurs AWS charges. The example uses
+a US cross-region inference profile. Confirm its destination regions meet
+your data residency requirements. To keep another provider as the default,
+omit `defaultModelName` and set both `probo.thirdPartyVetter.provider` to
+`bedrock` and `probo.thirdPartyVetter.modelName` to the model ID or profile
+ARN. A VPC endpoint must have the form
+`https://vpce-0123456789abcdef0.bedrock-runtime.us-east-1.vpce.amazonaws.com`.
+With private DNS enabled, the regional endpoint also resolves privately.
+
+For deployments using `probod-bootstrap`, the equivalent environment is
+
+```sh
+export PROBOD_BEDROCK_ENABLED=true
+export PROBOD_BEDROCK_REGION=us-east-1
+export PROBOD_AGENT_DEFAULT_PROVIDER=bedrock
+export PROBOD_AGENT_DEFAULT_MODEL_NAME=us.anthropic.claude-haiku-4-5-20251001-v1:0
+```
+
+`PROBOD_BEDROCK_REGION` defaults to `PROBOD_AWS_REGION`. Set
+`PROBOD_BEDROCK_ENDPOINT` only for an explicit VPC endpoint. In a hand-written
+server configuration, set `probod.llm.providers.bedrock.type` to `bedrock`,
+`region` to your signing region and the optional `base-url` to that endpoint.
+Set `probod.llm.defaults.provider` and `model-name` as above, or set them
+under `third-party-vetter` or `evidence-describer` for individual agents.
+
+Grant the role the following permissions on the model or profile ARN and,
+for cross-region inference, the underlying models in all destination
+regions. Replace the example resources with the ARNs for your deployment.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+    "Resource": [
+      "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "arn:aws:bedrock:us-*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0"
+    ]
+  }]
+}
+```
+
+Choose a [model](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html)
+that supports Converse and ConverseStream. Vetting uses tools, structured
+outputs and Claude thinking. Evidence descriptions send the file bytes to
+Bedrock, so check [document and image limits](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Message.html)
+and permissions before enabling the feature.
 
 ### Additional Environment Variables
 
