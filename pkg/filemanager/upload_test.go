@@ -23,6 +23,7 @@ package filemanager_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -137,7 +138,7 @@ func newUploadFixture(t *testing.T) *uploadFixture {
 					UpdatedAt: now,
 				}
 				if err := organization.Insert(ctx, tx); err != nil {
-					return err
+					return fmt.Errorf("cannot insert organization: %w", err)
 				}
 
 				identity := &coredata.Identity{
@@ -148,7 +149,11 @@ func newUploadFixture(t *testing.T) *uploadFixture {
 					UpdatedAt:    now,
 				}
 
-				return identity.Insert(ctx, tx)
+				if err := identity.Insert(ctx, tx); err != nil {
+					return fmt.Errorf("cannot insert identity: %w", err)
+				}
+
+				return nil
 			},
 		),
 	)
@@ -199,14 +204,16 @@ func (f *uploadFixture) expire(t *testing.T, token string, expiresAt time.Time) 
 		f.pg.WithConn(
 			t.Context(),
 			func(ctx context.Context, conn pg.Querier) error {
-				_, err := conn.Exec(
+				if _, err := conn.Exec(
 					ctx,
 					"UPDATE file_uploads SET expires_at = $1 WHERE hashed_token = $2",
 					expiresAt,
 					hash.SHA256String(token),
-				)
+				); err != nil {
+					return fmt.Errorf("cannot expire file upload: %w", err)
+				}
 
-				return err
+				return nil
 			},
 		),
 	)
@@ -218,7 +225,12 @@ func (f *uploadFixture) exists(t *testing.T, token string) bool {
 	err := f.pg.WithConn(
 		t.Context(),
 		func(ctx context.Context, conn pg.Querier) error {
-			return (&coredata.FileUpload{}).LoadByHashedToken(ctx, conn, f.scope, hash.SHA256String(token))
+			upload := &coredata.FileUpload{}
+			if err := upload.LoadByHashedToken(ctx, conn, f.scope, hash.SHA256String(token)); err != nil {
+				return fmt.Errorf("cannot load file upload: %w", err)
+			}
+
+			return nil
 		},
 	)
 	if errors.Is(err, coredata.ErrResourceNotFound) {
@@ -246,9 +258,11 @@ func TestService_CompleteUploadIsIdempotentUnderConcurrency(t *testing.T) {
 	)
 
 	for i := range callers {
-		wg.Go(func() {
-			files[i], errs[i] = f.complete(t, token)
-		})
+		wg.Go(
+			func() {
+				files[i], errs[i] = f.complete(t, token)
+			},
+		)
 	}
 
 	wg.Wait()
@@ -311,18 +325,21 @@ func TestService_ReceiveUploadRejectsBadContent(t *testing.T) {
 		{"interrupted content", iotest.ErrReader(errors.New("connection reset")), filemanager.ErrUploadBodyRead},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
 
-			f := newUploadFixture(t)
-			token := f.create(t, time.Now().Add(time.Hour))
+				f := newUploadFixture(t)
+				token := f.create(t, time.Now().Add(time.Hour))
 
-			err := f.service.ReceiveUpload(t.Context(), token, f.identityID, tt.body)
-			require.ErrorIs(t, err, tt.want)
-			assert.Zero(t, f.objects.len())
+				err := f.service.ReceiveUpload(t.Context(), token, f.identityID, tt.body)
+				require.ErrorIs(t, err, tt.want)
+				assert.Zero(t, f.objects.len())
 
-			assert.NoError(t, f.receive(t, token), "a rejected attempt must not consume the token")
-		})
+				assert.NoError(t, f.receive(t, token), "a rejected attempt must not consume the token")
+			},
+		)
 	}
 }
 
@@ -397,7 +414,11 @@ func TestService_DeleteExpiredUploads(t *testing.T) {
 		f.pg.WithConn(
 			t.Context(),
 			func(ctx context.Context, conn pg.Querier) error {
-				return (&coredata.File{}).LoadActiveByID(ctx, conn, f.scope, file.ID)
+				if err := (&coredata.File{}).LoadActiveByID(ctx, conn, f.scope, file.ID); err != nil {
+					return fmt.Errorf("cannot load file: %w", err)
+				}
+
+				return nil
 			},
 		),
 	)
@@ -431,7 +452,7 @@ func TestService_DeleteExpiredUploadsWaitsForRowLock(t *testing.T) {
 			func(ctx context.Context, tx pg.Tx) error {
 				upload := &coredata.FileUpload{}
 				if err := upload.LoadByHashedTokenForUpdate(ctx, tx, coredata.NewNoScope(), hash.SHA256String(token)); err != nil {
-					return err
+					return fmt.Errorf("cannot lock file upload: %w", err)
 				}
 
 				close(locked)
@@ -490,7 +511,11 @@ func TestService_SaveFile(t *testing.T) {
 		f.pg.WithConn(
 			t.Context(),
 			func(ctx context.Context, conn pg.Querier) error {
-				return (&coredata.File{}).LoadActiveByID(ctx, conn, f.scope, file.ID)
+				if err := (&coredata.File{}).LoadActiveByID(ctx, conn, f.scope, file.ID); err != nil {
+					return fmt.Errorf("cannot load file: %w", err)
+				}
+
+				return nil
 			},
 		),
 	)

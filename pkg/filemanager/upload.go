@@ -23,9 +23,7 @@ package filemanager
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -36,6 +34,7 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/hash"
+	"go.probo.inc/probo/pkg/crypto/rand"
 	"go.probo.inc/probo/pkg/gid"
 )
 
@@ -89,12 +88,7 @@ func (s *Service) CreateUpload(
 	scope coredata.Scoper,
 	req CreateUploadRequest,
 ) (string, error) {
-	raw := make([]byte, uploadTokenBytes)
-	if _, err := rand.Read(raw); err != nil {
-		return "", fmt.Errorf("cannot generate upload token: %w", err)
-	}
-
-	token := base64.RawURLEncoding.EncodeToString(raw)
+	token := rand.MustHexString(uploadTokenBytes)
 	now := time.Now()
 
 	upload := &coredata.FileUpload{
@@ -136,8 +130,8 @@ func (s *Service) CreateUpload(
 	return token, nil
 }
 
-// ReceiveUpload stores the bytes of a pending upload. It reads at most one byte more
-// than the declared size.
+// ReceiveUpload stores the bytes of a pending upload. It reads at most one byte
+// more than the declared size.
 func (s *Service) ReceiveUpload(
 	ctx context.Context,
 	token string,
@@ -192,7 +186,7 @@ func (s *Service) ReceiveUpload(
 					return ErrUploadNotFound
 				}
 
-				return fmt.Errorf("cannot load file upload: %w", err)
+				return fmt.Errorf("cannot lock file upload: %w", err)
 			}
 
 			if err := checkUploadReceivable(locked, identityID); err != nil {
@@ -219,8 +213,8 @@ func (s *Service) ReceiveUpload(
 	return nil
 }
 
-// CompleteUpload turns a received upload into a file. The file row and the upload
-// status commit together, so repeating the call returns the same file.
+// CompleteUpload turns a received upload into a file. The file row and the
+// upload status commit together, so repeating the call returns the same file.
 func (s *Service) CompleteUpload(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -293,9 +287,9 @@ func (s *Service) CompleteUpload(
 	return file, nil
 }
 
-// DeleteExpiredUploads removes uploads that expired before the given time, along with
-// the stored bytes of those that never completed. It returns how many uploads
-// it removed.
+// DeleteExpiredUploads removes uploads that expired before the given time, along
+// with the stored bytes of those that never completed. It returns how many
+// uploads it removed.
 func (s *Service) DeleteExpiredUploads(ctx context.Context, before time.Time) (int, error) {
 	noScope := coredata.NewNoScope()
 	deleted := 0
@@ -336,8 +330,8 @@ func (s *Service) DeleteExpiredUploads(ctx context.Context, before time.Time) (i
 
 // deleteExpiredUpload removes one expired upload. The row is locked and re-read
 // inside the transaction, so an upload that a concurrent ReceiveUpload or
-// CompleteUpload finalised after the batch snapshot is handled from its current state, not
-// the snapshot's.
+// CompleteUpload finalised after the batch snapshot is handled from its current
+// state, not the snapshot's.
 func (s *Service) deleteExpiredUpload(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -406,11 +400,11 @@ func (s *Service) storeUpload(
 			"organization-id": upload.OrganizationID.String(),
 		},
 	)
-	if reader.err != nil {
-		return fmt.Errorf("%w: %w", ErrUploadBodyRead, reader.err)
-	}
-
 	if err != nil {
+		if reader.err != nil {
+			return fmt.Errorf("%w: %w", ErrUploadBodyRead, reader.err)
+		}
+
 		return fmt.Errorf("cannot store uploaded content: %w", err)
 	}
 
@@ -425,8 +419,8 @@ func (s *Service) storeUpload(
 	return nil
 }
 
-// deleteUnreferencedObject runs even when the request was cancelled, since no row points
-// at the object for the garbage collector to find.
+// deleteUnreferencedObject runs even when the request was cancelled, since no row
+// points at the object for the garbage collector to find.
 func (s *Service) deleteUnreferencedObject(ctx context.Context, object *coredata.File) {
 	ctx = context.WithoutCancel(ctx)
 
