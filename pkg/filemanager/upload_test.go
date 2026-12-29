@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package fileupload_test
+package filemanager_test
 
 import (
 	"context"
@@ -43,12 +43,11 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/hash"
 	"go.probo.inc/probo/pkg/filemanager"
-	"go.probo.inc/probo/pkg/fileupload"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/mail"
 )
 
-const content = "file content"
+const uploadContent = "file content"
 
 // objectStore records which keys exist. The service computes size and digest
 // itself, so the stored bytes do not matter here.
@@ -81,16 +80,16 @@ func (o *objectStore) len() int {
 	return len(o.keys)
 }
 
-type fixture struct {
+type uploadFixture struct {
 	pg             *pg.Client
-	service        *fileupload.Service
+	service        *filemanager.Service
 	objects        *objectStore
 	scope          *coredata.Scope
 	organizationID gid.GID
 	identityID     gid.GID
 }
 
-func newFixture(t *testing.T) *fixture {
+func newUploadFixture(t *testing.T) *uploadFixture {
 	t.Helper()
 
 	objects := &objectStore{keys: map[string]struct{}{}}
@@ -113,9 +112,9 @@ func newFixture(t *testing.T) *fixture {
 	tenantID := gid.NewTenantID()
 	now := time.Now()
 
-	f := &fixture{
+	f := &uploadFixture{
 		pg:             pgClient,
-		service:        fileupload.NewService(pgClient, filemanager.NewService(pgClient, nil, s3Client, logger), "uploads", logger),
+		service:        filemanager.NewService(pgClient, nil, s3Client, "uploads", logger),
 		objects:        objects,
 		scope:          coredata.NewScope(tenantID, gid.Nil),
 		organizationID: gid.New(tenantID, coredata.OrganizationEntityType),
@@ -157,19 +156,19 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-func (f *fixture) create(t *testing.T, expiresAt time.Time) string {
+func (f *uploadFixture) create(t *testing.T, expiresAt time.Time) string {
 	t.Helper()
 
-	token, err := f.service.Create(
+	token, err := f.service.CreateUpload(
 		t.Context(),
 		f.scope,
-		fileupload.CreateRequest{
+		filemanager.CreateUploadRequest{
 			OrganizationID:     f.organizationID,
 			IdentityID:         f.identityID,
 			FileName:           "notes.txt",
 			MimeType:           "text/plain",
-			FileSize:           int64(len(content)),
-			SHA256Digest:       hash.SHA256String(content),
+			FileSize:           int64(len(uploadContent)),
+			SHA256Digest:       hash.SHA256String(uploadContent),
 			RequestFingerprint: []byte("request"),
 			ExpiresAt:          expiresAt,
 		},
@@ -179,20 +178,20 @@ func (f *fixture) create(t *testing.T, expiresAt time.Time) string {
 	return token
 }
 
-func (f *fixture) receive(t *testing.T, token string) error {
+func (f *uploadFixture) receive(t *testing.T, token string) error {
 	t.Helper()
 
-	return f.service.Receive(t.Context(), token, f.identityID, strings.NewReader(content))
+	return f.service.ReceiveUpload(t.Context(), token, f.identityID, strings.NewReader(uploadContent))
 }
 
-func (f *fixture) complete(t *testing.T, token string) (*coredata.File, error) {
+func (f *uploadFixture) complete(t *testing.T, token string) (*coredata.File, error) {
 	t.Helper()
 
-	return f.service.Complete(t.Context(), f.scope, token, f.identityID, []byte("request"))
+	return f.service.CompleteUpload(t.Context(), f.scope, token, f.identityID, []byte("request"))
 }
 
 // expire moves an upload's expiry into the past.
-func (f *fixture) expire(t *testing.T, token string, expiresAt time.Time) {
+func (f *uploadFixture) expire(t *testing.T, token string, expiresAt time.Time) {
 	t.Helper()
 
 	require.NoError(
@@ -213,7 +212,7 @@ func (f *fixture) expire(t *testing.T, token string, expiresAt time.Time) {
 	)
 }
 
-func (f *fixture) exists(t *testing.T, token string) bool {
+func (f *uploadFixture) exists(t *testing.T, token string) bool {
 	t.Helper()
 
 	err := f.pg.WithConn(
@@ -231,10 +230,10 @@ func (f *fixture) exists(t *testing.T, token string) bool {
 	return true
 }
 
-func TestService_CompleteIsIdempotentUnderConcurrency(t *testing.T) {
+func TestService_CompleteUploadIsIdempotentUnderConcurrency(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t)
+	f := newUploadFixture(t)
 	token := f.create(t, time.Now().Add(time.Hour))
 	require.NoError(t, f.receive(t, token))
 
@@ -260,13 +259,13 @@ func TestService_CompleteIsIdempotentUnderConcurrency(t *testing.T) {
 	}
 
 	assert.Equal(t, "notes.txt", files[0].FileName)
-	assert.Equal(t, int64(len(content)), files[0].FileSize)
+	assert.Equal(t, int64(len(uploadContent)), files[0].FileSize)
 }
 
-func TestService_ReceiveKeepsOneObjectUnderConcurrency(t *testing.T) {
+func TestService_ReceiveUploadKeepsOneObjectUnderConcurrency(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t)
+	f := newUploadFixture(t)
 	token := f.create(t, time.Now().Add(time.Hour))
 
 	const callers = 5
@@ -291,14 +290,14 @@ func TestService_ReceiveKeepsOneObjectUnderConcurrency(t *testing.T) {
 			continue
 		}
 
-		assert.ErrorIs(t, err, fileupload.ErrAlreadyReceived)
+		assert.ErrorIs(t, err, filemanager.ErrUploadAlreadyReceived)
 	}
 
 	assert.Equal(t, 1, succeeded)
 	assert.Equal(t, 1, f.objects.len())
 }
 
-func TestService_ReceiveRejectsBadContent(t *testing.T) {
+func TestService_ReceiveUploadRejectsBadContent(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -306,19 +305,19 @@ func TestService_ReceiveRejectsBadContent(t *testing.T) {
 		body io.Reader
 		want error
 	}{
-		{"short content", strings.NewReader("short"), fileupload.ErrSizeMismatch},
-		{"long content", strings.NewReader(content + content), fileupload.ErrSizeMismatch},
-		{"altered content", strings.NewReader(strings.ToUpper(content)), fileupload.ErrDigestMismatch},
-		{"interrupted content", iotest.ErrReader(errors.New("connection reset")), fileupload.ErrBodyRead},
+		{"short content", strings.NewReader("short"), filemanager.ErrUploadSizeMismatch},
+		{"long content", strings.NewReader(uploadContent + uploadContent), filemanager.ErrUploadSizeMismatch},
+		{"altered content", strings.NewReader(strings.ToUpper(uploadContent)), filemanager.ErrUploadDigestMismatch},
+		{"interrupted content", iotest.ErrReader(errors.New("connection reset")), filemanager.ErrUploadBodyRead},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			f := newFixture(t)
+			f := newUploadFixture(t)
 			token := f.create(t, time.Now().Add(time.Hour))
 
-			err := f.service.Receive(t.Context(), token, f.identityID, tt.body)
+			err := f.service.ReceiveUpload(t.Context(), token, f.identityID, tt.body)
 			require.ErrorIs(t, err, tt.want)
 			assert.Zero(t, f.objects.len())
 
@@ -327,42 +326,42 @@ func TestService_ReceiveRejectsBadContent(t *testing.T) {
 	}
 }
 
-func TestService_CompleteRejects(t *testing.T) {
+func TestService_CompleteUploadRejects(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t)
-	other := newFixture(t)
+	f := newUploadFixture(t)
+	other := newUploadFixture(t)
 	token := f.create(t, time.Now().Add(time.Hour))
 
 	_, err := f.complete(t, token)
-	require.ErrorIs(t, err, fileupload.ErrNotReceived)
+	require.ErrorIs(t, err, filemanager.ErrUploadNotReceived)
 
 	require.ErrorIs(
 		t,
-		f.service.Receive(t.Context(), token, other.identityID, strings.NewReader(content)),
-		fileupload.ErrNotFound,
+		f.service.ReceiveUpload(t.Context(), token, other.identityID, strings.NewReader(uploadContent)),
+		filemanager.ErrUploadNotFound,
 	)
 	require.NoError(t, f.receive(t, token))
 
-	_, err = f.service.Complete(t.Context(), other.scope, token, f.identityID, []byte("request"))
-	assert.ErrorIs(t, err, fileupload.ErrNotFound, "another tenant")
+	_, err = f.service.CompleteUpload(t.Context(), other.scope, token, f.identityID, []byte("request"))
+	assert.ErrorIs(t, err, filemanager.ErrUploadNotFound, "another tenant")
 
-	_, err = f.service.Complete(t.Context(), f.scope, token, other.identityID, []byte("request"))
-	assert.ErrorIs(t, err, fileupload.ErrNotFound, "another identity")
+	_, err = f.service.CompleteUpload(t.Context(), f.scope, token, other.identityID, []byte("request"))
+	assert.ErrorIs(t, err, filemanager.ErrUploadNotFound, "another identity")
 
-	_, err = f.service.Complete(t.Context(), f.scope, token, f.identityID, []byte("other request"))
-	assert.ErrorIs(t, err, fileupload.ErrRequestMismatch)
+	_, err = f.service.CompleteUpload(t.Context(), f.scope, token, f.identityID, []byte("other request"))
+	assert.ErrorIs(t, err, filemanager.ErrUploadRequestMismatch)
 
 	f.expire(t, token, time.Now().Add(-time.Second))
 
 	_, err = f.complete(t, token)
-	assert.ErrorIs(t, err, fileupload.ErrNotFound, "expired")
+	assert.ErrorIs(t, err, filemanager.ErrUploadNotFound, "expired")
 }
 
-func TestService_DeleteExpired(t *testing.T) {
+func TestService_DeleteExpiredUploads(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t)
+	f := newUploadFixture(t)
 
 	// Far in the past, so the sweep cannot touch uploads of other tests.
 	longAgo := time.Now().Add(-1000 * time.Hour)
@@ -384,7 +383,7 @@ func TestService_DeleteExpired(t *testing.T) {
 		f.expire(t, token, longAgo)
 	}
 
-	_, err = f.service.DeleteExpired(t.Context(), longAgo.Add(time.Hour))
+	_, err = f.service.DeleteExpiredUploads(t.Context(), longAgo.Add(time.Hour))
 	require.NoError(t, err)
 
 	assert.False(t, f.exists(t, pending))
@@ -404,10 +403,10 @@ func TestService_DeleteExpired(t *testing.T) {
 	)
 }
 
-func TestService_DeleteExpiredWaitsForRowLock(t *testing.T) {
+func TestService_DeleteExpiredUploadsWaitsForRowLock(t *testing.T) {
 	t.Parallel()
 
-	f := newFixture(t)
+	f := newUploadFixture(t)
 	token := f.create(t, time.Now().Add(time.Hour))
 	require.NoError(t, f.receive(t, token))
 
@@ -415,7 +414,7 @@ func TestService_DeleteExpiredWaitsForRowLock(t *testing.T) {
 	longAgo := time.Now().Add(-1000 * time.Hour)
 	f.expire(t, token, longAgo)
 
-	// Hold the upload's row lock, as a concurrent Complete would. The lock
+	// Hold the upload's row lock, as a concurrent CompleteUpload would. The lock
 	// transaction runs on a cancellable context so a failure cannot leave
 	// this goroutine, or the test, blocked forever.
 	lockCtx, stopLock := context.WithCancel(context.Background())
@@ -452,13 +451,13 @@ func TestService_DeleteExpiredWaitsForRowLock(t *testing.T) {
 	gcDone := make(chan error, 1)
 
 	go func() {
-		_, err := f.service.DeleteExpired(context.Background(), longAgo.Add(time.Hour))
+		_, err := f.service.DeleteExpiredUploads(context.Background(), longAgo.Add(time.Hour))
 		gcDone <- err
 	}()
 
 	select {
 	case err := <-gcDone:
-		t.Fatalf("DeleteExpired finished while the row was locked: %v", err)
+		t.Fatalf("DeleteExpiredUploads finished while the row was locked: %v", err)
 	case <-time.After(300 * time.Millisecond):
 	}
 
@@ -468,4 +467,36 @@ func TestService_DeleteExpiredWaitsForRowLock(t *testing.T) {
 
 	assert.False(t, f.exists(t, token))
 	assert.Zero(t, f.objects.len(), "the staged object must be gone with the row")
+}
+
+func TestService_SaveFile(t *testing.T) {
+	t.Parallel()
+
+	f := newUploadFixture(t)
+	req := filemanager.SaveFileRequest{
+		OrganizationID: f.organizationID,
+		FileName:       "notes.txt",
+		MimeType:       "text/plain",
+		Content:        strings.NewReader(uploadContent),
+	}
+
+	file, err := f.service.SaveFile(t.Context(), f.scope, req)
+	require.NoError(t, err)
+	assert.Equal(t, "uploads", file.BucketName)
+	assert.Equal(t, 1, f.objects.len())
+
+	require.NoError(
+		t,
+		f.pg.WithConn(
+			t.Context(),
+			func(ctx context.Context, conn pg.Querier) error {
+				return (&coredata.File{}).LoadActiveByID(ctx, conn, f.scope, file.ID)
+			},
+		),
+	)
+
+	req.Content = iotest.ErrReader(errors.New("connection reset"))
+	_, err = f.service.SaveFile(t.Context(), f.scope, req)
+	require.Error(t, err)
+	assert.Equal(t, 1, f.objects.len(), "a failed save must not leave an object behind")
 }

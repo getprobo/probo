@@ -35,7 +35,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/hash"
-	"go.probo.inc/probo/pkg/fileupload"
+	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
 )
@@ -96,6 +96,7 @@ func TestNewFileTransferRequest(t *testing.T) {
 	}{
 		{"empty file id", func(a *uploadFileTransferArgs) { a.File.ID = " " }, "file.id is required"},
 		{"long file id", func(a *uploadFileTransferArgs) { a.File.ID = strings.Repeat("a", maxFileIDLength+1) }, "file.id is required"},
+		{"long file name", func(a *uploadFileTransferArgs) { a.File.Name = strings.Repeat("a", 2000) + ".pdf" }, "file.name must be at most"},
 		{"negative size", func(a *uploadFileTransferArgs) { a.File.Size = -1 }, "must not be negative"},
 		{"empty file", func(a *uploadFileTransferArgs) { a.File.Size = 0 }, "can't be empty"},
 		{"oversized file", func(a *uploadFileTransferArgs) { a.File.Size = 1 << 40 }, "exceeds maximum"},
@@ -171,11 +172,11 @@ func TestFileUploadHTTPError(t *testing.T) {
 		err  error
 		want int
 	}{
-		{fileupload.ErrNotFound, http.StatusNotFound},
-		{fileupload.ErrAlreadyReceived, http.StatusConflict},
-		{fileupload.ErrSizeMismatch, http.StatusBadRequest},
-		{fileupload.ErrDigestMismatch, http.StatusBadRequest},
-		{fmt.Errorf("%w: connection reset", fileupload.ErrBodyRead), http.StatusBadRequest},
+		{filemanager.ErrUploadNotFound, http.StatusNotFound},
+		{filemanager.ErrUploadAlreadyReceived, http.StatusConflict},
+		{filemanager.ErrUploadSizeMismatch, http.StatusBadRequest},
+		{filemanager.ErrUploadDigestMismatch, http.StatusBadRequest},
+		{fmt.Errorf("%w: connection reset", filemanager.ErrUploadBodyRead), http.StatusBadRequest},
 		{errors.New("dial tcp 10.0.0.1: refused"), http.StatusInternalServerError},
 	}
 	for _, tt := range tests {

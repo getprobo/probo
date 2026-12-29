@@ -76,7 +76,6 @@ import (
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/evidencedescriber"
 	"go.probo.inc/probo/pkg/filemanager"
-	"go.probo.inc/probo/pkg/fileupload"
 	"go.probo.inc/probo/pkg/geoloc"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/html2pdf"
@@ -564,7 +563,7 @@ func (impl *Implm) Run(
 		return err
 	}
 
-	fileManagerService := filemanager.NewService(pgClient, baseURL, s3Client, l.Named("filemanager"))
+	fileManagerService := filemanager.NewService(pgClient, baseURL, s3Client, impl.cfg.AWS.Bucket, l.Named("filemanager"))
 
 	commonThirdPartyEnrichmentCfg, err := impl.buildCommonThirdPartyEnrichmentConfig(l, tp, r, fileManagerService)
 	if err != nil {
@@ -1764,7 +1763,7 @@ func (impl *Implm) Run(
 		},
 	)
 
-	fileUploadGC := fileupload.NewGarbageCollector(proboService.FileUploads, l.Named("file-upload"))
+	fileUploadGC := filemanager.NewUploadGarbageCollector(fileManagerService, l.Named("filemanager"))
 	fileUploadGCCtx, stopFileUploadGC := context.WithCancel(context.Background())
 
 	wg.Go(

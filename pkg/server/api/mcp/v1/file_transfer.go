@@ -39,14 +39,14 @@ import (
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/hash"
-	"go.probo.inc/probo/pkg/fileupload"
+	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/filevalidation"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/probo"
+	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
-	"go.probo.inc/probo/pkg/validator"
 )
 
 const (
@@ -55,6 +55,8 @@ const (
 	mcpFilesUploadTTL          = 30 * time.Minute
 	maxFileIDLength            = 128
 )
+
+var fileTransferValidator = filevalidation.NewAttachmentValidator()
 
 type (
 	uploadFileTransferArgs struct {
@@ -86,7 +88,7 @@ func registerFileTransferTool(srv *mcp.Server, r *Resolver) {
 						"type":        "string",
 						"description": "The ID of the organization to upload the file to.",
 					},
-					"file": mcpfiles.FileInputJSONSchema(nil, probo.AttachmentMaxFileSize()),
+					"file": mcpfiles.FileInputJSONSchema(nil, fileTransferValidator.MaxFileSize),
 				},
 				"required": []string{"organization_id", "file"},
 			},
@@ -147,10 +149,10 @@ func (r *Resolver) requestFileUpload(
 
 	expiresAt := time.Now().Add(mcpFilesUploadTTL)
 
-	token, err := r.proboSvc.FileUploads.Create(
+	token, err := r.fileManager.CreateUpload(
 		ctx,
 		scope,
-		fileupload.CreateRequest{
+		filemanager.CreateUploadRequest{
 			OrganizationID:     transfer.OrganizationID,
 			IdentityID:         identityID,
 			FileName:           transfer.FileName,
@@ -194,15 +196,15 @@ func (r *Resolver) completeFileTransfer(
 		return nil, err
 	}
 
-	file, err := r.proboSvc.FileUploads.Complete(ctx, scope, requestState, identityID, fingerprint)
+	file, err := r.fileManager.CompleteUpload(ctx, scope, requestState, identityID, fingerprint)
 	if err != nil {
 		switch {
-		case errors.Is(err, fileupload.ErrNotFound):
-			return nil, invalidRequestStateError(fileupload.ErrNotFound)
-		case errors.Is(err, fileupload.ErrRequestMismatch):
-			return nil, invalidRequestStateError(fileupload.ErrRequestMismatch)
-		case errors.Is(err, fileupload.ErrNotReceived):
-			return toolErrorResult(fileupload.ErrNotReceived.Error()), nil
+		case errors.Is(err, filemanager.ErrUploadNotFound):
+			return nil, invalidRequestStateError(filemanager.ErrUploadNotFound)
+		case errors.Is(err, filemanager.ErrUploadRequestMismatch):
+			return nil, invalidRequestStateError(filemanager.ErrUploadRequestMismatch)
+		case errors.Is(err, filemanager.ErrUploadNotReceived):
+			return toolErrorResult(filemanager.ErrUploadNotReceived.Error()), nil
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot complete file upload", log.Error(err))
@@ -230,24 +232,17 @@ func (r *Resolver) saveInlineFile(
 		return toolErrorResult(err.Error()), nil
 	}
 
-	file, err := r.proboSvc.Files.UploadFile(
+	file, err := r.fileManager.SaveFile(
 		ctx,
 		scope,
-		probo.AttachmentUpload{
+		filemanager.SaveFileRequest{
 			OrganizationID: transfer.OrganizationID,
-			File: &probo.FileUpload{
-				Content:     bytes.NewReader(payload),
-				Filename:    transfer.FileName,
-				Size:        transfer.FileSize,
-				ContentType: transfer.MimeType,
-			},
+			FileName:       transfer.FileName,
+			MimeType:       transfer.MimeType,
+			Content:        bytes.NewReader(payload),
 		},
 	)
 	if err != nil {
-		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-			return toolErrorResult(validationErrors.Error()), nil
-		}
-
 		r.logger.ErrorCtx(ctx, "cannot upload file", log.Error(err))
 
 		return toolErrorResult("internal error"), nil
@@ -268,7 +263,7 @@ func (r *Resolver) receiveFileUpload(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	err := r.proboSvc.FileUploads.Receive(ctx, chi.URLParam(req, "token"), identity.ID, req.Body)
+	err := r.fileManager.ReceiveUpload(ctx, chi.URLParam(req, "token"), identity.ID, req.Body)
 	if err != nil {
 		status, message := fileUploadHTTPError(err)
 		if status == http.StatusInternalServerError {
@@ -296,8 +291,12 @@ func newFileTransferRequest(args uploadFileTransferArgs) (fileTransferRequest, e
 	fileName := strings.TrimSpace(args.File.Name)
 	mimeType := filevalidation.ResolveContentType(args.File.MIMEType, fileName)
 
-	if err := probo.ValidateAttachment(fileName, mimeType, args.File.Size); err != nil {
+	if err := fileTransferValidator.Validate(fileName, mimeType, args.File.Size); err != nil {
 		return fileTransferRequest{}, err
+	}
+
+	if len(fileName) > prosemirror.MaxFileNameBytes {
+		return fileTransferRequest{}, fmt.Errorf("file.name must be at most %d bytes", prosemirror.MaxFileNameBytes)
 	}
 
 	digest, err := decodeFileDigest(args.File.Digest)
@@ -355,16 +354,16 @@ func decodeFileDigest(digest *mcpfiles.FileDigest) ([]byte, error) {
 
 func fileUploadHTTPError(err error) (int, string) {
 	switch {
-	case errors.Is(err, fileupload.ErrNotFound):
-		return http.StatusNotFound, fileupload.ErrNotFound.Error()
-	case errors.Is(err, fileupload.ErrAlreadyReceived):
-		return http.StatusConflict, fileupload.ErrAlreadyReceived.Error()
-	case errors.Is(err, fileupload.ErrSizeMismatch):
-		return http.StatusBadRequest, fileupload.ErrSizeMismatch.Error()
-	case errors.Is(err, fileupload.ErrDigestMismatch):
-		return http.StatusBadRequest, fileupload.ErrDigestMismatch.Error()
-	case errors.Is(err, fileupload.ErrBodyRead):
-		return http.StatusBadRequest, fileupload.ErrBodyRead.Error()
+	case errors.Is(err, filemanager.ErrUploadNotFound):
+		return http.StatusNotFound, filemanager.ErrUploadNotFound.Error()
+	case errors.Is(err, filemanager.ErrUploadAlreadyReceived):
+		return http.StatusConflict, filemanager.ErrUploadAlreadyReceived.Error()
+	case errors.Is(err, filemanager.ErrUploadSizeMismatch):
+		return http.StatusBadRequest, filemanager.ErrUploadSizeMismatch.Error()
+	case errors.Is(err, filemanager.ErrUploadDigestMismatch):
+		return http.StatusBadRequest, filemanager.ErrUploadDigestMismatch.Error()
+	case errors.Is(err, filemanager.ErrUploadBodyRead):
+		return http.StatusBadRequest, filemanager.ErrUploadBodyRead.Error()
 	default:
 		return http.StatusInternalServerError, "internal error"
 	}

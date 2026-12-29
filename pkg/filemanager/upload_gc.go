@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package fileupload
+package filemanager
 
 import (
 	"context"
@@ -31,37 +31,37 @@ import (
 )
 
 const (
-	gcInterval = 5 * time.Minute
+	uploadGCInterval = 5 * time.Minute
 
-	// gcGracePeriod keeps an expired upload long enough for a request that
+	// uploadGCGracePeriod keeps an expired upload long enough for a request that
 	// started before the expiry to finish.
-	gcGracePeriod = 15 * time.Minute
+	uploadGCGracePeriod = 15 * time.Minute
 )
 
 type (
-	GarbageCollector = worker.Worker[struct{}]
+	UploadGarbageCollector = worker.Worker[struct{}]
 
-	gcHandler struct {
+	uploadGCHandler struct {
 		service   *Service
 		logger    *log.Logger
 		lastRunAt atomic.Int64
 	}
 )
 
-var _ worker.Handler[struct{}] = (*gcHandler)(nil)
+var _ worker.Handler[struct{}] = (*uploadGCHandler)(nil)
 
-func NewGarbageCollector(
+func NewUploadGarbageCollector(
 	service *Service,
 	logger *log.Logger,
 	opts ...worker.Option,
-) *GarbageCollector {
+) *UploadGarbageCollector {
 	return worker.New(
-		"file-upload.garbage_collector",
-		&gcHandler{service: service, logger: logger},
+		"filemanager.upload_garbage_collector",
+		&uploadGCHandler{service: service, logger: logger},
 		logger,
 		append(
 			[]worker.Option{
-				worker.WithInterval(gcInterval),
+				worker.WithInterval(uploadGCInterval),
 				worker.WithMaxConcurrency(1),
 			},
 			opts...,
@@ -69,11 +69,11 @@ func NewGarbageCollector(
 	)
 }
 
-func (h *gcHandler) Claim(_ context.Context) (struct{}, error) {
+func (h *uploadGCHandler) Claim(_ context.Context) (struct{}, error) {
 	now := time.Now().UnixNano()
 	last := h.lastRunAt.Load()
 
-	if last > 0 && now-last < int64(gcInterval) {
+	if last > 0 && now-last < int64(uploadGCInterval) {
 		return struct{}{}, worker.ErrNoTask
 	}
 
@@ -84,8 +84,8 @@ func (h *gcHandler) Claim(_ context.Context) (struct{}, error) {
 	return struct{}{}, nil
 }
 
-func (h *gcHandler) Process(ctx context.Context, _ struct{}) error {
-	deleted, err := h.service.DeleteExpired(ctx, time.Now().Add(-gcGracePeriod))
+func (h *uploadGCHandler) Process(ctx context.Context, _ struct{}) error {
+	deleted, err := h.service.DeleteExpiredUploads(ctx, time.Now().Add(-uploadGCGracePeriod))
 	if err != nil {
 		return fmt.Errorf("cannot delete expired file uploads: %w", err)
 	}
