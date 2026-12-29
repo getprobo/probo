@@ -277,6 +277,10 @@ func (s *Service) ApplyInboundIssue(
 				return fmt.Errorf("cannot notify synced mentions: %w", err)
 			}
 
+			if err := notification.ResolveChangedTaskDueNotifications(ctx, tx, scope, &oldTask, task, now); err != nil {
+				return fmt.Errorf("cannot resolve changed task due notifications: %w", err)
+			}
+
 			assigneeChanged := task.AssignedToID != nil &&
 				(oldTask.AssignedToID == nil || *oldTask.AssignedToID != *task.AssignedToID)
 			if assigneeChanged {

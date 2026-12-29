@@ -76,7 +76,7 @@ function DigestSections() {
         singular="signature"
         plural="signatures"
       />
-      {'{{if or .Approvals .Tasks}}'}
+      {'{{if or .Approvals .Tasks .DueTasks}}'}
       <DigestGroupSpacer />
       {'{{end}}'}
       {'{{end}}'}
@@ -91,7 +91,7 @@ function DigestSections() {
         singular="approval"
         plural="approvals"
       />
-      {'{{if .Tasks}}'}
+      {'{{if or .Tasks .DueTasks}}'}
       <DigestGroupSpacer />
       {'{{end}}'}
       {'{{end}}'}
@@ -105,6 +105,21 @@ function DigestSections() {
         fieldName="RemainingTasks"
         singular="task"
         plural="tasks"
+      />
+      {'{{end}}'}
+
+      {'{{if and .Tasks .DueTasks}}'}
+      <DigestGroupSpacer />
+      {'{{end}}'}
+      {'{{if .DueTasks}}'}
+      <DigestGroupHeader label="Tasks due this week" />
+      {'{{range .DueTasks}}'}
+      <ClickableItemRow withDueDate actionLabel="Open" />
+      {'{{end}}'}
+      <OverflowRow
+        fieldName="RemainingDueTasks"
+        singular="task due this week"
+        plural="tasks due this week"
       />
       {'{{end}}'}
       {'{{end}}'}

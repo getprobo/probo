@@ -78,8 +78,10 @@ type (
 	}
 
 	TaskSummary struct {
-		Title string
-		URL   string
+		ID      string
+		Title   string
+		URL     string
+		DueDate string
 	}
 
 	NotificationDigestOrganization struct {
@@ -87,6 +89,7 @@ type (
 		Signatures []DocumentSummary
 		Approvals  []DocumentSummary
 		Tasks      []TaskSummary
+		DueTasks   []TaskSummary
 	}
 
 	notificationDigestOrganizationView struct {
@@ -97,8 +100,20 @@ type (
 		RemainingApprovals  int
 		Tasks               []TaskSummary
 		RemainingTasks      int
+		DueTasks            []TaskSummary
+		RemainingDueTasks   int
 	}
 )
+
+// FormatDueDate formats a task deadline for an email. Deadlines are calendar
+// days stored at midnight UTC. A nil deadline is empty.
+func FormatDueDate(deadline *time.Time) string {
+	if deadline == nil {
+		return ""
+	}
+
+	return deadline.UTC().Format("Jan 2, 2006")
+}
 
 func DefaultPresenterConfig(baseURL string) PresenterConfig {
 	return PresenterConfig{
@@ -134,6 +149,7 @@ const (
 	subjectDocumentSigning                        = "%s: compliance documents to review and sign"
 	subjectTaskAssigned                           = "%s: compliance tasks assigned to you"
 	subjectTaskMentioned                          = "%s: you were mentioned in compliance tasks"
+	subjectTaskDue                                = "%s: compliance tasks due"
 	subjectNotificationDigest                     = "%s: weekly compliance summary"
 	subjectDocumentExport                         = "Your document export is ready"
 	subjectFrameworkExport                        = "Your framework export is ready"
@@ -182,6 +198,8 @@ var (
 	taskAssignedTextTemplate                           = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-assigned.txt.tmpl"))
 	taskMentionedHTMLTemplate                          = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/task-mentioned.html.tmpl"))
 	taskMentionedTextTemplate                          = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-mentioned.txt.tmpl"))
+	taskDueHTMLTemplate                                = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/task-due.html.tmpl"))
+	taskDueTextTemplate                                = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-due.txt.tmpl"))
 	notificationDigestHTMLTemplate                     = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/notification-digest.html.tmpl"))
 	notificationDigestTextTemplate                     = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/notification-digest.txt.tmpl"))
 )
@@ -199,6 +217,19 @@ func capItems[T any](items []T) ([]T, int) {
 	}
 
 	return items[:maxVisibleItems], len(items) - maxVisibleItems
+}
+
+// countDistinctTasks counts a task once when it appears in several lists.
+func countDistinctTasks(lists ...[]TaskSummary) int {
+	seen := make(map[string]struct{})
+
+	for _, tasks := range lists {
+		for _, task := range tasks {
+			seen[task.ID] = struct{}{}
+		}
+	}
+
+	return len(seen)
 }
 
 func (p *Presenter) getCommonVariables() (*CommonVariables, error) {
@@ -469,6 +500,49 @@ func (p *Presenter) RenderTaskMentioned(
 	return fmt.Sprintf(subjectTaskMentioned, organizationName), textBody, htmlBody, err
 }
 
+func (p *Presenter) RenderTaskDue(
+	ctx context.Context,
+	tasksURL string,
+	organizationName string,
+	dueSoonTasks []TaskSummary,
+	overdueTasks []TaskSummary,
+	notificationSettingsURL string,
+) (subject string, textBody string, htmlBody *string, err error) {
+	vars, err := p.getOrganizationVariables(organizationName)
+	if err != nil {
+		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
+	}
+
+	visibleDueSoonTasks, remainingDueSoonTasks := capItems(dueSoonTasks)
+	visibleOverdueTasks, remainingOverdueTasks := capItems(overdueTasks)
+
+	data := struct {
+		*CommonVariables
+		TasksUrl                string
+		OrganizationName        string
+		TotalCount              int
+		DueSoonTasks            []TaskSummary
+		RemainingDueSoonTasks   int
+		OverdueTasks            []TaskSummary
+		RemainingOverdueTasks   int
+		NotificationSettingsUrl string
+	}{
+		CommonVariables:         vars,
+		TasksUrl:                tasksURL,
+		OrganizationName:        organizationName,
+		TotalCount:              len(dueSoonTasks) + len(overdueTasks),
+		DueSoonTasks:            visibleDueSoonTasks,
+		RemainingDueSoonTasks:   remainingDueSoonTasks,
+		OverdueTasks:            visibleOverdueTasks,
+		RemainingOverdueTasks:   remainingOverdueTasks,
+		NotificationSettingsUrl: notificationSettingsURL,
+	}
+
+	textBody, htmlBody, err = renderEmail(taskDueTextTemplate, taskDueHTMLTemplate, data)
+
+	return fmt.Sprintf(subjectTaskDue, organizationName), textBody, htmlBody, err
+}
+
 func (p *Presenter) RenderNotificationDigest(
 	ctx context.Context,
 	organization NotificationDigestOrganization,
@@ -482,7 +556,8 @@ func (p *Presenter) RenderNotificationDigest(
 	visibleSigs, remSigs := capItems(organization.Signatures)
 	visibleApprovals, remApprovals := capItems(organization.Approvals)
 	visibleTasks, remTasks := capItems(organization.Tasks)
-	totalCount := len(organization.Signatures) + len(organization.Approvals) + len(organization.Tasks)
+	visibleDueTasks, remDueTasks := capItems(organization.DueTasks)
+	totalCount := len(organization.Signatures) + len(organization.Approvals) + countDistinctTasks(organization.Tasks, organization.DueTasks)
 
 	view := notificationDigestOrganizationView{
 		Name:                organization.Name,
@@ -492,6 +567,8 @@ func (p *Presenter) RenderNotificationDigest(
 		RemainingApprovals:  remApprovals,
 		Tasks:               visibleTasks,
 		RemainingTasks:      remTasks,
+		DueTasks:            visibleDueTasks,
+		RemainingDueTasks:   remDueTasks,
 	}
 
 	data := struct {

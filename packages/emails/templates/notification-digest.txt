@@ -15,6 +15,10 @@ Approvals
 Tasks
 {{range .Tasks}}- {{.Title}}: {{.URL}}
 {{end}}{{if gt .RemainingTasks 0}}+ {{.RemainingTasks}} more {{if eq .RemainingTasks 1}}task{{else}}tasks{{end}}
+{{end}}{{end}}{{if .DueTasks}}
+Tasks due this week
+{{range .DueTasks}}- {{.Title}}{{if .DueDate}} (due {{.DueDate}}){{end}}: {{.URL}}
+{{end}}{{if gt .RemainingDueTasks 0}}+ {{.RemainingDueTasks}} more {{if eq .RemainingDueTasks 1}}task due this week{{else}}tasks due this week{{end}}
 {{end}}{{end}}{{end}}
 Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign in with your email.
 

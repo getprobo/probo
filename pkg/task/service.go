@@ -338,8 +338,8 @@ func (s *Service) Get(
 	return task, nil
 }
 
-// ResolveViewerNotifications marks the viewer's pending assignment and mention
-// rows for this task resolved. Task pages call it when the task is opened.
+// ResolveViewerNotifications marks the viewer's pending assignment, mention,
+// and due rows for this task resolved. Task pages call it when the task is opened.
 // Other reads leave the rows pending so a follow-up email is not stopped early.
 func (s *Service) ResolveViewerNotifications(
 	ctx context.Context,
@@ -459,6 +459,10 @@ func (s *Service) Assign(
 				return fmt.Errorf("cannot record task assignee event: %w", err)
 			}
 
+			if err := notification.ResolveChangedTaskDueNotifications(ctx, conn, scope, &oldTask, task, now); err != nil {
+				return fmt.Errorf("cannot resolve changed task due notifications: %w", err)
+			}
+
 			if err := notifyTaskAssignment(ctx, conn, scope, task, actorID); err != nil {
 				return fmt.Errorf("cannot notify task assignment: %w", err)
 			}
@@ -545,6 +549,10 @@ func (s *Service) Unassign(
 				now,
 			); err != nil {
 				return fmt.Errorf("cannot record task unassign event: %w", err)
+			}
+
+			if err := notification.ResolveChangedTaskDueNotifications(ctx, conn, scope, &oldTask, task, now); err != nil {
+				return fmt.Errorf("cannot resolve changed task due notifications: %w", err)
 			}
 
 			if err := emitTaskUpdated(ctx, conn, scope, &oldTask, task, nil); err != nil {
@@ -732,6 +740,10 @@ func (s *Service) Update(
 				now,
 			); err != nil {
 				return fmt.Errorf("cannot record task update events: %w", err)
+			}
+
+			if err := notification.ResolveChangedTaskDueNotifications(ctx, conn, scope, &oldTask, task, now); err != nil {
+				return fmt.Errorf("cannot resolve changed task due notifications: %w", err)
 			}
 
 			if !gidPtrEqual(oldTask.AssignedToID, task.AssignedToID) {
@@ -1131,6 +1143,7 @@ func resolveViewerTaskNotifications(
 	for _, notificationType := range []coredata.NotificationType{
 		coredata.NotificationTypeTaskAssigned,
 		coredata.NotificationTypeTaskMentioned,
+		coredata.NotificationTypeTaskDue,
 	} {
 		if err := notification.Resolve(
 			ctx,

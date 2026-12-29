@@ -1,0 +1,20 @@
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+
+{{if eq .TotalCount 1}}1 open compliance task{{else}}{{.TotalCount}} open compliance tasks{{end}} assigned to you at {{.OrganizationName}} {{if and .DueSoonTasks .OverdueTasks}}need your attention.{{else if .DueSoonTasks}}will soon reach {{if eq .TotalCount 1}}its{{else}}their{{end}} due date.{{else}}{{if eq .TotalCount 1}}has reached its{{else}}have reached their{{end}} due date.{{end}}
+
+{{if eq .TotalCount 1}}Open task{{else}}Open tasks{{end}}: {{.TasksUrl}}
+{{$both := and .DueSoonTasks .OverdueTasks}}{{if .DueSoonTasks}}
+{{if $both}}Due soon
+{{end}}{{range .DueSoonTasks}}- {{.Title}}{{with .DueDate}} (due {{.}}){{end}}: {{.URL}}
+{{end}}{{if gt .RemainingDueSoonTasks 0}}+ {{.RemainingDueSoonTasks}} more {{if eq .RemainingDueSoonTasks 1}}task{{else}}tasks{{end}}
+{{end}}{{end}}{{if .OverdueTasks}}
+{{if $both}}Overdue
+{{end}}{{range .OverdueTasks}}- {{.Title}}{{with .DueDate}} (due {{.}}){{end}}: {{.URL}}
+{{end}}{{if gt .RemainingOverdueTasks 0}}+ {{.RemainingOverdueTasks}} more {{if eq .RemainingOverdueTasks 1}}task{{else}}tasks{{end}}
+{{end}}{{end}}
+Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign in with your email.
+
+---
+Questions or unexpected email? Check with your internal security or IT team.
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo · {{end}}Notification settings: {{.NotificationSettingsUrl}}
