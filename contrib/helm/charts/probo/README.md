@@ -185,7 +185,7 @@ set both keys; an empty pair is rejected when `s3.endpoint` is set.
 Configure `probo.calendarFeedSecret` or `probo.calendarFeedExistingSecret`
 (a Secret containing `calendar-feed-secret`). With neither set, the original
 `probo.encryptionKey` is required to derive the signing secret. Before
-removing it, [export the current signer](../../../../cmd/probod-bootstrap/README.md)
+changing it, [pin the current signer](../../../../cmd/probod-bootstrap/README.md#calendar-feed-signing)
 and confirm an existing subscription still works.
 
 Pods read the signer at startup. If you update an external Secret in place,

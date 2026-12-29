@@ -22,14 +22,11 @@
 package main
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"os"
 
 	"go.probo.inc/probo/pkg/bootstrap"
-	"go.probo.inc/probo/pkg/probodconfig"
-	"sigs.k8s.io/yaml"
 )
 
 var (
@@ -37,20 +34,16 @@ var (
 )
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "encryption" {
-		if err := runEncryption(os.Args[2:]); err != nil {
-			fmt.Fprintf(os.Stderr, "error: %v\n", err)
-			os.Exit(1)
-		}
-
-		return
-	}
-
 	outputPath := flag.String("output", "/etc/probod/config.yml", "output path for the generated config file")
 	format := flag.String("format", "yaml", "output format for the generated config file (yaml or json)")
 	showVersion := flag.Bool("version", false, "print version and exit")
 
 	flag.Parse()
+
+	if flag.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "error: unexpected positional arguments")
+		os.Exit(1)
+	}
 
 	if *showVersion {
 		fmt.Println(version)
@@ -83,77 +76,4 @@ func main() {
 	}
 
 	fmt.Printf("Configuration file generated at: %s\n", *outputPath)
-}
-
-func runEncryption(args []string) error {
-	if len(args) > 0 {
-		switch args[0] {
-		case "export-calendar-secret":
-			return exportCalendarSecret(args[1:])
-		}
-	}
-
-	return errors.New("unknown encryption command")
-}
-
-func exportCalendarSecret(args []string) error {
-	flags := flag.NewFlagSet("export-calendar-secret", flag.ContinueOnError)
-	path := flags.String("cfg-file", "", "probod YAML or JSON configuration")
-	out := flags.String("out", "", "new file for the current calendar signing secret")
-
-	if err := flags.Parse(args); err != nil {
-		return fmt.Errorf("cannot parse export options: %w", err)
-	}
-
-	if flags.NArg() != 0 || *path == "" || *out == "" {
-		return errors.New("export requires -cfg-file and -out and no positional arguments")
-	}
-
-	cfg, err := readConfig(*path)
-	if err != nil {
-		return err
-	}
-
-	secret, err := cfg.CalendarSigningSecret()
-	if err != nil {
-		return fmt.Errorf("cannot determine calendar signing secret: %w", err)
-	}
-
-	return writeCalendarSecret(*out, secret)
-}
-
-func readConfig(path string) (*probodconfig.Config, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read config: %w", err)
-	}
-	defer clear(data)
-
-	var full probodconfig.FullConfig
-	if err := yaml.Unmarshal(data, &full); err != nil {
-		return nil, errors.New("cannot decode probod configuration")
-	}
-
-	return &full.Probod, nil
-}
-
-func writeCalendarSecret(path, value string) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-	if err != nil {
-		return fmt.Errorf("cannot create signing secret file: %w", err)
-	}
-
-	if _, err := f.WriteString(value); err != nil {
-		_ = f.Close()
-		_ = os.Remove(path)
-
-		return fmt.Errorf("cannot write signing secret: %w", err)
-	}
-
-	if err := f.Close(); err != nil {
-		_ = os.Remove(path)
-		return fmt.Errorf("cannot close signing secret file: %w", err)
-	}
-
-	return nil
 }
