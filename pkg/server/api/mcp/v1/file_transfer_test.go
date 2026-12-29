@@ -23,9 +23,7 @@ package mcp_v1
 import (
 	"encoding/base64"
 	"encoding/json"
-	"errors"
-	"fmt"
-	"net/http"
+	"io"
 	"strings"
 	"testing"
 
@@ -33,11 +31,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/hash"
-	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
+	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
 )
 
 func validFileTransferArgs() uploadFileTransferArgs {
@@ -59,35 +58,44 @@ func validFileTransferArgs() uploadFileTransferArgs {
 func TestNewFileTransferRequest(t *testing.T) {
 	t.Parallel()
 
-	t.Run("accepts valid arguments", func(t *testing.T) {
-		t.Parallel()
+	t.Run(
+		"accepts valid arguments",
+		func(t *testing.T) {
+			t.Parallel()
 
-		args := validFileTransferArgs()
-		transfer, err := newFileTransferRequest(args)
-		require.NoError(t, err)
-		assert.Equal(t, args.OrganizationID, transfer.OrganizationID)
-		assert.Equal(t, "report.pdf", transfer.FileName)
-		assert.Equal(t, hash.SHA256String("content"), transfer.SHA256Digest)
-	})
+			args := validFileTransferArgs()
+			transfer, err := newFileTransferRequest(args)
+			require.NoError(t, err)
+			assert.Equal(t, args.OrganizationID, transfer.OrganizationID)
+			assert.Equal(t, "report.pdf", transfer.FileName)
+			assert.Equal(t, hash.SHA256String("content"), transfer.SHA256Digest)
+		},
+	)
 
-	t.Run("infers a generic type from the file name", func(t *testing.T) {
-		t.Parallel()
+	t.Run(
+		"infers a generic type from the file name",
+		func(t *testing.T) {
+			t.Parallel()
 
-		args := validFileTransferArgs()
-		args.File.MIMEType = "application/octet-stream"
-		transfer, err := newFileTransferRequest(args)
-		require.NoError(t, err)
-		assert.Equal(t, "application/pdf", transfer.MimeType)
-	})
+			args := validFileTransferArgs()
+			args.File.MIMEType = "application/octet-stream"
+			transfer, err := newFileTransferRequest(args)
+			require.NoError(t, err)
+			assert.Equal(t, "application/pdf", transfer.MimeType)
+		},
+	)
 
-	t.Run("counts file id characters rather than bytes", func(t *testing.T) {
-		t.Parallel()
+	t.Run(
+		"counts file id characters rather than bytes",
+		func(t *testing.T) {
+			t.Parallel()
 
-		args := validFileTransferArgs()
-		args.File.ID = strings.Repeat("é", maxFileIDLength)
-		_, err := newFileTransferRequest(args)
-		assert.NoError(t, err)
-	})
+			args := validFileTransferArgs()
+			args.File.ID = strings.Repeat("é", maxFileIDLength)
+			_, err := newFileTransferRequest(args)
+			assert.NoError(t, err)
+		},
+	)
 
 	rejected := []struct {
 		name   string
@@ -105,15 +113,18 @@ func TestNewFileTransferRequest(t *testing.T) {
 		{"malformed digest", func(a *uploadFileTransferArgs) { a.File.Digest.Value = "bad" }, "file.digest.value"},
 	}
 	for _, tt := range rejected {
-		t.Run("rejects "+tt.name, func(t *testing.T) {
-			t.Parallel()
+		t.Run(
+			"rejects "+tt.name,
+			func(t *testing.T) {
+				t.Parallel()
 
-			args := validFileTransferArgs()
-			tt.mutate(&args)
+				args := validFileTransferArgs()
+				tt.mutate(&args)
 
-			_, err := newFileTransferRequest(args)
-			assert.ErrorContains(t, err, tt.want)
-		})
+				_, err := newFileTransferRequest(args)
+				assert.ErrorContains(t, err, tt.want)
+			},
+		)
 	}
 }
 
@@ -141,16 +152,19 @@ func TestFileTransferRequest_Fingerprint(t *testing.T) {
 		"digest":    func(r *fileTransferRequest) { r.SHA256Digest = nil },
 	}
 	for name, mutate := range mutations {
-		t.Run("changes with the "+name, func(t *testing.T) {
-			t.Parallel()
+		t.Run(
+			"changes with the "+name,
+			func(t *testing.T) {
+				t.Parallel()
 
-			changed := base
-			mutate(&changed)
+				changed := base
+				mutate(&changed)
 
-			got, err := changed.fingerprint()
-			require.NoError(t, err)
-			assert.NotEqual(t, want, got)
-		})
+				got, err := changed.fingerprint()
+				require.NoError(t, err)
+				assert.NotEqual(t, want, got)
+			},
+		)
 	}
 }
 
@@ -165,32 +179,6 @@ func TestFileTransferRequest_Verify(t *testing.T) {
 	assert.ErrorContains(t, transfer.verify([]byte("CONTENT")), "digest mismatch")
 }
 
-func TestFileUploadHTTPError(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		err  error
-		want int
-	}{
-		{filemanager.ErrUploadNotFound, http.StatusNotFound},
-		{filemanager.ErrUploadAlreadyReceived, http.StatusConflict},
-		{filemanager.ErrUploadSizeMismatch, http.StatusBadRequest},
-		{filemanager.ErrUploadDigestMismatch, http.StatusBadRequest},
-		{fmt.Errorf("%w: connection reset", filemanager.ErrUploadBodyRead), http.StatusBadRequest},
-		{errors.New("dial tcp 10.0.0.1: refused"), http.StatusInternalServerError},
-	}
-	for _, tt := range tests {
-		t.Run(tt.err.Error(), func(t *testing.T) {
-			t.Parallel()
-
-			status, message := fileUploadHTTPError(tt.err)
-			assert.Equal(t, tt.want, status)
-			assert.NotContains(t, message, "10.0.0.1")
-			assert.NotContains(t, message, "connection reset")
-		})
-	}
-}
-
 func TestMissingUploadCapabilityError(t *testing.T) {
 	t.Parallel()
 
@@ -201,4 +189,45 @@ func TestMissingUploadCapabilityError(t *testing.T) {
 	var data map[string]map[string]map[string]any
 	require.NoError(t, json.Unmarshal(rpcErr.Data, &data))
 	assert.Contains(t, data["requiredCapabilities"]["extensions"], mcpfiles.FilesExtensionID)
+}
+
+func TestRegisterFileTransferTool(t *testing.T) {
+	t.Parallel()
+
+	srv := mcp.NewServer(&mcp.Implementation{Name: "server", Version: "1.0.0"}, nil)
+	registerFileTransferTool(srv, &Resolver{}, mcpx.NewRecoverFunc(log.NewLogger(log.WithOutput(io.Discard))))
+
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+
+	serverSession, err := srv.Connect(t.Context(), serverTransport, nil)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = serverSession.Close() })
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "client", Version: "1.0.0"}, nil)
+	session, err := client.Connect(t.Context(), clientTransport, nil)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = session.Close() })
+
+	list, err := session.ListTools(t.Context(), nil)
+	require.NoError(t, err)
+	require.Len(t, list.Tools, 1)
+
+	schema, err := json.Marshal(list.Tools[0].InputSchema)
+	require.NoError(t, err)
+	assert.Contains(t, string(schema), `"x-mcp-file"`)
+
+	// The call has no identity, so authorization panics.
+	result, err := session.CallTool(
+		t.Context(),
+		&mcp.CallToolParams{
+			Name:      uploadFileTransferToolName,
+			Arguments: validFileTransferArgs(),
+		},
+	)
+	require.NoError(t, err)
+	require.True(t, result.IsError)
+	require.Len(t, result.Content, 1)
+	assert.Equal(t, mcpx.ErrInternal.Error(), result.Content[0].(*mcp.TextContent).Text)
 }

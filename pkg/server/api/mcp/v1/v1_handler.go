@@ -148,7 +148,7 @@ func NewMux(
 
 	configureFeedbackTool(mcpServer, feedback)
 
-	registerFileTransferTool(mcpServer, resolver)
+	registerFileTransferTool(mcpServer, resolver, mcpx.NewRecoverFunc(logger))
 
 	mcpServer.AddReceivingMiddleware(mcpx.LoggingMiddleware(logger))
 	mcpServer.AddReceivingMiddleware(mcpx.ListToolsCacheMiddleware(5 * time.Minute))
