@@ -72,7 +72,15 @@ func (s *Service) SaveFile(
 		UpdatedAt:      now,
 	}
 
-	size, err := s.PutFile(ctx, file, req.Content, fileMetadata(organization.ID))
+	size, err := s.PutFile(
+		ctx,
+		file,
+		req.Content,
+		map[string]string{
+			"type":            "file",
+			"organization-id": organization.ID.String(),
+		},
+	)
 	if err != nil {
 		s.deleteUnreferencedObject(ctx, file)
 
@@ -94,11 +102,4 @@ func (s *Service) SaveFile(
 	}
 
 	return file, nil
-}
-
-func fileMetadata(organizationID gid.GID) map[string]string {
-	return map[string]string{
-		"type":            "file",
-		"organization-id": organizationID.String(),
-	}
 }

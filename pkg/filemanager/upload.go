@@ -377,7 +377,10 @@ func (s *Service) storeUpload(
 		ctx,
 		object,
 		io.TeeReader(reader, digest),
-		fileMetadata(upload.OrganizationID),
+		map[string]string{
+			"type":            "file",
+			"organization-id": upload.OrganizationID.String(),
+		},
 	)
 	if reader.err != nil {
 		return fmt.Errorf("%w: %w", ErrUploadBodyRead, reader.err)
