@@ -250,6 +250,27 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 		assert.Equal(t, prosemirror.NodeHardBreak, nodes[2].Type)
 		assert.Equal(t, prosemirror.NodeMention, nodes[3].Type)
 	})
+
+	t.Run("task markdown round trip keeps the profile id", func(t *testing.T) {
+		t.Parallel()
+
+		doc, err := richtext.ParseMarkdown("Hi @[Jane Doe](" + profileID.String() + ")")
+		require.NoError(t, err)
+
+		rendered, err := richtext.TaskMarkdown.Render(doc)
+		require.NoError(t, err)
+		assert.Equal(t, "Hi @[Jane Doe]("+profileID.String()+")\n", rendered)
+
+		roundTrip, err := richtext.ParseMarkdown(rendered)
+		require.NoError(t, err)
+
+		raw, err := json.Marshal(roundTrip)
+		require.NoError(t, err)
+
+		ids, err := mention.ProfileIDs(string(raw))
+		require.NoError(t, err)
+		assert.Equal(t, []gid.GID{profileID}, ids)
+	})
 }
 
 func assertLink(t *testing.T, node prosemirror.Node, text string, href string) {

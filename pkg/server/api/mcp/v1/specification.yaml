@@ -8519,7 +8519,7 @@ components:
           description: Task name
         content:
           type: string
-          description: Task content in markdown (converted from stored ProseMirror JSON)
+          description: Task content in markdown (converted from stored ProseMirror JSON). Profile mentions are returned as @[Full Name](profile_id) so a later update keeps the mention. Use listUsers to look up profile IDs.
         state:
           $ref: "#/components/schemas/TaskState"
           description: Task state
@@ -9414,7 +9414,7 @@ components:
           description: Task name
         content:
           type: string
-          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
+          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets. Use listUsers to look up profile IDs.
         time_estimate:
           $ref: "#/components/schemas/TimeSpan"
           description: Time estimate
@@ -9481,7 +9481,7 @@ components:
           description: Task name
         content:
           type: ["string", "null"]
-          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
+          description: Task content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets. Use listUsers to look up profile IDs.
           go.probo.inc/mcpgen/omittable: true
         state:
           anyOf:
@@ -9648,7 +9648,7 @@ components:
           nullable: true
         content:
           type: string
-          description: Task comment body in markdown (converted from stored ProseMirror JSON)
+          description: Task comment body in markdown (converted from stored ProseMirror JSON). Profile mentions are returned as @[Full Name](profile_id) so a later update keeps the mention. Use listUsers to look up profile IDs.
         created_at:
           type: string
           format: date-time
@@ -9720,7 +9720,7 @@ components:
           description: Task ID
         content:
           type: string
-          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
+          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets. Use listUsers to look up profile IDs.
 
     AddTaskCommentOutput:
       type: object
@@ -9740,7 +9740,7 @@ components:
           description: Task comment ID
         content:
           type: ["string", "null"]
-          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets
+          description: Task comment content in markdown format. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id) or [@Full Name](profile_id), without formatting inside the brackets. Use listUsers to look up profile IDs.
           go.probo.inc/mcpgen/omittable: true
 
     UpdateTaskCommentOutput:

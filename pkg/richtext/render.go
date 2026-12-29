@@ -57,4 +57,13 @@ var (
 		append(markdown.Nodes(), mention.MarkdownNodes()...),
 		markdown.Marks(),
 	)
+
+	// TaskMarkdown renders task and task-comment nodes to Markdown, keeping
+	// profile mention IDs so MCP read/write round trips preserve mentions.
+	TaskMarkdown = markdown.NewRenderer(
+		DocumentSchema,
+		DocumentHTML,
+		append(markdown.Nodes(), append(attachment.MarkdownNodes(), mention.MarkdownNodesWithIDs()...)...),
+		markdown.Marks(),
+	)
 )

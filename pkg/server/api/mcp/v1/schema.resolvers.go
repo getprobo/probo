@@ -2263,6 +2263,10 @@ func (r *Resolver) AddTaskTool(ctx context.Context, req *mcp.CallToolRequest, in
 		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
 	}
 
+	if err := r.validateTaskMentions(ctx, scope, input.OrganizationID, content); err != nil {
+		return nil, types.AddTaskOutput{}, err
+	}
+
 	identity := authn.IdentityFromContext(ctx)
 
 	explicitSet := input.LinearTeamID.IsSet()
@@ -2357,6 +2361,17 @@ func (r *Resolver) UpdateTaskTool(ctx context.Context, req *mcp.CallToolRequest,
 	content, err := omittableMarkdownToProseMirrorJSON(UnwrapOmittable(input.Content))
 	if err != nil {
 		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
+	}
+
+	if contentJSON := omittableContentJSON(content); contentJSON != nil {
+		existing, err := r.task.Get(ctx, scope, input.ID)
+		if err != nil {
+			return nil, types.UpdateTaskOutput{}, fmt.Errorf("failed to update task: %w", err)
+		}
+
+		if err := r.validateTaskMentions(ctx, scope, existing.OrganizationID, contentJSON); err != nil {
+			return nil, types.UpdateTaskOutput{}, err
+		}
 	}
 
 	identity := authn.IdentityFromContext(ctx)
@@ -10001,6 +10016,21 @@ func (r *Resolver) AddTaskCommentTool(ctx context.Context, req *mcp.CallToolRequ
 		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
 	}
 
+	existingTask, err := r.task.Get(ctx, scope, input.TaskID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, types.AddTaskCommentOutput{}, fmt.Errorf("resource not found")
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load task for comment mentions", log.Error(err))
+
+		return nil, types.AddTaskCommentOutput{}, fmt.Errorf("internal server error")
+	}
+
+	if err := r.validateTaskMentions(ctx, scope, existingTask.OrganizationID, &content); err != nil {
+		return nil, types.AddTaskCommentOutput{}, err
+	}
+
 	taskComment, _, err := r.task.CreateComment(
 		ctx, scope,
 		task.CreateTaskCommentRequest{
@@ -10042,6 +10072,23 @@ func (r *Resolver) UpdateTaskCommentTool(ctx context.Context, req *mcp.CallToolR
 	content, err := omittableMarkdownToProseMirrorJSON(UnwrapOmittable(input.Content))
 	if err != nil {
 		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
+	}
+
+	if contentJSON := omittableContentJSON(content); contentJSON != nil {
+		existing, err := r.task.GetComment(ctx, scope, input.ID)
+		if err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return nil, types.UpdateTaskCommentOutput{}, fmt.Errorf("resource not found")
+			}
+
+			r.logger.ErrorCtx(ctx, "cannot load task comment for mentions", log.Error(err))
+
+			return nil, types.UpdateTaskCommentOutput{}, fmt.Errorf("internal server error")
+		}
+
+		if err := r.validateTaskMentions(ctx, scope, existing.OrganizationID, contentJSON); err != nil {
+			return nil, types.UpdateTaskCommentOutput{}, err
+		}
 	}
 
 	taskComment, err := r.task.UpdateComment(

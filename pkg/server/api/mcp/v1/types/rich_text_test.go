@@ -26,6 +26,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/richtext"
 )
 
@@ -66,5 +68,20 @@ func TestRichTextToMarkdown(t *testing.T) {
 
 		_, err := richTextToMarkdown(`{"type":"doc","content":[{"type":"unknownWidget"}]}`)
 		require.Error(t, err)
+	})
+
+	t.Run("task mention keeps profile id", func(t *testing.T) {
+		t.Parallel()
+
+		profileID := gid.New(gid.NewTenantID(), coredata.MembershipProfileEntityType).String()
+		content := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"` + profileID + `","label":"Jane Doe"}}]}]}`
+
+		plain, err := richTextToMarkdown(content)
+		require.NoError(t, err)
+		assert.Equal(t, "@Jane Doe\n", plain)
+
+		got, err := taskRichTextToMarkdown(content)
+		require.NoError(t, err)
+		assert.Equal(t, "@[Jane Doe]("+profileID+")\n", got)
 	})
 }

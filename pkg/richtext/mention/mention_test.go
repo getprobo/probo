@@ -27,6 +27,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/prosemirror/html"
@@ -43,6 +44,12 @@ var (
 		documentSchema,
 		mentionHTML,
 		append([]markdown.NodeRenderer{markdown.Doc(), markdown.Paragraph(), markdown.Text()}, MarkdownNodes()...),
+		markdown.Marks(),
+	)
+	mentionMarkdownWithIDs = markdown.NewRenderer(
+		documentSchema,
+		mentionHTML,
+		append([]markdown.NodeRenderer{markdown.Doc(), markdown.Paragraph(), markdown.Text()}, MarkdownNodesWithIDs()...),
 		markdown.Marks(),
 	)
 )
@@ -209,6 +216,47 @@ func TestRenderMarkdown_MentionEscapesLabel(t *testing.T) {
 	got, err := mentionMarkdown.Render(n)
 	require.NoError(t, err)
 	assert.Equal(t, `@\*Jane\* \[Doe\]`+"\n", got)
+}
+
+func TestRenderMarkdown_MentionWithIDs(t *testing.T) {
+	t.Parallel()
+
+	profileID := gid.New(gid.TenantID{}, coredata.MembershipProfileEntityType).String()
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hi "},{"type":"mention","attrs":{"id":"` + profileID + `","label":"Jane Doe"}}]}]}`
+
+	var n prosemirror.Node
+	require.NoError(t, json.Unmarshal([]byte(raw), &n))
+
+	got, err := mentionMarkdownWithIDs.Render(n)
+	require.NoError(t, err)
+	assert.Equal(t, "Hi @[Jane Doe]("+profileID+")\n", got)
+}
+
+func TestRenderMarkdown_MentionWithIDsEscapesLabel(t *testing.T) {
+	t.Parallel()
+
+	profileID := gid.New(gid.TenantID{}, coredata.MembershipProfileEntityType).String()
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"` + profileID + `","label":"*Jane* [Doe]"}}]}]}`
+
+	var n prosemirror.Node
+	require.NoError(t, json.Unmarshal([]byte(raw), &n))
+
+	got, err := mentionMarkdownWithIDs.Render(n)
+	require.NoError(t, err)
+	assert.Equal(t, `@[\*Jane\* \[Doe\]](`+profileID+")\n", got)
+}
+
+func TestRenderMarkdown_NonProfileMentionOmitsID(t *testing.T) {
+	t.Parallel()
+
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"profile_01HQZX","label":"Jane Doe"}}]}]}`
+
+	var n prosemirror.Node
+	require.NoError(t, json.Unmarshal([]byte(raw), &n))
+
+	got, err := mentionMarkdownWithIDs.Render(n)
+	require.NoError(t, err)
+	assert.Equal(t, "@Jane Doe\n", got)
 }
 
 func TestProfileIDs(t *testing.T) {
