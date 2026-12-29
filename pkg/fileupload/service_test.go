@@ -403,3 +403,59 @@ func TestService_DeleteExpired(t *testing.T) {
 		),
 	)
 }
+
+func TestService_DeleteExpiredWaitsForRowLock(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	token := f.create(t, time.Now().Add(time.Hour))
+	require.NoError(t, f.receive(t, token))
+
+	// Far in the past, so the sweep cannot touch uploads of other tests.
+	longAgo := time.Now().Add(-1000 * time.Hour)
+	f.expire(t, token, longAgo)
+
+	// Hold the upload's row lock, as a concurrent Complete would.
+	locked := make(chan struct{})
+	release := make(chan struct{})
+	lockDone := make(chan error, 1)
+
+	go func() {
+		lockDone <- f.pg.WithTx(
+			context.Background(),
+			func(ctx context.Context, tx pg.Tx) error {
+				upload := &coredata.FileUpload{}
+				if err := upload.LoadByHashedTokenForUpdate(ctx, tx, coredata.NewNoScope(), hash.SHA256String(token)); err != nil {
+					return err
+				}
+
+				close(locked)
+				<-release
+
+				return nil
+			},
+		)
+	}()
+
+	<-locked
+
+	gcDone := make(chan error, 1)
+
+	go func() {
+		_, err := f.service.DeleteExpired(context.Background(), longAgo.Add(time.Hour))
+		gcDone <- err
+	}()
+
+	select {
+	case err := <-gcDone:
+		t.Fatalf("DeleteExpired finished while the row was locked: %v", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	close(release)
+	require.NoError(t, <-lockDone)
+	require.NoError(t, <-gcDone)
+
+	assert.False(t, f.exists(t, token))
+	assert.Zero(t, f.objects.len(), "the staged object must be gone with the row")
+}

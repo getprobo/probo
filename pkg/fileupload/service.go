@@ -319,33 +319,75 @@ func (s *Service) DeleteExpired(ctx context.Context, before time.Time) (int, err
 			return deleted, fmt.Errorf("cannot load expired file uploads: %w", err)
 		}
 
-		for _, upload := range uploads {
-			// The object goes first: if this fails, the row survives and
-			// the next run retries. A completed upload's object belongs
-			// to its file.
-			if upload.FileKey != nil && upload.FileID == nil {
-				if err := s.fileManager.DeleteFile(ctx, storedFile(upload, *upload.FileKey)); err != nil {
-					return deleted, fmt.Errorf("cannot delete expired upload content: %w", err)
-				}
-			}
-
-			err := s.pg.WithTx(
-				ctx,
-				func(ctx context.Context, tx pg.Tx) error {
-					return upload.Delete(ctx, tx, noScope)
-				},
-			)
+		for _, candidate := range uploads {
+			removed, err := s.deleteExpired(ctx, noScope, candidate.ID, before)
 			if err != nil {
-				return deleted, fmt.Errorf("cannot delete expired file upload: %w", err)
+				return deleted, err
 			}
 
-			deleted++
+			if removed {
+				deleted++
+			}
 		}
 
 		if len(uploads) < expiredBatchSize {
 			return deleted, nil
 		}
 	}
+}
+
+// deleteExpired removes one expired upload. The row is locked and re-read
+// inside the transaction, so an upload that a concurrent Receive or Complete
+// finalised after the batch snapshot is handled from its current state, not
+// the snapshot's.
+func (s *Service) deleteExpired(
+	ctx context.Context,
+	scope coredata.Scoper,
+	uploadID gid.GID,
+	before time.Time,
+) (bool, error) {
+	deleted := false
+
+	err := s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			upload := &coredata.FileUpload{}
+
+			if err := upload.LoadByIDForUpdate(ctx, tx, scope, uploadID); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return nil
+				}
+
+				return fmt.Errorf("cannot load expired file upload: %w", err)
+			}
+
+			if !upload.ExpiresAt.Before(before) {
+				return nil
+			}
+
+			// The object goes while the row is locked: if this fails, the
+			// transaction rolls back and the next run retries. A completed
+			// upload's object belongs to its file.
+			if upload.FileKey != nil && upload.FileID == nil {
+				if err := s.fileManager.DeleteFile(ctx, storedFile(upload, *upload.FileKey)); err != nil {
+					return fmt.Errorf("cannot delete expired upload content: %w", err)
+				}
+			}
+
+			if err := upload.Delete(ctx, tx, scope); err != nil {
+				return err
+			}
+
+			deleted = true
+
+			return nil
+		},
+	)
+	if err != nil {
+		return false, err
+	}
+
+	return deleted, nil
 }
 
 func (s *Service) store(

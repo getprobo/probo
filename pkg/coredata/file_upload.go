@@ -212,6 +212,65 @@ FOR UPDATE;
 	return nil
 }
 
+// LoadByIDForUpdate loads an upload by ID and locks its row until the
+// transaction ends.
+func (u *FileUpload) LoadByIDForUpdate(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	uploadID gid.GID,
+) error {
+	q := `
+SELECT
+    id,
+    organization_id,
+    identity_id,
+    hashed_token,
+    request_fingerprint,
+    status,
+    file_name,
+    mime_type,
+    file_size,
+    sha256_digest,
+    bucket_name,
+    file_key,
+    file_id,
+    expires_at,
+    created_at,
+    updated_at
+FROM
+    file_uploads
+WHERE
+    %s
+    AND id = @upload_id
+LIMIT 1
+FOR UPDATE;
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"upload_id": uploadID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query file upload: %w", err)
+	}
+
+	upload, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[FileUpload])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect file upload: %w", err)
+	}
+
+	*u = upload
+
+	return nil
+}
+
 // LoadExpired loads up to limit uploads that expired before the given time,
 // oldest first.
 func (u *FileUploads) LoadExpired(

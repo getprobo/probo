@@ -55,3 +55,10 @@ CREATE TABLE file_uploads (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT file_uploads_hashed_token_key UNIQUE (hashed_token)
 );
+
+-- Child-side indexes for the cascading foreign keys above, and for the
+-- garbage collector's expiry scan.
+CREATE INDEX idx_file_uploads_organization_id ON file_uploads (organization_id);
+CREATE INDEX idx_file_uploads_identity_id ON file_uploads (identity_id);
+CREATE INDEX idx_file_uploads_file_id ON file_uploads (file_id);
+CREATE INDEX idx_file_uploads_expires_at ON file_uploads (expires_at);
