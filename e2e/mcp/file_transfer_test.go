@@ -96,12 +96,14 @@ func (c fileTransferClient) call(
 		params["requestState"] = requestState
 	}
 
-	body, err := json.Marshal(map[string]any{
-		"jsonrpc": "2.0",
-		"id":      1,
-		"method":  "tools/call",
-		"params":  params,
-	})
+	body, err := json.Marshal(
+		map[string]any{
+			"jsonrpc": "2.0",
+			"id":      1,
+			"method":  "tools/call",
+			"params":  params,
+		},
+	)
 	require.NoError(c.t, err)
 
 	status, header, raw := c.do(

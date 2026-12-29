@@ -44,61 +44,72 @@ func TestFilesServerCapability(t *testing.T) {
 func TestParseFilesClientCapabilities(t *testing.T) {
 	t.Parallel()
 
-	t.Run("meta with upload and download", func(t *testing.T) {
-		t.Parallel()
+	t.Run(
+		"meta with upload and download",
+		func(t *testing.T) {
+			t.Parallel()
 
-		req := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Meta: mcp.Meta{
-					ClientCapabilitiesMetaKey: map[string]any{
-						"extensions": map[string]any{
-							FilesExtensionID: map[string]any{
-								"upload":   map[string]any{},
-								"download": map[string]any{},
+			req := &mcp.CallToolRequest{
+				Params: &mcp.CallToolParamsRaw{
+					Meta: mcp.Meta{
+						ClientCapabilitiesMetaKey: map[string]any{
+							"extensions": map[string]any{
+								FilesExtensionID: map[string]any{
+									"upload":   map[string]any{},
+									"download": map[string]any{},
+								},
 							},
 						},
 					},
 				},
-			},
-		}
+			}
 
-		caps := ParseFilesClientCapabilities(req)
-		assert.True(t, caps.Supported)
-		assert.True(t, caps.Upload)
-		assert.True(t, caps.Download)
-	})
+			caps := ParseFilesClientCapabilities(req)
+			assert.True(t, caps.Supported)
+			assert.True(t, caps.Upload)
+			assert.True(t, caps.Download)
+		},
+	)
 
-	t.Run("unknown revision disables extension", func(t *testing.T) {
-		t.Parallel()
+	t.Run(
+		"unknown revision disables extension",
+		func(t *testing.T) {
+			t.Parallel()
 
-		req := &mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{
-				Meta: mcp.Meta{
-					ClientCapabilitiesMetaKey: map[string]any{
-						"extensions": map[string]any{
-							FilesExtensionID: map[string]any{
-								"upload":   map[string]any{},
-								"revision": "2099-01-01",
+			req := &mcp.CallToolRequest{
+				Params: &mcp.CallToolParamsRaw{
+					Meta: mcp.Meta{
+						ClientCapabilitiesMetaKey: map[string]any{
+							"extensions": map[string]any{
+								FilesExtensionID: map[string]any{
+									"upload":   map[string]any{},
+									"revision": "2099-01-01",
+								},
 							},
 						},
 					},
 				},
-			},
-		}
+			}
 
-		caps := ParseFilesClientCapabilities(req)
-		assert.False(t, caps.Supported)
-		assert.Equal(t, "2099-01-01", caps.Revision)
-	})
+			caps := ParseFilesClientCapabilities(req)
+			assert.False(t, caps.Supported)
+			assert.Equal(t, "2099-01-01", caps.Revision)
+		},
+	)
 
-	t.Run("missing extension", func(t *testing.T) {
-		t.Parallel()
+	t.Run(
+		"missing extension",
+		func(t *testing.T) {
+			t.Parallel()
 
-		caps := ParseFilesClientCapabilities(&mcp.CallToolRequest{
-			Params: &mcp.CallToolParamsRaw{},
-		})
-		assert.False(t, caps.Supported)
-	})
+			caps := ParseFilesClientCapabilities(
+				&mcp.CallToolRequest{
+					Params: &mcp.CallToolParamsRaw{},
+				},
+			)
+			assert.False(t, caps.Supported)
+		},
+	)
 }
 
 func TestNewUploadRequestResult(t *testing.T) {
