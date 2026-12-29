@@ -102,15 +102,17 @@ When you follow this policy, you can expect us to:
 
 ## Supported versions
 
-Only the latest release receives security updates. Probo Cloud is
-patched by Probo. If you self-host Probo, upgrade to the latest
-release to receive fixes.
+Only the latest release of the affected artifact receives security
+updates. Each published artifact has its own version; see
+[CHANGELOG.md](CHANGELOG.md) for the per-track changelogs. Probo
+Cloud is patched by Probo. If you self-host Probo, upgrade to the
+latest release of the affected artifact to receive fixes.
 
 ## Coordinated disclosure
 
 Please give us time to fix the issue before you share details
 publicly. We ask you to wait until we release a fix, or until 90
-days after we acknowledge the report, whichever comes first, unless
+days after we receive the report, whichever comes first, unless
 we agree on a different timeline.
 
 ## Safe harbor
