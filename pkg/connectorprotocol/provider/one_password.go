@@ -82,7 +82,7 @@ func onePasswordRegistration() *Registration {
 			}
 
 			if s.SCIMBridgeURL == "" {
-				return nil, fmt.Errorf("cannot create 1password driver: scim_bridge_url is required")
+				return nil, errOnePasswordSCIMBridgeURLMissing()
 			}
 
 			return drivers.NewOnePasswordDriver(c, s.SCIMBridgeURL), nil
@@ -122,4 +122,11 @@ func onePasswordInitialAccount(c *coredata.Connector) (string, string, error) {
 			return s.SCIMBridgeURL
 		},
 	)(c)
+}
+
+func errOnePasswordSCIMBridgeURLMissing() error {
+	return &drivers.SettingRejectedError{
+		Code:    drivers.OnePasswordSCIMBridgeURLMissing,
+		Message: "This 1Password connection has no SCIM bridge URL. Add a new 1Password connection with its SCIM bridge URL.",
+	}
 }

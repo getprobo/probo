@@ -50,3 +50,49 @@ func TestOnePasswordDriver(t *testing.T) {
 	assert.NotEmpty(t, r.FullName)
 	assert.NotEmpty(t, r.ExternalID)
 }
+
+func TestOnePasswordSCIMUsersURL_DropsTrailingSCIMPath(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]string{
+		"bare host":           "https://provisioning.1password.com",
+		"trailing slash":      "https://provisioning.1password.com/",
+		"hosted scim url":     "https://provisioning.1password.com/scim/v2",
+		"hosted scim url end": "https://provisioning.1password.com/scim/v2/",
+	}
+
+	for name, bridgeURL := range cases {
+		t.Run(
+			name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				u, err := OnePasswordSCIMUsersURL(bridgeURL)
+				require.NoError(t, err)
+				assert.Equal(t, "https://provisioning.1password.com/scim/v2/Users", u.String())
+			},
+		)
+	}
+
+	t.Run(
+		"keeps the query",
+		func(t *testing.T) {
+			t.Parallel()
+
+			u, err := OnePasswordSCIMUsersURL("https://scim.example.com/scim/v2?tenant=acme")
+			require.NoError(t, err)
+			assert.Equal(t, "https://scim.example.com/scim/v2/Users?tenant=acme", u.String())
+		},
+	)
+
+	t.Run(
+		"keeps an escaped path prefix",
+		func(t *testing.T) {
+			t.Parallel()
+
+			u, err := OnePasswordSCIMUsersURL("https://scim.example.com/tenant%2Facme/scim/v2")
+			require.NoError(t, err)
+			assert.Equal(t, "https://scim.example.com/tenant%2Facme/scim/v2/Users", u.String())
+		},
+	)
+}

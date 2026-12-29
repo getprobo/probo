@@ -117,6 +117,35 @@ func TestProbeFailureCodeIsSafeToLog(t *testing.T) {
 	assert.Equal(t, "gcp_403_forbidden", gcpCode)
 	assert.NotContains(t, gcpCode, "iam.gserviceaccount.com")
 	assert.Equal(t, "gcp_403", accessreview.ProbeFailureCode(gcpImpersonationDenied(http.StatusForbidden, "")))
+
+	// A token endpoint refusal keeps its status and a standard RFC 6749 code,
+	// which separate a revoked grant from our own client or a vendor outage.
+	revoked := accessreview.NewProbeError(
+		coredata.ConnectorProviderNotion,
+		fmt.Errorf("cannot refresh token: %w", &oauth2.RetrieveError{
+			Response:         &http.Response{StatusCode: http.StatusBadRequest},
+			ErrorCode:        "invalid_grant",
+			ErrorDescription: "token revoked for ada@example.com",
+		}),
+	)
+	revokedCode := accessreview.ProbeFailureCode(revoked)
+	assert.Equal(t, "token_rejected_400_invalid_grant", revokedCode)
+	assert.NotContains(t, revokedCode, "ada@example.com")
+
+	assert.Equal(t, "token_rejected_200_missing_access_token", accessreview.ProbeFailureCode(
+		&oauth2.RetrieveError{
+			Response:  &http.Response{StatusCode: http.StatusOK},
+			ErrorCode: "missing_access_token",
+		},
+	))
+
+	// Any other code is provider text, so only the status survives.
+	assert.Equal(t, "token_rejected_503", accessreview.ProbeFailureCode(
+		&oauth2.RetrieveError{
+			Response:  &http.Response{StatusCode: http.StatusServiceUnavailable},
+			ErrorCode: "temporarily down for ada@example.com",
+		},
+	))
 }
 
 // nilMatchingError reports a match while assigning a nil value, which is what

@@ -23,6 +23,7 @@ package provider_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -157,7 +158,8 @@ func TestOnePassword_NewDriver_DispatchByGrantType(t *testing.T) {
 		}
 
 		_, err := reg.NewDriver(context.Background(), httpclient.DefaultClient(httpclient.WithSSRFProtection()), conn, nil, reg.Endpoints)
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "scim_bridge_url is required")
+		rejected, ok := errors.AsType[*drivers.SettingRejectedError](err)
+		require.True(t, ok)
+		assert.Equal(t, drivers.OnePasswordSCIMBridgeURLMissing, rejected.Code)
 	})
 }
