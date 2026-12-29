@@ -80,13 +80,11 @@ spec:
                 secretKeyRef:
                   name: {{ include "probo.fullname" . }}
                   key: encryption-key
-            {{- if or .Values.probo.calendarFeedSecret .Values.probo.calendarFeedExistingSecret }}
             - name: PROBOD_CALENDAR_FEED_SECRET
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.probo.calendarFeedExistingSecret | default (include "probo.fullname" .) | quote }}
                   key: calendar-feed-secret
-            {{- end }}
             - name: PROBOD_CHROME_DP_ADDR
               value: {{ include "probo.chrome.addr" . | quote }}
             - name: PROBOD_BRANDING

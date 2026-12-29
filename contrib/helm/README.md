@@ -36,6 +36,9 @@ Configure secrets and external services with `--set` flags or a values file
 ##### Generate Secrets
 
 ```bash
+# Once per installation, in the release namespace. Reuse this Secret on upgrades.
+openssl rand -hex 32 | tr -d '\n' | kubectl create secret generic probo-signing \
+  --from-file=calendar-feed-secret=/dev/stdin
 export ENCRYPTION_KEY=$(openssl rand -base64 32)
 export COOKIE_SECRET=$(openssl rand -base64 32)
 export PASSWORD_PEPPER=$(openssl rand -base64 32)
@@ -56,6 +59,7 @@ helm dependency update ./charts/probo
 helm install my-probo ./charts/probo \
   --set probo.baseUrl="probo.example.com" \
   --set probo.encryptionKey="$ENCRYPTION_KEY" \
+  --set probo.calendarFeedExistingSecret=probo-signing \
   --set probo.auth.cookieSecret="$COOKIE_SECRET" \
   --set probo.auth.passwordPepper="$PASSWORD_PEPPER" \
   --set probo.trustAuth.tokenSecret="$TRUST_TOKEN_SECRET" \
@@ -76,6 +80,7 @@ helm install my-probo ./charts/probo \
 ```bash
 helm install my-probo ./charts/probo \
   --set probo.encryptionKey="$ENCRYPTION_KEY" \
+  --set probo.calendarFeedExistingSecret=probo-signing \
   --set probo.auth.cookieSecret="$COOKIE_SECRET" \
   --set probo.auth.passwordPepper="$PASSWORD_PEPPER" \
   --set probo.trustAuth.tokenSecret="$TRUST_TOKEN_SECRET" \
@@ -175,6 +180,7 @@ HAProxy Ingress LoadBalancer
 All deployments require:
 
 - `probo.encryptionKey` - For data encryption at rest
+- `probo.calendarFeedExistingSecret` or `probo.calendarFeedSecret` - For [calendar subscriptions](charts/probo/README.md#calendar-subscriptions), including on upgrade
 - `probo.auth.cookieSecret` - For session management
 - `probo.auth.passwordPepper` - For password hashing
 - `probo.trustAuth.tokenSecret` - For trust center tokens
@@ -208,6 +214,7 @@ See [values.yaml](charts/probo/values.yaml) for all available options.
 
 helm install my-probo ././charts/probo \
   --set probo.encryptionKey="$ENCRYPTION_KEY" \
+  --set probo.calendarFeedExistingSecret=probo-signing \
   --set probo.auth.cookieSecret="$COOKIE_SECRET" \
   --set probo.auth.passwordPepper="$PASSWORD_PEPPER" \
   --set probo.trustAuth.tokenSecret="$TRUST_TOKEN_SECRET" \
@@ -234,6 +241,7 @@ helm install my-probo ././charts/probo \
 
 helm install my-probo ././charts/probo \
   --set probo.encryptionKey="$ENCRYPTION_KEY" \
+  --set probo.calendarFeedExistingSecret=probo-signing \
   --set probo.auth.cookieSecret="$COOKIE_SECRET" \
   --set probo.auth.passwordPepper="$PASSWORD_PEPPER" \
   --set probo.trustAuth.tokenSecret="$TRUST_TOKEN_SECRET" \
@@ -261,6 +269,7 @@ helm install my-probo ././charts/probo \
 # - Prefer AWS S3/GCS/Spaces (Azure Blob via S3 proxy is not officially supported)
 helm install my-probo ././charts/probo \
   --set probo.encryptionKey="$ENCRYPTION_KEY" \
+  --set probo.calendarFeedExistingSecret=probo-signing \
   --set probo.auth.cookieSecret="$COOKIE_SECRET" \
   --set probo.auth.passwordPepper="$PASSWORD_PEPPER" \
   --set probo.trustAuth.tokenSecret="$TRUST_TOKEN_SECRET" \
@@ -291,6 +300,7 @@ helm install my-probo ././charts/probo \
 
 helm install my-probo ././charts/probo \
   --set probo.encryptionKey="$ENCRYPTION_KEY" \
+  --set probo.calendarFeedExistingSecret=probo-signing \
   --set probo.auth.cookieSecret="$COOKIE_SECRET" \
   --set probo.auth.passwordPepper="$PASSWORD_PEPPER" \
   --set probo.trustAuth.tokenSecret="$TRUST_TOKEN_SECRET" \
@@ -353,6 +363,8 @@ env:
     value: "https://app.example.com"
   - name: PROBOD_ENCRYPTION_KEY
     value: "awssm://probo/probod/encryption_key"
+  - name: PROBOD_CALENDAR_FEED_SECRET
+    value: "awssm://probo/probod/calendar_feed_secret"
   - name: PROBOD_AUTH_COOKIE_SECRET
     value: "awssm://probo/probod/cookie_secret"
   - name: PROBOD_AUTH_PASSWORD_PEPPER
@@ -382,6 +394,8 @@ env:
     value: "https://app.example.com"
   - name: PROBOD_ENCRYPTION_KEY
     value: "awsps:///probo/probod/encryption_key"
+  - name: PROBOD_CALENDAR_FEED_SECRET
+    value: "awsps:///probo/probod/calendar_feed_secret"
   - name: PROBOD_AUTH_COOKIE_SECRET
     value: "awsps:///probo/probod/cookie_secret"
   - name: PROBOD_AUTH_PASSWORD_PEPPER
@@ -475,7 +489,7 @@ regenerate the config from all `PROBOD_*` env vars.
 | metrics.serviceMonitor.relabelings                      | list    | `[]`                                               | Relabeling configs for the ServiceMonitor                                                           |
 | probo.baseUrl                                           | string  | `"probo.example.com"`                              | Public hostname where Probo will be accessible                                                      |
 | probo.encryptionKey                                     | string  | `""`                                               | **REQUIRED** Base64-encoded encryption key (generate with: openssl rand -base64 32)                 |
-| probo.calendarFeedSecret                                | string  | `""`                                               | Optional stable signer (64 lowercase hexadecimal characters); see [how to preserve existing URLs](../../cmd/probod-bootstrap/README.md#calendar-feed-signing) |
+| probo.calendarFeedSecret                                | string  | `""`                                               | **REQUIRED** unless `probo.calendarFeedExistingSecret` is set. Generate once with `openssl rand -hex 32`. |
 | probo.calendarFeedExistingSecret                        | string  | `""`                                               | Use a Secret containing `calendar-feed-secret` instead of inline values |
 | probo.oauth2.signingKey                                 | string  | `""`                                               | **REQUIRED** PEM private key for OAuth2 signing (set with --set-file)                                |
 | probo.identityFederation.enabled                                | bool    | `false`                                            | Serve the outbound OIDC issuer used to federate into customer cloud accounts                        |

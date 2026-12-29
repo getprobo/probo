@@ -110,6 +110,14 @@ if [ ! -f "${IDENTITY_FEDERATION_SIGNING_KEY_PATH}" ]; then
   chmod 600 "${IDENTITY_FEDERATION_SIGNING_KEY_PATH}"
 fi
 
+CALENDAR_FEED_SECRET_PATH=/etc/probod/calendar-feed-secret.key
+if [ ! -f "${CALENDAR_FEED_SECRET_PATH}" ]; then
+  (
+    umask 077
+    openssl rand -hex -out "${CALENDAR_FEED_SECRET_PATH}" 32
+  )
+fi
+
 # The local stack does not run a trace collector. .sandbox.env can turn it on.
 export PROBOD_TRACING_ENABLED=false
 
@@ -127,6 +135,7 @@ PROBOD_BASE_URL="http://${VM_IP}:8080" \
   PROBOD_AUTH_COOKIE_SECRET="this-is-a-secure-secret-for-cookie-signing-at-least-32-bytes" \
   PROBOD_AUTH_PASSWORD_PEPPER="this-is-a-secure-pepper-for-password-hashing-at-least-32-bytes" \
   PROBOD_ENCRYPTION_KEY="thisisnotasecretAAAAAAAAAAAAAAAAAAAAAAAAAAA=" \
+  PROBOD_CALENDAR_FEED_SECRET="${PROBOD_CALENDAR_FEED_SECRET:-$(cat "${CALENDAR_FEED_SECRET_PATH}")}" \
   PROBOD_OAUTH2_SERVER_SIGNING_KEY="$(cat "${OAUTH2_SIGNING_KEY_PATH}")" \
   PROBOD_IDENTITY_FEDERATION_ENABLED=true \
   PROBOD_IDENTITY_FEDERATION_SIGNING_KEY="$(cat "${IDENTITY_FEDERATION_SIGNING_KEY_PATH}")" \

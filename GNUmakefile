@@ -396,9 +396,10 @@ coverage-combined: coverage-report test-e2e-coverage ## Generate combined covera
 build: $(PROBOD_BIN) bin/prb bin/probod-bootstrap bin/proboctl $(PROBO_AGENT_BINS)
 
 CFG_DEV_OAUTH2_KEY       = cfg/.dev-oauth2-signing-key.pem
+CFG_DEV_CALENDAR_SECRET  = cfg/.dev-calendar-feed-secret.key
 CFG_DEV_IDENTITY_FEDERATION_KEY   = cfg/.dev-identity-federation-signing-key.pem
 CFG_DEV_ACME_ACCOUNT_KEY = cfg/.dev-acme-account-key.pem
-DEV_ENV                  = .env
+DEV_ENV                  = ./.env
 
 .PHONY: dev-config
 dev-config: cfg/dev.yaml ## Generate cfg/dev.yaml via probod-bootstrap (picks up edits to .env)
@@ -406,6 +407,10 @@ dev-config: cfg/dev.yaml ## Generate cfg/dev.yaml via probod-bootstrap (picks up
 $(CFG_DEV_OAUTH2_KEY):
 	@$(MKDIR) $(@D)
 	$(OPENSSL) genrsa -out $@ 2048
+
+$(CFG_DEV_CALENDAR_SECRET):
+	@$(MKDIR) $(@D)
+	umask 077; $(OPENSSL) rand -hex -out $@ 32
 
 # The identity federation issuer signs with its own key so that rotating the OAuth2 key
 # cannot break customer cloud access.
@@ -422,13 +427,13 @@ $(CFG_DEV_ACME_ACCOUNT_KEY):
 # Connect @rateLimit and HTTP route groups are 10 requests per 60 seconds
 # when unset. The dev budget is the largest limit YAML stores exactly
 # (2^53-1) and the largest window, in seconds, that fits in a time.Duration.
-cfg/dev.yaml: bin/probod-bootstrap $(CFG_DEV_OAUTH2_KEY) $(CFG_DEV_IDENTITY_FEDERATION_KEY) $(CFG_DEV_ACME_ACCOUNT_KEY) compose/step-ca/certs/root_ca.crt $(wildcard $(DEV_ENV))
+cfg/dev.yaml: bin/probod-bootstrap $(CFG_DEV_OAUTH2_KEY) $(CFG_DEV_CALENDAR_SECRET) $(CFG_DEV_IDENTITY_FEDERATION_KEY) $(CFG_DEV_ACME_ACCOUNT_KEY) compose/step-ca/certs/root_ca.crt $(wildcard $(DEV_ENV))
 	@$(MKDIR) $(@D)
 	set -a; \
 	PROBOD_BASE_URL=http://localhost:8080; \
 	PROBOD_API_ADDR=:8080; \
 	PROBOD_ENCRYPTION_KEY="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; \
-	PROBOD_CALENDAR_FEED_SECRET=""; \
+	PROBOD_CALENDAR_FEED_SECRET="$${PROBOD_CALENDAR_FEED_SECRET:-$$($(CAT) $(CFG_DEV_CALENDAR_SECRET))}"; \
 	PROBOD_AUTH_COOKIE_NAME=SSID; \
 	PROBOD_AUTH_COOKIE_DOMAIN=localhost; \
 	PROBOD_AUTH_COOKIE_SECRET="this-is-a-secure-secret-for-cookie-signing-at-least-32-bytes"; \

@@ -59,7 +59,7 @@ type (
 	Config struct {
 		BaseURL            string                   `json:"base-url,omitempty"`
 		EncryptionKey      string                   `json:"encryption-key"`
-		CalendarFeedSecret string                   `json:"calendar-feed-secret,omitempty"`
+		CalendarFeedSecret string                   `json:"calendar-feed-secret"`
 		Pg                 PgConfig                 `json:"pg"`
 		Api                APIConfig                `json:"api"`
 		Auth               AuthConfig               `json:"auth"`

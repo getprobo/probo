@@ -54,10 +54,6 @@ type (
 	}
 )
 
-func (s *AuditProgramService) calendarFeedSecret() string {
-	return s.svc.calendarFeedSecret
-}
-
 func (s *AuditProgramService) ExportCalendar(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -69,7 +65,7 @@ func (s *AuditProgramService) ExportCalendar(
 	}
 
 	token, err := statelesstoken.NewToken(
-		s.calendarFeedSecret(),
+		s.svc.calendarFeedSecret,
 		auditProgramCalendarFeedTokenType,
 		auditProgramCalendarFeedTokenTTL,
 		auditProgramCalendarFeedTokenData{
@@ -103,7 +99,7 @@ func (s *AuditProgramService) ExportCalendarICSByToken(
 	token string,
 ) ([]byte, string, error) {
 	payload, err := statelesstoken.ValidateToken[auditProgramCalendarFeedTokenData](
-		s.calendarFeedSecret(),
+		s.svc.calendarFeedSecret,
 		auditProgramCalendarFeedTokenType,
 		token,
 	)

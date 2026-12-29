@@ -17,10 +17,14 @@ This Helm chart deploys Probo - an open-source SOC-2 compliance platform - on Ku
 
 ### From OCI Registry
 
+First [generate the required secrets](#generate-required-secrets) or use
+your existing Secret in the release namespace.
+
 ```bash
 helm install probo oci://artifact.probo.inc/probo/probo --version <chart-version> \
   --set probo.baseUrl="probo.example.com" \
   --set probo.encryptionKey="$ENCRYPTION_KEY" \
+  --set probo.calendarFeedExistingSecret=probo-signing \
   --set probo.auth.cookieSecret="$COOKIE_SECRET" \
   --set probo.auth.passwordPepper="$PASSWORD_PEPPER" \
   --set probo.trustAuth.tokenSecret="$TRUST_TOKEN_SECRET" \
@@ -38,6 +42,9 @@ helm install probo oci://artifact.probo.inc/probo/probo --version <chart-version
 
 ```bash
 # Generate required secrets
+# Once per installation, in the release namespace. Reuse this Secret on upgrades.
+openssl rand -hex 32 | tr -d '\n' | kubectl create secret generic probo-signing \
+  --from-file=calendar-feed-secret=/dev/stdin
 export ENCRYPTION_KEY=$(openssl rand -base64 32)
 export COOKIE_SECRET=$(openssl rand -base64 32)
 export PASSWORD_PEPPER=$(openssl rand -base64 32)
@@ -70,6 +77,7 @@ echo "Save these secrets securely!"
 helm install probo . \
   --set probo.baseUrl="probo.example.com" \
   --set probo.encryptionKey="$ENCRYPTION_KEY" \
+  --set probo.calendarFeedExistingSecret=probo-signing \
   --set probo.auth.cookieSecret="$COOKIE_SECRET" \
   --set probo.auth.passwordPepper="$PASSWORD_PEPPER" \
   --set probo.trustAuth.tokenSecret="$TRUST_TOKEN_SECRET" \
@@ -113,6 +121,7 @@ ingress:
 probo:
   baseUrl: "probo.example.com"
   encryptionKey: "<secret>"
+  calendarFeedExistingSecret: probo-signing
   cors:
     allowedOrigins:
       - "https://probo.example.com"
@@ -164,6 +173,7 @@ The following parameters **must** be configured:
 | Parameter | Description |
 |-----------|-------------|
 | `probo.encryptionKey` | Base64-encoded encryption key (32+ bytes) |
+| `probo.calendarFeedExistingSecret` or `probo.calendarFeedSecret` | [Calendar feed signing secret](#calendar-subscriptions) |
 | `probo.auth.cookieSecret` | Cookie signing secret (32+ bytes) |
 | `probo.auth.passwordPepper` | Password hashing pepper (32+ bytes) |
 | `probo.trustAuth.tokenSecret` | Trust token secret (32+ bytes) |
@@ -182,16 +192,22 @@ set both keys; an empty pair is rejected when `s3.endpoint` is set.
 
 ### Calendar subscriptions
 
-Configure `probo.calendarFeedSecret` or `probo.calendarFeedExistingSecret`
-(a Secret containing `calendar-feed-secret`). With neither set, the original
-`probo.encryptionKey` is required to derive the signing secret. Before
-changing it, [pin the current signer](../../../../cmd/probod-bootstrap/README.md#calendar-feed-signing)
-and confirm an existing subscription still works.
+Before installing or upgrading, set exactly one of:
+
+- `probo.calendarFeedExistingSecret`: name of a Secret in the release
+  namespace containing the `calendar-feed-secret` key.
+- `probo.calendarFeedSecret`: the signing value itself, stored in Helm
+  release history.
+
+Reuse your dedicated secret if already set. Otherwise generate one once
+with `openssl rand -hex 32` (64 lowercase hex characters, no newline).
+Use the same value across replicas and restarts. A new signer invalidates
+old URLs; users may need to regenerate links and resubscribe after rollout.
 
 Pods read the signer at startup. If you update an external Secret in place,
 restart all Probo pods: the rollout checksum covers only the chart-managed
 Secret. Alternatively, change `probo.calendarFeedExistingSecret` to a new
-Secret name to trigger a rollout. Preserve the signing value in either case.
+Secret name to trigger a rollout.
 
 ### Secret Format Quick Reference
 

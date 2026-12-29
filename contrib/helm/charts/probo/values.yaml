@@ -190,7 +190,7 @@ probo:
   # Public hostname where Probo will be accessible
   # This should match your ingress host
   baseUrl: probo.example.com
-  # Keep the original signer for existing subscriptions. Set only one:
+  # REQUIRED: Generate once with openssl rand -hex 32. Set exactly one:
   calendarFeedSecret: "" # 64 lowercase hex characters
   calendarFeedExistingSecret: "" # Secret containing calendar-feed-secret
   # REQUIRED: Generate with openssl rand -base64 32

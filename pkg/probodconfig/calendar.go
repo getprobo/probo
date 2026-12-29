@@ -21,39 +21,16 @@
 package probodconfig
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"regexp"
-
-	"go.probo.inc/probo/pkg/crypto/cipher"
 )
 
-var feedSecret = regexp.MustCompile(`^[a-f0-9]{64}$`)
+var calendarFeedSecretPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
-// CalendarSigningSecret preserves the signing key of existing subscriptions
-// until the operator pins it independently of application encryption.
-func (c *Config) CalendarSigningSecret() (string, error) {
-	if c.CalendarFeedSecret != "" {
-		if !feedSecret.MatchString(c.CalendarFeedSecret) {
-			return "", errors.New("PROBOD_CALENDAR_FEED_SECRET must contain 64 lowercase hexadecimal characters")
-		}
-
-		return c.CalendarFeedSecret, nil
+func (c *Config) ValidateCalendarFeedSecret() error {
+	if !calendarFeedSecretPattern.MatchString(c.CalendarFeedSecret) {
+		return errors.New("probod.calendar-feed-secret (PROBOD_CALENDAR_FEED_SECRET) must contain 64 lowercase hexadecimal characters")
 	}
 
-	if c.EncryptionKey == "" {
-		return "", errors.New("PROBOD_CALENDAR_FEED_SECRET is required without PROBOD_ENCRYPTION_KEY")
-	}
-
-	var key cipher.EncryptionKey
-	if err := key.UnmarshalText([]byte(c.EncryptionKey)); err != nil {
-		return "", errors.New("invalid PROBOD_ENCRYPTION_KEY for calendar signing")
-	}
-
-	defer clear(key[:])
-
-	sum := sha256.Sum256(append([]byte("audit-program-calendar-feed:"), key[:]...))
-
-	return hex.EncodeToString(sum[:]), nil
+	return nil
 }

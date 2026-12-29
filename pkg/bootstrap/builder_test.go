@@ -108,18 +108,16 @@ func requiredEnv() map[string]string {
 	}
 }
 
-func TestBuilder_LegacyCalendarSigningSecret(t *testing.T) {
+func TestBuilder_RequiresCalendarFeedSecret(t *testing.T) {
 	t.Parallel()
 
 	env := requiredEnv()
 	delete(env, "PROBOD_CALENDAR_FEED_SECRET")
-	cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
-	require.NoError(t, err)
-	assert.Empty(t, cfg.Probod.CalendarFeedSecret)
+	_, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+	require.ErrorContains(t, err, "PROBOD_CALENDAR_FEED_SECRET")
 
-	secret, err := cfg.Probod.CalendarSigningSecret()
-	require.NoError(t, err)
-	assert.Equal(t, "47bbb005a2ea75b2632f801ba4641df50c4a64ac349bebdf8984a29ca32733d1", secret)
+	cfg := probodconfig.Config{EncryptionKey: env["PROBOD_ENCRYPTION_KEY"]}
+	assert.ErrorContains(t, cfg.ValidateCalendarFeedSecret(), "probod.calendar-feed-secret")
 }
 
 func TestBuilder_CalendarSigningSecret(t *testing.T) {
@@ -132,19 +130,11 @@ func TestBuilder_CalendarSigningSecret(t *testing.T) {
 	cfg, err := NewBuilder(resolver).Build()
 	require.NoError(t, err)
 	assert.Equal(t, resolver.smCache["feed"], cfg.Probod.CalendarFeedSecret)
-	secret, err := cfg.Probod.CalendarSigningSecret()
-	require.NoError(t, err)
-	assert.Equal(t, resolver.smCache["feed"], secret)
 
 	env["PROBOD_CALENDAR_FEED_SECRET"] = "invalid-private-value"
 	_, err = NewBuilder(NewResolver(mockEnv(env))).Build()
 	require.ErrorContains(t, err, "PROBOD_CALENDAR_FEED_SECRET")
 	assert.NotContains(t, err.Error(), "invalid-private-value")
-
-	var empty probodconfig.Config
-
-	_, err = empty.CalendarSigningSecret()
-	require.Error(t, err)
 }
 
 func TestBuilder_Build_InvalidHTTPRateLimit(t *testing.T) {
@@ -229,7 +219,7 @@ func TestBuilder_Build_MissingRequiredEnvVars(t *testing.T) {
 		{
 			name:        "all missing",
 			env:         map[string]string{},
-			wantMissing: []string{"PROBOD_ENCRYPTION_KEY", "PROBOD_AUTH_COOKIE_SECRET", "PROBOD_AUTH_PASSWORD_PEPPER", "PROBOD_OAUTH2_SERVER_SIGNING_KEY"},
+			wantMissing: []string{"PROBOD_ENCRYPTION_KEY", "PROBOD_CALENDAR_FEED_SECRET", "PROBOD_AUTH_COOKIE_SECRET", "PROBOD_AUTH_PASSWORD_PEPPER", "PROBOD_OAUTH2_SERVER_SIGNING_KEY"},
 		},
 		{
 			name: "missing oauth2 signing key",

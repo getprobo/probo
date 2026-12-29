@@ -741,7 +741,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		return nil, b.resolver.Err()
 	}
 
-	if _, err := cfg.Probod.CalendarSigningSecret(); err != nil {
+	if err := cfg.Probod.ValidateCalendarFeedSecret(); err != nil {
 		return nil, fmt.Errorf("cannot configure calendar signing: %w", err)
 	}
 
@@ -757,6 +757,7 @@ func (b *Builder) validateRequired() error {
 
 	required := []string{
 		"PROBOD_ENCRYPTION_KEY",
+		"PROBOD_CALENDAR_FEED_SECRET",
 		"PROBOD_AUTH_COOKIE_SECRET",
 		"PROBOD_AUTH_PASSWORD_PEPPER",
 	}
