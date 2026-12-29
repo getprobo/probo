@@ -122,11 +122,15 @@ func (s *Service) CreateUpload(
 				return fmt.Errorf("cannot load organization: %w", err)
 			}
 
-			return upload.Insert(ctx, tx, scope)
+			if err := upload.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert file upload: %w", err)
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
-		return "", fmt.Errorf("cannot create file upload: %w", err)
+		return "", err
 	}
 
 	return token, nil
@@ -150,11 +154,15 @@ func (s *Service) ReceiveUpload(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			return upload.LoadByHashedToken(ctx, conn, noScope, hashedToken)
+			if err := upload.LoadByHashedToken(ctx, conn, noScope, hashedToken); err != nil {
+				return uploadLoadError(err)
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
-		return uploadLoadError(err)
+		return err
 	}
 
 	if err := checkUploadReceivable(upload, identityID); err != nil {
@@ -286,11 +294,15 @@ func (s *Service) DeleteExpiredUploads(ctx context.Context, before time.Time) (i
 		err := s.pg.WithConn(
 			ctx,
 			func(ctx context.Context, conn pg.Querier) error {
-				return uploads.LoadExpired(ctx, conn, noScope, before, expiredUploadBatchSize)
+				if err := uploads.LoadExpired(ctx, conn, noScope, before, expiredUploadBatchSize); err != nil {
+					return fmt.Errorf("cannot load expired file uploads: %w", err)
+				}
+
+				return nil
 			},
 		)
 		if err != nil {
-			return deleted, fmt.Errorf("cannot load expired file uploads: %w", err)
+			return deleted, err
 		}
 
 		for _, candidate := range uploads {
@@ -349,7 +361,7 @@ func (s *Service) deleteExpiredUpload(
 			}
 
 			if err := upload.Delete(ctx, tx, scope); err != nil {
-				return err
+				return fmt.Errorf("cannot delete expired file upload: %w", err)
 			}
 
 			deleted = true
