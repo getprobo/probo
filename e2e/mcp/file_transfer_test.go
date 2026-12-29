@@ -146,7 +146,10 @@ func (c fileTransferClient) put(baseURL, path string, content []byte) int {
 		http.MethodPut,
 		baseURL+"/api/mcp/v1"+path,
 		content,
-		map[string]string{"Content-Type": "application/octet-stream"},
+		map[string]string{
+			"Content-Type":   "application/octet-stream",
+			"Sec-Fetch-Site": "cross-site",
+		},
 	)
 
 	return status
