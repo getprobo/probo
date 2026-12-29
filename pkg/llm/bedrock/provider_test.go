@@ -212,13 +212,17 @@ func TestMapUsage_CountsCachedInput(t *testing.T) {
 	want := llm.Usage{InputTokens: 305, OutputTokens: 7, CacheReadInputTokens: 200, CacheWriteInputTokens: 100}
 
 	resp, err := mapResponse(
-		&bedrockruntime.ConverseOutput{Usage: usage, StopReason: types.StopReasonEndTurn, Output: &types.ConverseOutputMemberMessage{}},
+		&bedrockruntime.ConverseOutput{
+			Usage:      usage,
+			StopReason: types.StopReasonEndTurn,
+			Output:     &types.ConverseOutputMemberMessage{Value: types.Message{Role: types.ConversationRoleAssistant}},
+		},
 		&llm.ChatCompletionRequest{Model: "anthropic.claude-opus-5-5"},
 	)
 	require.NoError(t, err)
 	assert.Equal(t, want, resp.Usage)
 
-	event, ok := (&bedrockStream{finish: llm.FinishReasonStop}).mapEvent(&types.ConverseStreamOutputMemberMetadata{
+	event, ok := (&bedrockStream{started: true, finish: llm.FinishReasonStop}).mapEvent(&types.ConverseStreamOutputMemberMetadata{
 		Value: types.ConverseStreamMetadataEvent{Usage: usage},
 	})
 	require.True(t, ok)

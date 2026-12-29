@@ -2,8 +2,8 @@ apiVersion: v2
 name: probo
 description: A Helm chart for deploying Probo - Open Source Compliance Platform
 type: application
-version: 0.38.1
-appVersion: "0.384.1"
+version: 0.38.2
+appVersion: "0.384.2"
 keywords:
   - compliance
   - soc2

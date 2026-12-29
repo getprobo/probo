@@ -442,6 +442,10 @@ func mapResponse(output *bedrockruntime.ConverseOutput, req *llm.ChatCompletionR
 		return nil, errors.New("missing Bedrock response message")
 	}
 
+	if msg.Value.Role != types.ConversationRoleAssistant {
+		return nil, errors.New("expected a Bedrock assistant message")
+	}
+
 	for _, block := range msg.Value.Content {
 		switch b := block.(type) {
 		case *types.ContentBlockMemberText:
@@ -583,6 +587,7 @@ type (
 		err         error
 		model       string
 		region      string
+		started     bool
 		modelSent   bool
 		tools       []llm.Tool
 		blocks      map[int]*streamBlock
@@ -735,6 +740,18 @@ func (s *bedrockStream) block(index *int32, start bool) *streamBlock {
 }
 
 func (s *bedrockStream) mapEvent(event types.ConverseStreamOutput) (llm.ChatCompletionStreamEvent, bool) {
+	if !s.started {
+		start, ok := event.(*types.ConverseStreamOutputMemberMessageStart)
+		if !ok || start.Value.Role != types.ConversationRoleAssistant {
+			s.err = errors.New("expected a Bedrock assistant message start")
+			return llm.ChatCompletionStreamEvent{}, false
+		}
+
+		s.started = true
+
+		return llm.ChatCompletionStreamEvent{}, false
+	}
+
 	if metadata, ok := event.(*types.ConverseStreamOutputMemberMetadata); ok {
 		if s.finish == "" || s.metadata || metadata.Value.Usage == nil {
 			s.err = errors.New("invalid Bedrock stream metadata")
@@ -796,6 +813,8 @@ func (s *bedrockStream) mapEvent(event types.ConverseStreamOutput) (llm.ChatComp
 		}
 
 		s.finish = mapStopReason(e.Value.StopReason)
+	default:
+		s.err = fmt.Errorf("unrecognized or out-of-order Bedrock event %T", event)
 	}
 
 	return llm.ChatCompletionStreamEvent{}, false

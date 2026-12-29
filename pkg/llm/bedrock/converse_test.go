@@ -234,7 +234,7 @@ func TestBuildMessages_ParallelToolsWithThinking(t *testing.T) {
 func TestBedrockStream_ThinkingAndInvalidToolInput(t *testing.T) {
 	t.Parallel()
 
-	s := &bedrockStream{}
+	s := &bedrockStream{started: true}
 	event, ok := s.mapEvent(
 		&types.ConverseStreamOutputMemberContentBlockDelta{
 			Value: types.ContentBlockDeltaEvent{

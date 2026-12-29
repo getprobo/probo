@@ -47,6 +47,16 @@ type toolTurn struct {
 	reuseIndex  bool
 	interleaved bool
 	omitUsage   bool
+	wrongRole   bool
+	omitStart   bool
+}
+
+func (turn toolTurn) role() string {
+	if turn.wrongRole {
+		return "user"
+	}
+
+	return "assistant"
 }
 
 func (turn toolTurn) writeStream(t *testing.T, w http.ResponseWriter, first bool) {
@@ -66,7 +76,9 @@ func (turn toolTurn) writeStream(t *testing.T, w http.ResponseWriter, first bool
 		assert.NoError(t, encoder.Encode(w, msg))
 	}
 
-	emit("messageStart", `{"role":"assistant"}`)
+	if !turn.omitStart {
+		emit("messageStart", fmt.Sprintf(`{"role":%q}`, turn.role()))
+	}
 
 	if first {
 		start := func(index int, id, name string) {
@@ -121,11 +133,11 @@ func (turn toolTurn) writeReply(t *testing.T, w http.ResponseWriter, first bool)
 
 	_, err := fmt.Fprintf(
 		w,
-		`{"output":{"message":{"role":"assistant","content":[
+		`{"output":{"message":{"role":%q,"content":[
 			{"toolUse":{"toolUseId":"one","name":"lookup","input":{"city":"Boston"}}},
 			{"toolUse":{"toolUseId":%q,"name":%q,"input":%s}}
 		]}},"stopReason":"tool_use"}`,
-		turn.secondID, turn.secondName, turn.secondInput,
+		turn.role(), turn.secondID, turn.secondName, turn.secondInput,
 	)
 	assert.NoError(t, err)
 }
@@ -145,6 +157,8 @@ func TestProvider_ToolTurn(t *testing.T) {
 		{name: "duplicate ID", turn: toolTurn{secondID: "one", secondName: "lookup", secondInput: `{"city":"Paris"}`}},
 		{name: "closed index", turn: toolTurn{secondID: "two", secondName: "lookup", secondInput: `{"city":"Paris"}`, reuseIndex: true}, streamOnly: true},
 		{name: "missing metadata", turn: toolTurn{secondID: "two", secondName: "lookup", secondInput: `{"city":"Paris"}`, omitUsage: true}, streamOnly: true},
+		{name: "user role", turn: toolTurn{secondID: "two", secondName: "lookup", secondInput: `{"city":"Paris"}`, wrongRole: true}},
+		{name: "missing start", turn: toolTurn{secondID: "two", secondName: "lookup", secondInput: `{"city":"Paris"}`, omitStart: true}, streamOnly: true},
 		{name: "reverse stop order", turn: toolTurn{secondID: "two", secondName: "lookup", secondInput: `{"city":"Paris"}`, interleaved: true}, streamOnly: true, valid: true},
 	} {
 		for _, stream := range []bool{false, true} {

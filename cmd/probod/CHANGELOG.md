@@ -16,6 +16,7 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 - Bedrock agents check every requested tool and its arguments before
   starting a batch. Streamed calls wait for the full reply and usage.
+- Require an assistant reply from Bedrock before accepting text or tools.
 
 ## [0.383.0] - 2026-12-29
 
