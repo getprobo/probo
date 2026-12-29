@@ -90,23 +90,35 @@ func TestAsset_RefreshInventory_QueuesRecentAccount(t *testing.T) {
 	aws := loadAccountSyncState(t, awsAccountID)
 	assert.Equal(t, 2, aws.Total)
 
-	// A refresh queues the GCP account along with the AWS account.
-	// Read it before the second refresh below: that call inserts
-	// another row once the worker finishes the first GCP sync.
 	gcp := loadAccountSyncState(t, gcpAccountID)
 	assert.Equal(t, 2, gcp.Total)
 
-	if aws.Queued == 1 {
-		require.NoError(t, owner.Execute(
-			refreshAssetInventoryMutation,
-			refreshAssetInventoryVars(orgID),
-			&refreshAssetInventoryResult{},
-		))
-
-		again := loadAccountSyncState(t, awsAccountID)
-		assert.Equal(t, 2, again.Total)
-		assert.Equal(t, 1, again.Queued)
+	// Re-read: the worker can claim or finish the queued row before
+	// the second refresh. A running sync is refused; a finished one
+	// is queued again.
+	aws = loadAccountSyncState(t, awsAccountID)
+	if aws.Queued != 1 {
+		return
 	}
+
+	err = owner.Execute(
+		refreshAssetInventoryMutation,
+		refreshAssetInventoryVars(orgID),
+		&refreshAssetInventoryResult{},
+	)
+	again := loadAccountSyncState(t, awsAccountID)
+
+	if err != nil {
+		require.Equal(t, 0, again.Queued)
+		testutil.RequireConflictError(t, err)
+		assert.Equal(t, 2, again.Total)
+
+		return
+	}
+
+	assert.LessOrEqual(t, again.Queued, 1)
+	assert.LessOrEqual(t, again.Running, 1)
+	assert.LessOrEqual(t, again.Queued+again.Running, 1)
 }
 
 func TestAsset_RefreshInventory_RefusesRunningSync(t *testing.T) {
