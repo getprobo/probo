@@ -47,11 +47,6 @@ func (s *Service) SaveFile(
 	scope coredata.Scoper,
 	req SaveFileRequest,
 ) (*coredata.File, error) {
-	key, err := uuid.NewV7()
-	if err != nil {
-		return nil, fmt.Errorf("cannot generate object key: %w", err)
-	}
-
 	now := time.Now()
 	file := &coredata.File{
 		ID:             gid.New(scope.GetTenantID(), coredata.FileEntityType),
@@ -59,18 +54,20 @@ func (s *Service) SaveFile(
 		BucketName:     s.bucket,
 		MimeType:       req.MimeType,
 		FileName:       req.FileName,
-		FileKey:        key.String(),
+		FileKey:        uuid.MustNewV7().String(),
 		Visibility:     coredata.FileVisibilityPrivate,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
 
-	file.FileSize, err = s.PutFile(ctx, file, req.Content, fileMetadata(req.OrganizationID))
+	size, err := s.PutFile(ctx, file, req.Content, fileMetadata(req.OrganizationID))
 	if err != nil {
 		s.deleteUnreferencedObject(ctx, file)
 
 		return nil, fmt.Errorf("cannot store file: %w", err)
 	}
+
+	file.FileSize = size
 
 	err = s.pg.WithTx(
 		ctx,

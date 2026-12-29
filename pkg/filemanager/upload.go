@@ -158,12 +158,7 @@ func (s *Service) ReceiveUpload(
 
 	// Each attempt writes its own object. A shared key would let a slow
 	// duplicate request overwrite bytes that were already verified.
-	key, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("cannot generate object key: %w", err)
-	}
-
-	object := uploadedFile(upload, key.String())
+	object := uploadedFile(upload, uuid.MustNewV7().String())
 
 	if err := s.storeUpload(ctx, upload, object, body); err != nil {
 		s.deleteUnreferencedObject(ctx, object)
