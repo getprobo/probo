@@ -55,13 +55,6 @@ const (
 	maxFileIDLength            = 128
 )
 
-var (
-	errUploadNotFound     = errors.New("upload state not found or expired")
-	errUploadNotReady     = errors.New("file has not been uploaded to target yet")
-	errUploadInProgress   = errors.New("upload finalization already in progress")
-	errUploadArgsMismatch = errors.New("retry arguments do not match original upload request")
-)
-
 type (
 	uploadFileTransferArgs struct {
 		OrganizationID gid.GID            `json:"organization_id"`
@@ -77,6 +70,7 @@ type (
 		mimeType       string
 		expectedSize   int64
 		expectedDigest *mcpfiles.FileDigest
+		stagingKey     string
 		expiresAt      time.Time
 		uploaded       bool
 		finalizing     bool
@@ -84,7 +78,29 @@ type (
 		completed      *types.UploadFileOutput
 	}
 
-	fileTransferStore struct {
+	fileTransferStore interface {
+		create(ctx context.Context, entry *pendingFileUpload) (string, error)
+		storePayload(ctx context.Context, token string, identityID gid.GID, payload []byte) error
+		claimForFinalization(
+			ctx context.Context,
+			token string,
+			identityID gid.GID,
+			orgID gid.GID,
+			fileID string,
+			fileName string,
+			mimeType string,
+			size int64,
+			digest *mcpfiles.FileDigest,
+		) (entry *pendingFileUpload, completed *types.UploadFileOutput, err error)
+		releaseFinalization(ctx context.Context, token string)
+		markCompleted(ctx context.Context, token string, stagingKey string, out types.UploadFileOutput)
+	}
+
+	proboFileTransferStore struct {
+		files *probo.FileService
+	}
+
+	memoryFileTransferStore struct {
 		mu      sync.Mutex
 		uploads map[string]*pendingFileUpload
 	}
@@ -97,13 +113,144 @@ type (
 	}
 )
 
-func newFileTransferStore() *fileTransferStore {
-	return &fileTransferStore{
+var (
+	_ fileTransferStore = (*proboFileTransferStore)(nil)
+	_ fileTransferStore = (*memoryFileTransferStore)(nil)
+)
+
+func newProboFileTransferStore(svc *probo.Service) *proboFileTransferStore {
+	return &proboFileTransferStore{files: svc.Files}
+}
+
+func (s *proboFileTransferStore) create(ctx context.Context, entry *pendingFileUpload) (string, error) {
+	var digestAlg, digestVal *string
+	if entry.expectedDigest != nil {
+		digestAlg = &entry.expectedDigest.Algorithm
+		digestVal = &entry.expectedDigest.Value
+	}
+
+	return s.files.CreateMCPUpload(
+		ctx,
+		probo.MCPUploadCreateRequest{
+			IdentityID:      entry.identityID,
+			OrganizationID:  entry.organizationID,
+			FileID:          entry.fileID,
+			FileName:        entry.fileName,
+			MIMEType:        entry.mimeType,
+			ExpectedSize:    entry.expectedSize,
+			DigestAlgorithm: digestAlg,
+			DigestValue:     digestVal,
+			ExpiresAt:       entry.expiresAt,
+		},
+	)
+}
+
+func (s *proboFileTransferStore) storePayload(
+	ctx context.Context,
+	token string,
+	identityID gid.GID,
+	payload []byte,
+) error {
+	return s.files.StageMCPUploadPayload(
+		ctx,
+		token,
+		identityID,
+		payload,
+		func(data []byte, alg, val *string) error {
+			if alg == nil || val == nil {
+				return nil
+			}
+
+			return verifyFileDigest(data, &mcpfiles.FileDigest{Algorithm: *alg, Value: *val})
+		},
+	)
+}
+
+func (s *proboFileTransferStore) claimForFinalization(
+	ctx context.Context,
+	token string,
+	identityID gid.GID,
+	orgID gid.GID,
+	fileID string,
+	fileName string,
+	mimeType string,
+	size int64,
+	digest *mcpfiles.FileDigest,
+) (*pendingFileUpload, *types.UploadFileOutput, error) {
+	var digestAlg, digestVal *string
+	if digest != nil {
+		digestAlg = &digest.Algorithm
+		digestVal = &digest.Value
+	}
+
+	rec, completed, payload, err := s.files.ClaimMCPUploadForFinalization(
+		ctx,
+		token,
+		identityID,
+		orgID,
+		fileID,
+		fileName,
+		mimeType,
+		size,
+		digestAlg,
+		digestVal,
+	)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if completed != nil {
+		return nil, &types.UploadFileOutput{
+			ID:       completed.ID,
+			FileName: completed.FileName,
+			MimeType: completed.MIMEType,
+			Size:     completed.Size,
+		}, nil
+	}
+
+	return &pendingFileUpload{
+		token:          rec.Token,
+		identityID:     rec.IdentityID,
+		organizationID: rec.OrganizationID,
+		fileID:         rec.FileID,
+		fileName:       rec.FileName,
+		mimeType:       rec.MIMEType,
+		expectedSize:   rec.ExpectedSize,
+		stagingKey:     rec.StagingKey,
+		payload:        payload,
+	}, nil, nil
+}
+
+func (s *proboFileTransferStore) releaseFinalization(ctx context.Context, token string) {
+	_ = s.files.ReleaseMCPUploadFinalization(ctx, token)
+}
+
+func (s *proboFileTransferStore) markCompleted(
+	ctx context.Context,
+	token string,
+	stagingKey string,
+	out types.UploadFileOutput,
+) {
+	_ = s.files.MarkMCPUploadCompleted(
+		ctx,
+		token,
+		stagingKey,
+		probo.MCPUploadCompleted{
+			ID:       out.ID,
+			FileName: out.FileName,
+			MIMEType: out.MimeType,
+			Size:     out.Size,
+		},
+	)
+}
+
+func newMemoryFileTransferStore() *memoryFileTransferStore {
+	return &memoryFileTransferStore{
 		uploads: make(map[string]*pendingFileUpload),
 	}
 }
 
-func (s *fileTransferStore) create(entry *pendingFileUpload) (string, error) {
+func (s *memoryFileTransferStore) create(_ context.Context, entry *pendingFileUpload) (string, error) {
 	buf := make([]byte, 32)
 	if _, err := rand.Read(buf); err != nil {
 		return "", fmt.Errorf("cannot generate upload token: %w", err)
@@ -121,7 +268,7 @@ func (s *fileTransferStore) create(entry *pendingFileUpload) (string, error) {
 	return token, nil
 }
 
-func (s *fileTransferStore) get(token string, identityID gid.GID) (*pendingFileUpload, bool) {
+func (s *memoryFileTransferStore) get(token string, identityID gid.GID) (*pendingFileUpload, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -137,7 +284,12 @@ func (s *fileTransferStore) get(token string, identityID gid.GID) (*pendingFileU
 	return &cp, true
 }
 
-func (s *fileTransferStore) storePayload(token string, identityID gid.GID, payload []byte) error {
+func (s *memoryFileTransferStore) storePayload(
+	_ context.Context,
+	token string,
+	identityID gid.GID,
+	payload []byte,
+) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -145,11 +297,11 @@ func (s *fileTransferStore) storePayload(token string, identityID gid.GID, paylo
 
 	entry, ok := s.uploads[token]
 	if !ok || entry.identityID != identityID {
-		return fmt.Errorf("upload target not found or expired")
+		return probo.ErrMCPUploadNotFound
 	}
 
 	if entry.finalizing || entry.completed != nil {
-		return fmt.Errorf("upload target has already been consumed")
+		return probo.ErrMCPUploadConsumed
 	}
 
 	if entry.expectedSize > 0 && int64(len(payload)) != entry.expectedSize {
@@ -166,7 +318,8 @@ func (s *fileTransferStore) storePayload(token string, identityID gid.GID, paylo
 	return nil
 }
 
-func (s *fileTransferStore) claimForFinalization(
+func (s *memoryFileTransferStore) claimForFinalization(
+	_ context.Context,
 	token string,
 	identityID gid.GID,
 	orgID gid.GID,
@@ -175,7 +328,7 @@ func (s *fileTransferStore) claimForFinalization(
 	mimeType string,
 	size int64,
 	digest *mcpfiles.FileDigest,
-) (entry *pendingFileUpload, completed *types.UploadFileOutput, err error) {
+) (*pendingFileUpload, *types.UploadFileOutput, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -183,11 +336,11 @@ func (s *fileTransferStore) claimForFinalization(
 
 	stored, ok := s.uploads[token]
 	if !ok || stored.identityID != identityID {
-		return nil, nil, errUploadNotFound
+		return nil, nil, probo.ErrMCPUploadNotFound
 	}
 
 	if !matchesPendingUpload(stored, orgID, fileID, fileName, mimeType, size, digest) {
-		return nil, nil, errUploadArgsMismatch
+		return nil, nil, probo.ErrMCPUploadArgsMismatch
 	}
 
 	if stored.completed != nil {
@@ -197,11 +350,11 @@ func (s *fileTransferStore) claimForFinalization(
 	}
 
 	if stored.finalizing {
-		return nil, nil, errUploadInProgress
+		return nil, nil, probo.ErrMCPUploadInProgress
 	}
 
 	if !stored.uploaded {
-		return nil, nil, errUploadNotReady
+		return nil, nil, probo.ErrMCPUploadNotReady
 	}
 
 	stored.finalizing = true
@@ -210,7 +363,7 @@ func (s *fileTransferStore) claimForFinalization(
 	return &cp, nil, nil
 }
 
-func (s *fileTransferStore) releaseFinalization(token string) {
+func (s *memoryFileTransferStore) releaseFinalization(_ context.Context, token string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -219,7 +372,12 @@ func (s *fileTransferStore) releaseFinalization(token string) {
 	}
 }
 
-func (s *fileTransferStore) markCompleted(token string, out types.UploadFileOutput) {
+func (s *memoryFileTransferStore) markCompleted(
+	_ context.Context,
+	token string,
+	_ string,
+	out types.UploadFileOutput,
+) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -230,7 +388,7 @@ func (s *fileTransferStore) markCompleted(token string, out types.UploadFileOutp
 	}
 }
 
-func (s *fileTransferStore) pruneLocked(now time.Time) {
+func (s *memoryFileTransferStore) pruneLocked(now time.Time) {
 	for k, v := range s.uploads {
 		if now.After(v.expiresAt) {
 			delete(s.uploads, k)
@@ -273,7 +431,7 @@ func equalFileDigest(a, b *mcpfiles.FileDigest) bool {
 func registerFileTransferTool(
 	srv *mcp.Server,
 	r *Resolver,
-	store *fileTransferStore,
+	store fileTransferStore,
 	allowOOB bool,
 ) {
 	deps := fileTransferDeps{
@@ -316,7 +474,7 @@ func registerFileTransferTool(
 func handleUploadFileTransfer(
 	ctx context.Context,
 	req *mcp.CallToolRequest,
-	store *fileTransferStore,
+	store fileTransferStore,
 	deps fileTransferDeps,
 ) (*mcp.CallToolResult, error) {
 	identity := authn.IdentityFromContext(ctx)
@@ -358,6 +516,7 @@ func handleUploadFileTransfer(
 	// Retry after out-of-band upload.
 	if req.Params.RequestState != "" {
 		entry, completed, err := store.claimForFinalization(
+			ctx,
 			req.Params.RequestState,
 			identity.ID,
 			args.OrganizationID,
@@ -377,19 +536,19 @@ func handleUploadFileTransfer(
 
 		scope, err := deps.authorize(ctx, entry.organizationID)
 		if err != nil {
-			store.releaseFinalization(req.Params.RequestState)
+			store.releaseFinalization(ctx, req.Params.RequestState)
 
 			return toolErrorResult(err.Error()), nil
 		}
 
 		out, err := deps.saveFile(ctx, scope, entry.organizationID, entry.fileName, entry.mimeType, entry.payload)
 		if err != nil {
-			store.releaseFinalization(req.Params.RequestState)
+			store.releaseFinalization(ctx, req.Params.RequestState)
 
 			return toolErrorResult(err.Error()), nil
 		}
 
-		store.markCompleted(req.Params.RequestState, out)
+		store.markCompleted(ctx, req.Params.RequestState, entry.stagingKey, out)
 
 		return uploadOutputResult(out)
 	}
@@ -432,16 +591,19 @@ func handleUploadFileTransfer(
 
 	expiresAt := time.Now().Add(mcpFilesUploadTTL)
 
-	token, err := store.create(&pendingFileUpload{
-		identityID:     identity.ID,
-		organizationID: args.OrganizationID,
-		fileID:         fileID,
-		fileName:       fileName,
-		mimeType:       mimeType,
-		expectedSize:   args.File.Size,
-		expectedDigest: args.File.Digest,
-		expiresAt:      expiresAt,
-	})
+	token, err := store.create(
+		ctx,
+		&pendingFileUpload{
+			identityID:     identity.ID,
+			organizationID: args.OrganizationID,
+			fileID:         fileID,
+			fileName:       fileName,
+			mimeType:       mimeType,
+			expectedSize:   args.File.Size,
+			expectedDigest: args.File.Digest,
+			expiresAt:      expiresAt,
+		},
+	)
 	if err != nil {
 		deps.logError(ctx, "cannot create pending file upload", err)
 
@@ -502,7 +664,7 @@ func (r *Resolver) saveUploadedFile(
 	}, nil
 }
 
-func handleFileUploadHTTP(store *fileTransferStore) http.HandlerFunc {
+func handleFileUploadHTTP(store fileTransferStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		identity := authn.IdentityFromContext(req.Context())
 		if identity == nil {
@@ -533,7 +695,7 @@ func handleFileUploadHTTP(store *fileTransferStore) http.HandlerFunc {
 			return
 		}
 
-		if err := store.storePayload(token, identity.ID, payload); err != nil {
+		if err := store.storePayload(req.Context(), token, identity.ID, payload); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 
 			return

@@ -132,9 +132,7 @@ func NewMux(
 		Resources: &mcp.ResourceCapabilities{ListChanged: false},
 	}
 	capabilities.AddExtension(skills.ExtensionID, nil)
-	// Advertise inline-only until out-of-band staging is backed
-	// by shared storage across replicas.
-	capabilities.AddExtension(mcpfiles.FilesExtensionID, mcpfiles.FilesServerCapability(false, mcpFilesMaxInlineBytes))
+	capabilities.AddExtension(mcpfiles.FilesExtensionID, mcpfiles.FilesServerCapability(true, mcpFilesMaxInlineBytes))
 
 	mcpServer := server.New(
 		resolver,
@@ -150,8 +148,8 @@ func NewMux(
 
 	configureFeedbackTool(mcpServer, feedback)
 
-	fileTransfers := newFileTransferStore()
-	registerFileTransferTool(mcpServer, resolver, fileTransfers, false)
+	fileTransfers := newProboFileTransferStore(proboSvc)
+	registerFileTransferTool(mcpServer, resolver, fileTransfers, true)
 
 	mcpServer.AddReceivingMiddleware(mcpx.LoggingMiddleware(logger))
 	mcpServer.AddReceivingMiddleware(mcpx.ListToolsCacheMiddleware(5 * time.Minute))

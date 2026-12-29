@@ -59,31 +59,34 @@ func TestFileTransferStore(t *testing.T) {
 		Value:     base64.RawURLEncoding.EncodeToString(sum[:]),
 	}
 
-	store := newFileTransferStore()
-	token, err := store.create(&pendingFileUpload{
-		identityID:     identityID,
-		organizationID: orgID,
-		fileID:         "file-1",
-		fileName:       "hello.txt",
-		mimeType:       "text/plain",
-		expectedSize:   int64(len(payload)),
-		expectedDigest: digest,
-		expiresAt:      time.Now().Add(time.Minute),
-	})
+	store := newMemoryFileTransferStore()
+	token, err := store.create(
+		context.Background(),
+		&pendingFileUpload{
+			identityID:     identityID,
+			organizationID: orgID,
+			fileID:         "file-1",
+			fileName:       "hello.txt",
+			mimeType:       "text/plain",
+			expectedSize:   int64(len(payload)),
+			expectedDigest: digest,
+			expiresAt:      time.Now().Add(time.Minute),
+		},
+	)
 	require.NoError(t, err)
 	require.NotEmpty(t, token)
 
 	_, ok := store.get(token, otherIdentityID)
 	assert.False(t, ok, "other identity must not see pending upload")
 
-	err = store.storePayload(token, identityID, []byte("wrong"))
+	err = store.storePayload(context.Background(), token, identityID, []byte("wrong"))
 	assert.ErrorContains(t, err, "does not match declared size")
 
 	// Same-size incorrect payload must fail digest enforcement.
-	err = store.storePayload(token, identityID, []byte("HELLO WORLD"))
+	err = store.storePayload(context.Background(), token, identityID, []byte("HELLO WORLD"))
 	assert.ErrorContains(t, err, "digest mismatch")
 
-	err = store.storePayload(token, identityID, payload)
+	err = store.storePayload(context.Background(), token, identityID, payload)
 	require.NoError(t, err)
 
 	entry, ok := store.get(token, identityID)
@@ -97,7 +100,7 @@ func TestFileTransferStore(t *testing.T) {
 		MimeType: "text/plain",
 		Size:     len(payload),
 	}
-	store.markCompleted(token, out)
+	store.markCompleted(context.Background(), token, "", out)
 
 	entry, ok = store.get(token, identityID)
 	require.True(t, ok)
@@ -114,16 +117,19 @@ func TestHandleFileUploadHTTP(t *testing.T) {
 	orgID := gid.New(tenantID, coredata.OrganizationEntityType)
 	payload := []byte("pdf-bytes")
 
-	store := newFileTransferStore()
-	token, err := store.create(&pendingFileUpload{
-		identityID:     identityID,
-		organizationID: orgID,
-		fileID:         "file-1",
-		fileName:       "doc.pdf",
-		mimeType:       "application/pdf",
-		expectedSize:   int64(len(payload)),
-		expiresAt:      time.Now().Add(time.Minute),
-	})
+	store := newMemoryFileTransferStore()
+	token, err := store.create(
+		context.Background(),
+		&pendingFileUpload{
+			identityID:     identityID,
+			organizationID: orgID,
+			fileID:         "file-1",
+			fileName:       "doc.pdf",
+			mimeType:       "application/pdf",
+			expectedSize:   int64(len(payload)),
+			expiresAt:      time.Now().Add(time.Minute),
+		},
+	)
 	require.NoError(t, err)
 
 	r := chi.NewMux()
@@ -241,7 +247,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 			},
 		}
 
-		res, err := handleUploadFileTransfer(authedCtx, req, newFileTransferStore(), deps)
+		res, err := handleUploadFileTransfer(authedCtx, req, newMemoryFileTransferStore(), deps)
 		require.NoError(t, err)
 		require.NotNil(t, res)
 		assert.False(t, res.IsError)
@@ -275,7 +281,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 			},
 		}
 
-		res, err := handleUploadFileTransfer(authedCtx, req, newFileTransferStore(), deps)
+		res, err := handleUploadFileTransfer(authedCtx, req, newMemoryFileTransferStore(), deps)
 		require.NoError(t, err)
 		require.NotNil(t, res)
 		assert.False(t, res.IsError)
@@ -301,7 +307,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 			},
 		}
 
-		res, err := handleUploadFileTransfer(authedCtx, req, newFileTransferStore(), deps)
+		res, err := handleUploadFileTransfer(authedCtx, req, newMemoryFileTransferStore(), deps)
 		require.NoError(t, err)
 		assert.True(t, res.IsError)
 	})
@@ -325,7 +331,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 			},
 		}
 
-		res, err := handleUploadFileTransfer(authedCtx, req, newFileTransferStore(), deps)
+		res, err := handleUploadFileTransfer(authedCtx, req, newMemoryFileTransferStore(), deps)
 		require.NoError(t, err)
 		assert.True(t, res.IsError)
 	})
@@ -333,7 +339,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 	t.Run("out-of-band upload flow enforces argument binding and atomic finalization", func(t *testing.T) {
 		t.Parallel()
 
-		store := newFileTransferStore()
+		store := newMemoryFileTransferStore()
 		payload := []byte("large-file-payload")
 		sum := sha256.Sum256(payload)
 		digest := &mcpfiles.FileDigest{
@@ -393,7 +399,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 		assert.Equal(t, "file-oob", meta.Uploads[0].FileID)
 		assert.Equal(t, "/uploads/"+token, meta.Uploads[0].Path)
 
-		require.NoError(t, store.storePayload(token, identityID, payload))
+		require.NoError(t, store.storePayload(context.Background(), token, identityID, payload))
 
 		// Retry with a different organization_id must be rejected.
 		tamperedArgs := origArgs
