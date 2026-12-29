@@ -193,7 +193,6 @@ const (
 	AccessSourceSyncRunEntityType                    uint16 = 161
 	AccessInventorySettingsEntityType                uint16 = 162
 	AccessInventoryProviderSyncConfigEntityType      uint16 = 163
-	FileUploadEntityType                             uint16 = 164
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -492,8 +491,6 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &AccessInventorySettings{ID: id}, true
 	case AccessInventoryProviderSyncConfigEntityType:
 		return &AccessInventoryProviderSyncConfig{ID: id}, true
-	case FileUploadEntityType:
-		return &FileUpload{ID: id}, true
 	default:
 		return nil, false
 	}

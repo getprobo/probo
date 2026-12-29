@@ -30,15 +30,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/gid"
-	"go.probo.inc/probo/pkg/iam/policy"
 )
 
 type (
 	// FileUpload is a file whose bytes arrive separately from the request
 	// that asked for them. FileKey is set once the bytes are stored, and
-	// FileID once the upload has become a File.
+	// FileID once the upload has become a File. It is internal staging state,
+	// identified by its hashed token, so it has no GID or entity type.
 	FileUpload struct {
-		ID                 gid.GID          `db:"id"`
 		OrganizationID     gid.GID          `db:"organization_id"`
 		IdentityID         gid.GID          `db:"identity_id"`
 		HashedToken        []byte           `db:"hashed_token"`
@@ -59,46 +58,6 @@ type (
 	FileUploads []*FileUpload
 )
 
-// AuthorizationAttributes returns the authorization attributes for policy evaluation.
-func (u *FileUpload) AuthorizationAttributes(
-	ctx context.Context,
-	conn pg.Querier,
-	resourceIDs []gid.GID,
-) (policy.AttributesByID, error) {
-	q := `SELECT id, organization_id FROM file_uploads WHERE id = ANY(@resource_ids::text[])`
-
-	args := pgx.StrictNamedArgs{
-		"resource_ids": resourceIDs,
-	}
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return nil, fmt.Errorf("cannot query authorization attributes: %w", err)
-	}
-
-	defer rows.Close()
-
-	attrsByID := make(policy.AttributesByID)
-
-	for rows.Next() {
-		var id, organizationID gid.GID
-
-		if err := rows.Scan(&id, &organizationID); err != nil {
-			return nil, fmt.Errorf("cannot scan authorization attributes: %w", err)
-		}
-
-		attrsByID[id] = policy.Attributes{
-			"organization_id": organizationID.String(),
-		}
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("cannot iterate authorization attributes: %w", err)
-	}
-
-	return attrsByID, nil
-}
-
 func (u *FileUpload) LoadByHashedToken(
 	ctx context.Context,
 	conn pg.Querier,
@@ -107,7 +66,6 @@ func (u *FileUpload) LoadByHashedToken(
 ) error {
 	q := `
 SELECT
-    id,
     organization_id,
     identity_id,
     hashed_token,
@@ -163,7 +121,6 @@ func (u *FileUpload) LoadByHashedTokenForUpdate(
 ) error {
 	q := `
 SELECT
-    id,
     organization_id,
     identity_id,
     hashed_token,
@@ -212,65 +169,6 @@ FOR UPDATE;
 	return nil
 }
 
-// LoadByIDForUpdate loads an upload by ID and locks its row until the
-// transaction ends.
-func (u *FileUpload) LoadByIDForUpdate(
-	ctx context.Context,
-	conn pg.Tx,
-	scope Scoper,
-	uploadID gid.GID,
-) error {
-	q := `
-SELECT
-    id,
-    organization_id,
-    identity_id,
-    hashed_token,
-    request_fingerprint,
-    status,
-    file_name,
-    mime_type,
-    file_size,
-    sha256_digest,
-    bucket_name,
-    file_key,
-    file_id,
-    expires_at,
-    created_at,
-    updated_at
-FROM
-    file_uploads
-WHERE
-    %s
-    AND id = @upload_id
-LIMIT 1
-FOR UPDATE;
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.StrictNamedArgs{"upload_id": uploadID}
-	maps.Copy(args, scope.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query file upload: %w", err)
-	}
-
-	upload, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[FileUpload])
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrResourceNotFound
-		}
-
-		return fmt.Errorf("cannot collect file upload: %w", err)
-	}
-
-	*u = upload
-
-	return nil
-}
-
 // LoadExpired loads up to limit uploads that expired before the given time,
 // oldest first.
 func (u *FileUploads) LoadExpired(
@@ -282,7 +180,6 @@ func (u *FileUploads) LoadExpired(
 ) error {
 	q := `
 SELECT
-    id,
     organization_id,
     identity_id,
     hashed_token,
@@ -338,7 +235,6 @@ func (u *FileUpload) Insert(
 ) error {
 	q := `
 INSERT INTO file_uploads (
-    id,
     tenant_id,
     organization_id,
     identity_id,
@@ -356,7 +252,6 @@ INSERT INTO file_uploads (
     created_at,
     updated_at
 ) VALUES (
-    @id,
     @tenant_id,
     @organization_id,
     @identity_id,
@@ -377,7 +272,6 @@ INSERT INTO file_uploads (
 `
 
 	args := pgx.StrictNamedArgs{
-		"id":                  u.ID,
 		"tenant_id":           scope.GetTenantID(),
 		"organization_id":     u.OrganizationID,
 		"identity_id":         u.IdentityID,
@@ -417,17 +311,17 @@ SET
     updated_at = @updated_at
 WHERE
     %s
-    AND id = @id
+    AND hashed_token = @hashed_token
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{
-		"id":         u.ID,
-		"status":     u.Status,
-		"file_key":   u.FileKey,
-		"file_id":    u.FileID,
-		"updated_at": u.UpdatedAt,
+		"hashed_token": u.HashedToken,
+		"status":       u.Status,
+		"file_key":     u.FileKey,
+		"file_id":      u.FileID,
+		"updated_at":   u.UpdatedAt,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
@@ -452,12 +346,12 @@ func (u *FileUpload) Delete(
 DELETE FROM file_uploads
 WHERE
     %s
-    AND id = @id
+    AND hashed_token = @hashed_token
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	args := pgx.StrictNamedArgs{"id": u.ID}
+	args := pgx.StrictNamedArgs{"hashed_token": u.HashedToken}
 	maps.Copy(args, scope.SQLArguments())
 
 	if _, err := conn.Exec(ctx, q, args); err != nil {

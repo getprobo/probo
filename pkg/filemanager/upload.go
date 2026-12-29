@@ -92,7 +92,6 @@ func (s *Service) CreateUpload(
 	now := time.Now()
 
 	upload := &coredata.FileUpload{
-		ID:                 gid.New(scope.GetTenantID(), coredata.FileUploadEntityType),
 		OrganizationID:     req.OrganizationID,
 		IdentityID:         req.IdentityID,
 		HashedToken:        hash.SHA256String(token),
@@ -312,7 +311,7 @@ func (s *Service) DeleteExpiredUploads(ctx context.Context, before time.Time) (i
 		}
 
 		for _, candidate := range uploads {
-			removed, err := s.deleteExpiredUpload(ctx, noScope, candidate.ID, before)
+			removed, err := s.deleteExpiredUpload(ctx, noScope, candidate.HashedToken, before)
 			if err != nil {
 				return deleted, err
 			}
@@ -335,7 +334,7 @@ func (s *Service) DeleteExpiredUploads(ctx context.Context, before time.Time) (i
 func (s *Service) deleteExpiredUpload(
 	ctx context.Context,
 	scope coredata.Scoper,
-	uploadID gid.GID,
+	hashedToken []byte,
 	before time.Time,
 ) (bool, error) {
 	deleted := false
@@ -345,7 +344,7 @@ func (s *Service) deleteExpiredUpload(
 		func(ctx context.Context, tx pg.Tx) error {
 			upload := &coredata.FileUpload{}
 
-			if err := upload.LoadByIDForUpdate(ctx, tx, scope, uploadID); err != nil {
+			if err := upload.LoadByHashedTokenForUpdate(ctx, tx, scope, hashedToken); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					return nil
 				}

@@ -33,13 +33,12 @@ CREATE TYPE file_upload_status AS ENUM (
 );
 
 CREATE TABLE file_uploads (
-    id TEXT PRIMARY KEY,
+    hashed_token BYTEA PRIMARY KEY,
     tenant_id TEXT NOT NULL,
     organization_id TEXT NOT NULL REFERENCES organizations(id)
         ON UPDATE CASCADE ON DELETE CASCADE,
     identity_id TEXT NOT NULL REFERENCES identities(id)
         ON UPDATE CASCADE ON DELETE CASCADE,
-    hashed_token BYTEA NOT NULL,
     request_fingerprint BYTEA NOT NULL,
     status file_upload_status NOT NULL,
     file_name TEXT NOT NULL,
@@ -52,8 +51,7 @@ CREATE TABLE file_uploads (
         ON UPDATE CASCADE ON DELETE CASCADE,
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    CONSTRAINT file_uploads_hashed_token_key UNIQUE (hashed_token)
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
 -- Child-side indexes for the cascading foreign keys above, and for the
