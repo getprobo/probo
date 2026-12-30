@@ -1,0 +1,19 @@
+{
+  "title": "Uppdateringar",
+  "subscribe": "Prenumerera på uppdateringar",
+  "backToUpdates": "Alla uppdateringar",
+  "empty": {
+    "title": "Inga uppdateringar ännu.",
+    "description": "Prenumerera för att få aviseringar när nya uppdateringar publiceras."
+  },
+  "dialog": {
+    "title": "Prenumerera på uppdateringar",
+    "description": "Få aviseringar när vi publicerar nya efterlevnadsuppdateringar, lägger till underbiträden eller förnyar certifieringar.",
+    "email": "E-postadress",
+    "consent": "Genom att prenumerera samtycker du till att ta emot efterlevnadsuppdateringar från {{name}}. Du kan avsluta prenumerationen när som helst.",
+    "cancel": "Avbryt",
+    "submit": "Prenumerera",
+    "successToast": "Du får en avisering när nya uppdateringar publiceras.",
+    "unsubscribeToast": "Du får inte längre några aviseringar om uppdateringar."
+  }
+}
