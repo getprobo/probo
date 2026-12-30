@@ -27,8 +27,8 @@ import (
 
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/probohref"
 	"go.probo.inc/probo/pkg/prosemirror"
-	"go.probo.inc/probo/pkg/richtext/probohref"
 )
 
 // Ref is a file id stored on an image or file node.
@@ -123,7 +123,8 @@ func fileIDFromPath(escaped string) (string, bool) {
 		return "", false
 	}
 
-	if _, err := gid.ParseGID(id); err != nil {
+	parsed, err := gid.ParseGID(id)
+	if err != nil || parsed.EntityType() != coredata.FileEntityType {
 		return "", false
 	}
 

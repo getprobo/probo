@@ -52,6 +52,7 @@ func TestParseID(t *testing.T) {
 		{name: "http", raw: "http://files.example.com" + path, ok: true},
 		{name: "probo", raw: "probo://" + fileID, ok: true},
 		{name: "probo profile", raw: "probo://" + gid.New(gid.TenantID{}, 51).String(), ok: false},
+		{name: "path profile", raw: Path(gid.New(gid.TenantID{}, 51).String()), ok: false},
 		{name: "file scheme", raw: "file://" + path, ok: false},
 		{name: "javascript scheme", raw: "javascript:" + path, ok: false},
 		{name: "protocol relative", raw: "//evil.example" + path, ok: false},

@@ -132,4 +132,10 @@ func TestParseMarkdown_ProfileGIDIsNotAFile(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, fileDoc.Content, 1)
 	assert.Equal(t, prosemirror.NodeParagraph, fileDoc.Content[0].Type)
+
+	legacyPath := attachment.Path(profileID)
+	legacyDoc, err := ParseMarkdown("[policy.pdf](" + legacyPath + ")")
+	require.NoError(t, err)
+	require.Len(t, legacyDoc.Content, 1)
+	assert.Equal(t, prosemirror.NodeParagraph, legacyDoc.Content[0].Type)
 }

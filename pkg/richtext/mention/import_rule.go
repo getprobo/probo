@@ -25,9 +25,9 @@ import (
 
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/probohref"
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/prosemirror/markdown"
-	"go.probo.inc/probo/pkg/richtext/probohref"
 )
 
 type (
