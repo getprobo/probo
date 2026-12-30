@@ -451,6 +451,36 @@ func TestReplaceFileHrefs_LegacyPath(t *testing.T) {
 	assert.NotContains(t, replaced, path)
 }
 
+func TestEmbedLinearFiles_LegacyPath(t *testing.T) {
+	t.Parallel()
+
+	fileID := gid.New(gid.NewTenantID(), coredata.FileEntityType)
+	path := attachment.Path(fileID.String())
+	content, err := MarkdownToContent("![diagram](" + path + ")")
+	require.NoError(t, err)
+
+	const assetURL = "https://uploads.linear.app/file/diagram"
+
+	markdown := "![diagram](" + path + ")"
+
+	svc := &Service{}
+	remote, files, changed, err := svc.embedLinearFiles(
+		t.Context(),
+		nil,
+		nil,
+		gid.Nil,
+		gid.Nil,
+		markdown,
+		content,
+		map[string]string{fileID.String(): assetURL},
+	)
+	require.NoError(t, err)
+	assert.False(t, changed)
+	assert.Equal(t, "![diagram]("+assetURL+")", remote)
+	assert.NotContains(t, remote, path)
+	assert.Equal(t, assetURL, files[fileID.String()])
+}
+
 func TestMergeAttachments_KeepsAppActor(t *testing.T) {
 	t.Parallel()
 
