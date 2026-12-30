@@ -2,7 +2,7 @@
 
 Prefer an end-to-end test over a unit test. Behavior that creates objects in the database, or depends on them, belongs here rather than in a unit test that inserts rows directly. See [`go-testing.md`](go-testing.md).
 
-E2E tests live in `e2e/console/` (package `console_test`) and run against a live `bin/probod` instance. The test infrastructure handles server lifecycle, authentication, and test data creation.
+E2E tests live in `e2e/console/` (package `console_test`), `e2e/mcp/`, and `e2e/trust/`, and run against a live `bin/probod` instance. The test infrastructure handles server lifecycle, authentication, and test data creation.
 
 See [`e2e-refactor.md`](e2e-refactor.md) for the suite migration plan,
 fixture-isolation rules, and per-batch acceptance criteria.
@@ -18,6 +18,10 @@ step certificate install compose/step-ca/certs/root_ca.crt
 
 Without this step, probod cannot verify the ACME directory endpoint or fetch compliance-portal CIMD metadata over HTTPS.
 
+probod fetches that metadata on port 443, so the `e2e/trust` suite forwards
+port 443 to its listener. On Linux, allow unprivileged binds with
+`sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443`.
+
 You also need the Docker stack running and `bin/probod` built:
 
 ```bash
@@ -31,7 +35,11 @@ E2e config is built at test startup in `e2e/internal/testutil/testutil.go` (`gen
 
 ```bash
 make test-e2e # Run all e2e tests
+make test-e2e E2E_PACKAGES=./e2e/mcp/... # Run one suite
 ```
+
+Every package under `e2e/` runs, locally and in CI. Suites run one at a time
+because each starts probod on the same fixed ports.
 
 The regular target avoids instrumenting the test driver with race and coverage
 flags because probod runs as a separate process. Use
@@ -48,10 +56,7 @@ application coverage. The coverage target writes:
 CI runs only `test-e2e`. It does not run `test-e2e-coverage` because the
 instrumented suite is too slow. Coverage is collected from the probod
 process, not from the E2E test driver. Override `E2E_CORE_COVER_PKGS` when you
-audit a different product-package boundary. The coverage target runs Console
-and MCP packages sequentially because each package starts probod on the same
-fixed ports. Trust remains separate until its managed-domain certificate
-harness can be coverage-gated reliably.
+audit a different product-package boundary.
 
 ## Client setup
 

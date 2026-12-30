@@ -710,17 +710,17 @@ jobs:
           echo ci > apps/employee-portal/dist/index.html
       - name: "Wait for Go"
         wait: go
-      - name: "Install mkcert"
-        id: mkcert
-        background: true
-        run: |
-          go install filippo.io/mkcert@latest
-          sudo mkcert -install 2>&1 | grep -v 'no Firefox and/or Chrome/Chromium security databases found' || true
       - name: "Compile e2e tests"
         run: "make test-e2e-compile"
       - name: "Wait for stack"
-        wait: [stack, mkcert]
+        wait: stack
       - run: "make stack-ps"
+      # probod fetches compliance portal CIMD documents over https on port 443.
+      - name: "Expose compliance portal on port 443"
+        run: |
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+          sudo cp compose/step-ca/certs/root_ca.crt /usr/local/share/ca-certificates/step-ca.crt
+          sudo update-ca-certificates
       - name: "Run e2e tests"
         env:
           PROBO_E2E_ARTIFACT_DIR: "${{ github.workspace }}/e2e-artifacts"
