@@ -72,6 +72,16 @@ type (
 		ExpiresAt          time.Time
 	}
 
+	// OpenedUpload holds the verified metadata and stored bytes of a received
+	// upload. The caller must close Body when done.
+	OpenedUpload struct {
+		OrganizationID gid.GID
+		FileName       string
+		MimeType       string
+		FileSize       int64
+		Body           io.ReadCloser
+	}
+
 	uploadBodyReader struct {
 		r   io.Reader
 		n   int64
@@ -284,6 +294,95 @@ func (s *Service) CompleteUpload(
 	}
 
 	return file, nil
+}
+
+// OpenUpload validates a received upload and opens its stored bytes for
+// reading. Call ConsumeUpload once the bytes have been processed.
+func (s *Service) OpenUpload(
+	ctx context.Context,
+	scope coredata.Scoper,
+	token string,
+	identityID gid.GID,
+	requestFingerprint []byte,
+) (*OpenedUpload, error) {
+	upload := &coredata.FileUpload{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := upload.LoadByHashedToken(ctx, conn, scope, hash.SHA256String(token)); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrUploadNotFound
+				}
+
+				return fmt.Errorf("cannot load file upload: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if upload.IdentityID != identityID || !time.Now().Before(upload.ExpiresAt) {
+		return nil, ErrUploadNotFound
+	}
+
+	if !bytes.Equal(upload.RequestFingerprint, requestFingerprint) {
+		return nil, ErrUploadRequestMismatch
+	}
+
+	if upload.FileKey == nil {
+		return nil, ErrUploadNotReceived
+	}
+
+	object, err := s.OpenFile(ctx, uploadedFile(upload, *upload.FileKey), FileConditions{})
+	if err != nil {
+		return nil, fmt.Errorf("cannot open uploaded file: %w", err)
+	}
+
+	return &OpenedUpload{
+		OrganizationID: upload.OrganizationID,
+		FileName:       upload.FileName,
+		MimeType:       upload.MimeType,
+		FileSize:       upload.FileSize,
+		Body:           object.Body,
+	}, nil
+}
+
+// ConsumeUpload deletes a staged upload and its stored object after the caller
+// has processed it.
+func (s *Service) ConsumeUpload(
+	ctx context.Context,
+	scope coredata.Scoper,
+	token string,
+) error {
+	return s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			upload := &coredata.FileUpload{}
+			if err := upload.LoadByHashedTokenForUpdate(ctx, tx, scope, hash.SHA256String(token)); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return nil
+				}
+
+				return fmt.Errorf("cannot load file upload: %w", err)
+			}
+
+			if upload.FileKey != nil && upload.FileID == nil {
+				if err := s.DeleteFile(ctx, uploadedFile(upload, *upload.FileKey)); err != nil {
+					return fmt.Errorf("cannot delete staged upload content: %w", err)
+				}
+			}
+
+			if err := upload.Delete(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot delete file upload: %w", err)
+			}
+
+			return nil
+		},
+	)
 }
 
 // DeleteExpiredUploads removes uploads that expired before the given time, along
