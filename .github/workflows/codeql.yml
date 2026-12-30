@@ -61,6 +61,18 @@ jobs:
         uses: "$/.github/actions/setup"
         with:
           node: "false"
+      - name: "Select Go build cache"
+        if: matrix.language == 'go'
+        run: |
+          mkdir -p "$RUNNER_TEMP/go-build"
+          echo "GOCACHE=$RUNNER_TEMP/go-build" >> "$GITHUB_ENV"
+      - name: "Cache Go build"
+        if: matrix.language == 'go'
+        uses: "actions/cache@v6.1.0"
+        with:
+          path: "${{ runner.temp }}/go-build"
+          key: "codeql-gobuild-${{ hashFiles('go.sum', '.github/actions/setup-go/action.yaml') }}"
+          restore-keys: "codeql-gobuild-"
       # Generated API code is not committed, so the extractor would miss
       # every package that imports it.
       - name: "Generate Go code"
@@ -71,7 +83,10 @@ jobs:
           echo ci > apps/compliance-portal/dist/index.html
           echo ci > apps/employee-portal/dist/index.html
           echo ci > packages/emails/dist/placeholder
-          make generate
+          go generate ./pkg/server/api/connect/v1
+          go generate ./pkg/server/api/mcp/v1
+          go generate ./pkg/server/api/console/v1
+          go generate ./pkg/server/api/complianceportal/v1
 
       # Initializes the CodeQL tools for scanning.
       - name: Initialize CodeQL
