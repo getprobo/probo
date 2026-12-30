@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useParams } from "react-router";
 
@@ -33,17 +33,22 @@ export function LocaleLayout() {
   const { lang } = useParams();
   const { i18n } = useTranslation();
 
-  useEffect(() => {
-    if (!isUrlLocale(lang)) {
+  const validLang = isUrlLocale(lang) ? lang : null;
+  const language = validLang ? urlLocaleToLanguage(validLang) : null;
+  const dir = language ? i18n.dir(language) : undefined;
+
+  useLayoutEffect(() => {
+    if (!validLang || !language || !dir) {
       return;
     }
-    const language = urlLocaleToLanguage(lang);
     if (i18n.language !== language) {
       void i18n.changeLanguage(language);
     }
-    document.documentElement.lang = lang;
-    document.documentElement.dir = i18n.dir(language);
-  }, [lang, i18n]);
+    document.documentElement.lang = validLang;
+    document.documentElement.dir = dir;
+  }, [validLang, language, dir, i18n]);
 
-  return <Outlet />;
+  // Remount the subtree when crossing LTR <-> RTL so the browser recomputes
+  // bidi levels and mirrored glyphs on unchanged text nodes (e.g. " (0)").
+  return <Outlet key={dir} />;
 }
