@@ -140,6 +140,13 @@ func setup(publicHTTPS bool) {
 			os.Exit(1)
 		}
 
+		if publicHTTPS {
+			if err := forwardStandardHTTPS(); err != nil {
+				fmt.Fprintf(os.Stderr, "e2etest: cannot expose compliance portal: %v\n", err)
+				os.Exit(1)
+			}
+		}
+
 		testEnv = &TestEnv{
 			done: make(chan error, 1),
 		}
@@ -208,10 +215,6 @@ func setup(publicHTTPS bool) {
 
 		if !verbose {
 			testEnv.outputWriter.switchTo(io.Discard)
-		}
-
-		if publicHTTPS {
-			forwardStandardHTTPS()
 		}
 	})
 }

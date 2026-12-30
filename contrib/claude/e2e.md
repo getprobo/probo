@@ -19,7 +19,8 @@ step certificate install compose/step-ca/certs/root_ca.crt
 Without this step, probod cannot verify the ACME directory endpoint or fetch compliance-portal CIMD metadata over HTTPS.
 
 probod fetches that metadata on port 443, so the `e2e/trust` suite forwards
-port 443 to its listener. On Linux, allow unprivileged binds with
+port 443 to its listener and stops if it cannot bind that port. Stop any local
+probod that holds it. macOS allows the bind without privileges; on Linux run
 `sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443`.
 
 You also need the Docker stack running and `bin/probod` built:

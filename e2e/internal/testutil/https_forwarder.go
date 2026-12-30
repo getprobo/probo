@@ -24,18 +24,22 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"os"
+	"runtime"
 )
 
 // forwardStandardHTTPS relays port 443 to the compliance portal listener.
 // probod fetches portal CIMD documents from their canonical URL, which has no
-// port. Binding 443 needs privileges on Linux, so failure is only reported.
-func forwardStandardHTTPS() {
-	listener, err := net.Listen("tcp", ":443")
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "e2etest: cannot forward port 443 to the compliance portal: %v\n", err)
+// port.
+func forwardStandardHTTPS() error {
+	addr := "127.0.0.1:443"
+	if runtime.GOOS == "darwin" {
+		// macOS only lets unprivileged processes bind low ports on all interfaces.
+		addr = ":443"
+	}
 
-		return
+	listener, err := net.Listen("tcp", addr)
+	if err != nil {
+		return fmt.Errorf("cannot listen on %s (see contrib/claude/e2e.md): %w", addr, err)
 	}
 
 	go func() {
@@ -48,6 +52,8 @@ func forwardStandardHTTPS() {
 			go relay(conn, compliancePortalHTTPSAddr)
 		}
 	}()
+
+	return nil
 }
 
 func relay(conn net.Conn, target string) {

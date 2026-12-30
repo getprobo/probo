@@ -71,7 +71,7 @@ jobs:
         uses: "actions/cache@v6.1.0"
         with:
           path: "${{ runner.temp }}/go-build"
-          key: "codeql-gobuild-${{ hashFiles('go.sum', '.github/actions/setup-go/action.yaml') }}"
+          key: "codeql-gobuild-${{ hashFiles('go.sum', '.github/actions/setup/action.yaml') }}"
           restore-keys: "codeql-gobuild-"
       # Generated API code is not committed, so the extractor would miss
       # every package that imports it.
