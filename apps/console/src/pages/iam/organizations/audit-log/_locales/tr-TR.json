@@ -1,0 +1,90 @@
+{
+  "auditLogPage": {
+    "title": "Denetim günlüğü",
+    "description": "Bu çalışma alanı için kaydedilen, okumalar dahil tüm yetkilendirme kararları.",
+    "empty": {
+      "title": "Henüz denetim günlüğü kaydı yok",
+      "description": "Yetkilendirme kontrolleri kaydedildikçe burada görünür.",
+      "filteredTitle": "Eşleşen kayıt yok",
+      "filteredDescription": "Farklı bir işlem, sonuç veya tarih aralığı deneyin.",
+      "clear": "Filtreleri temizle"
+    },
+    "columns": {
+      "when": "Zaman",
+      "actor": "Aktör",
+      "action": "İşlem",
+      "target": "Hedef",
+      "outcome": "Sonuç"
+    },
+    "actions": {
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "openEntry": "{{when}} tarihli denetim günlüğü kaydını görüntüle"
+    },
+    "actorTypes": {
+      "USER": "Kullanıcı",
+      "API_KEY": "API anahtarı",
+      "SYSTEM": "Sistem"
+    },
+    "outcomes": {
+      "ALLOWED": "İzin verildi",
+      "DENIED": "Reddedildi"
+    },
+    "filters": {
+      "actorType": "Aktör türü",
+      "allActorTypes": "Tüm aktör türleri",
+      "action": "İşlem",
+      "actionPlaceholder": "iam:organization:get / iam:*",
+      "outcome": "Sonuç",
+      "allOutcomes": "Tüm sonuçlar",
+      "actorId": "Aktör kimliği",
+      "resourceType": "Kaynak türü",
+      "resourceId": "Kaynak kimliği",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "dates": "Tarih aralığı",
+      "datesPlaceholder": "Herhangi bir tarih",
+      "datesHint": "Önce başlangıç, ardından bitiş tarihini seçin.",
+      "clearDates": "Tarihleri temizle",
+      "more": "Filtreler",
+      "moreCount_one": "Filtreler ({{count}})",
+      "moreCount_other": "Filtreler ({{count}})",
+      "requestId": "İstek kimliği",
+      "range": "Başlangıç tarihi bitiş tarihinden sonra."
+    },
+    "entry": {
+      "title": "Denetim günlüğü kaydı",
+      "actor": "Aktör",
+      "actorId": "Aktör kimliği",
+      "action": "İşlem",
+      "target": "Hedef",
+      "outcome": "Sonuç",
+      "when": "Zaman",
+      "recordedAt": "Kaydedilme zamanı",
+      "originIp": "Kaynak IP",
+      "userAgent": "Kullanıcı aracısı",
+      "requestId": "İstek kimliği",
+      "denialReason": "Ret nedeni",
+      "close": "Kapat"
+    },
+    "export": {
+      "title": "Denetim günlüğünü dışa aktar",
+      "description": "Denetim günlüğü kayıtlarını CSV olarak dışa aktarmak için bir tarih aralığı seçin. İndirme bağlantısını içeren bir e-posta alacaksınız.",
+      "fields": {
+        "from": "Başlangıç",
+        "to": "Bitiş",
+        "range": "Tarih aralığı"
+      },
+      "actions": {
+        "export": "Dışa aktar",
+        "cancel": "İptal"
+      },
+      "messages": {
+        "success": "Dışa aktarma başladı. Hazır olduğunda indirme bağlantısını içeren bir e-posta alacaksınız."
+      },
+      "errors": {
+        "request": "Denetim günlüğünün dışa aktarımı istenemedi"
+      }
+    }
+  }
+}

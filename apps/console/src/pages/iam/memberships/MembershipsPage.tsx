@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 import { PlusIcon } from "@phosphor-icons/react";
+import { matchesSearch } from "@probo/helpers";
 import { usePageTitle } from "@probo/hooks";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
 import { Callout } from "@probo/ui/src/v2/Callout/Callout";
@@ -98,13 +99,13 @@ export function MembershipsPage({ queryRef, onAccepted }: MembershipsPageProps) 
       && invitingOrganizations.length === 0;
 
   const profiles = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = search.trim();
     if (!query) {
       return initialProfiles;
     }
 
     return initialProfiles.filter(({ node }) =>
-      node.organization.name.toLowerCase().includes(query),
+      matchesSearch(node.organization.name, query),
     );
   }, [initialProfiles, search]);
 

@@ -1,0 +1,168 @@
+{
+  "title": "Bu cihazı kaydet",
+  "breadcrumb": "Cihazlar",
+  "registerBreadcrumb": "Cihaz kaydı",
+  "addManuallyBreadcrumb": "Manuel ekle",
+  "list": {
+    "title": "Cihazlar",
+    "register": "Yeni cihaz kaydet",
+    "addManually": "Manuel ekle",
+    "lastActive": "Son etkinlik",
+    "never": "Hiçbir zaman",
+    "justNow": "Az önce",
+    "pendingHostname": "Beklemede",
+    "connected": "Bağlı",
+    "disconnected": "Bağlantı kesildi",
+    "pending": "Beklemede",
+    "revoked": "Yetkisi kaldırıldı",
+    "attention": "Dikkat gerektiriyor",
+    "revokedOn": "Yetkisi kaldırıldı: {{date}}",
+    "lastChecks": "Son kontroller",
+    "postures": {
+      "values": {
+        "on": "Açık",
+        "off": "Kapalı",
+        "immediate": "Hemen",
+        "seconds": "{{seconds}} sn",
+        "minPasswordLength": "En az {{length}} karakter",
+        "configured": "Yapılandırıldı",
+        "none": "Yok",
+        "unknown": "Bilinmiyor"
+      },
+      "checks": {
+        "diskEncryption": "Disk şifreleme",
+        "screenLock": "Ekran kilidi",
+        "firewallEnabled": "Güvenlik duvarı etkin",
+        "timeSync": "Zaman senkronizasyonu",
+        "osVersion": "İşletim sistemi sürümü",
+        "autoUpdate": "Otomatik güncelleme",
+        "passwordPolicy": "Parola politikası",
+        "remoteLogin": "Uzaktan giriş",
+        "malwareProtection": "Kötü amaçlı yazılım koruması"
+      },
+      "status": {
+        "pass": "Geçti",
+        "fail": "Başarısız",
+        "unknown": "Bilinmiyor",
+        "notApplicable": "Uygulanabilir değil"
+      }
+    },
+    "columns": {
+      "hostname": "Cihaz",
+      "details": "Ayrıntılar"
+    },
+    "platforms": {
+      "DARWIN": "macOS",
+      "WINDOWS": "Windows",
+      "LINUX": "Linux",
+      "FREEBSD": "FreeBSD"
+    }
+  },
+  "empty": {
+    "title": "Henüz cihaz yok",
+    "description": "Kuruluşunuza bağlamak ve güvenlik durumunu izlemek için bir cihaz kaydedin.",
+    "register": "Cihazı kaydet",
+    "addManually": "Manuel ekle"
+  },
+  "unavailable": {
+    "title": "Kayıt kullanılamıyor",
+    "description": "Bu kuruluşta cihaz kaydetme izniniz yok.",
+    "home": "Ana sayfaya dön"
+  },
+  "steps": {
+    "review": {
+      "title": "Cihaz bilgilerini inceleyin",
+      "description": "Probo Agent'ın neleri kaydedeceğini görün."
+    },
+    "download": {
+      "title": "Aracıyı indirin",
+      "description": "Masaüstü aracısını yükleyin"
+    },
+    "enroll": {
+      "title": "Probo Agent'ı açın",
+      "description": "Bu cihazın kaydını tamamlayın."
+    }
+  },
+  "review": {
+    "title": "Toplanan verileri inceleyin",
+    "description": "Probo, envanter ve güvenlik durumu raporlaması için aşağıdaki cihaz meta verilerini toplar.",
+    "understand": "Anladım",
+    "thisDevice": {
+      "title": "Bu cihaz",
+      "hostname": "Ana makine adı",
+      "platform": "Platform",
+      "osVersion": "İşletim sistemi sürümü"
+    },
+    "identity": {
+      "title": "Cihaz kimliği",
+      "hardwareUuid": "Donanım UUID'si",
+      "hostname": "Ana makine adı",
+      "serialNumber": "Varsa seri numarası"
+    },
+    "system": {
+      "title": "Sistem ayrıntıları",
+      "platform": "Platform",
+      "osVersion": "İşletim sistemi sürümü",
+      "agentVersion": "Probo Agent sürümü"
+    },
+    "activity": {
+      "title": "Etkinlik sinyalleri",
+      "enrollmentTime": "Kayıt zamanı",
+      "heartbeats": "Aracının yaşam sinyalleri (heartbeat)",
+      "posture": "Güvenlik kontrolü sonuçları"
+    }
+  },
+  "download": {
+    "title": "Probo Agent'ı indirin",
+    "description": "Bu cihazın güvenliğini sağlamak ve kuruluşunuza bağlamak için uygulamayı yükleyin.",
+    "featured": "macOS için Probo Agent",
+    "continue": "Devam et",
+    "download": "İndir",
+    "downloadNamed": "{{title}} sürümünü indir",
+    "macosIntel": {
+      "title": "macOS Intel",
+      "meta": "macOS 13.0+"
+    },
+    "windows": {
+      "title": "Windows",
+      "meta": "Windows 11+"
+    }
+  },
+  "enroll": {
+    "title": "Uygulamada devam edin",
+    "description": "Bu cihazın kaydını tamamlamak için Probo Agent'ı açın.",
+    "open": "Probo Agent'ı aç",
+    "preparing": "Hazırlanıyor…",
+    "waiting": "Aracının ilk bağlantısı bekleniyor…",
+    "timedOut": "Aracıdan henüz haber alamadık. Masaüstü aracısının yüklü ve çalışır durumda olduğundan emin olup tekrar deneyin.",
+    "failed": "Kaydı başlatamadık. Tekrar deneyin.",
+    "tryAgain": "Tekrar dene",
+    "enrolled": "Bu cihaz kaydedildi.",
+    "enrolledWithHostname": "{{hostname}} kaydedildi.",
+    "home": "Ana sayfaya dön"
+  },
+  "addManually": {
+    "title": "Manuel kayıt",
+    "creating": "Cihaz oluşturuluyor…",
+    "failed": "Kayıt belirteci oluşturamadık. Tekrar deneyin.",
+    "created": "Cihaz oluşturuldu. Kayıt belirtecini şimdi kopyalayın, bir daha gösterilmeyecek.",
+    "done": "Tamamlandı",
+    "retry": "Tekrar dene",
+    "back": "Cihazlara dön",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copyFailed": "Panoya kopyalanamadı",
+    "token": {
+      "title": "Kayıt belirteci oluşturuldu",
+      "description": "Bu kayıt belirtecini güvenli bir kanal üzerinden yalnızca cihazın sahibiyle paylaşın. Belirteç bir kez kullanılabilir ve yedi gün sonra süresi dolar.",
+      "releaseListHint": "<link>GitHub'daki probo-agent sürümlerine</link> göz atın (probo-agent/v* etiketleri), ardından işletim sisteminize ve mimarinize uygun arşivi seçin (örneğin probo-agent_Darwin_arm64.tar.gz, probo-agent_Linux_x86_64.tar.gz veya probo-agent_Windows_x86_64.zip). İndirme komutundaki vX.Y.Z, OS ve ARCH değerlerini seçtiğiniz dosyadaki değerlerle değiştirin.",
+      "tabUnix": "macOS / Linux",
+      "tabWindows": "Windows",
+      "installUnix": "macOS veya Linux'a yükleyin (sudo erişimi olan bir kabukta çalıştırın)",
+      "installWindows": "Windows'a yükleyin (yönetici olarak açılmış bir PowerShell oturumunda çalıştırın)",
+      "downloadStep": "İkili dosyayı indirin ve yerleştirin",
+      "enrollStep": "Cihazı yapılandırın ve aracıyı başlatın",
+      "securityNotice": "Belirteç bir CLI bayrağı olarak iletilir (curl çıktısı kabuğa aktarılmaz, sudo ortam değişkenleri kullanılmaz). Aracı yüklendikten sonra GitHub Releases üzerinden, cosign imza doğrulamasıyla kendini günceller."
+    }
+  }
+}

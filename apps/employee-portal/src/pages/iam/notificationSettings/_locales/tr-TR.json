@@ -1,0 +1,52 @@
+{
+  "title": "Bildirim ayarları",
+  "breadcrumb": "Bildirim ayarları",
+  "email": {
+    "heading": "Bildirimler",
+    "description": "Bu kuruluşun size ne zaman e-posta veya Slack ile bildirim göndereceğini seçin."
+  },
+  "columns": {
+    "email": "E-posta",
+    "slack": "Slack"
+  },
+  "slack": {
+    "manageLink": "Slack'i yönet",
+    "disabledHint": "Hesabınızı bağlamak ve Slack bildirimleri almak için Slack'te <cmd>/probot login</cmd> komutunu çalıştırın."
+  },
+  "types": {
+    "DOCUMENT_SIGNATURE_REQUESTED": {
+      "label": "Belge imza istekleri",
+      "description": "Bir belge için imzanız gerektiğinde."
+    },
+    "DOCUMENT_APPROVAL_REQUESTED": {
+      "label": "Belge onay istekleri",
+      "description": "Bir belge için onayınız gerektiğinde."
+    },
+    "TASK_ASSIGNED": {
+      "label": "Görev atamaları",
+      "description": "Size bir görev atandığında."
+    },
+    "TASK_MENTIONED": {
+      "label": "Görevlerde bahsetmeler",
+      "description": "Bir görevde sizden bahsedildiğinde."
+    }
+  },
+  "emailOptions": {
+    "NONE": {
+      "label": "Yok",
+      "description": "Bildirim gönderilmez."
+    },
+    "EACH": {
+      "label": "Her biri",
+      "description": "Her yeni öğe için bir bildirim."
+    },
+    "REMINDERS": {
+      "label": "Hatırlatmalar",
+      "description": "En fazla dört toplu hatırlatma."
+    },
+    "WEEKLY": {
+      "label": "Haftalık",
+      "description": "Açık öğeler için pazartesi günleri tek bir özet."
+    }
+  }
+}

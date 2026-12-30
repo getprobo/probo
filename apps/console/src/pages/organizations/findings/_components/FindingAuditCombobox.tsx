@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import { ComboboxPaged } from "@probo/ui/src/v2/Combobox/ComboboxPaged";
 import { useTranslation } from "react-i18next";
 import { graphql } from "react-relay";
@@ -98,12 +99,12 @@ export function FindingAuditCombobox({
     },
     reloadKey: organizationId,
   });
-  const needle = page.query.trim().toLowerCase();
+  const needle = page.query.trim();
   const items = page.items.filter((item) => {
     if (excludeIds.has(item.id)) {
       return false;
     }
-    return needle === "" || item.name.toLowerCase().includes(needle);
+    return matchesSearch(item.name, needle);
   });
 
   return (

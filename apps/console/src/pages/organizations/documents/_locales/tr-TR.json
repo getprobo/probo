@@ -1,0 +1,294 @@
+{
+  "details": {
+    "back": "Belgeler",
+    "generated": "Bu belge otomatik oluşturulduğu için yalnızca görüntüleme modunda kullanılabilir.",
+    "actions": {
+      "cancel": "İptal",
+      "menu": "Diğer işlemler",
+      "unarchive": "Arşivden çıkar",
+      "publish": {
+        "button": "Yayınla",
+        "title": "Yeni sürüm yayınla",
+        "description": "Nelerin değiştiğini açıklayın, sürüm numarasını seçin ve isterseniz yayınlanmadan önce onaylayanlardan onay isteyin.",
+        "changelog": "Değişiklik günlüğü",
+        "changelogPlaceholder": "Bu sürümde neler değişti?",
+        "changelogRequired": "Nelerin değiştiğini açıklayın.",
+        "approvers": "Onaylayanlar",
+        "removeApprover": "{{name}} öğesini kaldır",
+        "addApprover": "Onaylayan ekle",
+        "version": "Sürüm numarası",
+        "versionMajor": "Ana",
+        "versionMinor": "Ara",
+        "versionMajorDescription": "Ana sürüm, bir sonraki sürüm numarasını başlatır ve önceki ana sürümlerin imza isteklerini iptal eder.",
+        "versionMinorDescription": "Ara sürüm, mevcut ana sürümü ve bu sürümdeki açık imza isteklerini korur.",
+        "approval": "Onay iste",
+        "approvalDescription": "Sürüm yayınlanmadan önce onaylayanlar onay verir. Onay istenmezse sürüm hemen yayınlanır.",
+        "approvalClearsDefaults": "Ana sürümü onay olmadan yayınlamak, belgenin varsayılan onaylayanlarını temizler.",
+        "approverRequired": "En az bir onaylayan ekleyin veya onay isteğini kapatın.",
+        "submit": "Yayınla",
+        "requestApproval": "Onay iste",
+        "openReview": {
+          "comments_one": "{{count}} yorum hâlâ açık.",
+          "comments_other": "{{count}} yorum hâlâ açık.",
+          "suggestions_one": "{{count}} öneri hâlâ açık ve bu sürüme dahil edilmeyecek.",
+          "suggestions_other": "{{count}} öneri hâlâ açık ve bu sürüme dahil edilmeyecek."
+        }
+      },
+      "download": {
+        "item": "PDF'yi indir",
+        "title": "PDF'yi indir",
+        "descriptionPublished": "Yayınlanan {{version}} sürümünü PDF olarak dışa aktarın.",
+        "descriptionPendingApproval": "Onay bekleyen {{version}} sürümünü PDF olarak dışa aktarın.",
+        "descriptionDraft": "Geçerli taslağı PDF olarak dışa aktarın. Taslak henüz yayınlanmadı.",
+        "signatures": "İmzaları dahil et",
+        "signaturesDescription": "Bu sürüm için toplanan imzaları ekleyin.",
+        "watermark": "Filigran ekle",
+        "watermarkDescription": "Kopyanın kaynağı izlenebilsin diye her sayfaya filigran basın.",
+        "watermarkText": "Filigran metni",
+        "watermarkPlaceholder": "E-posta adresiniz",
+        "submit": "İndir"
+      },
+      "archive": {
+        "item": "Arşivle",
+        "title": "Bu belge arşivlensin mi?",
+        "description": "\"{{title}}\" salt okunur olur ve arşivlenen belgelere taşınır. Daha sonra arşivden çıkarabilirsiniz.",
+        "confirm": "Arşivle"
+      },
+      "delete": {
+        "item": "Sil",
+        "title": "\"{{title}}\" silinsin mi?",
+        "description": "Belge, sürümleri ve imzaları kalıcı olarak silinir. Bu işlem geri alınamaz.",
+        "confirm": "Sil"
+      },
+      "messages": {
+        "published": "Sürüm yayınlandı",
+        "approvalRequested": "Onay istendi",
+        "archived": "Belge arşivlendi",
+        "unarchived": "Belge arşivden çıkarıldı",
+        "deleted": "Belge silindi"
+      },
+      "errors": {
+        "publish": "Belge yayınlanamadı",
+        "archive": "Belge arşivlenemedi",
+        "unarchive": "Belge arşivden çıkarılamadı",
+        "delete": "Belge silinemedi",
+        "download": "PDF oluşturulamadı"
+      }
+    },
+    "presence": {
+      "label": "Bu belgedeki kişiler",
+      "anonymous": "Ortak çalışan",
+      "inactive": "{{name}} (boşta)",
+      "overflow": "{{count}} kişi daha"
+    },
+    "cards": {
+      "show": "Ayrıntıları göster",
+      "hide": "Ayrıntıları gizle"
+    },
+    "notFound": "Belge bulunamadı",
+    "fields": {
+      "title": "Başlık"
+    },
+    "properties": {
+      "title": "Özellikler",
+      "type": "Tür",
+      "classification": "Sınıflandırma",
+      "approvers": "Onaylayanlar",
+      "none": "Yok",
+      "addApprover": "Onaylayan ekle",
+      "removeApprover": "{{name}} öğesini kaldır"
+    },
+    "moreDetails": {
+      "title": "Diğer ayrıntılar",
+      "effectiveDate": "Yürürlük tarihi"
+    },
+    "controls": {
+      "title": "Kontroller",
+      "search": "Bağlantılı kontrollerde ara",
+      "none": "Yok",
+      "add": "Kontrol bağla",
+      "remove": "{{name}} öğesini kaldır",
+      "loadMore": "Daha fazla yükle",
+      "empty": "Kontrol bulunamadı",
+      "loadError": "Kontroller yüklenemedi"
+    },
+    "approvals": {
+      "title": "Onaylayanlar",
+      "add": "Onaylayan ekle",
+      "remove": "{{name}} öğesini kaldır",
+      "loadMore": "Daha fazla yükle",
+      "none": "Yok",
+      "search": "Onaylayan ara",
+      "empty": "Onaylayan bulunamadı",
+      "review": "İncele",
+      "states": {
+        "PENDING": "Beklemede",
+        "APPROVED": "Onaylandı",
+        "REJECTED": "Reddedildi",
+        "VOIDED": "Geçersiz kılındı"
+      }
+    },
+    "signatories": {
+      "title": "İmzalayanlar",
+      "add": "İmza iste",
+      "remove": "{{name}} için imza isteğini iptal et",
+      "search": "Kişi ara",
+      "empty": "Kişi bulunamadı",
+      "loadMore": "Daha fazla yükle",
+      "loadError": "Kişiler yüklenemedi",
+      "alreadySignatory": "Zaten imzalayanlar arasında",
+      "none": "Yok",
+      "filter": "İmzalayan ara",
+      "filterEmpty": "İmzalayan bulunamadı",
+      "states": {
+        "REQUESTED": "Talep edildi",
+        "SIGNED": "İmzalandı"
+      }
+    },
+    "mode": {
+      "label": "Mod",
+      "viewing": "Görüntüleme",
+      "editing": "Düzenleme",
+      "suggesting": "Önerme"
+    },
+    "editor": {
+      "loading": "Belge yükleniyor",
+      "openError": "Belge açılamadı",
+      "suggestionFailed": "Öneri başlatılamadı",
+      "suggestionUntracked": "Bu değişiklik öneri olarak izlenemedi"
+    },
+    "history": {
+      "trigger": "Geçmiş",
+      "title": "Geçmiş",
+      "close": "Geçmişi kapat",
+      "current": "Geçerli sürüm",
+      "versionedOnly": "Yalnızca sürümler",
+      "unknownAuthor": "Bilinmeyen yazar",
+      "changes_one": "{{count}} değişiklik",
+      "changes_other": "{{count}} değişiklik",
+      "viewingCurrent": "Geçerli sürüm görüntüleniyor",
+      "viewingVersion": "{{date}} tarihli <number>{{version}}</number> sürümü görüntüleniyor",
+      "viewingRevision": "{{author}} tarafından yapılan {{date}} tarihli revizyon görüntüleniyor",
+      "showLatest": "En son sürümü göster",
+      "loadMore": "Daha fazla yükle",
+      "openError": "Bu revizyon açılamadı",
+      "status": {
+        "pendingApproval": "Onay bekliyor",
+        "rejected": "Reddedildi",
+        "voided": "Geçersiz kılındı"
+      }
+    },
+    "review": {
+      "openComment": "{{name}} tarafından yapılan yorumu göster",
+      "openSuggestion": "{{name}} tarafından yapılan öneriyi göster",
+      "replies_one": "{{count}} yanıt",
+      "replies_other": "{{count}} yanıt",
+      "justNow": "az önce",
+      "contentError": "Bu yorum gösterilemedi",
+      "resolve": "Çözüldü olarak işaretle",
+      "accept": "Öneriyi kabul et",
+      "reject": "Öneriyi reddet",
+      "more": "Diğer işlemler",
+      "edit": "Düzenle",
+      "delete": "Sil",
+      "cancel": "İptal",
+      "save": "Kaydet",
+      "reply": "Yanıtla",
+      "replyPlaceholder": "Yanıtla…",
+      "comment": "Yorum yap",
+      "commentPlaceholder": "Yorum ekle…",
+      "send": "Gönder",
+      "showMoreReplies": "Daha fazla yanıt göster",
+      "views": {
+        "label": "Yorum görünümü",
+        "open": "Açık yorumlar",
+        "all": "Tüm yorumlar"
+      },
+      "history": {
+        "empty": "Henüz yorum yok",
+        "loadMore": "Daha fazla yükle",
+        "resolved": "Çözüldü",
+        "resolvedBy": "{{name}} çözüldü olarak işaretledi",
+        "status": {
+          "open": "Açık",
+          "accepted": "Kabul edildi",
+          "rejected": "Reddedildi"
+        }
+      },
+      "contentRequired": "Önce bir yorum yazın",
+      "contentTooLong": "Yorumlar en fazla {{max}} karakter olabilir",
+      "deleteDialog": {
+        "title": "Yorumu sil",
+        "description": "Bu yorum herkes için silinir. Son yorumu silmek yorum dizisini de kaldırır.",
+        "confirm": "Sil"
+      },
+      "errors": {
+        "resolve": "Yorum dizisi çözüldü olarak işaretlenemedi",
+        "accept": "Öneri kabul edilemedi",
+        "reject": "Öneri reddedilemedi",
+        "reply": "Yanıt gönderilemedi",
+        "comment": "Yorum eklenemedi",
+        "update": "Yorum güncellenemedi",
+        "delete": "Yorum silinemedi"
+      },
+      "changes": {
+        "formatLine": "<label>Biçim:</label> {{value}}",
+        "formatValues": {
+          "bold": "kalın",
+          "italic": "italik",
+          "underline": "altı çizili",
+          "strike": "üstü çizili",
+          "code": "kod",
+          "link": "bağlantı"
+        },
+        "formatRemovedValues": {
+          "bold": "kalın değil",
+          "italic": "italik değil",
+          "underline": "altı çizili değil",
+          "strike": "üstü çizili değil",
+          "code": "kod değil",
+          "link": "bağlantı yok"
+        },
+        "linkLine": "<label>Bağlantı:</label> {{value}}",
+        "linkRemoved": "kaldırıldı",
+        "blocks": {
+          "paragraph": "Paragraf",
+          "heading": "Başlık {{level}}",
+          "quote": "Alıntı",
+          "code": "Kod bloğu",
+          "bulletList": "Madde işaretli liste",
+          "orderedList": "Numaralı liste",
+          "taskList": "Görev listesi",
+          "other": "Blok"
+        },
+        "blockChanged": "{{before}} → {{after}}",
+        "indentChanged": "Girinti değiştirildi",
+        "nodeAdded": {
+          "table": "Tablo eklendi",
+          "row": "Satır eklendi",
+          "column": "Sütun eklendi",
+          "image": "Görsel eklendi",
+          "divider": "Ayırıcı eklendi",
+          "file": "Dosya eklendi",
+          "line": "Metin satırı eklendi",
+          "other": "Yapı eklendi"
+        },
+        "nodeRemoved": {
+          "table": "Tablo kaldırıldı",
+          "row": "Satır kaldırıldı",
+          "column": "Sütun kaldırıldı",
+          "image": "Görsel kaldırıldı",
+          "divider": "Ayırıcı kaldırıldı",
+          "file": "Dosya kaldırıldı",
+          "line": "Metin satırı kaldırıldı",
+          "other": "Yapı kaldırıldı"
+        },
+        "moreChanges_one": "+{{count}} değişiklik daha",
+        "moreChanges_other": "+{{count}} değişiklik daha"
+      }
+    },
+    "errors": {
+      "update": "Belge güncellenemedi"
+    }
+  }
+}

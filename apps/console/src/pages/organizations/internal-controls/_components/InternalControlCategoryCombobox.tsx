@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { equalsIgnoringCase, matchesSearch } from "@probo/helpers";
 import { Combobox, ComboboxItem, Input } from "@probo/ui";
 import { type ReactNode, Suspense, useCallback, useEffect, useRef } from "react";
 import {
@@ -32,6 +33,8 @@ import { graphql } from "relay-runtime";
 
 import type { InternalControlCategoryComboboxQuery } from "#/__generated__/core/InternalControlCategoryComboboxQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+
+import { categoryToSubmit } from "../_lib/categoryToSubmit";
 
 const internalControlCategoriesQuery = graphql`
   query InternalControlCategoryComboboxQuery($organizationId: ID!) {
@@ -48,14 +51,6 @@ type Props<TFieldValues extends FieldValues> = {
   control: Control<TFieldValues>;
   name: FieldPath<TFieldValues>;
 };
-
-function categoryToSubmit(categories: readonly string[], value: string): string {
-  const trimmed = value.trim();
-  const match = categories.find(category =>
-    category.toLowerCase() === trimmed.toLowerCase(),
-  );
-  return match ?? trimmed;
-}
 
 export function InternalControlCategoryCombobox<TFieldValues extends FieldValues>(
   props: Props<TFieldValues>,
@@ -99,12 +94,11 @@ function InternalControlCategoryComboboxWithQuery<TFieldValues extends FieldValu
       render={({ field }) => {
         const value = typeof field.value === "string" ? field.value : "";
         const trimmed = value.trim();
-        const search = trimmed.toLowerCase();
         const matches = categories.filter(category =>
-          category.toLowerCase().includes(search),
+          matchesSearch(category, trimmed),
         );
-        const showCreate = search.length > 0 && !categories.some(category =>
-          category.toLowerCase() === search,
+        const showCreate = trimmed.length > 0 && !categories.some(category =>
+          equalsIgnoringCase(category, trimmed),
         );
 
         return (

@@ -9,6 +9,7 @@ import {
   shift,
   useFloating,
 } from "@floating-ui/react";
+import { matchesSearch } from "@probo/helpers";
 import { type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,10 +41,10 @@ export function BlockMenuContent({ editor, slashState, onPickFiles }: BlockMenuC
   const filteredItems = useMemo(() => {
     const source = onPickFiles ? blockItems : blockItems.filter(item => !isPickerItem(item));
     if (!slashState.active) return source;
-    const q = slashState.query.toLowerCase();
+    const q = slashState.query;
     if (q.length === 0) return source;
     return source.filter(item =>
-      [t(blockItemLabelKey(item)), item.label, item.id].some(text => text.toLowerCase().includes(q)),
+      [t(blockItemLabelKey(item)), item.label, item.id].some(text => matchesSearch(text, q)),
     );
   }, [onPickFiles, slashState.active, slashState.query, t]);
 

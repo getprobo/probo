@@ -1,0 +1,278 @@
+{
+  "notifications": {
+    "label": "Bildirimler",
+    "unread": "{{count}} okunmamış",
+    "empty": "Bildirim yok",
+    "documentSignatureRequested": "{{title}} imzanıza hazır",
+    "documentApprovalRequested": "{{title}} onayınızı bekliyor",
+    "taskAssigned": "{{title}} size atandı",
+    "taskMentioned": "{{title}} içinde sizden bahsedildi",
+    "settings": "Bildirim ayarları",
+    "markAllRead": "Tümünü okundu olarak işaretle"
+  },
+  "size": {
+    "B": "B",
+    "KB": "KB",
+    "MB": "MB",
+    "GB": "GB",
+    "TB": "TB"
+  },
+  "ui": {
+    "richEditor": {
+      "file": "Dosya",
+      "imageUnavailable": "Görsel kullanılamıyor",
+      "resizeImage": "Görseli yeniden boyutlandır",
+      "enlargeImage": "Görseli büyüt",
+      "enlargeImageNamed": "{{name}} görselini büyüt",
+      "closeImage": "Görseli kapat",
+      "uploading": "{{fileName}} yükleniyor…",
+      "uploadFailed": "Yükleme başarısız oldu",
+      "couldNotUpload": "{{fileName}} yüklenemedi",
+      "tooLarge": "{{fileName}} çok büyük",
+      "unsupported": "{{fileName}} desteklenen bir dosya değil",
+      "attachFiles": "Dosya ekle",
+      "mentionMembers": "Bir üyeden bahset",
+      "mentionLoading": "Aranıyor…",
+      "mentionNoResults": "Üye bulunamadı",
+      "slashNoResults": "Sonuç yok",
+      "toolbar": {
+        "blocks": {
+          "paragraph": "Metin",
+          "heading1": "Başlık 1",
+          "heading2": "Başlık 2",
+          "heading3": "Başlık 3",
+          "heading4": "Başlık 4",
+          "bulletList": "Madde işaretli liste",
+          "orderedList": "Numaralı liste",
+          "taskList": "Görev listesi",
+          "codeBlock": "Kod bloğu",
+          "blockquote": "Alıntı"
+        },
+        "openLink": "Bağlantıyı yeni sekmede aç",
+        "removeLink": "Bağlantıyı kaldır",
+        "inserts": {
+          "mermaid": "Mermaid diyagramı",
+          "divider": "Ayırıcı",
+          "table": "Tablo",
+          "image": "Görsel",
+          "file": "Dosya"
+        }
+      }
+    }
+  },
+  "topBar": {
+    "tagline": "Çalışan Portalı"
+  },
+  "consoleFooter": {
+    "proboConsole": "Probo Konsolu"
+  },
+  "userMenu": {
+    "notifications": "Bildirimler",
+    "oauthTokens": "OAuth belirteçleri",
+    "switchToDarkMode": "Karanlık moda geç",
+    "switchToLightMode": "Aydınlık moda geç",
+    "help": "Yardım",
+    "signOut": "Çıkış yap",
+    "signOutFailed": "Çıkış yapılamıyor"
+  },
+  "editAvatar": {
+    "title": "Profil fotoğrafı",
+    "description": "Herkese açık bir fotoğraf yükleyin.",
+    "messages": {
+      "updated": "Profil fotoğrafı güncellendi.",
+      "removed": "Profil fotoğrafı kaldırıldı."
+    },
+    "errors": {
+      "update": "Profil fotoğrafı güncellenemedi",
+      "remove": "Profil fotoğrafı kaldırılamadı",
+      "invalidFile": "En fazla 5 MB boyutunda bir JPEG veya PNG kullanın."
+    },
+    "actions": {
+      "upload": "Fotoğraf yükle",
+      "replace": "Fotoğrafı değiştir",
+      "remove": "Fotoğrafı kaldır",
+      "close": "Kapat",
+      "change": "Profil fotoğrafını değiştir"
+    }
+  },
+  "organizationsPage": {
+    "title": "Kuruluşlarınız",
+    "searchPlaceholder": "Kuruluş ara",
+    "empty": "Henüz hiçbir çalışan portalına erişiminiz yok.",
+    "emptySearch": "Bu aramayla eşleşen kuruluş yok.",
+    "status": {
+      "authenticated": "Kimlik doğrulandı",
+      "sessionExpired": "Oturumun süresi doldu",
+      "authenticationRequired": "Kimlik doğrulama gerekli"
+    },
+    "actions": {
+      "open": "Aç",
+      "continue": "Devam et"
+    }
+  },
+  "breadcrumb": {
+    "nav": "Sayfa yolu"
+  },
+  "homePage": {
+    "breadcrumb": "Ana sayfa",
+    "welcome": "Hoş geldiniz, {{name}}.",
+    "welcomeFallback": "Hoş geldiniz.",
+    "getStarted": {
+      "title": "Başlayın",
+      "description": "Çalışan portalınızın kurulumunu bitirmek için gerekli adımları tamamlayın.",
+      "signatures": {
+        "count_one": "İmzalanacak {{count}} belge",
+        "count_other": "İmzalanacak {{count}} belge",
+        "description": "Size atanan belgeyi inceleyin ve imzalayın.",
+        "action": "İmzala"
+      },
+      "approvals": {
+        "count_one": "Onaylanacak {{count}} belge",
+        "count_other": "Onaylanacak {{count}} belge",
+        "description": "Size atanan belgeyi inceleyin ve onaylayın.",
+        "action": "Onayla"
+      }
+    },
+    "dashboard": {
+      "view": "Görüntüle",
+      "allDone": "Hepsi tamam",
+      "documents": {
+        "title": "Belgeler",
+        "description": "Size atanan belgeleri imzalayın ve onaylayın.",
+        "empty": "Henüz incelenecek bir şey yok",
+        "pendingCount_one": "{{count}} inceleme bekliyor",
+        "pendingCount_other": "{{count}} inceleme bekliyor",
+        "action": "Belgeleri incele"
+      },
+      "tasks": {
+        "title": "Görevlerim",
+        "description": "Size atanan görevleri inceleyin ve tamamlayın.",
+        "empty": "Henüz yapılacak bir şey yok",
+        "pendingCount_one": "Yapılacak {{count}} görev",
+        "pendingCount_other": "Yapılacak {{count}} görev",
+        "action": "Görevlere git"
+      },
+      "signatures": {
+        "title": "İmzalar",
+        "description": "Size atanan belgeleri imzalayın.",
+        "empty": "Henüz imzalanacak bir şey yok",
+        "pendingCount_one": "İmzalanacak {{count}} belge",
+        "pendingCount_other": "İmzalanacak {{count}} belge",
+        "action": "İmzalamaya başla"
+      },
+      "approvals": {
+        "title": "Onaylar",
+        "description": "Onay bekleyen belgeleri inceleyin.",
+        "empty": "Henüz onaylanacak bir şey yok",
+        "pendingCount_one": "Onaylanacak {{count}} belge",
+        "pendingCount_other": "Onaylanacak {{count}} belge",
+        "action": "Onaylamaya başla"
+      },
+      "devices": {
+        "title": "Cihazlar",
+        "description": "İş cihazlarınızı yönetin.",
+        "connected": "Cihaz bağlı",
+        "action": "Cihaz kaydet"
+      },
+      "slack": {
+        "title": "Slack",
+        "description": "Probot'un size yardımcı olabilmesi için Slack hesabınızı bağlayın.",
+        "connected": "Slack bağlı",
+        "hint": "Slack'te <cmd>/probot login</cmd> komutunu çalıştırın"
+      }
+    }
+  },
+  "common": {
+    "error": "Bir şeyler ters gitti"
+  },
+  "pagination": {
+    "previous": "Önceki",
+    "next": "Sonraki"
+  },
+  "queue": {
+    "previous": "Önceki belge",
+    "next": "Sonraki belge",
+    "close": "Kapat",
+    "progressSignatures": "İmzalanacak belge: {{current}} / {{total}}",
+    "progressApprovals": "Onaylanacak belge: {{current}} / {{total}}",
+    "empty": "Bu sırada belge kalmadı"
+  },
+  "viewer": {
+    "pageOf": "Sayfa {{current}} / {{total}}",
+    "previousPage": "Önceki sayfa",
+    "nextPage": "Sonraki sayfa",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "download": "PDF'yi indir"
+  },
+  "documents": {
+    "lastUpdated": "Son güncelleme",
+    "columns": {
+      "title": "Başlık",
+      "classification": "Sınıflandırma",
+      "type": "Tür",
+      "status": "Durum",
+      "action": "İşlem"
+    },
+    "types": {
+      "other": "Diğer",
+      "governance": "Yönetişim",
+      "policy": "Politika",
+      "procedure": "Prosedür",
+      "plan": "Plan",
+      "register": "Kayıt defteri",
+      "record": "Kayıt",
+      "report": "Rapor",
+      "template": "Şablon",
+      "statement_of_applicability": "Uygulanabilirlik bildirgesi"
+    },
+    "classifications": {
+      "public": "Herkese açık",
+      "internal": "Dahili",
+      "confidential": "Gizli",
+      "secret": "Çok gizli"
+    },
+    "versions": {
+      "heading": "Sürüm geçmişi",
+      "count_one": "{{count}} sürüm",
+      "count_other": "{{count}} sürüm",
+      "label": "v{{major}}.{{minor}}",
+      "current": "Geçerli",
+      "select": "{{major}}.{{minor}} sürümünü görüntüle",
+      "status": {
+        "inReview": "İncelemede",
+        "approved": "Onaylandı",
+        "rejected": "Reddedildi",
+        "voided": "Geçersiz kılındı",
+        "signed": "İmzalandı"
+      }
+    }
+  },
+  "errors": {
+    "notFound": {
+      "title": "Sayfa bulunamadı",
+      "description": "Aradığınız sayfa mevcut değil veya taşınmış olabilir."
+    },
+    "forbidden": {
+      "title": "Erişim reddedildi",
+      "description": "Bu sayfayı görüntüleme izniniz yok. Kuruluşlarınıza dönün veya bunun bir hata olduğunu düşünüyorsanız destek ekibiyle iletişime geçin."
+    },
+    "serverError": {
+      "title": "Bir şeyler ters gitti",
+      "description": "Bizim tarafımızda bir sorun oluştu. Tekrar deneyin veya sorun devam ederse destek ekibiyle iletişime geçin."
+    },
+    "generic": {
+      "title": "Sayfa yüklenemiyor",
+      "description": "Bu sayfayı yükleyemedik. Tekrar deneyin veya sorun devam ederse destek ekibiyle iletişime geçin."
+    },
+    "actions": {
+      "tryAgain": "Tekrar dene",
+      "backToOrganizations": "Kuruluşlara dön",
+      "contactSupport": "Destek ekibiyle iletişime geç"
+    },
+    "inline": {
+      "message": "İçerik yüklenemiyor",
+      "retry": "Yeniden dene"
+    }
+  }
+}

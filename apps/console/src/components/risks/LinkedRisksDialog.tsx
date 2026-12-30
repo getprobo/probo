@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import {
   Badge,
   Button,
@@ -105,9 +106,9 @@ function LinkedRisksDialogContent(props: Omit<Props, "children">) {
     return risks.filter(
       risk =>
         (category === null || risk.category === category)
-        && (risk.referenceId.toLowerCase().includes(search.toLowerCase())
-          || risk.name.toLowerCase().includes(search.toLowerCase())
-          || risk.description?.toLowerCase().includes(search.toLowerCase())),
+        && (matchesSearch(risk.referenceId, search)
+          || matchesSearch(risk.name, search)
+          || matchesSearch(risk.description ?? "", search)),
     );
   }, [risks, search, category]);
 

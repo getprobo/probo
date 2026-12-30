@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import { InfiniteScrollTrigger } from "@probo/ui";
 import { startTransition, useCallback, useEffect, useMemo, useRef } from "react";
 import { graphql, usePaginationFragment } from "react-relay";
@@ -107,9 +108,7 @@ function entryMatchesFilters(
 
   const query = filters.email;
   if (query) {
-    const email = entry.email.toLowerCase();
-    const fullName = entry.fullName.toLowerCase();
-    if (!email.includes(query) && !fullName.includes(query)) {
+    if (!matchesSearch(entry.email, query) && !matchesSearch(entry.fullName, query)) {
       return false;
     }
   }

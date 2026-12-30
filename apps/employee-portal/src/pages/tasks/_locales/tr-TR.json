@@ -1,0 +1,40 @@
+{
+  "title": "Görevlerim",
+  "breadcrumb": "Görevlerim",
+  "delete": {
+    "title": "Görevi sil",
+    "description": "Bu görevi silmek istediğinizden emin misiniz?",
+    "confirm": "Sil",
+    "cancel": "İptal",
+    "deleted": "Görev silindi.",
+    "error": "Görev silinemedi"
+  },
+  "details": {
+    "notFound": "Görev bulunamadı",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Bir açıklama yazın…",
+    "noDescription": "Açıklama yok",
+    "commentPlaceholder": "Yorum bırakın…",
+    "send": "Gönder",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "editComment": "Yorumu düzenle",
+    "deleteComment": "Yorumu sil",
+    "deleteCommentTitle": "Yorumu sil",
+    "deleteCommentDescription": "Bu yorumu silmek istediğinizden emin misiniz?",
+    "commentRequired": "Bir yorum girin",
+    "commentTooLong": "Yorum en fazla {{max}} karakter olmalıdır",
+    "commentContentError": "Bu yorum görüntülenemedi",
+    "commentCreated": "Yorum eklendi.",
+    "commentUpdated": "Yorum güncellendi.",
+    "commentDeleted": "Yorum silindi.",
+    "commentCreateError": "Yorum eklenemedi",
+    "commentUpdateError": "Yorum güncellenemedi",
+    "commentDeleteError": "Yorum silinemedi",
+    "justNow": "az önce",
+    "commented": "<name>{{name}}</name> <time>{{time}}</time>",
+    "showMore": "Daha fazla göster",
+    "actorFallback": "Biri",
+    "activityEmpty": "Henüz etkinlik yok"
+  }
+}
