@@ -549,10 +549,14 @@ EMAIL_SOURCES = $(shell find packages/emails/src packages/emails/templates packa
 	packages/tsconfig/base.json \
 	package-lock.json
 
-packages/emails/dist/.stamp: $(EMAIL_SOURCES)
+# dist itself is a prerequisite so that deleting an output triggers a rebuild.
+packages/emails/dist/.stamp: $(EMAIL_SOURCES) packages/emails/dist
 	$(RM) -rf $(@D)
 	$(NPM) --workspace @probo/emails run build
 	touch $@
+
+packages/emails/dist:
+	$(MKDIR) $@
 
 RELAY_SCHEMAS = \
 	pkg/server/api/connect/v1/schema.graphql \
