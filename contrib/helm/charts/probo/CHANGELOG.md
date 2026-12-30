@@ -9,10 +9,6 @@ All notable changes to the Probo Helm chart will be documented in this file.
 - Use `probo.bedrock` to enable IAM authentication for agents and select
   a Bedrock model, region and optional VPC endpoint.
 
-### Fixed
-
-- Update the default server to 0.384.2 for Bedrock role and tool validation.
-
 ## [0.37.0] - 2026-12-09
 
 ### Added
