@@ -201,6 +201,6 @@ func TestNextPollAttemptAt_StoresIntervalMinusLease(t *testing.T) {
 	assert.Equal(
 		t,
 		now.Add(provisioningPollInterval-provisioningPollLease),
-		nextPollAttemptAt(now),
+		nextPollAttemptAt(now, provisioningPollInterval),
 	)
 }

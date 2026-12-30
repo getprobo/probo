@@ -52,8 +52,8 @@ const (
 	// worker claim and process the same row concurrently.
 	provisioningPollLease = processTickTimeout + 30*time.Second
 
-	// provisioningPollInterval is the wait before polling an open order again
-	// once an attempt has finished. The claim lease only covers that in-flight
+	// provisioningPollInterval is the longest wait before polling an open order
+	// again once an attempt has finished. The claim lease only covers that in-flight
 	// Process; scheduleNextPoll moves the row onto this interval instead of
 	// leaving it ineligible for the rest of the lease.
 	provisioningPollInterval = 30 * time.Second
@@ -62,17 +62,18 @@ const (
 )
 
 // nextPollAttemptAt is the ssl_last_attempt_at that the poll-lease predicate
-// treats as eligible once provisioningPollInterval has elapsed.
-func nextPollAttemptAt(now time.Time) time.Time {
-	return now.Add(provisioningPollInterval - provisioningPollLease)
+// treats as eligible once pollInterval has elapsed.
+func nextPollAttemptAt(now time.Time, pollInterval time.Duration) time.Time {
+	return now.Add(pollInterval - provisioningPollLease)
 }
 
 type (
 	provisionCore struct {
-		pg          *pg.Client
-		acmeService *ACMEService
-		logger      *log.Logger
-		tracer      trace.Tracer
+		pg           *pg.Client
+		acmeService  *ACMEService
+		logger       *log.Logger
+		tracer       trace.Tracer
+		pollInterval time.Duration
 	}
 
 	beginChallengeHandler struct {
@@ -111,6 +112,7 @@ func NewBeginChallengeWorker(
 	caaIssuerDomain string,
 	resolverAddr string,
 	managedBaseDomain string,
+	pollInterval time.Duration,
 	logger *log.Logger,
 	opts ...worker.Option,
 ) *worker.Worker[coredata.Certificate] {
@@ -119,6 +121,7 @@ func NewBeginChallengeWorker(
 		acmeService:       acmeService,
 		logger:            logger,
 		tracer:            otel.Tracer(tracerName),
+		pollInterval:      pollInterval,
 		cnameTarget:       cnameTarget,
 		caaIssuerDomain:   caaIssuerDomain,
 		dnsClient:         dnsclient.NewClient(resolverAddr),
@@ -139,6 +142,7 @@ func NewPollOrderWorker(
 	pgClient *pg.Client,
 	acmeService *ACMEService,
 	encryptionKey cipher.EncryptionKey,
+	pollInterval time.Duration,
 	logger *log.Logger,
 	opts ...worker.Option,
 ) *worker.Worker[coredata.Certificate] {
@@ -147,6 +151,7 @@ func NewPollOrderWorker(
 		acmeService:   acmeService,
 		logger:        logger,
 		tracer:        otel.Tracer(tracerName),
+		pollInterval:  pollInterval,
 		encryptionKey: encryptionKey,
 	}
 
@@ -687,7 +692,7 @@ func (h *pollOrderHandler) issueCertificate(
 }
 
 // scheduleNextPoll releases the remainder of the claim lease so a finished
-// attempt is polled again after provisioningPollInterval. The row is left
+// attempt is polled again after h.pollInterval. The row is left
 // untouched once it is no longer an open PROVISIONING order.
 func (h *provisionCore) scheduleNextPoll(ctx context.Context, certificateID gid.GID) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), persistFailureTimeout)
@@ -709,7 +714,7 @@ func (h *provisionCore) scheduleNextPoll(ctx context.Context, certificateID gid.
 				return nil
 			}
 
-			attemptAt := nextPollAttemptAt(time.Now())
+			attemptAt := nextPollAttemptAt(time.Now(), h.pollInterval)
 			row.SSLLastAttemptAt = &attemptAt
 
 			if err := row.Update(ctx, tx, coredata.NewNoScope()); err != nil {
