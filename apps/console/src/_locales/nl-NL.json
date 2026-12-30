@@ -3660,7 +3660,7 @@
     "errors": {
       "create": "Aanmaken van bewijs mislukt"
     },
-    "uploadDescription": "Documenten, spreadsheets, presentaties, afbeeldingen en tekstbestanden tot 20 MB",
+    "uploadDescription": "Documenten, spreadsheets, presentaties, afbeeldingen en tekstbestanden tot 50 MB",
     "fields": {
       "name": "Naam",
       "namePlaceholder": "Naam van bewijs",

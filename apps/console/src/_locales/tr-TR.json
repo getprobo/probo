@@ -2243,7 +2243,7 @@
     "tabs": { "upload": "Yükle", "link": "Bağlantı" },
     "messages": { "uploaded": "Kanıt başarıyla yüklendi", "created": "Kanıt başarıyla oluşturuldu" },
     "errors": { "create": "Kanıt oluşturulamadı" },
-    "uploadDescription": "20 MB'a kadar belgeler, elektronik tablolar, sunular, görseller ve metin dosyaları",
+    "uploadDescription": "50 MB'a kadar belgeler, elektronik tablolar, sunular, görseller ve metin dosyaları",
     "fields": { "name": "Ad", "namePlaceholder": "Kanıt adı", "url": "URL", "urlPlaceholder": "Kanıt URL'si", "urlHelp": "Bu işlem, içinde URL bulunan bir .uri dosyası oluşturur" },
     "actions": { "create": "Oluştur" }
   },

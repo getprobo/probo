@@ -2244,7 +2244,7 @@
     "tabs": { "upload": "Upload", "link": "Link" },
     "messages": { "uploaded": "Evidence uploaded successfully", "created": "Evidence created successfully" },
     "errors": { "create": "Failed to create evidence" },
-    "uploadDescription": "Documents, spreadsheets, presentations, images, and text files up to 20MB",
+    "uploadDescription": "Documents, spreadsheets, presentations, images, and text files up to 50MB",
     "fields": { "name": "Name", "namePlaceholder": "Evidence name", "url": "URL", "urlPlaceholder": "Evidence URL", "urlHelp": "This will create a .uri file with the URL inside" },
     "actions": { "create": "Create" }
   },

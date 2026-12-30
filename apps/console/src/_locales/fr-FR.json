@@ -3665,7 +3665,7 @@
     "errors": {
       "create": "Échec de la création de la preuve"
     },
-    "uploadDescription": "Documents, feuilles de calcul, présentations, images et fichiers texte jusqu’à 20 Mo",
+    "uploadDescription": "Documents, feuilles de calcul, présentations, images et fichiers texte jusqu’à 50 Mo",
     "fields": {
       "name": "Nom",
       "namePlaceholder": "Nom de la preuve",
