@@ -18,79 +18,119 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { getRiskImpacts, getRiskLikelihoods } from "@probo/helpers";
-import { Card, Label, Option } from "@probo/ui";
-import { type Control, type FieldValues, type Path } from "react-hook-form";
+import { getRiskImpacts, getRiskLikelihoods, type RiskScoreLevelMapping } from "@probo/helpers";
+import { Field } from "@probo/ui/src/v2/form/Field";
+import { Select } from "@probo/ui/src/v2/Select/Select";
+import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
+import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
+import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useId } from "react";
+import { type Control, Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { ControlledField } from "#/components/form/ControlledField";
+import { RiskScoreBadge } from "#/components/risks/RiskScoreBadge";
 
 import type { MatrixSize } from "../../_components/matrixSize";
+import type { TreatmentPlanFormValues, TreatmentPlanScoreName } from "../_lib/treatmentPlanForm";
+import { treatmentPlanDialog } from "../variants";
 
-import type { TreatmentPlanDialogValues } from "./TreatmentPlanDialogFields";
-
-interface TreatmentPlanScoreFieldsProps<
-  TFieldValues extends FieldValues & TreatmentPlanDialogValues,
-> {
-  control: Control<TFieldValues>;
-  disabled?: boolean;
-  label: string;
+interface TreatmentPlanScoreFieldsProps {
+  control: Control<TreatmentPlanFormValues>;
+  type: "inherent" | "residual";
   matrixSize: MatrixSize;
-  prefix: "inherent" | "residual";
+  scoreLevels: ReadonlyArray<RiskScoreLevelMapping>;
+  hint?: string;
+  disabled?: boolean;
+  onScoreChange?: (name: TreatmentPlanScoreName, value: string) => void;
 }
 
-export function TreatmentPlanScoreFields<
-  TFieldValues extends FieldValues & TreatmentPlanDialogValues,
->({
-  control,
-  disabled,
-  label,
-  matrixSize,
-  prefix,
-}: TreatmentPlanScoreFieldsProps<TFieldValues>) {
+export function TreatmentPlanScoreFields(props: TreatmentPlanScoreFieldsProps) {
+  const { control, type, matrixSize, scoreLevels, hint, disabled, onScoreChange } = props;
   const { t } = useTranslation();
-  const impacts = getRiskImpacts(t, matrixSize.cols);
-  const likelihoods = getRiskLikelihoods(t, matrixSize.rows);
+  const titleId = useId();
+  const { row, group, groupHeader, groupTitle } = treatmentPlanDialog();
+  const [likelihood, impact] = useWatch({ control, name: [`${type}Likelihood`, `${type}Impact`] });
+  const scales = [
+    {
+      name: `${type}Likelihood` as const,
+      label: t("ui.risk.likelihood.label"),
+      placeholder: t("formRiskDialog.placeholders.likelihood"),
+      required: t("mitigationDialogFields.likelihoodRequired"),
+      levels: getRiskLikelihoods(t, matrixSize.rows),
+    },
+    {
+      name: `${type}Impact` as const,
+      label: t("ui.risk.impact.label"),
+      placeholder: t("formRiskDialog.placeholders.impact"),
+      required: t("mitigationDialogFields.impactRequired"),
+      levels: getRiskImpacts(t, matrixSize.cols),
+    },
+  ];
 
   return (
-    <div>
-      <Label>{label}</Label>
-      <Card padded className="space-y-4 p-4">
-        <ControlledField
-          control={control}
-          disabled={disabled}
-          label={t("formRiskDialog.fields.impact")}
-          name={`${prefix}Impact` as Path<TFieldValues>}
-          placeholder={t("formRiskDialog.placeholders.impact")}
-          type="select"
-        >
-          {impacts.map(impact => (
-            <Option key={impact.value} value={impact.value.toString()}>
-              {t("formRiskDialog.scoreOption", {
-                value: impact.value,
-                label: impact.label,
-              })}
-            </Option>
-          ))}
-        </ControlledField>
-        <ControlledField
-          control={control}
-          disabled={disabled}
-          label={t("formRiskDialog.fields.likelihood")}
-          name={`${prefix}Likelihood` as Path<TFieldValues>}
-          placeholder={t("formRiskDialog.placeholders.likelihood")}
-          type="select"
-        >
-          {likelihoods.map(likelihood => (
-            <Option key={likelihood.value} value={likelihood.value.toString()}>
-              {t("formRiskDialog.scoreOption", {
-                value: likelihood.value,
-                label: likelihood.label,
-              })}
-            </Option>
-          ))}
-        </ControlledField>
-      </Card>
+    <div role="group" aria-labelledby={titleId} className={group()}>
+      <div className={groupHeader()}>
+        <div className={groupTitle()}>
+          <Heading id={titleId} level={3} size={2} weight="medium" highContrast>
+            {t(`ui.risk.${type}`)}
+          </Heading>
+          <span role="status">
+            {likelihood !== "" && impact !== "" && (
+              <RiskScoreBadge
+                likelihood={Number(likelihood)}
+                impact={Number(impact)}
+                matrixSize={matrixSize}
+                scoreLevels={scoreLevels}
+              />
+            )}
+          </span>
+        </div>
+        {hint != null && <Text size={1}>{hint}</Text>}
+      </div>
+      <div className={row()}>
+        {scales.map(({ name, label, placeholder, required, levels }) => {
+          const options = levels.map(level => ({
+            value: level.value.toString(),
+            label: t("mitigationDialogFields.scoreOption", { value: level.value, label: level.label }),
+          }));
+
+          return (
+            <Controller
+              key={name}
+              control={control}
+              name={name}
+              rules={{ required }}
+              render={({ field, fieldState }) => (
+                <Field label={label} required error={fieldState.error?.message}>
+                  <Select<string>
+                    name={field.name}
+                    value={field.value || null}
+                    disabled={disabled}
+                    onValueChange={(value) => {
+                      if (value == null) {
+                        return;
+                      }
+                      field.onChange(value);
+                      onScoreChange?.(name, value);
+                    }}
+                  >
+                    <SelectTrigger ref={field.ref} onBlur={field.onBlur} placeholder={placeholder}>
+                      {(value: string | null) => options.find(option => option.value === value)?.label}
+                    </SelectTrigger>
+                    <SelectPopup>
+                      {options.map(option => (
+                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                </Field>
+              )}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }

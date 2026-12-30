@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -18,18 +18,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { FileTextIcon, PlusIcon, UploadSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
-import {
-  Button,
-  IconPageTextLine,
-  IconPlusLarge,
-  IconUpload,
-  PageHeader,
-  Tbody,
-  Th,
-  Thead,
-  Tr,
-} from "@probo/ui";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   graphql,
@@ -42,12 +42,14 @@ import { useNavigate } from "react-router";
 import type { RisksPageFragment$key } from "#/__generated__/core/RisksPageFragment.graphql";
 import type { RisksPageQuery } from "#/__generated__/core/RisksPageQuery.graphql";
 import type { RisksPageRefetchQuery } from "#/__generated__/core/RisksPageRefetchQuery.graphql";
-import { SortableTable, SortableTh } from "#/components/SortableTable";
+import { TableEmptyRow } from "#/components/table/TableEmptyRow";
+import { useTableSort } from "#/components/table/useTableSort";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
 import { FormRiskDialog } from "./_components/FormRiskDialog";
 import { PublishRiskListDialog } from "./_components/PublishRiskListDialog";
-import { RiskRow } from "./_components/RiskRow";
+import { RiskListItem } from "./_components/RiskListItem";
+import { riskColumnWidth, risksPage } from "./variants";
 
 export const risksPageQuery = graphql`
   query RisksPageQuery($organizationId: ID!) {
@@ -90,11 +92,7 @@ const risksFragment = graphql`
       edges {
         node {
           id
-          referenceId
-          name
-          canUpdate: permission(action: "risk-management:risk:update")
-          canDelete: permission(action: "risk-management:risk:delete")
-          ...RiskRow_risk
+          ...RiskListItem_risk
         }
       }
     }
@@ -103,118 +101,128 @@ const risksFragment = graphql`
 
 export const RisksConnectionKey = "RisksPage_risks";
 
+const PAGE_SIZE = 50;
+
 interface RisksPageProps {
   queryRef: PreloadedQuery<RisksPageQuery>;
 }
 
-export default function RisksPage(props: RisksPageProps) {
+export function RisksPage({ queryRef }: RisksPageProps) {
   const { t } = useTranslation();
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
+  const [createOpen, setCreateOpen] = useState(false);
 
-  const queryData = usePreloadedQuery<RisksPageQuery>(risksPageQuery, props.queryRef);
-  const { data: fragmentData, ...pagination } = usePaginationFragment<
+  const queryData = usePreloadedQuery<RisksPageQuery>(risksPageQuery, queryRef);
+  const { data: organization, hasNext, isLoadingNext, loadNext, refetch } = usePaginationFragment<
     RisksPageRefetchQuery,
     RisksPageFragment$key
   >(risksFragment, queryData.organization);
-
-  const canCreateRisk = fragmentData.canCreateRisk;
-  const canPublishRisk = fragmentData.canPublishRisk;
-  const risksDocument = fragmentData.risksDocument;
-  const risks = fragmentData.risks?.edges.map(edge => edge.node) ?? [];
-  const connectionId = fragmentData.risks.__id;
-
-  const refetch = ({
-    order,
-  }: {
-    order: { direction: string; field: string };
-  }) => {
-    pagination.refetch(
-      {
-        order: {
-          direction: order.direction as "ASC" | "DESC",
-          field: order.field as
-          | "REFERENCE_ID"
-          | "NAME"
-          | "CATEGORY"
-          | "CREATED_AT",
-        },
-      },
-      { fetchPolicy: "network-only" },
-    );
-  };
+  const { sortProps, isPending } = useTableSort<"REFERENCE_ID" | "NAME" | "CATEGORY">(null, (order) => {
+    refetch({ order }, { fetchPolicy: "network-only" });
+  });
 
   usePageTitle(t("nav.risks"));
 
-  const hasAnyAction = risks.some(
-    ({ canDelete, canUpdate }) => canUpdate || canDelete,
+  const { canCreateRisk, canPublishRisk, risksDocument } = organization;
+  const risks = organization.risks.edges.map(edge => edge.node);
+  const connectionId = organization.risks.__id;
+  const documentUrl = (documentId: string) =>
+    `/organizations/${organizationId}/governance/documents/${documentId}`;
+  const { root, header, intro, description, actions, list, nameCell, loadMore } = risksPage({ pending: isPending });
+
+  const createButton = canCreateRisk && (
+    <Button variant="solid" iconStart={<PlusIcon />} onClick={() => setCreateOpen(true)}>
+      {t("risksPage.actions.newRisk")}
+    </Button>
   );
 
-  const defaultApprovers = risksDocument?.defaultApprovers ?? [];
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t("nav.risks")}
-        description={t("risksPage.description")}
-      >
-        <div className="flex gap-2">
+    <div className={root()}>
+      <div className={header()}>
+        <div className={intro()}>
+          <Heading level={1} size={6} weight="medium" highContrast>{t("nav.risks")}</Heading>
+          <Text size={2} className={description()}>{t("risksPage.description")}</Text>
+        </div>
+        <div className={actions()}>
           {risksDocument && (
-            <Button
-              variant="secondary"
-              icon={IconPageTextLine}
-              onClick={() => void navigate(
-                `/organizations/${organizationId}/governance/documents/${risksDocument.id}`,
-              )}
+            <ButtonLink
+              to={documentUrl(risksDocument.id)}
+              variant="soft"
+              color="neutral"
+              iconStart={<FileTextIcon />}
             >
               {t("risksPage.actions.document")}
-            </Button>
+            </ButtonLink>
           )}
           {canPublishRisk && (
             <PublishRiskListDialog
               organizationId={organizationId}
-              defaultApprovers={defaultApprovers}
-              onPublished={documentId => void navigate(
-                `/organizations/${organizationId}/governance/documents/${documentId}`,
-              )}
+              defaultApprovers={risksDocument?.defaultApprovers ?? []}
+              onPublished={documentId => void navigate(documentUrl(documentId))}
             >
-              <Button variant="secondary" icon={IconUpload}>
+              <Button variant="soft" color="neutral" iconStart={<UploadSimpleIcon />}>
                 {t("risksPage.actions.publish")}
               </Button>
             </PublishRiskListDialog>
           )}
-          {canCreateRisk && (
-            <FormRiskDialog
-              connection={connectionId}
-              onSuccess={() => {
-                pagination.refetch({});
-              }}
-              trigger={<Button icon={IconPlusLarge}>{t("risksPage.actions.newRisk")}</Button>}
-            />
-          )}
+          {risks.length > 0 && createButton}
         </div>
-      </PageHeader>
+      </div>
 
-      <SortableTable {...pagination} refetch={refetch}>
-        <Thead>
-          <Tr>
-            <SortableTh field="REFERENCE_ID">{t("risksPage.columns.referenceId")}</SortableTh>
-            <SortableTh field="NAME">{t("risksPage.columns.name")}</SortableTh>
-            <SortableTh field="CATEGORY">{t("risksPage.columns.category")}</SortableTh>
-            {hasAnyAction && <Th></Th>}
-          </Tr>
-        </Thead>
-        <Tbody>
-          {risks.map(risk => (
-            <RiskRow
-              key={risk.id}
-              riskKey={risk}
-              connectionId={connectionId}
-              hasAnyAction={hasAnyAction}
-            />
-          ))}
-        </Tbody>
-      </SortableTable>
+      <div className={list()} aria-busy={isPending}>
+        <Table size={2} variant="surface" layout="fixed">
+          <TableHeader>
+            <TableRow align="center">
+              <TableColumnHeaderCell width={riskColumnWidth.reference} {...sortProps("REFERENCE_ID")}>
+                {t("risksPage.columns.referenceId")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell
+                className={nameCell()}
+                minWidth={riskColumnWidth.name}
+                {...sortProps("NAME")}
+              >
+                {t("risksPage.columns.name")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell width={riskColumnWidth.category} {...sortProps("CATEGORY")}>
+                {t("risksPage.columns.category")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell width={riskColumnWidth.actions} aria-label={t("common.actions.moreActions")} />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {risks.length === 0
+              ? (
+                  <TableEmptyRow
+                    colSpan={4}
+                    icon={<WarningIcon weight="duotone" />}
+                    title={t("risksPage.empty.title")}
+                    description={t("risksPage.empty.description")}
+                  >
+                    {createButton}
+                  </TableEmptyRow>
+                )
+              : risks.map(risk => (
+                  <RiskListItem key={risk.id} riskKey={risk} connectionId={connectionId} />
+                ))}
+          </TableBody>
+        </Table>
+        {hasNext && (
+          <Button
+            variant="ghost"
+            color="neutral"
+            className={loadMore()}
+            loading={isLoadingNext}
+            onClick={() => loadNext(PAGE_SIZE)}
+          >
+            {t("common.actions.loadMore")}
+          </Button>
+        )}
+      </div>
+
+      {canCreateRisk && (
+        <FormRiskDialog open={createOpen} onOpenChange={setCreateOpen} connectionId={connectionId} />
+      )}
     </div>
   );
 }

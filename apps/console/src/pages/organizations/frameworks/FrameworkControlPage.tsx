@@ -39,12 +39,19 @@ import {
   type PreloadedQuery,
   useMutation as useRelayMutation,
   type UseMutationConfig,
+  usePaginationFragment,
   usePreloadedQuery,
 } from "react-relay";
 import { useNavigate, useParams } from "react-router";
 import { ConnectionHandler, graphql, type MutationParameters } from "relay-runtime";
 
+import type { FrameworkControlPage_documents$key } from "#/__generated__/core/FrameworkControlPage_documents.graphql";
+import type { FrameworkControlPage_internalControls$key } from "#/__generated__/core/FrameworkControlPage_internalControls.graphql";
+import type { FrameworkControlPage_obligations$key } from "#/__generated__/core/FrameworkControlPage_obligations.graphql";
 import type { FrameworkControlPage_updateMutation } from "#/__generated__/core/FrameworkControlPage_updateMutation.graphql";
+import type { FrameworkControlPageDocumentsRefetchQuery } from "#/__generated__/core/FrameworkControlPageDocumentsRefetchQuery.graphql";
+import type { FrameworkControlPageInternalControlsRefetchQuery } from "#/__generated__/core/FrameworkControlPageInternalControlsRefetchQuery.graphql";
+import type { FrameworkControlPageObligationsRefetchQuery } from "#/__generated__/core/FrameworkControlPageObligationsRefetchQuery.graphql";
 import type { FrameworkControlPageQuery } from "#/__generated__/core/FrameworkControlPageQuery.graphql";
 import { LinkedAuditsCard } from "#/components/audits/LinkedAuditsCard";
 import { LinkedDocumentsCard } from "#/components/documents/LinkedDocumentsCard";
@@ -97,28 +104,8 @@ export const frameworkControlPageQuery = graphql`
           action: "core:control:delete-obligation-mapping"
         )
         ...DeleteControlDialog_control
-        internalControls(first: 100)
-          @connection(key: "FrameworkControlPage_internalControls")
-          @required(action: THROW) {
-          __id
-          edges {
-            node {
-              id
-              ...LinkedInternalControlsCardFragment
-            }
-          }
-        }
-        documents(first: 100)
-          @connection(key: "FrameworkControlPage_documents")
-          @required(action: THROW) {
-          __id
-          edges {
-            node {
-              id
-              ...LinkedDocumentsCardFragment
-            }
-          }
-        }
+        ...FrameworkControlPage_internalControls
+        ...FrameworkControlPage_documents
         audits(first: 100)
           @connection(key: "FrameworkControlPage_audits")
           @required(action: THROW) {
@@ -130,16 +117,69 @@ export const frameworkControlPageQuery = graphql`
             }
           }
         }
-        obligations(first: 100)
-          @connection(key: "FrameworkControlPage_obligations")
-          @required(action: THROW) {
-          __id
-          edges {
-            node {
-              id
-              ...LinkedObligationsCardFragment
-            }
-          }
+        ...FrameworkControlPage_obligations
+      }
+    }
+  }
+`;
+
+const internalControlsFragment = graphql`
+  fragment FrameworkControlPage_internalControls on Control
+  @refetchable(queryName: "FrameworkControlPageInternalControlsRefetchQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 50 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
+    internalControls(first: $first, after: $after)
+      @connection(key: "FrameworkControlPage_internalControls") @required(action: THROW) {
+      __id
+      totalCount
+      edges {
+        node {
+          id
+          ...LinkedInternalControlsCardFragment
+        }
+      }
+    }
+  }
+`;
+
+const documentsFragment = graphql`
+  fragment FrameworkControlPage_documents on Control
+  @refetchable(queryName: "FrameworkControlPageDocumentsRefetchQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 50 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
+    documents(first: $first, after: $after)
+      @connection(key: "FrameworkControlPage_documents") @required(action: THROW) {
+      __id
+      totalCount
+      edges {
+        node {
+          id
+          ...LinkedDocumentsCardFragment
+        }
+      }
+    }
+  }
+`;
+
+const obligationsFragment = graphql`
+  fragment FrameworkControlPage_obligations on Control
+  @refetchable(queryName: "FrameworkControlPageObligationsRefetchQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 50 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
+    obligations(first: $first, after: $after)
+      @connection(key: "FrameworkControlPage_obligations") @required(action: THROW) {
+      __id
+      totalCount
+      edges {
+        node {
+          id
+          ...LinkedObligationsCardFragment
         }
       }
     }
@@ -270,6 +310,9 @@ const detachObligationMutation = graphql`
   }
 `;
 
+// Four lists share this page, so each one starts short.
+const LINKED_PREVIEW_COUNT = 4;
+
 interface FrameworkControlPageProps {
   queryRef: PreloadedQuery<FrameworkControlPageQuery>;
 }
@@ -287,6 +330,22 @@ export function FrameworkControlPage({ queryRef }: FrameworkControlPageProps) {
   if (control.__typename !== "Control" || !frameworkId) {
     throw new NotFoundError(t("frameworkControlDialog.breadcrumb.controls"));
   }
+
+  const internalControlsList = usePaginationFragment<
+    FrameworkControlPageInternalControlsRefetchQuery,
+    FrameworkControlPage_internalControls$key
+  >(internalControlsFragment, control);
+  const internalControls = internalControlsList.data.internalControls;
+  const documentsList = usePaginationFragment<
+    FrameworkControlPageDocumentsRefetchQuery,
+    FrameworkControlPage_documents$key
+  >(documentsFragment, control);
+  const documents = documentsList.data.documents;
+  const obligationsList = usePaginationFragment<
+    FrameworkControlPageObligationsRefetchQuery,
+    FrameworkControlPage_obligations$key
+  >(obligationsFragment, control);
+  const obligations = obligationsList.data.obligations;
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const updateQueueRef = useRef<Promise<unknown>>(Promise.resolve());
@@ -309,24 +368,24 @@ export function FrameworkControlPage({ queryRef }: FrameworkControlPageProps) {
     return next;
   }
 
-  const [detachInternalControl, isDetachingInternalControl] = useRelayMutation(
+  const [detachInternalControl] = useRelayMutation(
     detachInternalControlMutation,
   );
-  const [attachInternalControl, isAttachingInternalControl] = useRelayMutation(
+  const [attachInternalControl] = useRelayMutation(
     attachInternalControlMutation,
   );
-  const [detachDocument, isDetachingDocument] = useRelayMutation(
+  const [detachDocument] = useRelayMutation(
     detachDocumentMutation,
   );
-  const [attachDocument, isAttachingDocument] = useRelayMutation(
+  const [attachDocument] = useRelayMutation(
     attachDocumentMutation,
   );
   const [detachAudit, isDetachingAudit] = useRelayMutation(detachAuditMutation);
   const [attachAudit, isAttachingAudit] = useRelayMutation(attachAuditMutation);
-  const [attachObligation, isAttachingObligation] = useRelayMutation(
+  const [attachObligation] = useRelayMutation(
     attachObligationMutation,
   );
-  const [detachObligation, isDetachingObligation] = useRelayMutation(
+  const [detachObligation] = useRelayMutation(
     detachObligationMutation,
   );
 
@@ -335,10 +394,7 @@ export function FrameworkControlPage({ queryRef }: FrameworkControlPageProps) {
     FRAMEWORK_CONTROLS_CONNECTION_KEY,
   );
 
-  const internalControlsReadOnly = !control.canCreateInternalControlMapping && !control.canDeleteInternalControlMapping;
-  const documentsReadOnly = !control.canCreateDocumentMapping && !control.canDeleteDocumentMapping;
   const auditsReadOnly = !control.canCreateAuditMapping && !control.canDeleteAuditMapping;
-  const obligationsReadOnly = !control.canCreateObligationMapping && !control.canDeleteObligationMapping;
 
   const withErrorHandling
     = <T extends MutationParameters>(
@@ -634,10 +690,11 @@ export function FrameworkControlPage({ queryRef }: FrameworkControlPageProps) {
 
       <div className={links()}>
         <LinkedInternalControlsCard
-          variant="card"
-          internalControls={control.internalControls.edges.map(edge => edge.node)}
+          previewCount={LINKED_PREVIEW_COUNT}
+          internalControls={internalControls.edges.map(edge => edge.node)}
           params={{ controlId: control.id }}
-          connectionId={control.internalControls.__id}
+          connectionId={internalControls.__id}
+          pagination={{ ...internalControlsList, totalCount: internalControls.totalCount }}
           onAttach={withErrorHandling(
             attachInternalControl,
             t("frameworkControlPage.errors.linkInternalControl"),
@@ -646,14 +703,15 @@ export function FrameworkControlPage({ queryRef }: FrameworkControlPageProps) {
             detachInternalControl,
             t("frameworkControlPage.errors.unlinkInternalControl"),
           )}
-          disabled={isAttachingInternalControl || isDetachingInternalControl}
-          readOnly={internalControlsReadOnly}
+          canLink={control.canCreateInternalControlMapping}
+          canUnlink={control.canDeleteInternalControlMapping}
         />
         <LinkedDocumentsCard
-          variant="card"
-          documents={control.documents.edges.map(edge => edge.node)}
+          previewCount={LINKED_PREVIEW_COUNT}
+          documents={documents.edges.map(edge => edge.node)}
           params={{ controlId: control.id }}
-          connectionId={control.documents.__id}
+          connectionId={documents.__id}
+          pagination={{ ...documentsList, totalCount: documents.totalCount }}
           onAttach={withErrorHandling(
             attachDocument,
             t("frameworkControlPage.errors.linkDocument"),
@@ -662,8 +720,8 @@ export function FrameworkControlPage({ queryRef }: FrameworkControlPageProps) {
             detachDocument,
             t("frameworkControlPage.errors.unlinkDocument"),
           )}
-          disabled={isAttachingDocument || isDetachingDocument}
-          readOnly={documentsReadOnly}
+          canLink={control.canCreateDocumentMapping}
+          canUnlink={control.canDeleteDocumentMapping}
         />
         <LinkedAuditsCard
           variant="card"
@@ -682,10 +740,11 @@ export function FrameworkControlPage({ queryRef }: FrameworkControlPageProps) {
           readOnly={auditsReadOnly}
         />
         <LinkedObligationsCard
-          variant="card"
-          obligations={control.obligations.edges.map(edge => edge.node)}
+          previewCount={LINKED_PREVIEW_COUNT}
+          obligations={obligations.edges.map(edge => edge.node)}
           params={{ controlId: control.id }}
-          connectionId={control.obligations.__id}
+          connectionId={obligations.__id}
+          pagination={{ ...obligationsList, totalCount: obligations.totalCount }}
           onAttach={withErrorHandling(
             attachObligation,
             t("frameworkControlPage.errors.linkObligation"),
@@ -694,8 +753,8 @@ export function FrameworkControlPage({ queryRef }: FrameworkControlPageProps) {
             detachObligation,
             t("frameworkControlPage.errors.unlinkObligation"),
           )}
-          disabled={isAttachingObligation || isDetachingObligation}
-          readOnly={obligationsReadOnly}
+          canLink={control.canCreateObligationMapping}
+          canUnlink={control.canDeleteObligationMapping}
         />
       </div>
 

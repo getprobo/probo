@@ -46,7 +46,7 @@ interface RiskAnalysisTreatmentPlansPageProps {
   queryRef: PreloadedQuery<RiskAnalysisTreatmentPlansPageQuery>;
 }
 
-export default function RiskAnalysisTreatmentPlansPage({
+export function RiskAnalysisTreatmentPlansPage({
   queryRef,
 }: RiskAnalysisTreatmentPlansPageProps) {
   const data = usePreloadedQuery<RiskAnalysisTreatmentPlansPageQuery>(
@@ -57,5 +57,13 @@ export default function RiskAnalysisTreatmentPlansPage({
     throw new NotFoundError("Risk analysis not found");
   }
 
-  return <RiskAnalysisPlansSection analysisKey={data.node} />;
+  const { filter, asOf } = queryRef.variables;
+
+  return (
+    <RiskAnalysisPlansSection
+      analysisKey={data.node}
+      loadedFilter={filter ?? null}
+      loadedAsOf={asOf ?? null}
+    />
+  );
 }

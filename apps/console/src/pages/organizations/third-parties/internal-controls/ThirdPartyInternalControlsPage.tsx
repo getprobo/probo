@@ -18,11 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { graphql, type PreloadedQuery, usePaginationFragment, usePreloadedQuery } from "react-relay";
 
+import type { ThirdPartyInternalControlsPage_thirdParty$key } from "#/__generated__/core/ThirdPartyInternalControlsPage_thirdParty.graphql";
 import type { ThirdPartyInternalControlsPageAttachMutation } from "#/__generated__/core/ThirdPartyInternalControlsPageAttachMutation.graphql";
 import type { ThirdPartyInternalControlsPageDetachMutation } from "#/__generated__/core/ThirdPartyInternalControlsPageDetachMutation.graphql";
 import type { ThirdPartyInternalControlsPageQuery } from "#/__generated__/core/ThirdPartyInternalControlsPageQuery.graphql";
+import type { ThirdPartyInternalControlsPageRefetchQuery } from "#/__generated__/core/ThirdPartyInternalControlsPageRefetchQuery.graphql";
 import { LinkedInternalControlsCard } from "#/components/internal-controls/LinkedInternalControlsCard";
 import { useMutation } from "#/lib/relay/useMutation";
 
@@ -31,21 +33,34 @@ export const thirdPartyInternalControlsPageQuery = graphql`
     node(id: $thirdPartyId) {
       __typename
       ... on ThirdParty {
-        id
-        canCreateInternalControlThirdPartyMapping: permission(
-          action: "core:internal-control:create-third-party-mapping"
-        )
-        canDeleteInternalControlThirdPartyMapping: permission(
-          action: "core:internal-control:delete-third-party-mapping"
-        )
-        internalControls(first: 100) @connection(key: "ThirdPartyInternalControlsPage_internalControls") @required(action: THROW) {
-          __id
-          edges {
-            node {
-              id
-              ...LinkedInternalControlsCardFragment
-            }
-          }
+        ...ThirdPartyInternalControlsPage_thirdParty
+      }
+    }
+  }
+`;
+
+const thirdPartyFragment = graphql`
+  fragment ThirdPartyInternalControlsPage_thirdParty on ThirdParty
+  @refetchable(queryName: "ThirdPartyInternalControlsPageRefetchQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 50 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
+    id
+    canCreateInternalControlThirdPartyMapping: permission(
+      action: "core:internal-control:create-third-party-mapping"
+    )
+    canDeleteInternalControlThirdPartyMapping: permission(
+      action: "core:internal-control:delete-third-party-mapping"
+    )
+    internalControls(first: $first, after: $after)
+      @connection(key: "ThirdPartyInternalControlsPage_internalControls") @required(action: THROW) {
+      __id
+      totalCount
+      edges {
+        node {
+          id
+          ...LinkedInternalControlsCardFragment
         }
       }
     }
@@ -91,27 +106,28 @@ export default function ThirdPartyInternalControlsPage(props: ThirdPartyInternal
   if (data.node?.__typename !== "ThirdParty") {
     throw new Error("Third party not found");
   }
-  const thirdParty = data.node;
+  const { data: thirdParty, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+    ThirdPartyInternalControlsPageRefetchQuery,
+    ThirdPartyInternalControlsPage_thirdParty$key
+  >(thirdPartyFragment, data.node);
 
   const connectionId = thirdParty.internalControls.__id;
   const internalControls = thirdParty.internalControls.edges.map(edge => edge.node);
 
   const canLink = thirdParty.canCreateInternalControlThirdPartyMapping;
   const canUnlink = thirdParty.canDeleteInternalControlThirdPartyMapping;
-  const readOnly = !canLink && !canUnlink;
 
-  const [detachInternalControl, isDetaching] = useMutation<ThirdPartyInternalControlsPageDetachMutation>(
+  const [detachInternalControl] = useMutation<ThirdPartyInternalControlsPageDetachMutation>(
     detachInternalControlMutation,
   );
-  const [attachInternalControl, isAttaching] = useMutation<ThirdPartyInternalControlsPageAttachMutation>(
+  const [attachInternalControl] = useMutation<ThirdPartyInternalControlsPageAttachMutation>(
     attachInternalControlMutation,
   );
-  const isLoading = isDetaching || isAttaching;
 
   return (
     <LinkedInternalControlsCard
-      disabled={isLoading}
       internalControls={internalControls}
+      pagination={{ totalCount: thirdParty.internalControls.totalCount, hasNext, isLoadingNext, loadNext }}
       onAttach={(args) => {
         void attachInternalControl(args).catch(() => undefined);
       }}
@@ -120,7 +136,8 @@ export default function ThirdPartyInternalControlsPage(props: ThirdPartyInternal
       }}
       params={{ thirdPartyId: thirdParty.id }}
       connectionId={connectionId}
-      readOnly={readOnly}
+      canLink={canLink}
+      canUnlink={canUnlink}
     />
   );
 }

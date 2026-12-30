@@ -27,12 +27,10 @@ export {
   getCustomDomainStatusBadgeVariant,
 } from "./customDomain";
 export {
-  getTreatment,
   getRiskImpacts,
   getRiskLikelihoods,
   defaultScoreLevels,
   getRiskScoreLevel,
-  getSeverity,
   riskScoreLevelOrder,
   type RiskMatrixSize,
   type RiskScoreLevel,

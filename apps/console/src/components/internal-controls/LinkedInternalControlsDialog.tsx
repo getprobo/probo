@@ -18,159 +18,89 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  Badge,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  IconMagnifyingGlass,
-  IconPlusLarge,
-  IconTrashCan,
-  InfiniteScrollTrigger,
-  Input,
-  Option,
-  Select,
-  Spinner,
-} from "@probo/ui";
-import { type ReactNode, Suspense, useMemo, useState } from "react";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { LinkDialog } from "#/components/linked-items/LinkDialog";
+import { LinkDialogCategoryFilter } from "#/components/linked-items/LinkDialogCategoryFilter";
+import { LinkDialogList } from "#/components/linked-items/LinkDialogList";
+import { LinkDialogListItem } from "#/components/linked-items/LinkDialogListItem";
+import { matchesSearch } from "#/components/linked-items/matchesSearch";
+import { useLinkPages } from "#/components/linked-items/useLinkPages";
 import { usePaginatedInternalControls } from "#/hooks/graph/usePaginatedInternalControls";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
-type Props = {
-  children: ReactNode;
-  connectionId: string;
-  disabled?: boolean;
-  linkedInternalControls?: { id: string }[];
-  onLink: (internalControlId: string) => void;
-  onUnlink: (internalControlId: string) => void;
-};
-
-export function LinkedInternalControlDialog({ children, ...props }: Props) {
-  const { t } = useTranslation();
-
-  return (
-    <Dialog trigger={children} title={t("linkedInternalControlsDialog.title")}>
-      <DialogContent>
-        <Suspense fallback={<Spinner centered />}>
-          <LinkedInternalControlsDialogContent {...props} />
-        </Suspense>
-      </DialogContent>
-      <DialogFooter exitLabel={t("linkedInternalControlsDialog.actions.close")} />
-    </Dialog>
-  );
+interface LinkedInternalControlsDialogResultsProps {
+  linkedInternalControls: readonly { id: string }[];
+  // Items with a link or unlink request in flight.
+  pendingIds?: ReadonlySet<string>;
+  canUnlink?: boolean;
+  onLink: (id: string) => void;
+  onUnlink: (id: string) => void;
 }
 
-function LinkedInternalControlsDialogContent(props: Omit<Props, "children">) {
-  const organizationId = useOrganizationId();
-  const { data, loadNext, hasNext, isLoadingNext }
-    = usePaginatedInternalControls(organizationId);
-  const { t } = useTranslation();
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<string | null>(null);
-  const internalControls = useMemo(
-    () => data.internalControls?.edges?.map(edge => edge.node) ?? [],
-    [data.internalControls],
-  );
-  const linkedIds = useMemo(() => {
-    return new Set(props.linkedInternalControls?.map(m => m.id) ?? []);
-  }, [props.linkedInternalControls]);
-
-  const filteredInternalControls = useMemo(() => {
-    return internalControls.filter(
-      internalControl =>
-        (category === null || internalControl.category === category)
-        && (internalControl.name.toLowerCase().includes(search.toLowerCase())
-          || internalControl.description?.toLowerCase().includes(search.toLowerCase())),
-    );
-  }, [internalControls, search, category]);
-
-  const categories = useMemo(
-    () => Array.from(new Set(internalControls.map(m => m.category))),
-    [internalControls],
-  );
-
-  return (
-    <>
-      <div className="flex items-center gap-2 sticky top-0 relative py-4 bg-linear-to-b from-50% from-level-2 to-level-2/0 px-6">
-        <Input
-          icon={IconMagnifyingGlass}
-          placeholder={t("linkedInternalControlsDialog.searchPlaceholder")}
-          onValueChange={setSearch}
-        />
-        <Select
-          value={category ?? ""}
-          placeholder={t("linkedInternalControlsDialog.allCategories")}
-          onValueChange={setCategory}
-          className="max-w-[180px]"
-        >
-          {categories.map(category => (
-            <Option key={category} value={category}>
-              {category}
-            </Option>
-          ))}
-        </Select>
-      </div>
-      <div className="divide-y divide-border-low">
-        {filteredInternalControls.map(internalControl => (
-          <InternalControlRow
-            key={internalControl.id}
-            internalControl={internalControl}
-            linkedInternalControls={linkedIds}
-            onLink={props.onLink}
-            onUnlink={props.onUnlink}
-            disabled={props.disabled}
-          />
-        ))}
-        {hasNext && (
-          <InfiniteScrollTrigger
-            loading={isLoadingNext}
-            onView={() => loadNext(20)}
-          />
-        )}
-      </div>
-    </>
-  );
+interface LinkedInternalControlsDialogProps extends LinkedInternalControlsDialogResultsProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-type RowProps = {
-  internalControl: { name: string; category: string; id: string };
-  linkedInternalControls: Set<string>;
-  disabled?: boolean;
-  onLink: (internalControlId: string) => void;
-  onUnlink: (internalControlId: string) => void;
-};
-
-function InternalControlRow(props: RowProps) {
+export function LinkedInternalControlsDialog({ open, onOpenChange, ...results }: LinkedInternalControlsDialogProps) {
   const { t } = useTranslation();
 
-  const isLinked = props.linkedInternalControls.has(props.internalControl.id);
-  const onClick = isLinked ? props.onUnlink : props.onLink;
-  const IconComponent = isLinked ? IconTrashCan : IconPlusLarge;
-
   return (
-    <button
-      className="py-4 flex items-center gap-4 hover:bg-subtle cursor-pointer px-6 w-full"
-      onClick={() => onClick(props.internalControl.id)}
+    <LinkDialog
+      open={open}
+      title={t("linkedInternalControlsDialog.title")}
+      searchPlaceholder={t("linkedInternalControlsDialog.searchPlaceholder")}
+      linkedCount={results.linkedInternalControls.length}
+      onOpenChange={onOpenChange}
     >
-      {props.internalControl.name}
-      <Badge variant="neutral">{props.internalControl.category}</Badge>
-      <Button
-        disabled={props.disabled}
-        className="ml-auto"
-        variant={isLinked ? "secondary" : "primary"}
-        asChild
-      >
-        <span>
-          <IconComponent size={16} />
-          {" "}
-          {isLinked
-            ? t("linkedInternalControlsDialog.actions.unlink")
-            : t("linkedInternalControlsDialog.actions.link")}
-        </span>
-      </Button>
-    </button>
+      {(search, fetchKey) => (
+        <LinkedInternalControlsDialogResults search={search} fetchKey={fetchKey} {...results} />
+      )}
+    </LinkDialog>
+  );
+}
+
+function LinkedInternalControlsDialogResults(
+  props: LinkedInternalControlsDialogResultsProps & { search: string; fetchKey: number },
+) {
+  const { search, fetchKey, linkedInternalControls, pendingIds, canUnlink = true, onLink, onUnlink } = props;
+  const organizationId = useOrganizationId();
+  const [category, setCategory] = useState<string | null>(null);
+  const { data, loadNext, hasNext, isLoadingNext } = usePaginatedInternalControls(
+    organizationId,
+    { fetchKey },
+  );
+  const filtered = search.trim() !== "" || category != null;
+  const pages = useLinkPages({ filtered, hasNext, isLoadingNext, loadNext });
+  const linkedIds = new Set(linkedInternalControls.map(internalControl => internalControl.id));
+  const internalControls = data.internalControls.edges.map(edge => edge.node);
+  const categories = Array.from(new Set(internalControls.map(internalControl => internalControl.category)));
+  const matches = internalControls.filter(internalControl =>
+    (category == null || internalControl.category === category)
+    && matchesSearch(search, internalControl.name, internalControl.description),
+  );
+
+  return (
+    <LinkDialogList
+      filtered={filtered}
+      filters={<LinkDialogCategoryFilter categories={categories} value={category} onValueChange={setCategory} />}
+      pages={pages}
+    >
+      {matches.map(internalControl => (
+        <LinkDialogListItem
+          key={internalControl.id}
+          name={internalControl.name}
+          meta={<Badge>{internalControl.category}</Badge>}
+          linked={linkedIds.has(internalControl.id)}
+          pending={pendingIds?.has(internalControl.id) ?? false}
+          canUnlink={canUnlink}
+          onLink={() => onLink(internalControl.id)}
+          onUnlink={() => onUnlink(internalControl.id)}
+        />
+      ))}
+    </LinkDialogList>
   );
 }

@@ -18,16 +18,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { GitForkIcon } from "@phosphor-icons/react";
-import {
-  ActionDropdown,
-  DropdownItem,
-  IconPencil,
-  IconTrashCan,
-  useConfirm,
-  useDialogRef,
-} from "@probo/ui";
-import type { ComponentProps } from "react";
+import { DotsThreeIcon, GitForkIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
+import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
+import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
+import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
+import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
+import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
@@ -41,6 +39,7 @@ import { UpdateRiskAnalysisDialog } from "./UpdateRiskAnalysisDialog";
 const riskAnalysisActionsFragment = graphql`
   fragment RiskAnalysisActions_riskAnalysis on RiskAnalysis {
     id
+    name
     canUpdate: permission(action: "risk-management:risk-analysis:update")
     canDelete: permission(action: "risk-management:risk-analysis:delete")
     organization {
@@ -66,88 +65,100 @@ const deleteMutation = graphql`
 interface RiskAnalysisActionsProps {
   riskAnalysisKey: RiskAnalysisActions_riskAnalysis$key;
   connectionId: string;
-  variant?: ComponentProps<typeof ActionDropdown>["variant"];
+  // "ghost" in a table row, "soft" next to other header buttons.
+  variant?: "ghost" | "soft";
   onDeleted?: () => void;
 }
 
-export function RiskAnalysisActions({
-  riskAnalysisKey,
-  connectionId,
-  variant,
-  onDeleted,
-}: RiskAnalysisActionsProps) {
+export function RiskAnalysisActions(props: RiskAnalysisActionsProps) {
+  const { riskAnalysisKey, connectionId, variant = "ghost", onDeleted } = props;
   const { t } = useTranslation();
-  const confirm = useConfirm();
-  const forkDialogRef = useDialogRef();
-  const editDialogRef = useDialogRef();
+  const [openDialog, setOpenDialog] = useState<"fork" | "edit" | "delete" | null>(null);
   const riskAnalysis = useFragment(riskAnalysisActionsFragment, riskAnalysisKey);
-  const [deleteRiskAnalysis] = useMutation<RiskAnalysisActionsDeleteMutation>(
-    deleteMutation,
-    { errorToast: t("riskAnalysisDetailPage.errors.delete") },
-  );
+  const [deleteRiskAnalysis, isDeleting] = useMutation<RiskAnalysisActionsDeleteMutation>(deleteMutation, {
+    successMessage: t("riskAnalysisDetailPage.messages.deleted"),
+    errorToast: t("riskAnalysisDetailPage.errors.delete"),
+  });
   const canFork = riskAnalysis.organization?.canCreateRiskAnalysis ?? false;
 
   if (!canFork && !riskAnalysis.canUpdate && !riskAnalysis.canDelete) {
     return null;
   }
 
-  const handleDelete = () => {
-    confirm(
-      async () => {
-        await deleteRiskAnalysis({
-          variables: {
-            input: { riskAnalysisId: riskAnalysis.id },
-            connections: [connectionId],
-          },
-        });
+  const dialogProps = (dialog: NonNullable<typeof openDialog>) => ({
+    open: openDialog === dialog,
+    onOpenChange: (open: boolean) => setOpenDialog(open ? dialog : null),
+  });
+
+  function handleDelete() {
+    void deleteRiskAnalysis({
+      variables: {
+        input: { riskAnalysisId: riskAnalysis.id },
+        connections: [connectionId],
+      },
+    }).then(
+      () => {
+        setOpenDialog(null);
         onDeleted?.();
       },
-      { message: t("riskAnalysisDetailPage.deleteConfirmation") },
+      () => {},
     );
-  };
+  }
 
   return (
     <>
+      <Dropdown>
+        <DropdownTrigger
+          render={(
+            <IconButton
+              variant={variant}
+              color="neutral"
+              aria-label={t("riskAnalysisDetailPage.actions.menu", { name: riskAnalysis.name })}
+            >
+              <DotsThreeIcon weight="bold" />
+            </IconButton>
+          )}
+        />
+        <DropdownPopup align="end">
+          {riskAnalysis.canUpdate && (
+            <DropdownItem iconStart={<PencilSimpleIcon />} onClick={() => setOpenDialog("edit")}>
+              {t("riskAnalysisDetailPage.actions.edit")}
+            </DropdownItem>
+          )}
+          {canFork && (
+            <DropdownItem iconStart={<GitForkIcon />} onClick={() => setOpenDialog("fork")}>
+              {t("riskAnalysisDetailPage.actions.fork")}
+            </DropdownItem>
+          )}
+          {riskAnalysis.canDelete && (
+            <DropdownItem color="error" iconStart={<TrashIcon />} onClick={() => setOpenDialog("delete")}>
+              {t("riskAnalysisDetailPage.actions.delete")}
+            </DropdownItem>
+          )}
+        </DropdownPopup>
+      </Dropdown>
       {canFork && (
         <ForkRiskAnalysisDialog
+          {...dialogProps("fork")}
           riskAnalysisKey={riskAnalysis}
           connectionId={connectionId}
-          dialogRef={forkDialogRef}
         />
       )}
       {riskAnalysis.canUpdate && (
-        <UpdateRiskAnalysisDialog
-          riskAnalysisKey={riskAnalysis}
-          dialogRef={editDialogRef}
+        <UpdateRiskAnalysisDialog {...dialogProps("edit")} riskAnalysisKey={riskAnalysis} />
+      )}
+      {riskAnalysis.canDelete && (
+        <ConfirmDialog
+          {...dialogProps("delete")}
+          title={t("riskAnalysisDetailPage.deleteTitle", { name: riskAnalysis.name })}
+          description={t("riskAnalysisDetailPage.deleteConfirmation")}
+          cancelLabel={t("common.actions.cancel")}
+          confirmLabel={t("riskAnalysisDetailPage.actions.delete")}
+          confirmIcon={<TrashIcon />}
+          loading={isDeleting}
+          onConfirm={handleDelete}
         />
       )}
-      <ActionDropdown variant={variant}>
-        {canFork && (
-          <DropdownItem
-            icon={GitForkIcon}
-            onSelect={() => forkDialogRef.current?.open()}
-          >
-            {t("riskAnalysesPage.actions.fork")}
-          </DropdownItem>
-        )}
-        {riskAnalysis.canUpdate && (
-          <DropdownItem
-            icon={IconPencil}
-            onSelect={() => editDialogRef.current?.open()}
-          >
-            {t("riskAnalysisDetailPage.actions.edit")}
-          </DropdownItem>
-        )}
-        {riskAnalysis.canDelete && (
-          <DropdownItem
-            variant="danger"
-            icon={IconTrashCan}
-            onSelect={handleDelete}
-          >
-            {t("riskAnalysisDetailPage.actions.delete")}
-          </DropdownItem>
-        )}
-      </ActionDropdown>
     </>
   );
 }

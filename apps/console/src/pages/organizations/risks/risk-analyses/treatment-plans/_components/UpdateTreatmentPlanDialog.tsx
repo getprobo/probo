@@ -18,27 +18,27 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  Breadcrumb,
-  Button,
-  Dialog,
-  DialogFooter,
-  Field,
-  useDialogRef,
-} from "@probo/ui";
-import { type ReactNode } from "react";
+import type { RiskScoreLevelMapping } from "@probo/helpers";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Dialog } from "@probo/ui/src/v2/Dialog/Dialog";
+import { DialogBody } from "@probo/ui/src/v2/Dialog/DialogBody";
+import { DialogClose } from "@probo/ui/src/v2/Dialog/DialogClose";
+import { DialogDescription } from "@probo/ui/src/v2/Dialog/DialogDescription";
+import { DialogFooter } from "@probo/ui/src/v2/Dialog/DialogFooter";
+import { DialogHeader } from "@probo/ui/src/v2/Dialog/DialogHeader";
+import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
+import { DialogTitle } from "@probo/ui/src/v2/Dialog/DialogTitle";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import type { UpdateTreatmentPlanDialog_treatmentPlan$key } from "#/__generated__/core/UpdateTreatmentPlanDialog_treatmentPlan.graphql";
-import type {
-  RiskTreatment,
-  UpdateTreatmentPlanDialogMutation,
-} from "#/__generated__/core/UpdateTreatmentPlanDialogMutation.graphql";
+import type { UpdateTreatmentPlanDialogMutation } from "#/__generated__/core/UpdateTreatmentPlanDialogMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import type { MatrixSize } from "../../_components/matrixSize";
+import { type TreatmentPlanFormValues, treatmentPlanInput } from "../_lib/treatmentPlanForm";
+import { treatmentPlanDialog } from "../variants";
 
 import { TreatmentPlanDialogFields } from "./TreatmentPlanDialogFields";
 
@@ -48,12 +48,14 @@ export const updateMitigationDialogFragment = graphql`
     treatment
     owner @required(action: THROW) {
       id
+      fullName
     }
     inherentLikelihood
     inherentImpact
     residualLikelihood
     residualImpact
     risk @required(action: THROW) {
+      referenceId
       name
     }
   }
@@ -75,34 +77,51 @@ const updateMutation = graphql`
   }
 `;
 
-type FormData = {
-  treatment: RiskTreatment;
-  ownerId: string;
-  inherentLikelihood: string;
-  inherentImpact: string;
-  residualLikelihood: string;
-  residualImpact: string;
-};
-
-export function UpdateTreatmentPlanDialog({
-  treatmentPlanKey,
-  matrixSize,
-  trigger,
-  dialogRef: dialogRefFromParent,
-}: {
+interface UpdateTreatmentPlanDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onUpdated?: () => void;
   treatmentPlanKey: UpdateTreatmentPlanDialog_treatmentPlan$key;
   matrixSize: MatrixSize;
-  trigger?: ReactNode;
-  dialogRef?: ReturnType<typeof useDialogRef>;
-}) {
+  scoreLevels: ReadonlyArray<RiskScoreLevelMapping>;
+}
+
+export function UpdateTreatmentPlanDialog(props: UpdateTreatmentPlanDialogProps) {
+  const { open, onOpenChange, onUpdated, treatmentPlanKey, matrixSize, scoreLevels } = props;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup>
+        <UpdateTreatmentPlanForm
+          treatmentPlanKey={treatmentPlanKey}
+          matrixSize={matrixSize}
+          scoreLevels={scoreLevels}
+          onSaved={() => {
+            onOpenChange(false);
+            onUpdated?.();
+          }}
+        />
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+// Mounts with the popup, so each opening starts from the saved values.
+function UpdateTreatmentPlanForm({
+  treatmentPlanKey,
+  matrixSize,
+  scoreLevels,
+  onSaved,
+}: Pick<UpdateTreatmentPlanDialogProps, "treatmentPlanKey" | "matrixSize" | "scoreLevels"> & { onSaved: () => void }) {
   const { t } = useTranslation();
-  const localDialogRef = useDialogRef();
-  const dialogRef = dialogRefFromParent ?? localDialogRef;
+  const { form } = treatmentPlanDialog();
   const treatmentPlan = useFragment(updateMitigationDialogFragment, treatmentPlanKey);
-  const [updateTreatmentPlan, isUpdating]
-    = useMutation<UpdateTreatmentPlanDialogMutation>(updateMutation);
-  const { control, handleSubmit, setError } = useForm<FormData>({
-    values: {
+  const [updateTreatmentPlan, isUpdating] = useMutation<UpdateTreatmentPlanDialogMutation>(updateMutation, {
+    successMessage: t("updateMitigationDialog.messages.updated"),
+    errorToast: t("updateMitigationDialog.errors.update"),
+  });
+  const { control, handleSubmit } = useForm<TreatmentPlanFormValues>({
+    defaultValues: {
       treatment: treatmentPlan.treatment,
       ownerId: treatmentPlan.owner.id,
       inherentLikelihood: String(treatmentPlan.inherentLikelihood),
@@ -112,67 +131,48 @@ export function UpdateTreatmentPlanDialog({
     },
   });
 
-  const onSubmit = async (data: FormData) => {
-    if (!data.ownerId) {
-      setError("ownerId", {
-        type: "required",
-        message: t("updateMitigationDialog.validation.ownerRequired"),
-      });
-      return;
-    }
-
+  async function onSubmit(values: TreatmentPlanFormValues) {
     try {
       await updateTreatmentPlan({
-        variables: {
-          input: {
-            id: treatmentPlan.id,
-            treatment: data.treatment,
-            ownerId: data.ownerId,
-            inherentLikelihood: Number(data.inherentLikelihood),
-            inherentImpact: Number(data.inherentImpact),
-            residualLikelihood: Number(data.residualLikelihood),
-            residualImpact: Number(data.residualImpact),
-          },
-        },
+        variables: { input: { id: treatmentPlan.id, ...treatmentPlanInput(values) } },
       });
-      dialogRef.current?.close();
+      onSaved();
     } catch {
-      // Error toast is handled by useMutation.
+      // useMutation shows the error. The dialog stays open to retry.
     }
-  };
+  }
 
   return (
-    <Dialog
-      ref={dialogRef}
-      trigger={trigger}
-      title={(
-        <Breadcrumb
-          items={[
-            t("updateMitigationDialog.breadcrumb.mitigations"),
-            t("updateMitigationDialog.breadcrumb.edit"),
-          ]}
-        />
-      )}
-    >
-      <form onSubmit={e => void handleSubmit(onSubmit)(e)}>
+    <form noValidate className={form()} onSubmit={event => void handleSubmit(onSubmit)(event)}>
+      <DialogHeader>
+        <DialogTitle>{t("updateMitigationDialog.title")}</DialogTitle>
+        <DialogDescription>
+          {t("mitigationDialogFields.risk", {
+            referenceId: treatmentPlan.risk.referenceId,
+            name: treatmentPlan.risk.name,
+          })}
+        </DialogDescription>
+      </DialogHeader>
+      <DialogBody>
         <TreatmentPlanDialogFields
           control={control}
-          copy="updateMitigationDialog"
           matrixSize={matrixSize}
-        >
-          <Field
-            disabled
-            label={t("updateMitigationDialog.fields.risk")}
-            type="text"
-            value={treatmentPlan.risk.name}
-          />
-        </TreatmentPlanDialogFields>
-        <DialogFooter>
-          <Button type="submit" disabled={isUpdating}>
-            {t("updateMitigationDialog.actions.update")}
-          </Button>
-        </DialogFooter>
-      </form>
-    </Dialog>
+          scoreLevels={scoreLevels}
+          ownerName={treatmentPlan.owner.fullName}
+        />
+      </DialogBody>
+      <DialogFooter>
+        <DialogClose
+          render={(
+            <Button type="button" variant="soft" color="neutral">
+              {t("common.actions.cancel")}
+            </Button>
+          )}
+        />
+        <Button type="submit" variant="solid" loading={isUpdating}>
+          {t("updateMitigationDialog.actions.update")}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

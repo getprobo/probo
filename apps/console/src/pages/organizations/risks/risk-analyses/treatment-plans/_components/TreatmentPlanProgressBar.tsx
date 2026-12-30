@@ -18,7 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { ProgressBar } from "@probo/ui/src/v2/ProgressBar/ProgressBar";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
+
+import { treatmentPlanProgress } from "../variants";
 
 interface TreatmentPlanProgressBarProps {
   done: number;
@@ -34,41 +38,34 @@ export function TreatmentPlanProgressBar({
   total,
 }: TreatmentPlanProgressBarProps) {
   const { t } = useTranslation();
-  const doneEnd = total === 0 ? 0 : Math.round((done / total) * 100);
-  const inProgressEnd = total === 0
-    ? 0
-    : Math.round(((done + inProgress) / total) * 100);
-  const paintedEnd = total === 0
-    ? 0
-    : Math.round(((done + inProgress + notImplemented) / total) * 100);
-  const donePct = doneEnd;
-  const inProgressPct = inProgressEnd - doneEnd;
-  const notImplementedPct = paintedEnd - inProgressEnd;
+  const { root, breakdown, empty } = treatmentPlanProgress();
+
+  if (total === 0) {
+    return <Text size={2} className={empty()}>{t("mitigationListItem.progressEmpty")}</Text>;
+  }
+
+  const label = [
+    { key: "done", count: done },
+    { key: "inProgress", count: inProgress },
+    { key: "notImplemented", count: notImplemented },
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ key, count }) => t(`mitigationListItem.progress.${key}`, { count }))
+    .join(" · ");
 
   return (
-    <div className="flex w-28 items-center gap-2">
-      <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-border-low">
-        <div
-          className="h-full bg-txt-success"
-          style={{ width: `${donePct}%` }}
-        />
-        <div
-          className="h-full bg-txt-warning"
-          style={{ width: `${inProgressPct}%` }}
-        />
-        <div
-          className="h-full bg-txt-danger"
-          style={{ width: `${notImplementedPct}%` }}
-        />
-      </div>
-      <span className="text-xs tabular-nums text-txt-secondary">
-        {total === 0
-          ? t("mitigationListItem.progressEmpty")
-          : t("mitigationListItem.progress", {
-              done,
-              total,
-            })}
-      </span>
+    <div className={root()}>
+      <ProgressBar
+        aria-hidden
+        aria-label={label}
+        total={total}
+        segments={[
+          { value: done, color: "green" },
+          { value: inProgress, color: "amber" },
+          { value: notImplemented, color: "red" },
+        ]}
+      />
+      <Text size={1} className={breakdown()}>{label}</Text>
     </div>
   );
 }

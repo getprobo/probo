@@ -18,85 +18,74 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Input } from "@probo/ui";
+import { Checkbox } from "@probo/ui/src/v2/Checkbox/Checkbox";
+import { TextField } from "@probo/ui/src/v2/form/TextField";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
+
+import { riskLevelKey } from "#/components/risks/riskLevels";
+
+import { scoreLevelsField } from "../variants";
 
 import type { ScoreLevelDraft } from "./scoreLevels";
 
 interface ScoreLevelsFieldProps {
-  id: string;
-  label: string;
-  value: ScoreLevelDraft[];
+  value: ReadonlyArray<ScoreLevelDraft>;
   maxScore: number;
   error?: string;
   onChange: (value: ScoreLevelDraft[]) => void;
 }
 
-export function ScoreLevelsField({
-  id,
-  label,
-  value,
-  maxScore,
-  error,
-  onChange,
-}: ScoreLevelsFieldProps) {
+export function ScoreLevelsField({ value, maxScore, error, onChange }: ScoreLevelsFieldProps) {
   const { t } = useTranslation();
+  const id = useId();
+  const { root, levels, level: levelRow, name, score } = scoreLevelsField();
 
-  const update = (index: number, patch: Partial<ScoreLevelDraft>) => {
+  function update(index: number, patch: Partial<ScoreLevelDraft>) {
     onChange(value.map((level, levelIndex) => (
       levelIndex === index ? { ...level, ...patch } : level
     )));
-  };
+  }
 
   return (
-    <fieldset className="space-y-2" aria-describedby={error ? `${id}-error` : undefined}>
-      <legend className="text-sm font-medium text-txt-primary">{label}</legend>
-      <div className="grid grid-cols-2 gap-3">
+    <div
+      role="group"
+      aria-labelledby={`${id}-label`}
+      aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
+      className={root()}
+    >
+      <Text id={`${id}-label`} size={2} weight="medium" highContrast>{t("scoreLevels.field")}</Text>
+      <Text id={`${id}-hint`} size={1}>{t("scoreLevels.hint", { max: maxScore })}</Text>
+      <div className={levels()}>
         {value.map((level, index) => {
-          const levelName = t(`ui.risk.severity.${level.level.toLowerCase()}`);
-          const checkboxId = `${id}-${level.level}`;
-          const scoreId = `${id}-${level.level}-min`;
+          const levelName = t(riskLevelKey(level.level));
           return (
-            <div key={level.level} className="space-y-2 rounded-xl border border-border-low p-3">
-              <div className="flex items-center gap-2">
-                <input
-                  id={checkboxId}
-                  type="checkbox"
-                  className="size-4"
-                  checked={level.included}
-                  onChange={event => update(index, { included: event.target.checked })}
-                />
-                <label htmlFor={checkboxId} className="text-sm font-medium text-txt-primary">
-                  {levelName}
-                </label>
-              </div>
-              <div className={`flex items-center justify-between gap-2 ${level.included ? "" : "opacity-50"}`}>
-                <label htmlFor={scoreId} className="text-sm text-txt-secondary">
-                  {t("scoreLevels.minimum")}
-                </label>
-                <Input
-                  id={scoreId}
-                  type="number"
-                  min={1}
-                  max={maxScore}
-                  className="w-20"
-                  disabled={!level.included}
-                  aria-label={t("scoreLevels.minScore", { level: levelName })}
-                  value={Number.isNaN(level.minScore) ? "" : level.minScore}
-                  onChange={event => update(index, {
-                    minScore: event.target.value === "" ? Number.NaN : Number(event.target.value),
-                  })}
-                />
-              </div>
+            <div key={level.level} className={levelRow()}>
+              <Checkbox
+                checked={level.included}
+                aria-label={levelName}
+                onCheckedChange={included => update(index, { included })}
+              />
+              <Text size={2} highContrast className={name()}>{levelName}</Text>
+              <TextField
+                type="number"
+                min={1}
+                max={maxScore}
+                className={score()}
+                disabled={!level.included}
+                aria-label={t("scoreLevels.minScore", { level: levelName })}
+                aria-invalid={error != null || undefined}
+                value={Number.isNaN(level.minScore) ? "" : level.minScore}
+                onChange={event => update(index, {
+                  minScore: event.target.value === "" ? Number.NaN : Number(event.target.value),
+                })}
+              />
             </div>
           );
         })}
       </div>
-      {error && (
-        <p id={`${id}-error`} className="text-sm text-txt-danger">
-          {error}
-        </p>
-      )}
-    </fieldset>
+      {error && <Text id={`${id}-error`} size={1} color="red">{error}</Text>}
+    </div>
   );
 }

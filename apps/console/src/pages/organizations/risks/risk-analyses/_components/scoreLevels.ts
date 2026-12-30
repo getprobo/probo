@@ -105,7 +105,7 @@ export function scoreLevelRanges(
     const next = levels[index + 1];
     const upper = next ? next.minScore - 1 : maxScore;
 
-    return { level: level.level, range: `${level.minScore}-${upper}` };
+    return { level: level.level, range: level.minScore === upper ? String(upper) : `${level.minScore}-${upper}` };
   });
 }
 

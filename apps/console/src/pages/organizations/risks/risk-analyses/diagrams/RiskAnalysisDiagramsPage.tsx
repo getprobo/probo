@@ -18,7 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, Card, IconChevronDown, Spinner } from "@probo/ui";
+import { GraphIcon, PlusIcon } from "@phosphor-icons/react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Card } from "@probo/ui/src/v2/Card/Card";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   graphql,
@@ -32,8 +37,11 @@ import type { RiskAnalysisDiagramsPagePaginationQuery } from "#/__generated__/co
 import type { RiskAnalysisDiagramsPageQuery } from "#/__generated__/core/RiskAnalysisDiagramsPageQuery.graphql";
 import { NotFoundError } from "#/lib/relay/errors";
 
-import { CreateDiagramDialog } from "../_components/CreateDiagramDialog";
+import { risksPage } from "../../variants";
 import { DiagramCard } from "../_components/DiagramCard";
+import { DiagramFormDialog } from "../_components/DiagramFormDialog";
+
+import { diagramsPage } from "./variants";
 
 const PAGE_SIZE = 50;
 
@@ -57,13 +65,14 @@ const diagramsFragment = graphql`
   ) {
     id
     canCreateDiagram: permission(action: "risk-management:diagram:create")
+    ...DiagramCard_analysis
     diagrams(first: $first, after: $after)
       @connection(key: "RiskAnalysisDiagramsPage_diagrams", filters: []) {
       __id
       edges {
         node {
           id
-          ...DiagramCardFragment
+          ...DiagramCard_diagram
         }
       }
     }
@@ -86,37 +95,49 @@ export default function RiskAnalysisDiagramsPage({ queryRef }: RiskAnalysisDiagr
   return <RiskAnalysisDiagramsList analysisKey={data.node} />;
 }
 
-function RiskAnalysisDiagramsList({
-  analysisKey,
-}: {
+interface RiskAnalysisDiagramsListProps {
   analysisKey: RiskAnalysisDiagramsPage_analysis$key;
-}) {
+}
+
+function RiskAnalysisDiagramsList({ analysisKey }: RiskAnalysisDiagramsListProps) {
   const { t } = useTranslation();
-  const { data: ra, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+  const [createOpen, setCreateOpen] = useState(false);
+  const { data: analysis, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
     RiskAnalysisDiagramsPagePaginationQuery,
     RiskAnalysisDiagramsPage_analysis$key
   >(diagramsFragment, analysisKey);
+  const { list, sectionHeader, loadMore } = risksPage();
+  const { empty, emptyIcon, emptyCopy } = diagramsPage();
 
-  const diagrams = ra.diagrams?.edges.map(e => e.node) ?? [];
-  const diagramsConnectionId = ra.diagrams?.__id ?? "";
+  const diagrams = analysis.diagrams?.edges.map(edge => edge.node) ?? [];
+  const connectionId = analysis.diagrams?.__id ?? "";
+
+  const createButton = analysis.canCreateDiagram && (
+    <Button variant="solid" iconStart={<PlusIcon />} onClick={() => setCreateOpen(true)}>
+      {t("diagramFormDialog.title.new")}
+    </Button>
+  );
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-medium">{t("riskAnalysisDetailPage.diagrams")}</h2>
-        {ra.canCreateDiagram
-          ? (
-              <CreateDiagramDialog
-                connectionId={diagramsConnectionId}
-              />
-            )
-          : null}
+    <div className={list()}>
+      <div className={sectionHeader()}>
+        <Heading level={2} size={4} weight="medium" highContrast>
+          {t("riskAnalysisDetailPage.diagrams")}
+        </Heading>
+        {diagrams.length > 0 && createButton}
       </div>
 
       {diagrams.length === 0 && (
-        <Card padded>
-          <div className="text-center text-txt-secondary">
-            {t("riskAnalysisDetailPage.emptyDiagrams")}
+        <Card size={2} variant="soft">
+          <div className={empty()}>
+            <span aria-hidden className={emptyIcon()}><GraphIcon weight="duotone" /></span>
+            <div className={emptyCopy()}>
+              <Heading level={3} size={3} weight="medium" highContrast>
+                {t("riskAnalysisDiagramsPage.empty.title")}
+              </Heading>
+              <Text size={2}>{t("riskAnalysisDiagramsPage.empty.description")}</Text>
+            </div>
+            {createButton}
           </div>
         </Card>
       )}
@@ -124,21 +145,31 @@ function RiskAnalysisDiagramsList({
       {diagrams.map(diagram => (
         <DiagramCard
           key={diagram.id}
-          diagramRef={diagram}
-          diagramsConnectionId={diagramsConnectionId}
+          diagramKey={diagram}
+          analysisKey={analysis}
+          connectionId={connectionId}
         />
       ))}
 
       {hasNext && (
         <Button
-          variant="tertiary"
-          className="mx-auto"
-          disabled={isLoadingNext}
-          icon={isLoadingNext ? Spinner : IconChevronDown}
+          variant="ghost"
+          color="neutral"
+          className={loadMore()}
+          loading={isLoadingNext}
           onClick={() => loadNext(PAGE_SIZE)}
         >
-          {t("riskAnalysisDetailPage.actions.showMore")}
+          {t("common.actions.loadMore")}
         </Button>
+      )}
+
+      {analysis.canCreateDiagram && (
+        <DiagramFormDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          riskAnalysisId={analysis.id}
+          connectionId={connectionId}
+        />
       )}
     </div>
   );

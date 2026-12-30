@@ -18,29 +18,29 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { PlusIcon, ShieldWarningIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
-import {
-  Button,
-  IconPlusLarge,
-  Tbody,
-  Th,
-  Thead,
-  Tr,
-  TrButton,
-} from "@probo/ui";
-import type { ComponentProps } from "react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { graphql, type PreloadedQuery, usePreloadedQuery, useRefetchableFragment } from "react-relay";
+import { graphql, type PreloadedQuery, usePaginationFragment, usePreloadedQuery } from "react-relay";
 
 import type { ThirdPartyRiskAssessmentPageFragment$key } from "#/__generated__/core/ThirdPartyRiskAssessmentPageFragment.graphql";
 import type { ThirdPartyRiskAssessmentPageQuery } from "#/__generated__/core/ThirdPartyRiskAssessmentPageQuery.graphql";
 import type { ThirdPartyRiskAssessmentPageRefetchQuery } from "#/__generated__/core/ThirdPartyRiskAssessmentPageRefetchQuery.graphql";
-import { SortableTable, SortableTh } from "#/components/SortableTable";
+import { TableEmptyRow } from "#/components/table/TableEmptyRow";
+import { useTableSort } from "#/components/table/useTableSort";
 
 import { CreateRiskAssessmentDialog } from "../_components/CreateRiskAssessmentDialog";
 
-import { ThirdPartyRiskAssessmentRow } from "./_components/ThirdPartyRiskAssessmentRow";
+import { ThirdPartyRiskAssessmentListItem } from "./_components/ThirdPartyRiskAssessmentListItem";
+import { riskAssessmentsPage } from "./variants";
 
 const riskAssessmentsFragment = graphql`
   fragment ThirdPartyRiskAssessmentPageFragment on ThirdParty
@@ -68,12 +68,8 @@ const riskAssessmentsFragment = graphql`
       edges {
         node {
           id
-          ...ThirdPartyRiskAssessmentRow_assessment
+          ...ThirdPartyRiskAssessmentListItem_assessment
         }
-      }
-      pageInfo {
-        hasNextPage
-        endCursor
       }
     }
   }
@@ -90,6 +86,8 @@ export const thirdPartyRiskAssessmentPageQuery = graphql`
   }
 `;
 
+const PAGE_SIZE = 50;
+
 interface ThirdPartyRiskAssessmentPageProps {
   queryRef: PreloadedQuery<ThirdPartyRiskAssessmentPageQuery>;
 }
@@ -97,6 +95,8 @@ interface ThirdPartyRiskAssessmentPageProps {
 export default function ThirdPartyRiskAssessmentPage(
   props: ThirdPartyRiskAssessmentPageProps,
 ) {
+  const { t } = useTranslation();
+  const [createOpen, setCreateOpen] = useState(false);
   const queryData = usePreloadedQuery<ThirdPartyRiskAssessmentPageQuery>(
     thirdPartyRiskAssessmentPageQuery,
     props.queryRef,
@@ -105,74 +105,92 @@ export default function ThirdPartyRiskAssessmentPage(
     throw new Error("Third party not found");
   }
 
-  const [data, refetch] = useRefetchableFragment<
+  const { data: thirdParty, hasNext, isLoadingNext, loadNext, refetch } = usePaginationFragment<
     ThirdPartyRiskAssessmentPageRefetchQuery,
     ThirdPartyRiskAssessmentPageFragment$key
   >(riskAssessmentsFragment, queryData.node);
+  const { sortProps, isPending } = useTableSort<"CREATED_AT" | "EXPIRES_AT">(
+    { field: "CREATED_AT", direction: "DESC" },
+    (order) => {
+      refetch({ order }, { fetchPolicy: "network-only" });
+    },
+  );
 
-  const assessments = data.riskAssessments.edges.map(edge => edge.node);
-  const { t } = useTranslation();
-  const [expanded, setExpanded] = useState<string | null>(null);
+  usePageTitle(t("thirdPartyRiskAssessmentPage.pageTitle", { name: thirdParty.name }));
 
-  usePageTitle(t("thirdPartyRiskAssessmentPage.pageTitle", { name: data.name }));
-
-  if (assessments.length === 0) {
-    return (
-      <div className="text-center text-sm py-6 text-txt-secondary flex flex-col items-center gap-2">
-        {t("thirdPartyRiskAssessmentPage.empty")}
-        {data.canCreateRiskAssessment && (
-          <CreateRiskAssessmentDialog
-            thirdPartyId={data.id}
-            connection={data.riskAssessments.__id}
-          >
-            <Button icon={IconPlusLarge} variant="secondary">
-              {t("thirdPartyRiskAssessmentPage.actions.add")}
-            </Button>
-          </CreateRiskAssessmentDialog>
-        )}
-      </div>
-    );
-  }
+  const assessments = thirdParty.riskAssessments.edges.map(edge => edge.node);
+  const { root, header, list, loadMore } = riskAssessmentsPage({ pending: isPending });
 
   return (
-    <div className="space-y-6 relative">
-      <div className="overflow-x-auto">
-        <SortableTable
-          refetch={refetch as ComponentProps<typeof SortableTable>["refetch"]}
-        >
-          <Thead>
-            <Tr>
-              <SortableTh field="CREATED_AT">{t("thirdPartyRiskAssessmentPage.columns.createdAt")}</SortableTh>
-              <SortableTh field="EXPIRES_AT">{t("thirdPartyRiskAssessmentPage.columns.expires")}</SortableTh>
-              <Th>{t("thirdPartyRiskAssessmentPage.columns.dataSensitivity")}</Th>
-              <Th>{t("thirdPartyRiskAssessmentPage.columns.businessImpact")}</Th>
-            </Tr>
-          </Thead>
-          <Tbody>
-            {data.canCreateRiskAssessment && (
-              <CreateRiskAssessmentDialog
-                thirdPartyId={data.id}
-                connection={data.riskAssessments.__id}
+    <section className={root()}>
+      <div className={header()}>
+        <Heading level={2} size={4} weight="medium" highContrast>
+          {t("thirdPartyRiskAssessmentPage.title")}
+        </Heading>
+        {thirdParty.canCreateRiskAssessment && assessments.length > 0 && (
+          <Button variant="solid" iconStart={<PlusIcon />} onClick={() => setCreateOpen(true)}>
+            {t("thirdPartyRiskAssessmentPage.actions.add")}
+          </Button>
+        )}
+      </div>
+      <div className={list()} aria-busy={isPending}>
+        <Table size={2} variant="surface">
+          <TableHeader>
+            <TableRow align="center">
+              <TableColumnHeaderCell {...sortProps("CREATED_AT")}>
+                {t("thirdPartyRiskAssessmentPage.columns.createdAt")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell {...sortProps("EXPIRES_AT")}>
+                {t("thirdPartyRiskAssessmentPage.columns.expires")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell>
+                {t("thirdPartyRiskAssessmentPage.columns.dataSensitivity")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell>
+                {t("thirdPartyRiskAssessmentPage.columns.businessImpact")}
+              </TableColumnHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {assessments.length === 0 && (
+              <TableEmptyRow
+                colSpan={4}
+                icon={<ShieldWarningIcon weight="duotone" />}
+                title={t("thirdPartyRiskAssessmentPage.empty")}
+                description={t("thirdPartyRiskAssessmentPage.emptyDescription")}
               >
-                <TrButton colspan={4} onClick={() => {}}>
-                  {t("thirdPartyRiskAssessmentPage.actions.add")}
-                </TrButton>
-              </CreateRiskAssessmentDialog>
+                {thirdParty.canCreateRiskAssessment && (
+                  <Button variant="solid" iconStart={<PlusIcon />} onClick={() => setCreateOpen(true)}>
+                    {t("thirdPartyRiskAssessmentPage.actions.add")}
+                  </Button>
+                )}
+              </TableEmptyRow>
             )}
             {assessments.map(assessment => (
-              <ThirdPartyRiskAssessmentRow
-                key={assessment.id}
-                assessmentKey={assessment}
-                isExpanded={expanded === assessment.id}
-                onClick={() =>
-                  setExpanded(prev =>
-                    prev === assessment.id ? null : assessment.id,
-                  )}
-              />
+              <ThirdPartyRiskAssessmentListItem key={assessment.id} assessmentKey={assessment} />
             ))}
-          </Tbody>
-        </SortableTable>
+          </TableBody>
+        </Table>
+        {hasNext && (
+          <Button
+            variant="ghost"
+            color="neutral"
+            className={loadMore()}
+            loading={isLoadingNext}
+            onClick={() => loadNext(PAGE_SIZE)}
+          >
+            {t("common.actions.loadMore")}
+          </Button>
+        )}
       </div>
-    </div>
+      {thirdParty.canCreateRiskAssessment && (
+        <CreateRiskAssessmentDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          thirdPartyId={thirdParty.id}
+          connectionId={thirdParty.riskAssessments.__id}
+        />
+      )}
+    </section>
   );
 }

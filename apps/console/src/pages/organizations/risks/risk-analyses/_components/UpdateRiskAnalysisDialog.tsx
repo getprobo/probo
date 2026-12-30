@@ -19,39 +19,40 @@
 // SOFTWARE.
 
 import { formatDatetime, toDateInput } from "@probo/helpers";
-import {
-  Breadcrumb,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  Field,
-  Input,
-  useDialogRef,
-} from "@probo/ui";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Dialog } from "@probo/ui/src/v2/Dialog/Dialog";
+import { DialogBody } from "@probo/ui/src/v2/Dialog/DialogBody";
+import { DialogClose } from "@probo/ui/src/v2/Dialog/DialogClose";
+import { DialogFooter } from "@probo/ui/src/v2/Dialog/DialogFooter";
+import { DialogHeader } from "@probo/ui/src/v2/Dialog/DialogHeader";
+import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
+import { DialogTitle } from "@probo/ui/src/v2/Dialog/DialogTitle";
+import { useEffect, useMemo, useState } from "react";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import type { UpdateRiskAnalysisDialog_riskAnalysis$key } from "#/__generated__/core/UpdateRiskAnalysisDialog_riskAnalysis.graphql";
 import type { UpdateRiskAnalysisDialogMutation } from "#/__generated__/core/UpdateRiskAnalysisDialogMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
-import { RichEditor } from "#/pages/organizations/_components/RichEditor";
 import { isRichEditorContentEmpty } from "#/pages/organizations/_lib/richEditorContent";
 
-import { riskAnalysisDescriptionField } from "../variants";
+import { riskDialog } from "../../variants";
 
+import {
+  RiskAnalysisDescriptionFields,
+  type RiskAnalysisFormValues,
+  RiskAnalysisPeriodFields,
+} from "./RiskAnalysisFields";
 import {
   draftFromScoreLevels,
   type ScoreLevelDraft,
   scoreLevelDraftError,
-  type ScoreLevelError,
   scoreLevelsFromDraft,
 } from "./scoreLevels";
 import { ScoreLevelsField } from "./ScoreLevelsField";
 
-export const updateRiskAnalysisDialogFragment = graphql`
+const updateRiskAnalysisDialogFragment = graphql`
   fragment UpdateRiskAnalysisDialog_riskAnalysis on RiskAnalysis {
     id
     name
@@ -98,53 +99,44 @@ const updateMutation = graphql`
   }
 `;
 
-type FormData = {
-  name: string;
-  description: string;
-  periodStart: string;
-  periodEnd: string;
+type FormValues = RiskAnalysisFormValues & {
   scoreLevels: ScoreLevelDraft[];
 };
 
-function scoreLevelErrorMessage(
-  error: ScoreLevelError,
-  t: (key: string) => string,
-) {
-  return t(`scoreLevels.validation.${error}`);
-}
-
 interface UpdateRiskAnalysisDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   riskAnalysisKey: UpdateRiskAnalysisDialog_riskAnalysis$key;
-  dialogRef: ReturnType<typeof useDialogRef>;
 }
 
-export function UpdateRiskAnalysisDialog({
-  riskAnalysisKey,
-  dialogRef,
-}: UpdateRiskAnalysisDialogProps) {
+export function UpdateRiskAnalysisDialog({ open, onOpenChange, riskAnalysisKey }: UpdateRiskAnalysisDialogProps) {
   const { t } = useTranslation();
   const riskAnalysis = useFragment(updateRiskAnalysisDialogFragment, riskAnalysisKey);
-  const [updateRiskAnalysis, isUpdating] = useMutation<UpdateRiskAnalysisDialogMutation>(updateMutation);
   const [uploading, setUploading] = useState(false);
-  const { register, handleSubmit, control, formState } = useForm<FormData>({
-    values: {
-      name: riskAnalysis.name,
-      description: riskAnalysis.description ?? "",
-      periodStart: toDateInput(riskAnalysis.period?.start),
-      periodEnd: toDateInput(riskAnalysis.period?.end),
-      scoreLevels: draftFromScoreLevels(
-        riskAnalysis.scoreLevels.map(level => ({
-          level: level.level,
-          minScore: level.minScore,
-        })),
-        riskAnalysis.matrixSize.rows,
-        riskAnalysis.matrixSize.cols,
-      ),
-    },
+  const [updateRiskAnalysis, isUpdating] = useMutation<UpdateRiskAnalysisDialogMutation>(updateMutation, {
+    successMessage: t("updateRiskAnalysisDialog.messages.updated"),
+    errorToast: t("riskAnalysisDetailPage.errors.update"),
   });
-  const maxScore = riskAnalysis.matrixSize.rows * riskAnalysis.matrixSize.cols;
+  const { rows, cols } = riskAnalysis.matrixSize;
+  const maxScore = rows * cols;
+  const defaultValues = useMemo<FormValues>(() => ({
+    name: riskAnalysis.name,
+    description: riskAnalysis.description ?? "",
+    periodStart: toDateInput(riskAnalysis.period?.start),
+    periodEnd: toDateInput(riskAnalysis.period?.end),
+    scoreLevels: draftFromScoreLevels(riskAnalysis.scoreLevels, rows, cols),
+  }), [cols, riskAnalysis, rows]);
+  const form = useForm<FormValues>({ defaultValues });
+  const { control, formState: { errors }, handleSubmit, reset } = form;
+  const { layout, fields } = riskDialog();
 
-  const onSubmit = async (data: FormData) => {
+  useEffect(() => {
+    if (open) {
+      reset(defaultValues);
+    }
+  }, [defaultValues, open, reset]);
+
+  async function onSubmit(data: FormValues) {
     if (uploading) {
       return;
     }
@@ -164,99 +156,59 @@ export function UpdateRiskAnalysisDialog({
           },
         },
       });
-      dialogRef.current?.close();
+      onOpenChange(false);
     } catch {
-      // Error toast is handled by useMutation.
+      // useMutation shows the error. The dialog stays open to retry.
     }
-  };
+  }
 
   return (
-    <Dialog
-      className="max-w-2xl"
-      ref={dialogRef}
-      title={(
-        <Breadcrumb
-          items={[
-            t("updateRiskAnalysisDialog.breadcrumb.riskAnalyses"),
-            t("updateRiskAnalysisDialog.title"),
-          ]}
-        />
-      )}
-    >
-      <form onSubmit={e => void handleSubmit(onSubmit)(e)}>
-        <DialogContent padded className="space-y-4">
-          <Field
-            label={t("updateRiskAnalysisDialog.fields.name")}
-            {...register("name", { required: t("updateRiskAnalysisDialog.validation.nameRequired") })}
-            type="text"
-            error={formState.errors.name?.message}
-            placeholder={t("updateRiskAnalysisDialog.placeholders.name")}
-          />
-          <Field label={t("updateRiskAnalysisDialog.fields.description")}>
-            <Controller
-              control={control}
-              name="description"
-              render={({ field }) => (
-                <RichEditor
-                  className={riskAnalysisDescriptionField().editor()}
-                  content={field.value}
-                  disabled={isUpdating}
-                  placeholder={t("updateRiskAnalysisDialog.placeholders.description")}
-                  aria-label={t("updateRiskAnalysisDialog.fields.description")}
-                  onChangeContent={field.onChange}
-                  onUploadingChange={setUploading}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup>
+        <FormProvider {...form}>
+          <form noValidate className={layout()} onSubmit={event => void handleSubmit(onSubmit)(event)}>
+            <DialogHeader>
+              <DialogTitle>{t("updateRiskAnalysisDialog.title")}</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <div className={fields()}>
+                <RiskAnalysisDescriptionFields disabled={isUpdating} onUploadingChange={setUploading} />
+                <RiskAnalysisPeriodFields />
+                <Controller
+                  control={control}
+                  name="scoreLevels"
+                  rules={{
+                    validate: (value) => {
+                      const error = scoreLevelDraftError(value, maxScore);
+                      return error == null || t(`scoreLevels.validation.${error}`);
+                    },
+                  }}
+                  render={({ field }) => (
+                    <ScoreLevelsField
+                      value={field.value}
+                      maxScore={maxScore}
+                      error={errors.scoreLevels?.message}
+                      onChange={field.onChange}
+                    />
+                  )}
                 />
-              )}
-            />
-          </Field>
-          <Controller
-            control={control}
-            name="scoreLevels"
-            rules={{
-              validate: (value) => {
-                const error = scoreLevelDraftError(value, maxScore);
-                return error == null || scoreLevelErrorMessage(error, t);
-              },
-            }}
-            render={({ field }) => (
-              <ScoreLevelsField
-                id="update-score-levels"
-                label={t("scoreLevels.field")}
-                value={field.value}
-                maxScore={maxScore}
-                error={formState.errors.scoreLevels?.message}
-                onChange={field.onChange}
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose
+                render={(
+                  <Button type="button" variant="soft" color="neutral">
+                    {t("common.actions.cancel")}
+                  </Button>
+                )}
               />
-            )}
-          />
-          <Field
-            label={t("updateRiskAnalysisDialog.fields.periodStart")}
-            error={formState.errors.periodStart?.message}
-          >
-            <Input {...register("periodStart")} type="date" />
-          </Field>
-          <Field
-            label={t("updateRiskAnalysisDialog.fields.periodEnd")}
-            error={formState.errors.periodEnd?.message}
-          >
-            <Input
-              {...register("periodEnd", {
-                validate: (value, formValues) =>
-                  !value
-                  || !formValues.periodStart
-                  || value >= formValues.periodStart
-                  || t("updateRiskAnalysisDialog.validation.periodEndBeforeStart"),
-              })}
-              type="date"
-            />
-          </Field>
-        </DialogContent>
-        <DialogFooter>
-          <Button type="submit" disabled={isUpdating || uploading}>
-            {t("updateRiskAnalysisDialog.actions.save")}
-          </Button>
-        </DialogFooter>
-      </form>
+              <Button type="submit" variant="solid" loading={isUpdating} disabled={uploading}>
+                {t("updateRiskAnalysisDialog.actions.save")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </FormProvider>
+      </DialogPopup>
     </Dialog>
   );
 }

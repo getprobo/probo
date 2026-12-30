@@ -83,6 +83,7 @@ export function usePaginatedInternalControls(
     first?: number;
     order?: { field: "CREATED_AT" | "NAME"; direction: "ASC" | "DESC" };
     filter?: { query?: string | null } | null;
+    fetchKey?: number;
   },
 ) {
   const query = useLazyLoadQuery<usePaginatedInternalControlsQuery>(
@@ -93,7 +94,7 @@ export function usePaginatedInternalControls(
       order: options?.order,
       filter: options?.filter,
     },
-    { fetchPolicy: "network-only" },
+    { fetchPolicy: "network-only", fetchKey: options?.fetchKey },
   );
   return usePaginationFragment<usePaginatedInternalControlsQuery_fragment, usePaginatedInternalControlsFragment$key>(
     internalControlsFragment,

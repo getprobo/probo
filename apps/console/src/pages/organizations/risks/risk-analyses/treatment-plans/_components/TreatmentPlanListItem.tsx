@@ -18,35 +18,36 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { CaretDownIcon, CaretRightIcon, DotsThreeIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import type { RiskScoreLevelMapping } from "@probo/helpers";
-import {
-  ActionDropdown,
-  DropdownItem,
-  IconChevronDown,
-  IconChevronRight,
-  IconPencil,
-  IconTrashCan,
-  Td,
-  Tr,
-  useConfirm,
-  useDialogRef,
-} from "@probo/ui";
-import { useState } from "react";
+import { Avatar } from "@probo/ui/src/v2/Avatar/Avatar";
+import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
+import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
+import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
+import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
+import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { Link } from "@probo/ui/src/v2/Link/Link";
+import { TableButton } from "@probo/ui/src/v2/Table/TableButton";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment, useRelayEnvironment } from "react-relay";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import type { TreatmentPlanListItem_treatmentPlan$key } from "#/__generated__/core/TreatmentPlanListItem_treatmentPlan.graphql";
-import type { TreatmentPlanListItemDeleteMutation } from "#/__generated__/core/TreatmentPlanListItemDeleteMutation.graphql";
+import { RiskScoreBadge } from "#/components/risks/RiskScoreBadge";
 import { updateStoreCounter } from "#/hooks/useMutationWithIncrement";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-import { useMutation } from "#/lib/relay/useMutation";
 
-import { type MatrixSize } from "../../_components/matrixSize";
+import type { MatrixSize } from "../../_components/matrixSize";
+import { treatmentPlanListItem } from "../variants";
 
+import { TreatmentPlanDeleteDialog } from "./TreatmentPlanDeleteDialog";
 import { TreatmentPlanInternalControlList } from "./TreatmentPlanInternalControlList";
 import { TreatmentPlanProgressBar } from "./TreatmentPlanProgressBar";
-import { TreatmentPlanScoreTags } from "./TreatmentPlanScoreTags";
 import { UpdateTreatmentPlanDialog } from "./UpdateTreatmentPlanDialog";
 
 export const mitigationListItemFragment = graphql`
@@ -61,6 +62,10 @@ export const mitigationListItemFragment = graphql`
     category
     owner @required(action: THROW) {
       fullName
+      emailAddress
+      avatar {
+        downloadUrl
+      }
     }
     risk @required(action: THROW) {
       id
@@ -78,17 +83,7 @@ export const mitigationListItemFragment = graphql`
     ...TreatmentPlanInternalControlList_meta
     ...TreatmentPlanInternalControlList_treatmentPlan @arguments(asOf: $asOf)
     ...UpdateTreatmentPlanDialog_treatmentPlan
-  }
-`;
-
-const deleteMutation = graphql`
-  mutation TreatmentPlanListItemDeleteMutation(
-    $input: DeleteMitigationInput!
-    $connections: [ID!]!
-  ) {
-    deleteMitigation(input: $input) {
-      deletedMitigationId @deleteEdge(connections: $connections)
-    }
+    ...TreatmentPlanDeleteDialog_treatmentPlan
   }
 `;
 
@@ -96,7 +91,7 @@ interface TreatmentPlanListItemProps {
   treatmentPlanKey: TreatmentPlanListItem_treatmentPlan$key;
   connectionId: string;
   matrixSize: MatrixSize;
-  scoreLevels?: ReadonlyArray<RiskScoreLevelMapping> | null;
+  scoreLevels: ReadonlyArray<RiskScoreLevelMapping>;
   readOnly?: boolean;
   onChanged?: () => void;
 }
@@ -112,143 +107,154 @@ export function TreatmentPlanListItem({
   const { t } = useTranslation();
   const organizationId = useOrganizationId();
   const { riskAnalysisId } = useParams<{ riskAnalysisId: string }>();
-  const confirm = useConfirm();
-  const formDialogRef = useDialogRef();
-  const [expanded, setExpanded] = useState(false);
-  const treatmentPlan = useFragment(mitigationListItemFragment, treatmentPlanKey);
   const relayEnv = useRelayEnvironment();
-  const [deleteTreatmentPlan] = useMutation<TreatmentPlanListItemDeleteMutation>(deleteMutation);
-  const progress = treatmentPlan.progress;
-  const inherentLikelihood = treatmentPlan.inherentLikelihood;
-  const inherentImpact = treatmentPlan.inherentImpact;
-  const residualLikelihood = treatmentPlan.residualLikelihood;
-  const residualImpact = treatmentPlan.residualImpact;
+  const treatmentPlan = useFragment(mitigationListItemFragment, treatmentPlanKey);
+  const [expanded, setExpanded] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const panelId = useId();
+  const { risk, progress } = treatmentPlan;
+  const canUpdate = !readOnly && treatmentPlan.canUpdate;
+  const canDelete = !readOnly && treatmentPlan.canDelete;
+  const { riskCell, identity, toggle, caret, code, raisedName, owner, ownerName, nowrap, panelCell, panel }
+    = treatmentPlanListItem();
+  const Caret = expanded ? CaretDownIcon : CaretRightIcon;
 
-  const onDelete = () => {
-    confirm(
-      async () => {
-        await deleteTreatmentPlan({
-          variables: {
-            input: { mitigationId: treatmentPlan.id },
-            connections: [connectionId],
-          },
-        });
-        if (riskAnalysisId) {
-          updateStoreCounter(relayEnv, riskAnalysisId, "mitigations(first:0)", -1);
-        }
-        onChanged?.();
-      },
-      {
-        message: t("mitigationListItem.deleteConfirmation", {
-          name: treatmentPlan.risk.name,
-        }),
-      },
-    );
-  };
+  function handleDeleted() {
+    if (riskAnalysisId) {
+      updateStoreCounter(relayEnv, riskAnalysisId, "mitigations(first:0)", -1);
+    }
+    onChanged?.();
+  }
 
   return (
     <>
-      {!readOnly && (
-        <UpdateTreatmentPlanDialog
-          dialogRef={formDialogRef}
-          treatmentPlanKey={treatmentPlan}
-          matrixSize={matrixSize}
-        />
-      )}
-      <Tr
-        className="cursor-pointer"
-        onClick={() => setExpanded(open => !open)}
-      >
-        <Td className="font-medium">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="shrink-0 text-txt-secondary"
+      <TableRow align="center" interactive>
+        <TableRowHeaderCell className={riskCell()}>
+          <div className={identity()}>
+            <TableButton
+              className={toggle()}
               aria-expanded={expanded}
-              aria-label={expanded
-                ? t("mitigationListItem.actions.collapse")
-                : t("mitigationListItem.actions.expand")}
-              onClick={(event) => {
-                event.stopPropagation();
-                setExpanded(open => !open);
-              }}
+              aria-controls={expanded ? panelId : undefined}
+              aria-label={t(
+                expanded ? "mitigationListItem.actions.collapse" : "mitigationListItem.actions.expand",
+                { referenceId: risk.referenceId },
+              )}
+              onClick={() => setExpanded(!expanded)}
             >
-              {expanded
-                ? <IconChevronDown size={16} />
-                : <IconChevronRight size={16} />}
-            </button>
-            <span className="font-mono text-sm text-txt-secondary">{treatmentPlan.risk.referenceId}</span>
+              <Caret className={caret()} />
+              <Text size={2} className={code()}>{risk.referenceId}</Text>
+            </TableButton>
             <Link
-              className="hover:underline"
-              to={`/organizations/${organizationId}/risk-management/risks/${treatmentPlan.risk.id}`}
-              onClick={event => event.stopPropagation()}
+              highContrast
+              underline={false}
+              className={raisedName()}
+              to={`/organizations/${organizationId}/risk-management/risks/${risk.id}`}
             >
-              {treatmentPlan.risk.name}
+              {risk.name}
             </Link>
           </div>
-        </Td>
-        <Td className="w-px whitespace-nowrap pr-6">{treatmentPlan.category}</Td>
-        <Td className="w-px whitespace-nowrap pr-6">
-          {t(`formRiskDialog.treatments.${treatmentPlan.treatment.toLowerCase()}`)}
-        </Td>
-        <Td className="w-px whitespace-nowrap pr-6">
-          {treatmentPlan.owner.fullName}
-        </Td>
-        <Td className="w-px whitespace-nowrap pr-6">
-          <TreatmentPlanScoreTags
-            inherentLikelihood={inherentLikelihood}
-            inherentImpact={inherentImpact}
-            residualLikelihood={residualLikelihood}
-            residualImpact={residualImpact}
+        </TableRowHeaderCell>
+        <TableCell><Text size={2}>{treatmentPlan.category}</Text></TableCell>
+        <TableCell>
+          <Text size={2}>{t(`formRiskDialog.treatments.${treatmentPlan.treatment.toLowerCase()}`)}</Text>
+        </TableCell>
+        <TableCell>
+          <span className={owner()}>
+            <Avatar
+              size={1}
+              radius="full"
+              name={treatmentPlan.owner.fullName}
+              email={treatmentPlan.owner.emailAddress}
+              src={treatmentPlan.owner.avatar?.downloadUrl}
+            />
+            <Text size={2} className={ownerName()}>{treatmentPlan.owner.fullName}</Text>
+          </span>
+        </TableCell>
+        <TableCell className={nowrap()}>
+          <RiskScoreBadge
+            likelihood={treatmentPlan.inherentLikelihood}
+            impact={treatmentPlan.inherentImpact}
             matrixSize={matrixSize}
             scoreLevels={scoreLevels}
           />
-        </Td>
-        <Td className="w-px whitespace-nowrap pr-6">
+        </TableCell>
+        <TableCell className={nowrap()}>
+          <RiskScoreBadge
+            likelihood={treatmentPlan.residualLikelihood}
+            impact={treatmentPlan.residualImpact}
+            matrixSize={matrixSize}
+            scoreLevels={scoreLevels}
+          />
+        </TableCell>
+        <TableCell>
           <TreatmentPlanProgressBar
             done={progress.done}
             inProgress={progress.inProgress}
             notImplemented={progress.notImplemented}
             total={progress.total}
           />
-        </Td>
-        <Td noLink width={48} className="w-px text-end">
-          {!readOnly && (treatmentPlan.canUpdate || treatmentPlan.canDelete) && (
-            <div onClick={event => event.stopPropagation()}>
-              <ActionDropdown>
-                {treatmentPlan.canUpdate && (
-                  <DropdownItem
-                    icon={IconPencil}
-                    onClick={() => formDialogRef.current?.open()}
+        </TableCell>
+        <TableCell interactive justify="end">
+          {(canUpdate || canDelete) && (
+            <Dropdown>
+              <DropdownTrigger
+                render={(
+                  <IconButton
+                    variant="ghost"
+                    color="neutral"
+                    aria-label={t("mitigationListItem.actions.menu", { referenceId: risk.referenceId })}
                   >
+                    <DotsThreeIcon weight="bold" />
+                  </IconButton>
+                )}
+              />
+              <DropdownPopup align="end">
+                {canUpdate && (
+                  <DropdownItem iconStart={<PencilSimpleIcon />} onClick={() => setEditOpen(true)}>
                     {t("mitigationListItem.actions.edit")}
                   </DropdownItem>
                 )}
-                {treatmentPlan.canDelete && (
-                  <DropdownItem
-                    variant="danger"
-                    icon={IconTrashCan}
-                    onClick={onDelete}
-                  >
+                {canDelete && (
+                  <DropdownItem color="error" iconStart={<TrashIcon />} onClick={() => setDeleteOpen(true)}>
                     {t("mitigationListItem.actions.delete")}
                   </DropdownItem>
                 )}
-              </ActionDropdown>
-            </div>
+              </DropdownPopup>
+            </Dropdown>
           )}
-        </Td>
-      </Tr>
+          {canUpdate && (
+            <UpdateTreatmentPlanDialog
+              open={editOpen}
+              onOpenChange={setEditOpen}
+              onUpdated={onChanged}
+              treatmentPlanKey={treatmentPlan}
+              matrixSize={matrixSize}
+              scoreLevels={scoreLevels}
+            />
+          )}
+          {canDelete && (
+            <TreatmentPlanDeleteDialog
+              open={deleteOpen}
+              onOpenChange={setDeleteOpen}
+              treatmentPlanKey={treatmentPlan}
+              connectionId={connectionId}
+              onDeleted={handleDeleted}
+            />
+          )}
+        </TableCell>
+      </TableRow>
       {expanded && (
-        <Tr>
-          <Td colSpan={7} className="bg-subtle !py-3">
-            <div className="pl-6">
+        <TableRow id={panelId}>
+          <TableCell colSpan={8} className={panelCell()}>
+            <div className={panel()}>
               <TreatmentPlanInternalControlList
                 treatmentPlanKey={treatmentPlan}
                 onChanged={onChanged}
               />
             </div>
-          </Td>
-        </Tr>
+          </TableCell>
+        </TableRow>
       )}
     </>
   );

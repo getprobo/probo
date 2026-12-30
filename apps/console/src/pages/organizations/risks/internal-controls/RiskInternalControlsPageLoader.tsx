@@ -23,7 +23,8 @@ import { useQueryLoader } from "react-relay";
 import { useParams } from "react-router";
 
 import type { RiskInternalControlsPageQuery } from "#/__generated__/core/RiskInternalControlsPageQuery.graphql";
-import { LinkCardSkeleton } from "#/components/skeletons/LinkCardSkeleton";
+
+import { RiskTabSkeleton } from "../RiskTabSkeleton";
 
 import RiskInternalControlsPage, { riskInternalControlsPageQuery } from "./RiskInternalControlsPage";
 
@@ -39,11 +40,11 @@ export default function RiskInternalControlsPageLoader() {
   }, [loadQuery, riskId]);
 
   if (!queryRef) {
-    return <LinkCardSkeleton />;
+    return <RiskTabSkeleton />;
   }
 
   return (
-    <Suspense fallback={<LinkCardSkeleton />}>
+    <Suspense fallback={<RiskTabSkeleton />}>
       <RiskInternalControlsPage queryRef={queryRef} />
     </Suspense>
   );

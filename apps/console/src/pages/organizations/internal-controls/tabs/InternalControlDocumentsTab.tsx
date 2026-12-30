@@ -18,15 +18,21 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { graphql, useFragment } from "react-relay";
+import { graphql, usePaginationFragment } from "react-relay";
 import { useOutletContext, useParams } from "react-router";
 
 import type { InternalControlDocumentsTabFragment$key } from "#/__generated__/core/InternalControlDocumentsTabFragment.graphql";
+import type { InternalControlDocumentsTabRefetchQuery } from "#/__generated__/core/InternalControlDocumentsTabRefetchQuery.graphql";
 import { LinkedDocumentsCard } from "#/components/documents/LinkedDocumentsCard";
 import { useMutationWithIncrement } from "#/hooks/useMutationWithIncrement";
 
 export const documentsFragment = graphql`
-  fragment InternalControlDocumentsTabFragment on InternalControl {
+  fragment InternalControlDocumentsTabFragment on InternalControl
+  @refetchable(queryName: "InternalControlDocumentsTabRefetchQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 50 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
     id
     canCreateDocumentMapping: permission(
       action: "core:internal-control:create-document-mapping"
@@ -34,8 +40,10 @@ export const documentsFragment = graphql`
     canDeleteDocumentMapping: permission(
       action: "core:internal-control:delete-document-mapping"
     )
-    documents(first: 100) @connection(key: "Measure__documents") @required(action: THROW) {
+    documents(first: $first, after: $after)
+      @connection(key: "Measure__documents") @required(action: THROW) {
       __id
+      totalCount
       edges {
         node {
           id
@@ -81,46 +89,45 @@ export default function InternalControlDocumentsTab() {
   const { internalControl } = useOutletContext<{
     internalControl: InternalControlDocumentsTabFragment$key;
   }>();
-  const data = useFragment<InternalControlDocumentsTabFragment$key>(
-    documentsFragment,
-    internalControl,
-  );
+  const { data, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+    InternalControlDocumentsTabRefetchQuery,
+    InternalControlDocumentsTabFragment$key
+  >(documentsFragment, internalControl);
   const connectionId = data.documents.__id;
   const documents = data.documents?.edges?.map(edge => edge.node) ?? [];
 
   const canLinkDocument = data.canCreateDocumentMapping;
   const canUnlinkDocument = data.canDeleteDocumentMapping;
-  const readOnly = !canLinkDocument && !canUnlinkDocument;
 
   const incrementOptions = {
     id: data.id,
     node: "documents(first:0)",
   };
-  const [detachDocument, isDetaching] = useMutationWithIncrement(
+  const [detachDocument] = useMutationWithIncrement(
     detachDocumentMutation,
     {
       ...incrementOptions,
       value: -1,
     },
   );
-  const [attachDocument, isAttaching] = useMutationWithIncrement(
+  const [attachDocument] = useMutationWithIncrement(
     attachDocumentMutation,
     {
       ...incrementOptions,
       value: 1,
     },
   );
-  const isLoading = isDetaching || isAttaching;
 
   return (
     <LinkedDocumentsCard
-      disabled={isLoading}
       documents={documents}
+      pagination={{ totalCount: data.documents.totalCount, hasNext, isLoadingNext, loadNext }}
       onAttach={attachDocument}
       onDetach={detachDocument}
       params={{ internalControlId }}
       connectionId={connectionId}
-      readOnly={readOnly}
+      canLink={canLinkDocument}
+      canUnlink={canUnlinkDocument}
     />
   );
 }

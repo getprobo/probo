@@ -18,8 +18,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Dialog, DialogContent, type DialogRef } from "@probo/ui";
-import { Suspense, useCallback } from "react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Dialog } from "@probo/ui/src/v2/Dialog/Dialog";
+import { DialogBody } from "@probo/ui/src/v2/Dialog/DialogBody";
+import { DialogClose } from "@probo/ui/src/v2/Dialog/DialogClose";
+import { DialogDescription } from "@probo/ui/src/v2/Dialog/DialogDescription";
+import { DialogFooter } from "@probo/ui/src/v2/Dialog/DialogFooter";
+import { DialogHeader } from "@probo/ui/src/v2/Dialog/DialogHeader";
+import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
+import { DialogTitle } from "@probo/ui/src/v2/Dialog/DialogTitle";
+import { Spinner } from "@probo/ui/src/v2/Spinner/Spinner";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { startTransition, Suspense, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type PreloadedQuery,
@@ -29,6 +39,9 @@ import {
 import { graphql } from "relay-runtime";
 
 import type { TreatmentPlanInternalControlsDialogQuery } from "#/__generated__/core/TreatmentPlanInternalControlsDialogQuery.graphql";
+import { RiskScoreBadge } from "#/components/risks/RiskScoreBadge";
+
+import { treatmentPlanDialog } from "../variants";
 
 import { TreatmentPlanInternalControlList } from "./TreatmentPlanInternalControlList";
 
@@ -39,7 +52,16 @@ const mitigationInternalControlsDialogQuery = graphql`
       ... on Mitigation {
         netLikelihood @required(action: THROW)
         netImpact @required(action: THROW)
-        netRiskScore @required(action: THROW)
+        riskAnalysis @required(action: THROW) {
+          matrixSize {
+            rows
+            cols
+          }
+          scoreLevels {
+            level
+            minScore
+          }
+        }
         ...TreatmentPlanInternalControlList_meta
         ...TreatmentPlanInternalControlList_treatmentPlan
       }
@@ -48,76 +70,118 @@ const mitigationInternalControlsDialogQuery = graphql`
 `;
 
 interface TreatmentPlanInternalControlsDialogProps {
-  dialogRef: DialogRef;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   treatmentPlanId: string;
+  riskAnalysisName: string;
 }
 
-export function TreatmentPlanInternalControlsDialog({
-  dialogRef,
-  treatmentPlanId,
-}: TreatmentPlanInternalControlsDialogProps) {
+export function TreatmentPlanInternalControlsDialog(props: TreatmentPlanInternalControlsDialogProps) {
+  const { open, onOpenChange, treatmentPlanId, riskAnalysisName } = props;
   const { t } = useTranslation();
-  const [queryRef, loadQuery] = useQueryLoader<TreatmentPlanInternalControlsDialogQuery>(
-    mitigationInternalControlsDialogQuery,
-  );
-
-  const reload = useCallback((policy: "store-and-network" | "network-only") => {
-    loadQuery({ mitigationId: treatmentPlanId }, { fetchPolicy: policy });
-  }, [loadQuery, treatmentPlanId]);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   return (
     <Dialog
-      ref={dialogRef}
-      title={t("mitigationInternalControlsDialog.title")}
-      onOpenChange={(open) => {
-        if (open) {
-          reload("store-and-network");
+      open={open}
+      onOpenChange={(nextOpen, { event }) => {
+        // The legacy "New internal control" dialog opens from this one. Closing
+        // it must not also close this dialog.
+        const target = event.target instanceof Element ? event.target : null;
+        const source = target?.closest("[role=dialog]");
+        const inNestedOverlay = target != null && target.closest("[data-state=open]") != null && !popupRef.current?.contains(target);
+        if (!nextOpen && ((source != null && source !== popupRef.current) || inNestedOverlay)) {
+          return;
         }
+        onOpenChange(nextOpen);
       }}
     >
-      {queryRef
-        ? (
-            <Suspense fallback={<p className="p-6 text-sm text-txt-secondary">{t("mitigationInternalControlsDialog.loading")}</p>}>
-              <TreatmentPlanInternalControlsDialogBody
-                queryRef={queryRef}
-                onCompleted={() => reload("network-only")}
-              />
-            </Suspense>
-          )
-        : null}
+      <DialogPopup ref={popupRef}>
+        <DialogHeader>
+          <DialogTitle>{t("mitigationInternalControlsDialog.title")}</DialogTitle>
+          <DialogDescription>{riskAnalysisName}</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <TreatmentPlanInternalControlsLoader treatmentPlanId={treatmentPlanId} />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose
+            render={(
+              <Button variant="soft" color="neutral">{t("common.actions.close")}</Button>
+            )}
+          />
+        </DialogFooter>
+      </DialogPopup>
     </Dialog>
   );
 }
 
-function TreatmentPlanInternalControlsDialogBody({
+// Mounts with the popup, so each opening loads the current controls.
+function TreatmentPlanInternalControlsLoader({ treatmentPlanId }: { treatmentPlanId: string }) {
+  const { t } = useTranslation();
+  const { loading } = treatmentPlanDialog();
+  const [queryRef, loadQuery] = useQueryLoader<TreatmentPlanInternalControlsDialogQuery>(
+    mitigationInternalControlsDialogQuery,
+  );
+
+  useEffect(() => {
+    loadQuery({ mitigationId: treatmentPlanId }, { fetchPolicy: "store-and-network" });
+  }, [loadQuery, treatmentPlanId]);
+
+  const fallback = (
+    <div role="status" aria-label={t("mitigationInternalControlsDialog.loading")} className={loading()}>
+      <Spinner />
+    </div>
+  );
+
+  if (!queryRef) {
+    return fallback;
+  }
+
+  return (
+    <Suspense fallback={fallback}>
+      <TreatmentPlanInternalControlsContent
+        queryRef={queryRef}
+        onChanged={() => {
+          // Keeps the list, and a dialog opened from it, on screen meanwhile.
+          startTransition(() => {
+            loadQuery({ mitigationId: treatmentPlanId }, { fetchPolicy: "network-only" });
+          });
+        }}
+      />
+    </Suspense>
+  );
+}
+
+function TreatmentPlanInternalControlsContent({
   queryRef,
-  onCompleted,
+  onChanged,
 }: {
   queryRef: PreloadedQuery<TreatmentPlanInternalControlsDialogQuery>;
-  onCompleted: () => void;
+  onChanged: () => void;
 }) {
   const { t } = useTranslation();
-  const data = usePreloadedQuery<TreatmentPlanInternalControlsDialogQuery>(
+  const { body, netRisk } = treatmentPlanDialog();
+  const { node } = usePreloadedQuery<TreatmentPlanInternalControlsDialogQuery>(
     mitigationInternalControlsDialogQuery,
     queryRef,
   );
-  if (data.node.__typename !== "Mitigation") {
+  if (node.__typename !== "Mitigation") {
     throw new Error("invalid node type");
   }
 
   return (
-    <DialogContent className="p-4">
-      <p className="mb-3 text-sm text-txt-secondary">
-        {t("mitigationInternalControlsDialog.netScore", {
-          score: data.node.netRiskScore,
-          likelihood: data.node.netLikelihood,
-          impact: data.node.netImpact,
-        })}
-      </p>
-      <TreatmentPlanInternalControlList
-        treatmentPlanKey={data.node}
-        onChanged={onCompleted}
-      />
-    </DialogContent>
+    <div className={body()}>
+      <div className={netRisk()}>
+        <Text size={2}>{t("ui.risk.net")}</Text>
+        <RiskScoreBadge
+          likelihood={node.netLikelihood}
+          impact={node.netImpact}
+          matrixSize={node.riskAnalysis.matrixSize ?? undefined}
+          scoreLevels={node.riskAnalysis.scoreLevels}
+        />
+      </div>
+      <TreatmentPlanInternalControlList treatmentPlanKey={node} onChanged={onChanged} />
+    </div>
   );
 }

@@ -27,6 +27,7 @@ import { LinkCardSkeleton } from "#/components/skeletons/LinkCardSkeleton";
 import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
 
 import { firstThirdPartySection } from "./_lib/thirdPartySections";
+import { ThirdPartyRiskAssessmentPageSkeleton } from "./risks/ThirdPartyRiskAssessmentPageSkeleton";
 
 function redirectTo(path: string) {
   return () => {
@@ -83,7 +84,7 @@ export const thirdPartyRoutes = [
       },
       {
         path: "risks",
-        Fallback: LinkCardSkeleton,
+        Fallback: ThirdPartyRiskAssessmentPageSkeleton,
         Component: lazy(() => import("./risks/ThirdPartyRiskAssessmentPageLoader")),
       },
       {

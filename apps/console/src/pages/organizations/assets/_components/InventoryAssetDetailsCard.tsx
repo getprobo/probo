@@ -330,7 +330,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                 disabled={!canUpdate}
                 onChange={event => setName(event.currentTarget.value)}
               />
-              <Field.Error className="text-1 text-red-a11" match="valueMissing">
+              <Field.Error className="text-1 text-red-11" match="valueMissing">
                 {t("details.validation.nameRequired")}
               </Field.Error>
             </Field.Root>

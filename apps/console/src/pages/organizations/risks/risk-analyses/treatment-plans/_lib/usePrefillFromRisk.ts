@@ -35,6 +35,7 @@ const prefillFromRiskQuery = graphql`
         treatment
         owner {
           id
+          fullName
         }
       }
     }
@@ -42,31 +43,24 @@ const prefillFromRiskQuery = graphql`
 `;
 
 export type TreatmentPlanPrefillValues = {
-  riskId: string;
   treatment: RiskTreatment;
   ownerId: string;
+  ownerName: string | null;
 };
 
-function emptyPrefill(riskId: string): TreatmentPlanPrefillValues {
-  return {
-    riskId,
-    treatment: "MITIGATED",
-    ownerId: "",
-  };
-}
+const emptyPrefill: TreatmentPlanPrefillValues = {
+  treatment: "MITIGATED",
+  ownerId: "",
+  ownerName: null,
+};
 
 export function usePrefillFromRisk(
   riskId: string,
-  enabled: boolean,
   onPrefill: (values: TreatmentPlanPrefillValues) => void,
 ) {
   const environment = useRelayEnvironment();
 
   useEffect(() => {
-    if (!enabled || !riskId) {
-      return;
-    }
-
     let disposed = false;
     const subscription = fetchQuery<usePrefillFromRiskQuery>(
       environment,
@@ -80,14 +74,14 @@ export function usePrefillFromRisk(
 
         const risk = data.node?.__typename === "Risk" ? data.node : null;
         if (risk?.id !== riskId) {
-          onPrefill(emptyPrefill(riskId));
+          onPrefill(emptyPrefill);
           return;
         }
 
         onPrefill({
-          riskId,
           treatment: risk.treatment ?? "MITIGATED",
           ownerId: risk.owner?.id ?? "",
+          ownerName: risk.owner?.fullName ?? null,
         });
       },
       error() {
@@ -95,7 +89,7 @@ export function usePrefillFromRisk(
           return;
         }
 
-        onPrefill(emptyPrefill(riskId));
+        onPrefill(emptyPrefill);
       },
     });
 
@@ -103,5 +97,5 @@ export function usePrefillFromRisk(
       disposed = true;
       subscription.unsubscribe();
     };
-  }, [enabled, environment, onPrefill, riskId]);
+  }, [environment, onPrefill, riskId]);
 }

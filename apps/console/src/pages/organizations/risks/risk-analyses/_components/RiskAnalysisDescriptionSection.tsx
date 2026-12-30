@@ -76,7 +76,7 @@ export function RiskAnalysisDescriptionSection({
   return (
     <ErrorBoundary
       fallback={fallback ?? (
-        <Text size={2} color="faint">
+        <Text size={2} color="neutral">
           {t("riskAnalysisDetailPage.errors.content")}
         </Text>
       )}

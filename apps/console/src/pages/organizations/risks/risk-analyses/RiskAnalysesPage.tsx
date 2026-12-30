@@ -18,15 +18,17 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { ChartScatterIcon, PlusIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
-import {
-  PageHeader,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-} from "@probo/ui";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   graphql,
@@ -38,7 +40,10 @@ import {
 import type { RiskAnalysesPageFragment$key } from "#/__generated__/core/RiskAnalysesPageFragment.graphql";
 import type { RiskAnalysesPageQuery } from "#/__generated__/core/RiskAnalysesPageQuery.graphql";
 import type { RiskAnalysesPageRefetchQuery } from "#/__generated__/core/RiskAnalysesPageRefetchQuery.graphql";
-import { SortableTable, SortableTh } from "#/components/SortableTable";
+import { TableEmptyRow } from "#/components/table/TableEmptyRow";
+import { useTableSort } from "#/components/table/useTableSort";
+
+import { riskColumnWidth, risksPage } from "../variants";
 
 import { CreateRiskAnalysisDialog } from "./_components/CreateRiskAnalysisDialog";
 import { RiskAnalysisListItem } from "./_components/RiskAnalysisListItem";
@@ -90,87 +95,106 @@ const riskAnalysesFragment = graphql`
   }
 `;
 
+const PAGE_SIZE = 50;
+
 interface RiskAnalysesPageProps {
   queryRef: PreloadedQuery<RiskAnalysesPageQuery>;
 }
 
-export default function RiskAnalysesPage({ queryRef }: RiskAnalysesPageProps) {
+export function RiskAnalysesPage({ queryRef }: RiskAnalysesPageProps) {
   const { t } = useTranslation();
-
+  const [createOpen, setCreateOpen] = useState(false);
   const data = usePreloadedQuery<RiskAnalysesPageQuery>(riskAnalysesPageQuery, queryRef);
-  const { data: fragmentData, ...pagination } = usePaginationFragment<
+  const { data: organization, hasNext, isLoadingNext, loadNext, refetch } = usePaginationFragment<
     RiskAnalysesPageRefetchQuery,
     RiskAnalysesPageFragment$key
   >(riskAnalysesFragment, data.organization);
-
-  const riskAnalyses
-    = fragmentData.riskAnalyses?.edges.map(edge => edge.node) ?? [];
-  const connectionId = fragmentData.riskAnalyses.__id;
-  const canCreate = fragmentData.canCreateRiskAnalysis;
-
-  const refetch = ({
-    order,
-  }: {
-    order: { direction: string; field: string };
-  }) => {
-    pagination.refetch(
-      {
-        order: {
-          direction: order.direction as "ASC" | "DESC",
-          field: order.field as "NAME" | "CREATED_AT",
-        },
-      },
-      { fetchPolicy: "network-only" },
-    );
-  };
+  // Matches the order the connection is first fetched with.
+  const { sortProps, isPending } = useTableSort<"NAME" | "CREATED_AT">(
+    { field: "CREATED_AT", direction: "DESC" },
+    (order) => {
+      refetch({ order }, { fetchPolicy: "network-only" });
+    },
+  );
 
   usePageTitle(t("riskAnalysesPage.title"));
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t("riskAnalysesPage.title")}
-        description={t("riskAnalysesPage.description")}
-      >
-        {canCreate && (
-          <CreateRiskAnalysisDialog
-            connectionId={connectionId}
-          />
-        )}
-      </PageHeader>
+  const riskAnalyses = organization.riskAnalyses.edges.map(edge => edge.node);
+  const connectionId = organization.riskAnalyses.__id;
+  const canCreate = organization.canCreateRiskAnalysis;
+  const { root, header, intro, description, actions, list, nameCell, loadMore } = risksPage({ pending: isPending });
 
-      <SortableTable {...pagination} refetch={refetch}>
-        <Thead>
-          <Tr>
-            <SortableTh field="NAME" className="w-72 min-w-48">
-              {t("riskAnalysesPage.columns.name")}
-            </SortableTh>
-            <Th className="w-full">{t("riskAnalysesPage.columns.description")}</Th>
-            <Th>{t("riskAnalysesPage.columns.period")}</Th>
-            <Th>{t("riskAnalysesPage.columns.matrixSize")}</Th>
-            <SortableTh field="CREATED_AT">
-              {t("riskAnalysesPage.columns.created")}
-            </SortableTh>
-            <Th />
-          </Tr>
-        </Thead>
-        <Tbody>
-          {riskAnalyses.length === 0 && (
-            <Tr>
-              <Td colSpan={6} className="text-center text-txt-secondary">
-                {t("riskAnalysesPage.empty")}
-              </Td>
-            </Tr>
-          )}
-          {riskAnalyses.map(ra => (
-            <RiskAnalysisListItem
-              key={ra.id}
-              riskAnalysisKey={ra}
-              connectionId={connectionId}
-            />
-          ))}
-        </Tbody>
-      </SortableTable>
+  const createButton = canCreate && (
+    <Button variant="solid" iconStart={<PlusIcon />} onClick={() => setCreateOpen(true)}>
+      {t("riskAnalysesPage.actions.create")}
+    </Button>
+  );
+
+  return (
+    <div className={root()}>
+      <div className={header()}>
+        <div className={intro()}>
+          <Heading level={1} size={6} weight="medium" highContrast>{t("riskAnalysesPage.title")}</Heading>
+          <Text size={2} className={description()}>{t("riskAnalysesPage.description")}</Text>
+        </div>
+        <div className={actions()}>{riskAnalyses.length > 0 && createButton}</div>
+      </div>
+
+      <div className={list()} aria-busy={isPending}>
+        <Table size={2} variant="surface" layout="fixed">
+          <TableHeader>
+            <TableRow align="center">
+              <TableColumnHeaderCell className={nameCell()} minWidth="16rem" {...sortProps("NAME")}>
+                {t("riskAnalysesPage.columns.name")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell minWidth="16rem">
+                {t("riskAnalysesPage.columns.description")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell width="10.5rem">{t("riskAnalysesPage.columns.period")}</TableColumnHeaderCell>
+              <TableColumnHeaderCell width="6rem">{t("riskAnalysesPage.columns.matrixSize")}</TableColumnHeaderCell>
+              <TableColumnHeaderCell width="11rem" {...sortProps("CREATED_AT")}>
+                {t("riskAnalysesPage.columns.created")}
+              </TableColumnHeaderCell>
+              <TableColumnHeaderCell width={riskColumnWidth.actions} aria-label={t("common.actions.moreActions")} />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {riskAnalyses.length === 0
+              ? (
+                  <TableEmptyRow
+                    colSpan={6}
+                    icon={<ChartScatterIcon weight="duotone" />}
+                    title={t("riskAnalysesPage.empty.title")}
+                    description={t("riskAnalysesPage.empty.description")}
+                  >
+                    {createButton}
+                  </TableEmptyRow>
+                )
+              : riskAnalyses.map(riskAnalysis => (
+                  <RiskAnalysisListItem
+                    key={riskAnalysis.id}
+                    riskAnalysisKey={riskAnalysis}
+                    connectionId={connectionId}
+                  />
+                ))}
+          </TableBody>
+        </Table>
+        {hasNext && (
+          <Button
+            variant="ghost"
+            color="neutral"
+            className={loadMore()}
+            loading={isLoadingNext}
+            onClick={() => loadNext(PAGE_SIZE)}
+          >
+            {t("common.actions.loadMore")}
+          </Button>
+        )}
+      </div>
+
+      {canCreate && (
+        <CreateRiskAnalysisDialog open={createOpen} onOpenChange={setCreateOpen} connectionId={connectionId} />
+      )}
     </div>
   );
 }

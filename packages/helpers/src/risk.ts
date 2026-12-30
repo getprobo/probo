@@ -66,21 +66,6 @@ export function getRiskImpacts(t: Translator, size = 5): RiskScaleLevel[] {
     return scaleLevels(t, "helpers.riskScales.impact", size);
 }
 
-export function getTreatment(t: Translator, treatment?: string): string {
-    switch (treatment) {
-        case "MITIGATED":
-            return t("helpers.riskTreatment.mitigate");
-        case "ACCEPTED":
-            return t("helpers.riskTreatment.accept");
-        case "TRANSFERRED":
-            return t("helpers.riskTreatment.transfer");
-        case "AVOIDED":
-            return t("helpers.riskTreatment.avoid");
-        default:
-            return t("helpers.common.unknown");
-    }
-}
-
 export function getRiskLikelihoods(t: Translator, size = 5): RiskScaleLevel[] {
     if (size === 5) {
         return LIKELIHOOD_5.map((key, index) => ({
@@ -161,53 +146,4 @@ export function getRiskScoreLevel(
         return 1;
     }
     return 0;
-}
-
-function getRiskSeverities(t: Translator, matrixSize: RiskMatrixSize) {
-    const max = matrixSize.rows * matrixSize.cols;
-    return [
-        {
-            min: max * CRITICAL_RATIO,
-            variant: "danger",
-            label: t("helpers.riskSeverity.critical"),
-            bg: "bg-danger",
-            color: "text-txt-danger",
-        },
-        {
-            min: max * HIGH_RATIO,
-            variant: "warning",
-            label: t("helpers.riskSeverity.high"),
-            bg: "bg-warning",
-            color: "text-txt-warning",
-        },
-        {
-            min: max * MEDIUM_RATIO,
-            variant: "medium",
-            label: t("helpers.riskSeverity.medium"),
-            bg: "bg-medium",
-            color: "text-txt-medium",
-        },
-        {
-            min: 0,
-            variant: "success",
-            label: t("helpers.riskSeverity.low"),
-            bg: "bg-success",
-            color: "text-txt-success",
-        },
-    ] as const;
-}
-
-export function getSeverity(
-    t: Translator,
-    score: number,
-    matrixSize: RiskMatrixSize = DEFAULT_MATRIX_SIZE,
-    scoreLevels?: ReadonlyArray<RiskScoreLevelMapping> | null,
-) {
-    if (scoreLevels != null && scoreLevels.length > 0) {
-        return getRiskSeverities(t, matrixSize)[
-            3 - getRiskScoreLevel(score, matrixSize, scoreLevels)
-        ];
-    }
-
-    return getRiskSeverities(t, matrixSize).find((s) => score >= s.min);
 }

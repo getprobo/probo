@@ -26,6 +26,16 @@ import { tv } from "tailwind-variants/lite";
 
 export const tabsList = tv({
   base: "relative flex items-center gap-1 border-b border-sand-a3",
+  variants: {
+    // Keeps every tab reachable when the row is wider than its container.
+    scroll: {
+      true: "max-w-full overflow-x-auto overflow-y-hidden",
+      false: "",
+    },
+  },
+  defaultVariants: {
+    scroll: false,
+  },
 });
 
 export const tabsTab = tv({
@@ -37,6 +47,24 @@ export const tabsTab = tv({
     "data-active:font-medium data-active:text-sand-12",
     "data-disabled:pointer-events-none data-disabled:opacity-50",
   ],
+});
+
+export const tabsNavLink = tv({
+  base: [
+    "relative flex shrink-0 cursor-pointer items-center justify-center gap-2 px-2 py-4 text-2 whitespace-nowrap",
+    "select-none outline-none transition-colors",
+    "after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-1 after:content-['']",
+    "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sand-8",
+  ],
+  variants: {
+    active: {
+      true: "font-medium text-sand-12 after:bg-sand-12",
+      false: "text-sand-a11 hover:text-sand-12",
+    },
+  },
+  defaultVariants: {
+    active: false,
+  },
 });
 
 export const tabsIndicator = tv({
