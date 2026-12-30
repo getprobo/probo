@@ -20,6 +20,7 @@
 
 export const mermaidRenderConfig = {
   startOnLoad: false,
+  securityLevel: "strict",
   theme: "neutral",
   htmlLabels: true,
   markdownAutoWrap: true,
