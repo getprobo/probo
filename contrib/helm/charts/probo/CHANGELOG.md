@@ -3,11 +3,12 @@
 All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
+### Changed
 
-### Added
-
-- Use `probo.bedrock` to enable IAM authentication for agents and select
-  a Bedrock model, region and optional VPC endpoint.
+- Bedrock is off by default. With `probo.bedrock.enabled` set to `true`,
+  a nonempty `probo.bedrock.defaultModelName` takes precedence over
+  `probo.openai.modelName` for the default agent. Bedrock uses the pod's
+  AWS identity and can use a separate region and VPC endpoint
 
 ## [0.37.0] - 2026-12-09
 
