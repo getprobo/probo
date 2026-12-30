@@ -48,7 +48,5 @@ export function LocaleLayout() {
     document.documentElement.dir = dir;
   }, [validLang, language, dir, i18n]);
 
-  // Remount the subtree when crossing LTR <-> RTL so the browser recomputes
-  // bidi levels and mirrored glyphs on unchanged text nodes (e.g. " (0)").
-  return <Outlet key={dir} />;
+  return <Outlet />;
 }
