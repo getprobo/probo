@@ -22151,6 +22151,835 @@ components:
           type: boolean
           description: True when the feedback was delivered
 
+    UploadInternalControlEvidenceInput:
+      type: object
+      required:
+        - internal_control_id
+        - file
+      properties:
+        internal_control_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the internal control to attach the evidence to.
+        file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            maxSize: 52428800
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    UploadInternalControlEvidenceOutput:
+      type: object
+      required:
+        - evidence
+      properties:
+        evidence:
+          $ref: "#/components/schemas/Evidence"
+          description: The created evidence
+
+    UploadAuditReportInput:
+      type: object
+      required:
+        - audit_id
+        - file
+      properties:
+        audit_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the audit to attach the report to.
+        file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - application/pdf
+            maxSize: 31457280
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    UploadAuditReportOutput:
+      type: object
+      required:
+        - audit
+      properties:
+        audit:
+          $ref: "#/components/schemas/Audit"
+          description: The audit with the uploaded report
+
+    ThirdPartyComplianceReport:
+      type: object
+      required:
+        - id
+        - third_party_id
+        - report_name
+        - report_date
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Compliance report ID
+        third_party_id:
+          $ref: "#/components/schemas/GID"
+          description: Third party ID
+        report_name:
+          type: string
+          description: Display name for the compliance report.
+        report_date:
+          type: string
+          format: date-time
+          description: Date of the compliance report (RFC 3339).
+        valid_until:
+          type: string
+          format: date-time
+          description: Optional expiration date of the compliance report (RFC 3339).
+        file_id:
+          $ref: "#/components/schemas/GID"
+          description: ID of the uploaded report file
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp (RFC 3339).
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp (RFC 3339).
+
+    UploadThirdPartyComplianceReportInput:
+      type: object
+      required:
+        - third_party_id
+        - report_name
+        - report_date
+        - file
+      properties:
+        third_party_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the third party.
+        report_name:
+          type: string
+          description: Display name for the compliance report.
+        report_date:
+          type: string
+          format: date-time
+          description: Date of the compliance report (RFC 3339).
+        valid_until:
+          type: string
+          format: date-time
+          description: Optional expiration date of the compliance report (RFC 3339).
+        file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - application/pdf
+            maxSize: 31457280
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    UploadThirdPartyComplianceReportOutput:
+      type: object
+      required:
+        - third_party_compliance_report
+      properties:
+        third_party_compliance_report:
+          $ref: "#/components/schemas/ThirdPartyComplianceReport"
+          description: The created compliance report
+
+    UploadThirdPartyAgreementTransferInput:
+      type: object
+      required:
+        - third_party_id
+        - title
+        - type
+        - file
+      properties:
+        third_party_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the third party.
+        title:
+          type: string
+          description: Title of the agreement.
+        type:
+          $ref: "#/components/schemas/ThirdPartyAgreementType"
+          description: Type of agreement (e.g. DATA_PRIVACY, BUSINESS_ASSOCIATE, MASTER_SERVICE, TERMS, OTHER).
+        validity:
+          $ref: "#/components/schemas/Period"
+          description: Optional validity period with start and end.
+        file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - application/pdf
+            maxSize: 31457280
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    UploadThirdPartyAgreementTransferOutput:
+      type: object
+      required:
+        - third_party_agreement
+      properties:
+        third_party_agreement:
+          $ref: "#/components/schemas/ThirdPartyAgreement"
+          description: The created third party agreement
+
+    CreateCompliancePortalFileInput:
+      type: object
+      required:
+        - compliance_portal_id
+        - name
+        - category
+        - compliance_portal_visibility
+        - file
+      properties:
+        compliance_portal_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the compliance portal.
+        name:
+          type: string
+          description: Display name of the file.
+        category:
+          type: string
+          description: Category under which the file is listed.
+        compliance_portal_visibility:
+          $ref: "#/components/schemas/CompliancePortalVisibility"
+          description: Visibility of the file on the compliance portal.
+        file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            maxSize: 52428800
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    CreateCompliancePortalFileOutput:
+      type: object
+      required:
+        - compliance_portal_file
+      properties:
+        compliance_portal_file:
+          $ref: "#/components/schemas/CompliancePortalFile"
+          description: The created compliance portal file
+
+    UploadCompliancePortalNDAInput:
+      type: object
+      required:
+        - compliance_portal_id
+        - file
+      properties:
+        compliance_portal_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the compliance portal.
+        file_name:
+          type: string
+          description: Optional override for the NDA file name; defaults to file.name.
+        file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - application/pdf
+            maxSize: 31457280
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    UploadCompliancePortalNDAOutput:
+      type: object
+      required:
+        - compliance_portal
+      properties:
+        compliance_portal:
+          $ref: "#/components/schemas/CompliancePortal"
+          description: The compliance portal with the uploaded NDA
+
+    ImportFrameworkInput:
+      type: object
+      required:
+        - organization_id
+        - file
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the organization to import the framework into.
+        file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - application/json
+            maxSize: 10485760
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    ImportFrameworkOutput:
+      type: object
+      required:
+        - framework
+      properties:
+        framework:
+          $ref: "#/components/schemas/Framework"
+          description: The imported framework
+
+    ImportInternalControlInput:
+      type: object
+      required:
+        - organization_id
+        - file
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the organization to import internal controls into.
+        file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - application/json
+            maxSize: 10485760
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    ImportInternalControlOutput:
+      type: object
+      required:
+        - internal_controls
+      properties:
+        internal_controls:
+          type: array
+          items:
+            $ref: "#/components/schemas/InternalControl"
+          description: The imported internal controls
+
+    UpdateCompliancePortalBrandInput:
+      type: object
+      required:
+        - compliance_portal_id
+      properties:
+        compliance_portal_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the compliance portal.
+        logo_file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - image/*
+            maxSize: 10485760
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+        dark_logo_file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - image/*
+            maxSize: 10485760
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    UpdateCompliancePortalBrandOutput:
+      type: object
+      required:
+        - compliance_portal
+      properties:
+        compliance_portal:
+          $ref: "#/components/schemas/CompliancePortal"
+          description: The updated compliance portal
+
+    UpdateEmployeePortalBrandInput:
+      type: object
+      required:
+        - employee_portal_id
+      properties:
+        employee_portal_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the employee portal.
+        logo_file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - image/*
+            maxSize: 10485760
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+        dark_logo_file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - image/*
+            maxSize: 10485760
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    UpdateEmployeePortalBrandOutput:
+      type: object
+      required:
+        - employee_portal
+      properties:
+        employee_portal:
+          $ref: "#/components/schemas/EmployeePortal"
+          description: The updated employee portal
+
+    UploadCompliancePortalReferenceLogoInput:
+      type: object
+      required:
+        - id
+        - file
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the compliance portal reference.
+        file:
+          type: object
+          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+          x-mcp-file:
+            accept:
+              - image/*
+            maxSize: 10485760
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Client-chosen file identifier echoed in upload requests
+            name:
+              type: string
+              description: File name
+            mimeType:
+              type: string
+              description: MIME type of the file
+            size:
+              type: integer
+              minimum: 0
+              description: File size in bytes
+            digest:
+              type: object
+              description: Optional SHA-256 digest of the file content
+              properties:
+                algorithm:
+                  const: sha-256
+                value:
+                  type: string
+              required:
+                - algorithm
+                - value
+            data:
+              type: string
+              description: File content as base64, for inline transfer
+          required:
+            - id
+            - mimeType
+            - size
+
+    UploadCompliancePortalReferenceLogoOutput:
+      type: object
+      required:
+        - compliance_portal_reference
+      properties:
+        compliance_portal_reference:
+          $ref: "#/components/schemas/CompliancePortalReference"
+          description: The updated compliance portal reference
+
 tools:
   - name: listOrganizations
     title: List Organizations
@@ -27994,3 +28823,135 @@ tools:
       $ref: "#/components/schemas/SubmitFeedbackInput"
     outputSchema:
       $ref: "#/components/schemas/SubmitFeedbackOutput"
+  - name: uploadInternalControlEvidence
+    title: Upload Internal Control Evidence
+    description: Upload a file as evidence for an internal control using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UploadInternalControlEvidenceInput"
+    outputSchema:
+      $ref: "#/components/schemas/UploadInternalControlEvidenceOutput"
+  - name: uploadAuditReport
+    title: Upload Audit Report
+    description: Upload a PDF report to an audit using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UploadAuditReportInput"
+    outputSchema:
+      $ref: "#/components/schemas/UploadAuditReportOutput"
+  - name: uploadThirdPartyComplianceReport
+    title: Upload Third Party Compliance Report
+    description: Upload a compliance report for a third party using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UploadThirdPartyComplianceReportInput"
+    outputSchema:
+      $ref: "#/components/schemas/UploadThirdPartyComplianceReportOutput"
+  - name: uploadThirdPartyAgreementTransfer
+    title: Upload Third Party Agreement Transfer
+    description: Upload a PDF agreement for a third party using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UploadThirdPartyAgreementTransferInput"
+    outputSchema:
+      $ref: "#/components/schemas/UploadThirdPartyAgreementTransferOutput"
+  - name: createCompliancePortalFile
+    title: Create Compliance Portal File
+    description: Upload a file to a compliance portal using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/CreateCompliancePortalFileInput"
+    outputSchema:
+      $ref: "#/components/schemas/CreateCompliancePortalFileOutput"
+  - name: uploadCompliancePortalNDA
+    title: Upload Compliance Portal NDA
+    description: Upload a PDF NDA for a compliance portal using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UploadCompliancePortalNDAInput"
+    outputSchema:
+      $ref: "#/components/schemas/UploadCompliancePortalNDAOutput"
+  - name: importFramework
+    title: Import Framework
+    description: Import a framework from a JSON file using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ImportFrameworkInput"
+    outputSchema:
+      $ref: "#/components/schemas/ImportFrameworkOutput"
+  - name: importInternalControl
+    title: Import Internal Control
+    description: Import internal controls from a JSON file using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ImportInternalControlInput"
+    outputSchema:
+      $ref: "#/components/schemas/ImportInternalControlOutput"
+  - name: updateCompliancePortalBrand
+    title: Update Compliance Portal Brand
+    description: Upload a light or dark logo for a compliance portal using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateCompliancePortalBrandInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateCompliancePortalBrandOutput"
+  - name: updateEmployeePortalBrand
+    title: Update Employee Portal Brand
+    description: Upload a light or dark logo for an employee portal using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateEmployeePortalBrandInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateEmployeePortalBrandOutput"
+  - name: uploadCompliancePortalReferenceLogo
+    title: Upload Compliance Portal Reference Logo
+    description: Upload a logo image for a compliance portal reference using io.modelcontextprotocol/files.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UploadCompliancePortalReferenceLogoInput"
+    outputSchema:
+      $ref: "#/components/schemas/UploadCompliancePortalReferenceLogoOutput"

@@ -14070,3 +14070,761 @@ func (r *Resolver) ImportThirdPartyFromCommonTool(ctx context.Context, req *mcp.
 		Created:    created,
 	}, nil
 }
+
+// ==============================================================================
+// io.modelcontextprotocol/files upload tools
+// ==============================================================================
+
+func (r *Resolver) UploadInternalControlEvidenceTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.UploadInternalControlEvidenceInput,
+) (*mcp.CallToolResult, types.UploadInternalControlEvidenceOutput, error) {
+	scope, err := r.Authorize(ctx, input.InternalControlID, probo.ActionInternalControlEvidenceUpload)
+	if err != nil {
+		return nil, types.UploadInternalControlEvidenceOutput{}, err
+	}
+
+	internalControl, err := r.proboSvc.InternalControls.Get(ctx, scope, input.InternalControlID)
+	if err != nil {
+		return nil, types.UploadInternalControlEvidenceOutput{}, mcpx.MapError(ctx, r.logger, "cannot load internal control", err)
+	}
+
+	resolved, uploadReq, err := r.resolveFileInput(
+		ctx,
+		req,
+		scope,
+		internalControl.OrganizationID,
+		input.File,
+		map[string]any{
+			"tool":                "uploadInternalControlEvidence",
+			"internal_control_id": input.InternalControlID,
+		},
+		fileTransferValidator,
+	)
+	if err != nil || uploadReq != nil {
+		return uploadReq, types.UploadInternalControlEvidenceOutput{}, err
+	}
+
+	defer resolved.Close()
+
+	evidence, err := r.proboSvc.Evidences.UploadInternalControlEvidence(
+		ctx,
+		scope,
+		probo.UploadInternalControlEvidenceRequest{
+			InternalControlID: input.InternalControlID,
+			File: probo.FileUpload{
+				Content:     resolved.Content,
+				Filename:    resolved.FileName,
+				Size:        resolved.FileSize,
+				ContentType: resolved.MimeType,
+			},
+		},
+	)
+	if err != nil {
+		return nil, types.UploadInternalControlEvidenceOutput{}, mcpx.MapError(ctx, r.logger, "cannot upload internal control evidence", err)
+	}
+
+	resolved.Consume(ctx)
+
+	var file *types.File
+
+	if evidence.EvidenceFileId != nil {
+		loaded, err := r.loadFile(ctx, scope, *evidence.EvidenceFileId)
+		if err == nil {
+			file = loaded
+		}
+	}
+
+	return nil, types.UploadInternalControlEvidenceOutput{
+		Evidence: types.NewEvidence(evidence, file),
+	}, nil
+}
+
+func (r *Resolver) UploadAuditReportTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.UploadAuditReportInput,
+) (*mcp.CallToolResult, types.UploadAuditReportOutput, error) {
+	scope, err := r.Authorize(ctx, input.AuditID, probo.ActionAuditReportUpload)
+	if err != nil {
+		return nil, types.UploadAuditReportOutput{}, err
+	}
+
+	audit, err := r.proboSvc.Audits.Get(ctx, scope, input.AuditID)
+	if err != nil {
+		return nil, types.UploadAuditReportOutput{}, mcpx.MapError(ctx, r.logger, "cannot load audit", err)
+	}
+
+	resolved, uploadReq, err := r.resolveFileInput(
+		ctx,
+		req,
+		scope,
+		audit.OrganizationID,
+		input.File,
+		map[string]any{
+			"tool":     "uploadAuditReport",
+			"audit_id": input.AuditID,
+		},
+		pdfFileValidator,
+	)
+	if err != nil || uploadReq != nil {
+		return uploadReq, types.UploadAuditReportOutput{}, err
+	}
+
+	defer resolved.Close()
+
+	updatedAudit, err := r.proboSvc.Audits.UploadReport(
+		ctx,
+		scope,
+		&probo.UploadAuditReportRequest{
+			AuditID: input.AuditID,
+			File: probo.File{
+				Content:     resolved.Content,
+				Filename:    resolved.FileName,
+				Size:        resolved.FileSize,
+				ContentType: resolved.MimeType,
+			},
+		},
+	)
+	if err != nil {
+		return nil, types.UploadAuditReportOutput{}, mcpx.MapError(ctx, r.logger, "cannot upload audit report", err)
+	}
+
+	resolved.Consume(ctx)
+
+	auditOut, err := r.newAudit(ctx, scope, updatedAudit)
+	if err != nil {
+		return nil, types.UploadAuditReportOutput{}, mcpx.MapError(ctx, r.logger, "cannot format audit", err)
+	}
+
+	return nil, types.UploadAuditReportOutput{Audit: auditOut}, nil
+}
+
+func (r *Resolver) UploadThirdPartyComplianceReportTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.UploadThirdPartyComplianceReportInput,
+) (*mcp.CallToolResult, types.UploadThirdPartyComplianceReportOutput, error) {
+	scope, err := r.Authorize(ctx, input.ThirdPartyID, probo.ActionThirdPartyComplianceReportUpload)
+	if err != nil {
+		return nil, types.UploadThirdPartyComplianceReportOutput{}, err
+	}
+
+	thirdParty, err := r.proboSvc.ThirdParties.Get(ctx, scope, input.ThirdPartyID)
+	if err != nil {
+		return nil, types.UploadThirdPartyComplianceReportOutput{}, mcpx.MapError(ctx, r.logger, "cannot load third party", err)
+	}
+
+	resolved, uploadReq, err := r.resolveFileInput(
+		ctx,
+		req,
+		scope,
+		thirdParty.OrganizationID,
+		input.File,
+		map[string]any{
+			"tool":           "uploadThirdPartyComplianceReport",
+			"third_party_id": input.ThirdPartyID,
+			"report_name":    input.ReportName,
+			"report_date":    input.ReportDate,
+			"valid_until":    input.ValidUntil,
+		},
+		pdfFileValidator,
+	)
+	if err != nil || uploadReq != nil {
+		return uploadReq, types.UploadThirdPartyComplianceReportOutput{}, err
+	}
+
+	defer resolved.Close()
+
+	report, err := r.proboSvc.ThirdPartyComplianceReports.Upload(
+		ctx,
+		scope,
+		input.ThirdPartyID,
+		&probo.ThirdPartyComplianceReportCreateRequest{
+			File: probo.FileUpload{
+				Filename:    resolved.FileName,
+				Size:        resolved.FileSize,
+				Content:     resolved.Content,
+				ContentType: resolved.MimeType,
+			},
+			ReportDate: input.ReportDate,
+			ValidUntil: input.ValidUntil,
+			ReportName: input.ReportName,
+		},
+	)
+	if err != nil {
+		return nil, types.UploadThirdPartyComplianceReportOutput{}, mcpx.MapError(ctx, r.logger, "cannot upload third party compliance report", err)
+	}
+
+	resolved.Consume(ctx)
+
+	return nil, types.UploadThirdPartyComplianceReportOutput{
+		ThirdPartyComplianceReport: &types.ThirdPartyComplianceReport{
+			ID:           report.ID,
+			ThirdPartyID: report.ThirdPartyID,
+			ReportName:   report.ReportName,
+			ReportDate:   report.ReportDate,
+			ValidUntil:   report.ValidUntil,
+			FileID:       report.ReportFileId,
+			CreatedAt:    report.CreatedAt,
+			UpdatedAt:    report.UpdatedAt,
+		},
+	}, nil
+}
+
+func (r *Resolver) UploadThirdPartyAgreementTransferTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.UploadThirdPartyAgreementTransferInput,
+) (*mcp.CallToolResult, types.UploadThirdPartyAgreementTransferOutput, error) {
+	scope, err := r.Authorize(ctx, input.ThirdPartyID, probo.ActionThirdPartyAgreementUpload)
+	if err != nil {
+		return nil, types.UploadThirdPartyAgreementTransferOutput{}, err
+	}
+
+	thirdParty, err := r.proboSvc.ThirdParties.Get(ctx, scope, input.ThirdPartyID)
+	if err != nil {
+		return nil, types.UploadThirdPartyAgreementTransferOutput{}, mcpx.MapError(ctx, r.logger, "cannot load third party", err)
+	}
+
+	resolved, uploadReq, err := r.resolveFileInput(
+		ctx,
+		req,
+		scope,
+		thirdParty.OrganizationID,
+		input.File,
+		map[string]any{
+			"tool":           "uploadThirdPartyAgreementTransfer",
+			"third_party_id": input.ThirdPartyID,
+			"title":          input.Title,
+			"type":           input.Type,
+			"validity":       input.Validity,
+		},
+		pdfFileValidator,
+	)
+	if err != nil || uploadReq != nil {
+		return uploadReq, types.UploadThirdPartyAgreementTransferOutput{}, err
+	}
+
+	defer resolved.Close()
+
+	validFrom, validUntil := types.PeriodDates(input.Validity)
+
+	agreement, err := r.proboSvc.ThirdPartyAgreements.Upload(
+		ctx,
+		scope,
+		input.ThirdPartyID,
+		&probo.ThirdPartyAgreementCreateRequest{
+			File: probo.FileUpload{
+				Content:     resolved.Content,
+				Filename:    resolved.FileName,
+				Size:        resolved.FileSize,
+				ContentType: resolved.MimeType,
+			},
+			Title:      input.Title,
+			Type:       input.Type,
+			ValidFrom:  validFrom,
+			ValidUntil: validUntil,
+		},
+	)
+	if err != nil {
+		return nil, types.UploadThirdPartyAgreementTransferOutput{}, mcpx.MapError(ctx, r.logger, "cannot upload third party agreement", err)
+	}
+
+	resolved.Consume(ctx)
+
+	return nil, types.UploadThirdPartyAgreementTransferOutput{
+		ThirdPartyAgreement: types.NewThirdPartyAgreement(agreement),
+	}, nil
+}
+
+func (r *Resolver) CreateCompliancePortalFileTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.CreateCompliancePortalFileInput,
+) (*mcp.CallToolResult, types.CreateCompliancePortalFileOutput, error) {
+	scope, err := r.Authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalFileCreate)
+	if err != nil {
+		return nil, types.CreateCompliancePortalFileOutput{}, err
+	}
+
+	portal, err := r.management.Get(ctx, scope, input.CompliancePortalID)
+	if err != nil {
+		return nil, types.CreateCompliancePortalFileOutput{}, mcpx.MapError(ctx, r.logger, "cannot load compliance portal", err)
+	}
+
+	resolved, uploadReq, err := r.resolveFileInput(
+		ctx,
+		req,
+		scope,
+		portal.OrganizationID,
+		input.File,
+		map[string]any{
+			"tool":                         "createCompliancePortalFile",
+			"compliance_portal_id":         input.CompliancePortalID,
+			"name":                         input.Name,
+			"category":                     input.Category,
+			"compliance_portal_visibility": input.CompliancePortalVisibility,
+		},
+		fileTransferValidator,
+	)
+	if err != nil || uploadReq != nil {
+		return uploadReq, types.CreateCompliancePortalFileOutput{}, err
+	}
+
+	defer resolved.Close()
+
+	cpFile, err := r.management.CreateFile(
+		ctx,
+		scope,
+		&management.CreateFileRequest{
+			CompliancePortalID: input.CompliancePortalID,
+			Name:               input.Name,
+			Category:           input.Category,
+			File: management.File{
+				Content:     resolved.Content,
+				Filename:    resolved.FileName,
+				Size:        resolved.FileSize,
+				ContentType: resolved.MimeType,
+			},
+			CompliancePortalVisibility: input.CompliancePortalVisibility,
+		},
+	)
+	if err != nil {
+		return nil, types.CreateCompliancePortalFileOutput{}, mcpx.MapError(ctx, r.logger, "cannot create compliance portal file", err)
+	}
+
+	resolved.Consume(ctx)
+
+	var file *types.File
+	if loaded, err := r.loadFile(ctx, scope, cpFile.FileID); err == nil {
+		file = loaded
+	}
+
+	return nil, types.CreateCompliancePortalFileOutput{
+		CompliancePortalFile: types.NewCompliancePortalFile(cpFile, file),
+	}, nil
+}
+
+func (r *Resolver) UploadCompliancePortalNDATool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.UploadCompliancePortalNDAInput,
+) (*mcp.CallToolResult, types.UploadCompliancePortalNDAOutput, error) {
+	scope, err := r.Authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalNonDisclosureAgreementUpload)
+	if err != nil {
+		return nil, types.UploadCompliancePortalNDAOutput{}, err
+	}
+
+	portal, err := r.management.Get(ctx, scope, input.CompliancePortalID)
+	if err != nil {
+		return nil, types.UploadCompliancePortalNDAOutput{}, mcpx.MapError(ctx, r.logger, "cannot load compliance portal", err)
+	}
+
+	resolved, uploadReq, err := r.resolveFileInput(
+		ctx,
+		req,
+		scope,
+		portal.OrganizationID,
+		input.File,
+		map[string]any{
+			"tool":                 "uploadCompliancePortalNDA",
+			"compliance_portal_id": input.CompliancePortalID,
+			"file_name":            input.FileName,
+		},
+		pdfFileValidator,
+	)
+	if err != nil || uploadReq != nil {
+		return uploadReq, types.UploadCompliancePortalNDAOutput{}, err
+	}
+
+	defer resolved.Close()
+
+	fileName := resolved.FileName
+	if input.FileName != nil && strings.TrimSpace(*input.FileName) != "" {
+		fileName = strings.TrimSpace(*input.FileName)
+	}
+
+	updatedPortal, _, err := r.management.UploadNDA(
+		ctx,
+		scope,
+		&management.UploadNDARequest{
+			CompliancePortalID: input.CompliancePortalID,
+			File:               resolved.Content,
+			FileName:           fileName,
+		},
+	)
+	if err != nil {
+		return nil, types.UploadCompliancePortalNDAOutput{}, mcpx.MapError(ctx, r.logger, "cannot upload compliance portal NDA", err)
+	}
+
+	resolved.Consume(ctx)
+
+	return nil, types.UploadCompliancePortalNDAOutput{
+		CompliancePortal: types.NewCompliancePortal(updatedPortal),
+	}, nil
+}
+
+func (r *Resolver) ImportFrameworkTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.ImportFrameworkInput,
+) (*mcp.CallToolResult, types.ImportFrameworkOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionFrameworkImport)
+	if err != nil {
+		return nil, types.ImportFrameworkOutput{}, err
+	}
+
+	resolved, uploadReq, err := r.resolveFileInput(
+		ctx,
+		req,
+		scope,
+		input.OrganizationID,
+		input.File,
+		map[string]any{
+			"tool":            "importFramework",
+			"organization_id": input.OrganizationID,
+		},
+		jsonImportValidator,
+	)
+	if err != nil || uploadReq != nil {
+		return uploadReq, types.ImportFrameworkOutput{}, err
+	}
+
+	defer resolved.Close()
+
+	importReq := probo.ImportFrameworkRequest{}
+	if err := json.NewDecoder(resolved.Content).Decode(&importReq.Framework); err != nil {
+		return nil, types.ImportFrameworkOutput{}, fmt.Errorf("cannot decode framework JSON: %w", err)
+	}
+
+	framework, err := r.proboSvc.Frameworks.Import(ctx, scope, input.OrganizationID, importReq)
+	if err != nil {
+		return nil, types.ImportFrameworkOutput{}, mcpx.MapError(ctx, r.logger, "cannot import framework", err)
+	}
+
+	resolved.Consume(ctx)
+
+	return nil, types.ImportFrameworkOutput{
+		Framework: types.NewFramework(framework),
+	}, nil
+}
+
+func (r *Resolver) ImportInternalControlTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.ImportInternalControlInput,
+) (*mcp.CallToolResult, types.ImportInternalControlOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionInternalControlImport)
+	if err != nil {
+		return nil, types.ImportInternalControlOutput{}, err
+	}
+
+	resolved, uploadReq, err := r.resolveFileInput(
+		ctx,
+		req,
+		scope,
+		input.OrganizationID,
+		input.File,
+		map[string]any{
+			"tool":            "importInternalControl",
+			"organization_id": input.OrganizationID,
+		},
+		jsonImportValidator,
+	)
+	if err != nil || uploadReq != nil {
+		return uploadReq, types.ImportInternalControlOutput{}, err
+	}
+
+	defer resolved.Close()
+
+	var importReq probo.ImportInternalControlRequest
+	if err := json.NewDecoder(resolved.Content).Decode(&importReq.InternalControls); err != nil {
+		return nil, types.ImportInternalControlOutput{}, fmt.Errorf("cannot decode internal controls JSON: %w", err)
+	}
+
+	identity := authn.IdentityFromContext(ctx)
+	importReq.IdentityID = &identity.ID
+
+	internalControls, err := r.proboSvc.InternalControls.Import(ctx, scope, input.OrganizationID, importReq)
+	if err != nil {
+		return nil, types.ImportInternalControlOutput{}, mcpx.MapError(ctx, r.logger, "cannot import internal controls", err)
+	}
+
+	resolved.Consume(ctx)
+
+	out := make([]*types.InternalControl, 0, len(internalControls.Data))
+	for _, ic := range internalControls.Data {
+		out = append(out, types.NewInternalControl(ic))
+	}
+
+	return nil, types.ImportInternalControlOutput{
+		InternalControls: out,
+	}, nil
+}
+
+func (r *Resolver) UpdateCompliancePortalBrandTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.UpdateCompliancePortalBrandInput,
+) (*mcp.CallToolResult, types.UpdateCompliancePortalBrandOutput, error) {
+	scope, err := r.Authorize(ctx, input.CompliancePortalID, management.ActionCompliancePortalUpdate)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalBrandOutput{}, err
+	}
+
+	if input.LogoFile == nil && input.DarkLogoFile == nil {
+		return nil, types.UpdateCompliancePortalBrandOutput{}, errors.New("at least one of logo_file or dark_logo_file is required")
+	}
+
+	if input.LogoFile != nil && input.DarkLogoFile != nil && input.LogoFile.Data == nil && input.DarkLogoFile.Data == nil {
+		return nil, types.UpdateCompliancePortalBrandOutput{}, errors.New("upload logo_file and dark_logo_file in separate calls when using out-of-band transfer")
+	}
+
+	portal, err := r.management.Get(ctx, scope, input.CompliancePortalID)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalBrandOutput{}, mcpx.MapError(ctx, r.logger, "cannot load compliance portal", err)
+	}
+
+	brandReq := &management.UpdateBrandRequest{
+		CompliancePortalID: input.CompliancePortalID,
+	}
+
+	var toClose []*resolvedFile
+	defer func() {
+		for _, f := range toClose {
+			f.Close()
+		}
+	}()
+
+	if input.LogoFile != nil {
+		resolved, uploadReq, err := r.resolveFileInput(
+			ctx,
+			req,
+			scope,
+			portal.OrganizationID,
+			*input.LogoFile,
+			map[string]any{
+				"tool":                 "updateCompliancePortalBrand",
+				"compliance_portal_id": input.CompliancePortalID,
+				"field":                "logo_file",
+			},
+			imageFileValidator,
+		)
+		if err != nil || uploadReq != nil {
+			return uploadReq, types.UpdateCompliancePortalBrandOutput{}, err
+		}
+
+		toClose = append(toClose, resolved)
+		fu := &management.FileUpload{
+			Content:     resolved.Content,
+			Filename:    resolved.FileName,
+			Size:        resolved.FileSize,
+			ContentType: resolved.MimeType,
+		}
+		brandReq.LogoFile = &fu
+	}
+
+	if input.DarkLogoFile != nil {
+		resolved, uploadReq, err := r.resolveFileInput(
+			ctx,
+			req,
+			scope,
+			portal.OrganizationID,
+			*input.DarkLogoFile,
+			map[string]any{
+				"tool":                 "updateCompliancePortalBrand",
+				"compliance_portal_id": input.CompliancePortalID,
+				"field":                "dark_logo_file",
+			},
+			imageFileValidator,
+		)
+		if err != nil || uploadReq != nil {
+			return uploadReq, types.UpdateCompliancePortalBrandOutput{}, err
+		}
+
+		toClose = append(toClose, resolved)
+		fu := &management.FileUpload{
+			Content:     resolved.Content,
+			Filename:    resolved.FileName,
+			Size:        resolved.FileSize,
+			ContentType: resolved.MimeType,
+		}
+		brandReq.DarkLogoFile = &fu
+	}
+
+	updatedPortal, _, err := r.management.UpdateBrand(ctx, scope, brandReq)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalBrandOutput{}, mcpx.MapError(ctx, r.logger, "cannot update compliance portal brand", err)
+	}
+
+	for _, f := range toClose {
+		f.Consume(ctx)
+	}
+
+	return nil, types.UpdateCompliancePortalBrandOutput{
+		CompliancePortal: types.NewCompliancePortal(updatedPortal),
+	}, nil
+}
+
+func (r *Resolver) UpdateEmployeePortalBrandTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.UpdateEmployeePortalBrandInput,
+) (*mcp.CallToolResult, types.UpdateEmployeePortalBrandOutput, error) {
+	scope, err := r.Authorize(ctx, input.EmployeePortalID, employeeportalmgmt.ActionEmployeePortalUploadBrand)
+	if err != nil {
+		return nil, types.UpdateEmployeePortalBrandOutput{}, err
+	}
+
+	if input.LogoFile == nil && input.DarkLogoFile == nil {
+		return nil, types.UpdateEmployeePortalBrandOutput{}, errors.New("at least one of logo_file or dark_logo_file is required")
+	}
+
+	if input.LogoFile != nil && input.DarkLogoFile != nil && input.LogoFile.Data == nil && input.DarkLogoFile.Data == nil {
+		return nil, types.UpdateEmployeePortalBrandOutput{}, errors.New("upload logo_file and dark_logo_file in separate calls when using out-of-band transfer")
+	}
+
+	portal, err := r.employeePortal.Get(ctx, scope, input.EmployeePortalID)
+	if err != nil {
+		return nil, types.UpdateEmployeePortalBrandOutput{}, mcpx.MapError(ctx, r.logger, "cannot load employee portal", err)
+	}
+
+	brandReq := &employeeportalmgmt.UpdateBrandRequest{
+		EmployeePortalID: input.EmployeePortalID,
+	}
+
+	var toClose []*resolvedFile
+	defer func() {
+		for _, f := range toClose {
+			f.Close()
+		}
+	}()
+
+	if input.LogoFile != nil {
+		resolved, uploadReq, err := r.resolveFileInput(
+			ctx,
+			req,
+			scope,
+			portal.OrganizationID,
+			*input.LogoFile,
+			map[string]any{
+				"tool":               "updateEmployeePortalBrand",
+				"employee_portal_id": input.EmployeePortalID,
+				"field":              "logo_file",
+			},
+			imageFileValidator,
+		)
+		if err != nil || uploadReq != nil {
+			return uploadReq, types.UpdateEmployeePortalBrandOutput{}, err
+		}
+
+		toClose = append(toClose, resolved)
+		fu := &employeeportalmgmt.FileUpload{
+			Content:     resolved.Content,
+			Filename:    resolved.FileName,
+			Size:        resolved.FileSize,
+			ContentType: resolved.MimeType,
+		}
+		brandReq.LogoFile = &fu
+	}
+
+	if input.DarkLogoFile != nil {
+		resolved, uploadReq, err := r.resolveFileInput(
+			ctx,
+			req,
+			scope,
+			portal.OrganizationID,
+			*input.DarkLogoFile,
+			map[string]any{
+				"tool":               "updateEmployeePortalBrand",
+				"employee_portal_id": input.EmployeePortalID,
+				"field":              "dark_logo_file",
+			},
+			imageFileValidator,
+		)
+		if err != nil || uploadReq != nil {
+			return uploadReq, types.UpdateEmployeePortalBrandOutput{}, err
+		}
+
+		toClose = append(toClose, resolved)
+		fu := &employeeportalmgmt.FileUpload{
+			Content:     resolved.Content,
+			Filename:    resolved.FileName,
+			Size:        resolved.FileSize,
+			ContentType: resolved.MimeType,
+		}
+		brandReq.DarkLogoFile = &fu
+	}
+
+	updatedPortal, err := r.employeePortal.UpdateBrand(ctx, scope, brandReq)
+	if err != nil {
+		return nil, types.UpdateEmployeePortalBrandOutput{}, mcpx.MapError(ctx, r.logger, "cannot update employee portal brand", err)
+	}
+
+	for _, f := range toClose {
+		f.Consume(ctx)
+	}
+
+	return nil, types.UpdateEmployeePortalBrandOutput{
+		EmployeePortal: types.NewEmployeePortal(updatedPortal),
+	}, nil
+}
+
+func (r *Resolver) UploadCompliancePortalReferenceLogoTool(
+	ctx context.Context,
+	req *mcp.CallToolRequest,
+	input *types.UploadCompliancePortalReferenceLogoInput,
+) (*mcp.CallToolResult, types.UploadCompliancePortalReferenceLogoOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, management.ActionCompliancePortalReferenceUpdate)
+	if err != nil {
+		return nil, types.UploadCompliancePortalReferenceLogoOutput{}, err
+	}
+
+	reference, err := r.management.GetReference(ctx, scope, input.ID)
+	if err != nil {
+		return nil, types.UploadCompliancePortalReferenceLogoOutput{}, mcpx.MapError(ctx, r.logger, "cannot load compliance portal reference", err)
+	}
+
+	resolved, uploadReq, err := r.resolveFileInput(
+		ctx,
+		req,
+		scope,
+		reference.OrganizationID,
+		input.File,
+		map[string]any{
+			"tool": "uploadCompliancePortalReferenceLogo",
+			"id":   input.ID,
+		},
+		imageFileValidator,
+	)
+	if err != nil || uploadReq != nil {
+		return uploadReq, types.UploadCompliancePortalReferenceLogoOutput{}, err
+	}
+
+	defer resolved.Close()
+
+	updatedReference, err := r.management.UpdateReference(
+		ctx,
+		scope,
+		&management.UpdateReferenceRequest{
+			ID: input.ID,
+			LogoFile: &management.File{
+				Content:     resolved.Content,
+				Filename:    resolved.FileName,
+				Size:        resolved.FileSize,
+				ContentType: resolved.MimeType,
+			},
+		},
+	)
+	if err != nil {
+		return nil, types.UploadCompliancePortalReferenceLogoOutput{}, mcpx.MapError(ctx, r.logger, "cannot update compliance portal reference logo", err)
+	}
+
+	resolved.Consume(ctx)
+
+	return nil, types.UploadCompliancePortalReferenceLogoOutput{
+		CompliancePortalReference: types.NewCompliancePortalReference(updatedReference),
+	}, nil
+}
