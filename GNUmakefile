@@ -362,7 +362,9 @@ test-e2e-run:
 .PHONY: test-e2e-compile
 test-e2e-compile: CGO_ENABLED=1
 test-e2e-compile:
-	$(GO_BASE) test -c -o /dev/null ./e2e/console
+	@dir="$$(mktemp -d)" && \
+	trap 'rm -rf "$$dir"' EXIT && \
+	$(GO_BASE) test -c -o "$$dir/" $(E2E_PACKAGES)
 
 .PHONY: bin/probod-coverage
 bin/probod-coverage: CGO_ENABLED=0
