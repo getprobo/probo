@@ -12,7 +12,7 @@ All notable changes to `probod-bootstrap` will be documented in this file.
   the default. The child environment drops `PROBOD_*` after bootstrap has
   resolved those values.
 
-## [0.7.1] - 2026-12-30
+## [0.7.2] - 2026-12-30
 
 ### Added
 

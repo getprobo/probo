@@ -661,8 +661,14 @@ func TestBuilder_BedrockAgentOverrides(t *testing.T) {
 	env["PROBOD_BEDROCK_REGION"] = "us-east-1"
 	cfg, err := build()
 	require.NoError(t, err)
-	assert.Equal(t, "openai", cfg.Probod.Agents.Default.Provider)
-	assert.Equal(t, model, cfg.Probod.Agents.ThirdPartyVetter.ModelName)
+
+	agents := cfg.Probod.Agents
+	assert.Equal(t, "openai", agents.Default.Provider)
+	assert.Equal(t, "gpt-6.2-sol", agents.Default.ModelName)
+
+	vetter := agents.ResolveAgent(agents.ThirdPartyVetter)
+	assert.Equal(t, "bedrock", vetter.Provider)
+	assert.Equal(t, model, vetter.ModelName)
 
 	delete(env, "PROBOD_AGENT_THIRD_PARTY_VETTER_MODEL_NAME")
 
@@ -682,9 +688,14 @@ func TestBuilder_BedrockAgentOverrides(t *testing.T) {
 	cfg, err = build()
 	require.NoError(t, err)
 
-	agents := cfg.Probod.Agents
-	assert.Equal(t, model, agents.ResolveAgent(agents.ThirdPartyVetter).ModelName)
-	assert.Equal(t, "gpt-6.2-sol", agents.ResolveAgent(agents.EvidenceDescriber).ModelName)
+	agents = cfg.Probod.Agents
+	vetter = agents.ResolveAgent(agents.ThirdPartyVetter)
+	assert.Equal(t, "bedrock", vetter.Provider)
+	assert.Equal(t, model, vetter.ModelName)
+
+	describer := agents.ResolveAgent(agents.EvidenceDescriber)
+	assert.Equal(t, "openai", describer.Provider)
+	assert.Equal(t, "gpt-6.2-sol", describer.ModelName)
 
 	env["PROBOD_AGENT_TRACKER_MAPPING_PROVIDER"] = "bedrock"
 	_, err = build()
