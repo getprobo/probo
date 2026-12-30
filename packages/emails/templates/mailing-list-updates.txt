@@ -1,12 +1,12 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-{{.OrganizationName}} published a new compliance update.
+{{.T "mailingListUpdate.body" "organization" .OrganizationName}}
 
 {{.NewsTitle}}
 {{.NewsBody}}
 
-View compliance page: {{.CompliancePageURL}}
+{{.T "mailingListUpdate.action"}}: {{.CompliancePageURL}}
 
 ---
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
-{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo · {{end}}Unsubscribe: {{.UnsubscribeURL}}
+{{end}}{{if ne .SenderCompanyName "Probo"}}{{.T "common.sentVia" "brand" "Probo"}} · {{end}}{{.T "common.unsubscribe"}}: {{.UnsubscribeURL}}

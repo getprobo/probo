@@ -1,8 +1,8 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-Your Probo {{.ExportLabel}} export finished generating and is ready to download.
+{{.Body}}
 
-Download export: {{.DownloadUrl}}
+{{.T "common.downloadExport"}}: {{.DownloadUrl}}
 
 ---
 {{.SenderCompanyHeadquarterAddress}}

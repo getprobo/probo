@@ -26,27 +26,28 @@ import EmailLayout, {
   buttonContainer,
   footerText,
 } from './components/EmailLayout';
+import { t, tn } from './components/i18n';
 
 export const MagicLink = () => {
   return (
     <EmailLayout
-      subject={'Connect to {{.OrganizationName}}'}
-      preview={'One-time link to open the {{.OrganizationName}} compliance page (expires in {{.DurationInMinutes}} minutes).'}
+      subject={t('magicLink.subject', { organization: '.OrganizationName' })}
+      preview={tn('magicLink.preview', '.DurationInMinutes', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Compliance Page"
+      contextEyebrow={t('common.compliancePage')}
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} sent you a one-time link to open its compliance page.'}
+        {t('magicLink.body', { organization: '.OrganizationName' })}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.MagicLinkURL}}'}>
-          Open compliance page
+          {t('common.openCompliancePage')}
         </Button>
       </Section>
 
       <Text className="pe-muted" style={footerText}>
-        {'This link expires in {{.DurationInMinutes}} minutes. If you did not request access, you can safely ignore this email.'}
+        {tn('magicLink.expiry', '.DurationInMinutes')}
       </Text>
     </EmailLayout>
   );

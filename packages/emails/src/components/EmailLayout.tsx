@@ -33,6 +33,7 @@ import {
 } from 'react-email';
 import * as React from 'react';
 import { Logo } from './Logo';
+import { byDirection, t, tParts } from './i18n';
 import { responsiveStyles } from './responsiveStyles';
 
 interface EmailLayoutProps {
@@ -49,11 +50,11 @@ interface EmailLayoutProps {
 const footerActions = {
   'notification-settings': {
     href: '{{.NotificationSettingsUrl}}',
-    label: 'Notification settings',
+    label: t('common.notificationSettings'),
   },
   unsubscribe: {
     href: '{{.UnsubscribeURL}}',
-    label: 'Unsubscribe',
+    label: t('common.unsubscribe'),
   },
 } as const;
 
@@ -70,7 +71,7 @@ export const EmailLayout = ({
   const footerLink = footerAction ? footerActions[footerAction] : undefined;
 
   return (
-    <Html lang="en">
+    <Html lang="{{$.Locale}}" dir="{{$.Direction}}">
       <Head>
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="color-scheme" content="light dark" />
@@ -80,13 +81,13 @@ export const EmailLayout = ({
       </Head>
       {preview && <Preview>{preview}</Preview>}
       <Body className="pe-body" style={main}>
-        <Container style={outerFrame}>
+        <Container dir="{{$.Direction}}" style={outerFrame}>
           <Row>
             <Column style={topBarLogo}>
               <Logo brandMode={brandMode} />
             </Column>
             {brandMode === 'organization' && contextEyebrow && (
-              <Column align="right" className="pe-eyebrow pe-muted" style={topBarEyebrow}>
+              <Column align={endAlign} className="pe-eyebrow pe-muted" style={topBarEyebrow}>
                 {contextEyebrow}
               </Column>
             )}
@@ -99,7 +100,7 @@ export const EmailLayout = ({
             <Column valign="top" style={cardContent}>
               <Section className="pe-hero" style={heroSection}>
                 <Text className="pe-muted" style={greetingText}>
-                  {'{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}'}
+                  {`{{if .RecipientFullName}}${t('common.greeting', { name: '.RecipientFullName' })}{{else}}${t('common.greetingAnonymous')}{{end}}`}
                 </Text>
 
                 {children}
@@ -118,7 +119,7 @@ export const EmailLayout = ({
               <>
                 {showSecurityHelp && (
                   <Text className="pe-muted" style={footerLine}>
-                    Questions or unexpected email? Check with your internal security or IT team.
+                    {t('common.securityHelp')}
                   </Text>
                 )}
 
@@ -136,7 +137,7 @@ export const EmailLayout = ({
                     {'{{end}}'}
                   </Column>
                   {footerLink && (
-                    <Column align="right" style={footerLinkCell}>
+                    <Column align={endAlign} style={footerLinkCell}>
                       <Link href={footerLink.href} className="pe-muted" style={footerLinkText}>
                         {footerLink.label}
                       </Link>
@@ -156,9 +157,11 @@ export const EmailLayout = ({
 export default EmailLayout;
 
 function PoweredBy() {
+  const sentVia = tParts('common.sentVia', 'brand');
+
   return (
     <>
-      <span style={{ verticalAlign: 'middle' }}>Sent via </span>
+      <span style={{ verticalAlign: 'middle' }}>{sentVia.before}</span>
       <Link href="https://www.probo.com" className="pe-muted" style={poweredByLink}>
         <Img
           src="{{.PoweredByLogoURL}}"
@@ -168,23 +171,29 @@ function PoweredBy() {
           style={poweredByLogo}
         />
       </Link>
+      <span style={{ verticalAlign: 'middle' }}>{sentVia.after}</span>
     </>
   );
 }
 
 export function SafeSignInHint() {
+  const hint = tParts('common.signInHint', 'url');
+
   return (
     <Section className="pe-row" style={signInShelf}>
       <Text className="pe-muted" style={signInHintText}>
-        Prefer not to click links in emails? Go directly to{' '}
-        <span className="pe-code" style={inlineCode}>
+        {hint.before}
+        <span className="pe-code" dir="ltr" style={inlineCode}>
           {'{{.DisplayBaseURL}}'}
-        </span>{' '}
-        and sign in with your email.
+        </span>
+        {hint.after}
       </Text>
     </Section>
   );
 }
+
+// Resolved by the Go presenter, which knows the reading direction.
+export const endAlign = '{{$.EndAlign}}' as 'right';
 
 const main: React.CSSProperties = {
   margin: '0',
@@ -208,9 +217,9 @@ const topBarLogo: React.CSSProperties = {
 };
 
 const topBarEyebrow: React.CSSProperties = {
-  padding: '0 4px 16px 12px',
+  padding: byDirection('0 4px 16px 12px', '0 12px 16px 4px'),
   verticalAlign: 'middle',
-  textAlign: 'right',
+  textAlign: endAlign,
   fontSize: '12px',
   lineHeight: '16px',
   color: '#63635e',
@@ -340,7 +349,7 @@ const footerMetaCell: React.CSSProperties = {
 
 const footerLinkCell: React.CSSProperties = {
   ...footerMetaCell,
-  textAlign: 'right',
+  textAlign: endAlign,
   whiteSpace: 'nowrap',
 };
 

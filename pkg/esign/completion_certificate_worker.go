@@ -33,6 +33,7 @@ import (
 	"go.gearno.de/x/ref"
 	emails "go.probo.inc/probo/packages/emails"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/mail"
@@ -154,6 +155,7 @@ func (h *completionCertificateHandler) generateAndCommit(
 	var (
 		signedFile   coredata.File
 		organization coredata.Organization
+		locale       emails.Locale
 	)
 
 	if ref.UnrefOrZero(signature.EmailSubject) != "" {
@@ -166,6 +168,19 @@ func (h *completionCertificateHandler) generateAndCommit(
 
 				if err := organization.LoadByID(ctx, conn, scope, signature.OrganizationID); err != nil {
 					return fmt.Errorf("cannot load organization: %w", err)
+				}
+
+				var err error
+
+				locale, err = emaillocale.ForAddress(
+					ctx,
+					conn,
+					scope,
+					signature.OrganizationID,
+					mail.Addr(signature.SignerEmail),
+				)
+				if err != nil {
+					return fmt.Errorf("cannot resolve certificate email locale: %w", err)
 				}
 
 				return nil
@@ -192,6 +207,7 @@ func (h *completionCertificateHandler) generateAndCommit(
 			&signedFile,
 			&organization,
 			certificateFile,
+			locale,
 		)
 		if err != nil {
 			return err
@@ -312,22 +328,26 @@ func (h *completionCertificateHandler) generateCompletionEmail(
 	signedFile *coredata.File,
 	organization *coredata.Organization,
 	certificateFile *coredata.File,
+	locale emails.Locale,
 ) (*coredata.Email, coredata.EmailAttachments, error) {
 	presenterCfg, err := h.presenterConfigFunc(ctx, signature.ID, signature.OrganizationID)
 	if err != nil {
 		return nil, nil, fmt.Errorf("cannot resolve presenter config: %w", err)
 	}
 
-	emailPresenter := emails.NewPresenterFromConfig(presenterCfg, ref.UnrefOrZero(signature.SignerFullName))
+	emailPresenter := emails.NewPresenterFromConfig(presenterCfg, ref.UnrefOrZero(signature.SignerFullName), locale)
 
-	docName := ref.UnrefOrZero(signature.DocumentName)
-	if docName == "" {
-		docName = signature.DocumentType.DisplayName()
+	customSubject := *signature.EmailSubject
+	if customSubject == DefaultEmailSubject(signature.DocumentType).Text {
+		customSubject = ""
 	}
 
-	subject := *signature.EmailSubject
-
-	textBody, htmlBody, err := emailPresenter.RenderElectronicSignatureCertificate(ctx, ref.UnrefOrZero(signature.SignerFullName), docName, subject)
+	subject, textBody, htmlBody, err := emailPresenter.RenderElectronicSignatureCertificate(
+		ctx,
+		signature.DocumentType.String(),
+		ref.UnrefOrZero(signature.DocumentName),
+		customSubject,
+	)
 	if err != nil {
 		return nil, nil, fmt.Errorf("cannot render email: %w", err)
 	}

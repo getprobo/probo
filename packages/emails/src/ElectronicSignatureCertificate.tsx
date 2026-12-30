@@ -20,28 +20,38 @@
 
 import { Column, Row, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
+import EmailLayout, { bodyText, endAlign, footerText } from './components/EmailLayout';
+import { byDirection, t, tParts } from './components/i18n';
 
 export const ElectronicSignatureCertificate = () => {
+  const bodyFromSender = tParts('certificate.bodyFromSender', 'document', {
+    sender: '.SenderCompanyName',
+  });
+  const body = tParts('certificate.body', 'document');
+
   return (
     <EmailLayout
       subject={'{{.Subject}}'}
-      preview={'Certificate of Completion for {{.DocumentName}} is attached as a PDF.'}
+      preview={t('certificate.preview', { document: '.DocumentName' })}
       brandMode="organization"
-      contextEyebrow="Signature Certificate"
+      contextEyebrow={t('certificate.eyebrow')}
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{if and .SenderCompanyName .ShowPoweredBy}}{{.SenderCompanyName}} attached your Certificate of Completion for '}
+        {'{{if and .SenderCompanyName .ShowPoweredBy}}'}
+        {bodyFromSender.before}
         <strong style={docNameStrong}>{'{{.DocumentName}}'}</strong>
-        {' as a PDF document.{{else}}Your Certificate of Completion for '}
+        {bodyFromSender.after}
+        {'{{else}}'}
+        {body.before}
         <strong style={docNameStrong}>{'{{.DocumentName}}'}</strong>
-        {' is attached as a PDF document.{{end}}'}
+        {body.after}
+        {'{{end}}'}
       </Text>
 
       <CertificateFileRow />
 
       <Text className="pe-muted" style={footerText}>
-        Keep this PDF for your signing records. If you have any questions, please contact support.
+        {t('certificate.keep')}
       </Text>
     </EmailLayout>
   );
@@ -53,7 +63,7 @@ function CertificateFileRow() {
       <Column className="pe-ink" style={fileNameCell}>
         {'{{.DocumentName}}'}
       </Column>
-      <Column width="1" align="right" style={fileBadgeCell}>
+      <Column width="1" align={endAlign} style={fileBadgeCell}>
         <span className="pe-file-badge" style={fileBadge}>PDF</span>
       </Column>
     </Row>
@@ -84,7 +94,7 @@ const fileNameCell: React.CSSProperties = {
 };
 
 const fileBadgeCell: React.CSSProperties = {
-  padding: '10px 14px 10px 8px',
+  padding: byDirection('10px 14px 10px 8px', '10px 8px 10px 14px'),
   verticalAlign: 'middle',
   whiteSpace: 'nowrap',
 };

@@ -1,0 +1,187 @@
+{
+  "common": {
+    "greeting": "{{name}}，您好：",
+    "greetingAnonymous": "您好：",
+    "securityHelp": "有疑问或收到意外邮件？请咨询贵公司内部的安全或 IT 团队。",
+    "sentVia": "通过 {{brand}} 发送",
+    "notificationSettings": "通知设置",
+    "unsubscribe": "取消订阅",
+    "signInHint": "不想点击邮件中的链接？请直接访问 {{url}} 并使用您的邮箱登录。",
+    "compliancePage": "合规门户",
+    "employeePortal": "员工门户",
+    "openCompliancePage": "打开合规门户",
+    "openEmployeePortal": "打开员工门户",
+    "downloadExport": "下载导出文件",
+    "downloadExpiry": "此下载链接将在 24 小时后失效。",
+    "date": "{{year}}年{{month}}月{{day}}日",
+    "months": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    }
+  },
+  "items": {
+    "review": "审阅",
+    "sign": "签署",
+    "open": "打开",
+    "due": "截止日期：{{date}}",
+    "dueInline": "截止日期：{{date}}",
+    "moreDocuments_other": "+ 另有 {{count}} 份文档",
+    "moreFiles_other": "+ 另有 {{count}} 个文件",
+    "moreTasks_other": "+ 另有 {{count}} 项任务",
+    "moreSignatures_other": "+ 另有 {{count}} 项签署",
+    "moreApprovals_other": "+ 另有 {{count}} 项审批",
+    "moreDueTasks_other": "+ 另有 {{count}} 项本周到期的任务"
+  },
+  "documentTypes": {
+    "OTHER": "文档",
+    "GOVERNANCE": "治理",
+    "POLICY": "政策",
+    "PROCEDURE": "流程",
+    "PLAN": "计划",
+    "REGISTER": "登记册",
+    "RECORD": "记录",
+    "REPORT": "报告",
+    "TEMPLATE": "模板",
+    "STATEMENT_OF_APPLICABILITY": "适用性声明"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "保密协议",
+    "DPA": "数据处理协议",
+    "MSA": "主服务协议",
+    "SOW": "工作说明书",
+    "SLA": "服务水平协议",
+    "TOS": "服务条款",
+    "PRIVACY_POLICY": "隐私政策",
+    "GOVERNANCE": "治理文件"
+  },
+  "confirmEmail": {
+    "subject": "请确认您的邮箱地址",
+    "body": "请确认您的邮箱地址，以完成 Probo 账户的设置。",
+    "action": "确认邮箱地址",
+    "ignore": "如果您没有创建 Probo 账户，请忽略此邮件。"
+  },
+  "passwordReset": {
+    "subject": "重置您的密码",
+    "preview": "使用此链接重置您的 Probo 账户密码。",
+    "body": "我们收到了重置您 Probo 账户密码的请求。",
+    "action": "重置密码",
+    "ignore": "如果您没有请求重置密码，请忽略此邮件。"
+  },
+  "invitation": {
+    "subject": "邀请您加入 Probo 上的 {{organization}}",
+    "preview": "激活您在 Probo 上的 {{organization}} 员工门户访问权限。",
+    "body": "{{organization}} 邀请您加入其在 Probo 上的员工门户，以查阅公司政策和分配给您的任务。",
+    "activation": "如需激活账户，请使用上方的邀请链接。如果您并未预期收到此邀请，请忽略此邮件。"
+  },
+  "documentApproval": {
+    "subject": "{{organization}}：合规文档等待您的审批",
+    "preview": "请在发布前审阅并批准 {{organization}} 的合规文档。",
+    "body_other": "{{organization}} 请求您在发布前审批 {{count}} 份已更新的文档。",
+    "action_other": "查看待审批文档"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}：待审阅和签署的合规文档",
+    "preview_other": "{{organization}} 有 {{count}} 份合规文档可供您审阅和签署。",
+    "body_other": "{{organization}} 分享了 {{count}} 份合规文档，请您审阅并签署。",
+    "action_other": "审阅 {{count}} 份文档"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}：分配给您的合规任务",
+    "preview_other": "您在 {{organization}} 被分配了 {{count}} 项未完成的合规任务。",
+    "body_other": "{{organization}} 为您分配了 {{count}} 项未完成的合规任务。",
+    "action_other": "打开分配的任务"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}：您在合规任务中被提及",
+    "preview_other": "您在 {{organization}} 的 {{count}} 项未完成任务中被提及。",
+    "body_other": "{{organization}} 在 {{count}} 项合规任务中提及了您。",
+    "action_other": "打开任务"
+  },
+  "taskDue": {
+    "subject": "{{organization}}：到期的合规任务",
+    "preview_other": "{{organization}} 有 {{count}} 项未完成任务需要您关注。",
+    "bodyMixed_other": "您在 {{organization}} 有 {{count}} 项未完成的合规任务需要关注。",
+    "bodyDueSoon_other": "您在 {{organization}} 有 {{count}} 项未完成的合规任务即将到期。",
+    "bodyOverdue_other": "您在 {{organization}} 有 {{count}} 项未完成的合规任务已到期。",
+    "action_other": "打开任务",
+    "dueSoon": "即将到期",
+    "overdue": "已逾期"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}：每周合规摘要",
+    "preview_other": "本周 {{organization}} 仍有 {{count}} 项合规事项等待您处理。",
+    "body_other": "{{organization}} 本周仍有 {{count}} 项合规事项等待您处理。",
+    "signatures": "签署",
+    "approvals": "审批",
+    "tasks": "任务",
+    "dueTasks": "本周到期的任务"
+  },
+  "documentExport": {
+    "subject": "您的文档导出已就绪",
+    "body": "您的 Probo 文档导出已生成，可以下载。"
+  },
+  "frameworkExport": {
+    "subject": "您的框架导出已就绪",
+    "body": "您的 Probo 框架导出已生成，可以下载。"
+  },
+  "auditLogExport": {
+    "subject": "您的审计日志导出已就绪",
+    "body": "您的 Probo 审计日志导出已生成，可以下载。"
+  },
+  "scimEventExport": {
+    "subject": "您的 SCIM 事件导出已就绪",
+    "body": "您的 Probo SCIM 事件导出已生成，可以下载。"
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}：您的合规门户访问权限已开通",
+    "preview": "您现在可以访问 {{organization}} 的安全与合规文档。",
+    "body": "{{organization}} 已授予您访问其合规门户和安全文档的权限。"
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}：关于您的合规文档请求的最新情况",
+    "preview": "{{organization}} 未能批准您所请求的合规文件的访问权限。",
+    "body": "{{organization}} 未能批准您对以下合规门户文件的请求。"
+  },
+  "magicLink": {
+    "subject": "连接到 {{organization}}",
+    "preview_other": "用于打开 {{organization}} 合规门户的一次性链接（{{count}} 分钟后失效）。",
+    "body": "{{organization}} 向您发送了一个用于打开其合规门户的一次性链接。",
+    "expiry_other": "此链接将在 {{count}} 分钟后失效。如果您没有请求访问权限，请忽略此邮件。"
+  },
+  "certificate": {
+    "subject": "{{document}}：您的签署完成证书",
+    "eyebrow": "签名证书",
+    "preview": "{{document}}的完成证书已作为 PDF 附上。",
+    "bodyFromSender": "{{sender}} 已将您的{{document}}完成证书作为 PDF 文档附上。",
+    "body": "您的{{document}}完成证书已作为 PDF 文档附上。",
+    "keep": "请保留此 PDF 作为您的签署记录。如有任何疑问，请联系支持团队。"
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – 请确认您的合规更新订阅",
+    "preview": "请确认您希望接收来自 {{organization}} 的合规更新。",
+    "body": "{{organization}} 已收到您订阅其合规门户更新的请求。",
+    "action": "确认订阅",
+    "ignore": "如果您没有请求此订阅，请忽略此邮件。"
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – 您已取消订阅",
+    "preview": "您将不再收到来自 {{organization}} 的合规更新邮件。",
+    "body": "{{organization}} 已将您的邮箱地址从其合规更新列表中移除。发布新信息时，您将不再收到通知。",
+    "confirmation": "此邮件确认您的取消订阅请求。"
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} 发布了新的合规更新：{{title}}",
+    "body": "{{organization}} 发布了新的合规更新。",
+    "action": "查看合规门户"
+  }
+}

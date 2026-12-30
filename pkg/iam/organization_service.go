@@ -33,6 +33,7 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/packages/emails"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/filevalidation"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam/identityname"
@@ -594,7 +595,12 @@ func (s *OrganizationService) InviteUser(
 				return fmt.Errorf("cannot generate invitation token: %w", err)
 			}
 
-			emailPresenter := emails.NewPresenter(s.baseURL, profile.FullName)
+			locale, err := emaillocale.ForProfile(ctx, tx, profile)
+			if err != nil {
+				return fmt.Errorf("cannot resolve email locale: %w", err)
+			}
+
+			emailPresenter := emails.NewPresenter(s.baseURL, profile.FullName, locale)
 
 			subject, textBody, htmlBody, err := emailPresenter.RenderInvitation(
 				ctx,

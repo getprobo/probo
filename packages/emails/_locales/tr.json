@@ -1,0 +1,213 @@
+{
+  "common": {
+    "greeting": "Merhaba {{name}},",
+    "greetingAnonymous": "Merhaba,",
+    "securityHelp": "Sorularınız mı var veya bu e-postayı beklemiyor muydunuz? Kurumunuzun güvenlik veya BT ekibine danışın.",
+    "sentVia": "{{brand}} aracılığıyla gönderildi",
+    "notificationSettings": "Bildirim ayarları",
+    "unsubscribe": "Abonelikten çık",
+    "signInHint": "E-postalardaki bağlantılara tıklamamayı mı tercih ediyorsunuz? Doğrudan {{url}} adresine gidin ve e-posta adresinizle oturum açın.",
+    "compliancePage": "Uyumluluk Portalı",
+    "employeePortal": "Çalışan Portalı",
+    "openCompliancePage": "Uyumluluk portalını aç",
+    "openEmployeePortal": "Çalışan portalını aç",
+    "downloadExport": "Dışa aktarımı indir",
+    "downloadExpiry": "Bu indirme bağlantısının süresi 24 saat içinde dolacaktır.",
+    "date": "{{day}} {{month}} {{year}}",
+    "months": {
+      "1": "Ocak",
+      "2": "Şubat",
+      "3": "Mart",
+      "4": "Nisan",
+      "5": "Mayıs",
+      "6": "Haziran",
+      "7": "Temmuz",
+      "8": "Ağustos",
+      "9": "Eylül",
+      "10": "Ekim",
+      "11": "Kasım",
+      "12": "Aralık"
+    }
+  },
+  "items": {
+    "review": "İncele",
+    "sign": "İmzala",
+    "open": "Aç",
+    "due": "Son tarih: {{date}}",
+    "dueInline": "son tarih: {{date}}",
+    "moreDocuments_one": "+ {{count}} belge daha",
+    "moreDocuments_other": "+ {{count}} belge daha",
+    "moreFiles_one": "+ {{count}} dosya daha",
+    "moreFiles_other": "+ {{count}} dosya daha",
+    "moreTasks_one": "+ {{count}} görev daha",
+    "moreTasks_other": "+ {{count}} görev daha",
+    "moreSignatures_one": "+ {{count}} imza daha",
+    "moreSignatures_other": "+ {{count}} imza daha",
+    "moreApprovals_one": "+ {{count}} onay daha",
+    "moreApprovals_other": "+ {{count}} onay daha",
+    "moreDueTasks_one": "+ son tarihi bu hafta olan {{count}} görev daha",
+    "moreDueTasks_other": "+ son tarihi bu hafta olan {{count}} görev daha"
+  },
+  "documentTypes": {
+    "OTHER": "Belge",
+    "GOVERNANCE": "Yönetişim",
+    "POLICY": "Politika",
+    "PROCEDURE": "Prosedür",
+    "PLAN": "Plan",
+    "REGISTER": "Kayıt Defteri",
+    "RECORD": "Kayıt",
+    "REPORT": "Rapor",
+    "TEMPLATE": "Şablon",
+    "STATEMENT_OF_APPLICABILITY": "Uygulanabilirlik Bildirgesi"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "Gizlilik Sözleşmesi",
+    "DPA": "Veri İşleme Sözleşmesi",
+    "MSA": "Çerçeve Hizmet Sözleşmesi",
+    "SOW": "İş Tanımı",
+    "SLA": "Hizmet Seviyesi Sözleşmesi",
+    "TOS": "Hizmet Şartları",
+    "PRIVACY_POLICY": "Gizlilik Politikası",
+    "GOVERNANCE": "Yönetişim Belgesi"
+  },
+  "confirmEmail": {
+    "subject": "E-posta adresinizi onaylayın",
+    "body": "Probo hesabınızın kurulumunu tamamlamak için e-posta adresinizi onaylayın.",
+    "action": "E-posta adresini onayla",
+    "ignore": "Bir Probo hesabı oluşturmadıysanız bu e-postayı yok sayabilirsiniz."
+  },
+  "passwordReset": {
+    "subject": "Parolanızı sıfırlayın",
+    "preview": "Probo hesabınızın parolasını sıfırlamak için bu bağlantıyı kullanın.",
+    "body": "Probo hesabınızın parolasını sıfırlama talebi aldık.",
+    "action": "Parolayı sıfırla",
+    "ignore": "Parola sıfırlama talebinde bulunmadıysanız bu e-postayı yok sayabilirsiniz."
+  },
+  "invitation": {
+    "subject": "Probo üzerinde {{organization}} kuruluşuna katılma daveti",
+    "preview": "Probo üzerindeki {{organization}} çalışan portalı erişiminizi etkinleştirin.",
+    "body": "{{organization}}, şirket politikalarını ve size atanan görevleri incelemeniz için sizi Probo üzerindeki çalışan portalına davet etti.",
+    "activation": "Hesabınızı etkinleştirmek için yukarıdaki davet bağlantısını kullanın. Bu daveti beklemiyorduysanız bu e-postayı yok sayabilirsiniz."
+  },
+  "documentApproval": {
+    "subject": "{{organization}}: onayınızı bekleyen uyumluluk belgeleri",
+    "preview": "{{organization}} uyumluluk belgelerini yayımlanmadan önce inceleyip onaylayın.",
+    "body_one": "{{organization}}, yayımlanmadan önce {{count}} güncellenmiş belge için onayınızı istedi.",
+    "body_other": "{{organization}}, yayımlanmadan önce {{count}} güncellenmiş belge için onayınızı istedi.",
+    "action_one": "Belgeyi incele",
+    "action_other": "Bekleyen onayları incele"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}: incelenecek ve imzalanacak uyumluluk belgeleri",
+    "preview_one": "{{count}} {{organization}} uyumluluk belgesi incelemeniz ve imzanız için hazır.",
+    "preview_other": "{{count}} {{organization}} uyumluluk belgesi incelemeniz ve imzanız için hazır.",
+    "body_one": "{{organization}}, incelemeniz ve imzalamanız için {{count}} uyumluluk belgesi paylaştı.",
+    "body_other": "{{organization}}, incelemeniz ve imzalamanız için {{count}} uyumluluk belgesi paylaştı.",
+    "action_one": "Belgeyi incele",
+    "action_other": "{{count}} belgeyi incele"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}: size atanan uyumluluk görevleri",
+    "preview_one": "{{organization}} kuruluşunda size {{count}} açık uyumluluk görevi atandı.",
+    "preview_other": "{{organization}} kuruluşunda size {{count}} açık uyumluluk görevi atandı.",
+    "body_one": "{{organization}} size {{count}} açık uyumluluk görevi atadı.",
+    "body_other": "{{organization}} size {{count}} açık uyumluluk görevi atadı.",
+    "action_one": "Görevi aç",
+    "action_other": "Atanan görevleri aç"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}: uyumluluk görevlerinde sizden bahsedildi",
+    "preview_one": "{{organization}} kuruluşunda {{count}} açık görevde sizden bahsedildi.",
+    "preview_other": "{{organization}} kuruluşunda {{count}} açık görevde sizden bahsedildi.",
+    "body_one": "{{organization}}, {{count}} uyumluluk görevinde sizden bahsetti.",
+    "body_other": "{{organization}}, {{count}} uyumluluk görevinde sizden bahsetti.",
+    "action_one": "Görevi aç",
+    "action_other": "Görevleri aç"
+  },
+  "taskDue": {
+    "subject": "{{organization}}: son tarihi gelen uyumluluk görevleri",
+    "preview_one": "{{organization}} kuruluşunda {{count}} açık görev ilginizi bekliyor.",
+    "preview_other": "{{organization}} kuruluşunda {{count}} açık görev ilginizi bekliyor.",
+    "bodyMixed_one": "{{organization}} kuruluşunda size atanan {{count}} açık uyumluluk görevi ilginizi bekliyor.",
+    "bodyMixed_other": "{{organization}} kuruluşunda size atanan {{count}} açık uyumluluk görevi ilginizi bekliyor.",
+    "bodyDueSoon_one": "{{organization}} kuruluşunda size atanan {{count}} açık uyumluluk görevinin son tarihi yaklaşıyor.",
+    "bodyDueSoon_other": "{{organization}} kuruluşunda size atanan {{count}} açık uyumluluk görevinin son tarihi yaklaşıyor.",
+    "bodyOverdue_one": "{{organization}} kuruluşunda size atanan {{count}} açık uyumluluk görevinin son tarihi geldi.",
+    "bodyOverdue_other": "{{organization}} kuruluşunda size atanan {{count}} açık uyumluluk görevinin son tarihi geldi.",
+    "action_one": "Görevi aç",
+    "action_other": "Görevleri aç",
+    "dueSoon": "Son tarihi yaklaşanlar",
+    "overdue": "Gecikenler"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}: haftalık uyumluluk özeti",
+    "preview_one": "{{organization}} kuruluşunda bu hafta {{count}} uyumluluk öğesi hâlâ sizi bekliyor.",
+    "preview_other": "{{organization}} kuruluşunda bu hafta {{count}} uyumluluk öğesi hâlâ sizi bekliyor.",
+    "body_one": "{{organization}} kuruluşunda bu hafta hâlâ sizi bekleyen {{count}} uyumluluk öğesi var.",
+    "body_other": "{{organization}} kuruluşunda bu hafta hâlâ sizi bekleyen {{count}} uyumluluk öğesi var.",
+    "signatures": "İmzalar",
+    "approvals": "Onaylar",
+    "tasks": "Görevler",
+    "dueTasks": "Son tarihi bu hafta olan görevler"
+  },
+  "documentExport": {
+    "subject": "Belge dışa aktarımınız hazır",
+    "body": "Probo belge dışa aktarımınız oluşturuldu ve indirilmeye hazır."
+  },
+  "frameworkExport": {
+    "subject": "Çerçeve dışa aktarımınız hazır",
+    "body": "Probo çerçeve dışa aktarımınız oluşturuldu ve indirilmeye hazır."
+  },
+  "auditLogExport": {
+    "subject": "Denetim günlüğü dışa aktarımınız hazır",
+    "body": "Probo denetim günlüğü dışa aktarımınız oluşturuldu ve indirilmeye hazır."
+  },
+  "scimEventExport": {
+    "subject": "SCIM olayları dışa aktarımınız hazır",
+    "body": "Probo SCIM olayları dışa aktarımınız oluşturuldu ve indirilmeye hazır."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}: uyumluluk portalı erişiminiz hazır",
+    "preview": "Artık {{organization}} güvenlik ve uyumluluk belgelerine erişebilirsiniz.",
+    "body": "{{organization}}, uyumluluk portalına ve güvenlik belgelerine erişmenize izin verdi."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}: uyumluluk belgesi talebinizle ilgili güncelleme",
+    "preview": "{{organization}}, talep ettiğiniz uyumluluk dosyalarına erişimi onaylayamadı.",
+    "body": "{{organization}}, aşağıdaki uyumluluk portalı dosyalarına ilişkin talebinizi onaylayamadı."
+  },
+  "magicLink": {
+    "subject": "{{organization}} için oturum açın",
+    "preview_one": "{{organization}} uyumluluk portalını açmak için tek kullanımlık bağlantı (süresi {{count}} dakika içinde dolar).",
+    "preview_other": "{{organization}} uyumluluk portalını açmak için tek kullanımlık bağlantı (süresi {{count}} dakika içinde dolar).",
+    "body": "{{organization}}, uyumluluk portalını açmanız için size tek kullanımlık bir bağlantı gönderdi.",
+    "expiry_one": "Bu bağlantının süresi {{count}} dakika içinde dolacaktır. Erişim talebinde bulunmadıysanız bu e-postayı yok sayabilirsiniz.",
+    "expiry_other": "Bu bağlantının süresi {{count}} dakika içinde dolacaktır. Erişim talebinde bulunmadıysanız bu e-postayı yok sayabilirsiniz."
+  },
+  "certificate": {
+    "subject": "{{document}}: imza tamamlama sertifikanız",
+    "eyebrow": "İmza Sertifikası",
+    "preview": "{{document}} için tamamlama sertifikası PDF olarak ektedir.",
+    "bodyFromSender": "{{sender}}, {{document}} için tamamlama sertifikanızı PDF belgesi olarak ekledi.",
+    "body": "{{document}} için tamamlama sertifikanız PDF belgesi olarak ektedir.",
+    "keep": "Bu PDF dosyasını imza kayıtlarınız için saklayın. Sorularınız varsa lütfen destek ekibiyle iletişime geçin."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – Uyumluluk güncellemeleri aboneliğinizi onaylayın",
+    "preview": "{{organization}} uyumluluk güncellemelerini almak istediğinizi onaylayın.",
+    "body": "{{organization}}, uyumluluk portalı güncellemelerine abone olma talebinizi aldı.",
+    "action": "Aboneliği onayla",
+    "ignore": "Bu aboneliği talep etmediyseniz bu e-postayı yok sayabilirsiniz."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – Aboneliğiniz sonlandırıldı",
+    "preview": "Artık {{organization}} uyumluluk güncelleme e-postalarını almayacaksınız.",
+    "body": "{{organization}}, e-posta adresinizi uyumluluk güncellemeleri listesinden kaldırdı. Yeni bilgiler yayımlandığında artık bildirim almayacaksınız.",
+    "confirmation": "Bu e-posta, abonelikten çıkma talebinizi onaylar."
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} yeni bir uyumluluk güncellemesi yayımladı: {{title}}.",
+    "body": "{{organization}} yeni bir uyumluluk güncellemesi yayımladı.",
+    "action": "Uyumluluk portalını görüntüle"
+  }
+}

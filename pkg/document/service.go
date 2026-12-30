@@ -44,6 +44,7 @@ import (
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/docgen"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
@@ -3495,7 +3496,12 @@ func (s *Service) SendExportEmail(
 				return fmt.Errorf("cannot generate download URL: %w", err)
 			}
 
-			emailPresenter := emails.NewPresenter(s.baseURL, recipientName)
+			locale, err := emaillocale.ForAddress(ctx, tx, scope, file.OrganizationID, recipientEmail)
+			if err != nil {
+				return fmt.Errorf("cannot resolve email locale: %w", err)
+			}
+
+			emailPresenter := emails.NewPresenter(s.baseURL, recipientName, locale)
 
 			subject, textBody, htmlBody, err := emailPresenter.RenderDocumentExport(
 				ctx,

@@ -1,0 +1,187 @@
+{
+  "common": {
+    "greeting": "{{name}} 様",
+    "greetingAnonymous": "こんにちは。",
+    "securityHelp": "ご質問がある場合や、心当たりのないメールの場合は、社内のセキュリティ部門または IT 部門にご確認ください。",
+    "sentVia": "{{brand}} から送信",
+    "notificationSettings": "通知設定",
+    "unsubscribe": "購読を解除",
+    "signInHint": "メール内のリンクをクリックしたくない場合は、{{url}} に直接アクセスし、メールアドレスでサインインしてください。",
+    "compliancePage": "コンプライアンスポータル",
+    "employeePortal": "従業員ポータル",
+    "openCompliancePage": "コンプライアンスポータルを開く",
+    "openEmployeePortal": "従業員ポータルを開く",
+    "downloadExport": "エクスポートをダウンロード",
+    "downloadExpiry": "このダウンロードリンクの有効期限は 24 時間です。",
+    "date": "{{year}}年{{month}}月{{day}}日",
+    "months": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    }
+  },
+  "items": {
+    "review": "確認",
+    "sign": "署名",
+    "open": "開く",
+    "due": "期限：{{date}}",
+    "dueInline": "期限：{{date}}",
+    "moreDocuments_other": "+ 他 {{count}} 件のドキュメント",
+    "moreFiles_other": "+ 他 {{count}} 件のファイル",
+    "moreTasks_other": "+ 他 {{count}} 件のタスク",
+    "moreSignatures_other": "+ 他 {{count}} 件の署名",
+    "moreApprovals_other": "+ 他 {{count}} 件の承認",
+    "moreDueTasks_other": "+ 今週期限のタスク 他 {{count}} 件"
+  },
+  "documentTypes": {
+    "OTHER": "ドキュメント",
+    "GOVERNANCE": "ガバナンス",
+    "POLICY": "ポリシー",
+    "PROCEDURE": "手順書",
+    "PLAN": "計画",
+    "REGISTER": "台帳",
+    "RECORD": "記録",
+    "REPORT": "レポート",
+    "TEMPLATE": "テンプレート",
+    "STATEMENT_OF_APPLICABILITY": "適用宣言書"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "秘密保持契約",
+    "DPA": "データ処理契約",
+    "MSA": "基本サービス契約",
+    "SOW": "作業範囲記述書",
+    "SLA": "サービスレベル契約",
+    "TOS": "利用規約",
+    "PRIVACY_POLICY": "プライバシーポリシー",
+    "GOVERNANCE": "ガバナンス文書"
+  },
+  "confirmEmail": {
+    "subject": "メールアドレスを確認してください",
+    "body": "Probo アカウントの設定を完了するには、メールアドレスを確認してください。",
+    "action": "メールアドレスを確認",
+    "ignore": "Probo アカウントを作成した覚えがない場合は、このメールを無視してください。"
+  },
+  "passwordReset": {
+    "subject": "パスワードをリセットしてください",
+    "preview": "このリンクを使用して、Probo アカウントのパスワードをリセットしてください。",
+    "body": "お使いの Probo アカウントのパスワードリセットのリクエストを受け付けました。",
+    "action": "パスワードをリセット",
+    "ignore": "パスワードのリセットをリクエストしていない場合は、このメールを無視してください。"
+  },
+  "invitation": {
+    "subject": "Probo の {{organization}} への招待",
+    "preview": "Probo の {{organization}} 従業員ポータルへのアクセスを有効にしてください。",
+    "body": "{{organization}} から Probo の従業員ポータルに招待されました。社内ポリシーと割り当てられたタスクをご確認ください。",
+    "activation": "アカウントを有効にするには、上記の招待リンクを使用してください。この招待に心当たりがない場合は、このメールを無視してください。"
+  },
+  "documentApproval": {
+    "subject": "{{organization}}：承認待ちのコンプライアンス文書があります",
+    "preview": "公開前に {{organization}} のコンプライアンス文書を確認し、承認してください。",
+    "body_other": "{{organization}} が、公開前の更新済みドキュメント {{count}} 件の承認を求めています。",
+    "action_other": "承認待ちを確認"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}：確認と署名が必要なコンプライアンス文書があります",
+    "preview_other": "{{organization}} のコンプライアンス文書 {{count}} 件の確認と署名をお願いします。",
+    "body_other": "{{organization}} がコンプライアンス文書 {{count}} 件を共有しました。内容を確認し、署名してください。",
+    "action_other": "{{count}} 件のドキュメントを確認"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}：コンプライアンスタスクが割り当てられました",
+    "preview_other": "{{organization}} で未完了のコンプライアンスタスク {{count}} 件が割り当てられました。",
+    "body_other": "{{organization}} から未完了のコンプライアンスタスク {{count}} 件が割り当てられました。",
+    "action_other": "割り当てられたタスクを開く"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}：コンプライアンスタスクでメンションされました",
+    "preview_other": "{{organization}} の未完了タスク {{count}} 件でメンションされました。",
+    "body_other": "{{organization}} のコンプライアンスタスク {{count}} 件でメンションされました。",
+    "action_other": "タスクを開く"
+  },
+  "taskDue": {
+    "subject": "{{organization}}：期限を迎えるコンプライアンスタスク",
+    "preview_other": "{{organization}} で {{count}} 件の未完了タスクへの対応が必要です。",
+    "bodyMixed_other": "{{organization}} であなたに割り当てられた未完了のコンプライアンスタスク {{count}} 件への対応が必要です。",
+    "bodyDueSoon_other": "{{organization}} であなたに割り当てられた未完了のコンプライアンスタスク {{count}} 件の期限が近づいています。",
+    "bodyOverdue_other": "{{organization}} であなたに割り当てられた未完了のコンプライアンスタスク {{count}} 件が期限を迎えました。",
+    "action_other": "タスクを開く",
+    "dueSoon": "期限間近",
+    "overdue": "期限超過"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}：週次コンプライアンスサマリー",
+    "preview_other": "{{organization}} で今週対応待ちのコンプライアンス項目が {{count}} 件あります。",
+    "body_other": "{{organization}} には、今週あなたの対応を待っているコンプライアンス項目が {{count}} 件あります。",
+    "signatures": "署名",
+    "approvals": "承認",
+    "tasks": "タスク",
+    "dueTasks": "今週期限のタスク"
+  },
+  "documentExport": {
+    "subject": "ドキュメントのエクスポートの準備ができました",
+    "body": "Probo のドキュメントのエクスポートが完了し、ダウンロードできるようになりました。"
+  },
+  "frameworkExport": {
+    "subject": "フレームワークのエクスポートの準備ができました",
+    "body": "Probo のフレームワークのエクスポートが完了し、ダウンロードできるようになりました。"
+  },
+  "auditLogExport": {
+    "subject": "監査ログのエクスポートの準備ができました",
+    "body": "Probo の監査ログのエクスポートが完了し、ダウンロードできるようになりました。"
+  },
+  "scimEventExport": {
+    "subject": "SCIM イベントのエクスポートの準備ができました",
+    "body": "Probo の SCIM イベントのエクスポートが完了し、ダウンロードできるようになりました。"
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}：コンプライアンスポータルをご利用いただけます",
+    "preview": "{{organization}} のセキュリティおよびコンプライアンス文書にアクセスできるようになりました。",
+    "body": "{{organization}} が、コンプライアンスポータルとセキュリティ文書へのアクセスを許可しました。"
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}：コンプライアンス文書のリクエストに関するお知らせ",
+    "preview": "{{organization}} は、リクエストされたコンプライアンスファイルへのアクセスを承認できませんでした。",
+    "body": "{{organization}} は、コンプライアンスポータルの以下のファイルに関するリクエストを承認できませんでした。"
+  },
+  "magicLink": {
+    "subject": "{{organization}} に接続",
+    "preview_other": "{{organization}} のコンプライアンスポータルを開くためのワンタイムリンク（有効期限 {{count}} 分）。",
+    "body": "{{organization}} から、コンプライアンスポータルを開くためのワンタイムリンクが届きました。",
+    "expiry_other": "このリンクの有効期限は {{count}} 分です。アクセスをリクエストしていない場合は、このメールを無視してください。"
+  },
+  "certificate": {
+    "subject": "{{document}} 署名完了証明書のお知らせ",
+    "eyebrow": "署名証明書",
+    "preview": "{{document}} の完了証明書を PDF で添付しています。",
+    "bodyFromSender": "{{sender}} が {{document}} の完了証明書を PDF で添付しました。",
+    "body": "{{document}} の完了証明書を PDF で添付しています。",
+    "keep": "この PDF は署名の記録として保管してください。ご不明な点がございましたら、サポートまでお問い合わせください。"
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – コンプライアンスアップデートの購読を確認してください",
+    "preview": "{{organization}} からのコンプライアンスアップデートの受信を希望することを確認してください。",
+    "body": "{{organization}} は、コンプライアンスポータルのアップデートの購読リクエストを受け付けました。",
+    "action": "購読を確認",
+    "ignore": "この購読をリクエストしていない場合は、このメールを無視してください。"
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – 購読が解除されました",
+    "preview": "今後、{{organization}} からのコンプライアンスアップデートのメールは届きません。",
+    "body": "{{organization}} は、コンプライアンスアップデートの配信リストからあなたのメールアドレスを削除しました。今後、新しい情報が公開されても通知は届きません。",
+    "confirmation": "このメールは、購読解除のリクエストを確認するものです。"
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} が新しいコンプライアンスアップデートを公開しました：{{title}}",
+    "body": "{{organization}} が新しいコンプライアンスアップデートを公開しました。",
+    "action": "コンプライアンスポータルを表示"
+  }
+}

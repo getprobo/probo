@@ -30,6 +30,7 @@ import (
 	"go.probo.inc/probo/packages/emails"
 	"go.probo.inc/probo/pkg/baseurl"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/server/web/employeeportal"
@@ -162,13 +163,18 @@ func (m *Mailer) SendTasks(
 
 	for i, task := range tasks {
 		linkedTasks = append(linkedTasks, emails.TaskSummary{
-			Title:   task.Title,
-			URL:     links[i+2],
-			DueDate: emails.FormatDueDate(task.Deadline),
+			Title:    task.Title,
+			URL:      links[i+2],
+			Deadline: task.Deadline,
 		})
 	}
 
-	presenter := emails.NewPresenter(m.baseURL.String(), recipient.FullName)
+	locale, err := emaillocale.ForProfile(ctx, tx, recipient)
+	if err != nil {
+		return fmt.Errorf("cannot resolve email locale: %w", err)
+	}
+
+	presenter := emails.NewPresenter(m.baseURL.String(), recipient.FullName, locale)
 
 	var (
 		subject  string

@@ -1,10 +1,10 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-Your Probo framework export finished generating and is ready to download.
+{{.T "frameworkExport.body"}}
 
-Download export: {{.DownloadUrl}}
+{{.T "common.downloadExport"}}: {{.DownloadUrl}}
 
-This download link expires in 24 hours.
+{{.T "common.downloadExpiry"}}
 
 ---
 {{.SenderCompanyHeadquarterAddress}}

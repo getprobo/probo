@@ -113,9 +113,10 @@ func (r *mutationResolver) SignUp(ctx context.Context, input types.SignUpInput) 
 	identity, err := r.iam.AuthService.CreateIdentityWithPassword(
 		ctx,
 		&iam.CreateIdentityWithPasswordRequest{
-			Email:    input.Email,
-			Password: input.Password,
-			FullName: input.FullName,
+			Email:          input.Email,
+			Password:       input.Password,
+			FullName:       input.FullName,
+			AcceptLanguage: gqlx.HTTPRequestFromContext(ctx).Header.Get("Accept-Language"),
 		},
 	)
 	if err != nil {
@@ -295,6 +296,7 @@ func (r *mutationResolver) ForgotPassword(ctx context.Context, input types.Forgo
 	err := r.iam.AuthService.SendPasswordResetInstructionByEmail(
 		ctx,
 		input.Email,
+		gqlx.HTTPRequestFromContext(ctx).Header.Get("Accept-Language"),
 	)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot send password reset instruction by email", log.Error(err))
@@ -392,7 +394,11 @@ func (r *mutationResolver) VerifyEmail(ctx context.Context, input types.VerifyEm
 
 // ResendVerificationEmail is the resolver for the resendVerificationEmail field.
 func (r *mutationResolver) ResendVerificationEmail(ctx context.Context, input types.ResendVerificationEmailInput) (*types.ResendVerificationEmailPayload, error) {
-	err := r.iam.AccountService.ResendVerificationEmail(ctx, input.Email)
+	err := r.iam.AccountService.ResendVerificationEmail(
+		ctx,
+		input.Email,
+		gqlx.HTTPRequestFromContext(ctx).Header.Get("Accept-Language"),
+	)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot resend verification email", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -444,8 +450,9 @@ func (r *mutationResolver) ChangeEmail(ctx context.Context, input types.ChangeEm
 		ctx,
 		identity.ID,
 		&iam.ChangeEmailRequest{
-			NewEmail: input.NewEmail,
-			Password: input.Password,
+			NewEmail:       input.NewEmail,
+			Password:       input.Password,
+			AcceptLanguage: gqlx.HTTPRequestFromContext(ctx).Header.Get("Accept-Language"),
 		},
 	)
 	if err != nil {

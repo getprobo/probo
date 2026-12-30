@@ -1,0 +1,213 @@
+{
+  "common": {
+    "greeting": "Hej {{name}},",
+    "greetingAnonymous": "Hej,",
+    "securityHelp": "Har du frågor eller fick du ett oväntat e-postmeddelande? Kontakta ditt interna säkerhets- eller IT-team.",
+    "sentVia": "Skickat via {{brand}}",
+    "notificationSettings": "Aviseringsinställningar",
+    "unsubscribe": "Avsluta prenumeration",
+    "signInHint": "Vill du helst inte klicka på länkar i e-post? Gå direkt till {{url}} och logga in med din e-postadress.",
+    "compliancePage": "Efterlevnadsportal",
+    "employeePortal": "Medarbetarportal",
+    "openCompliancePage": "Öppna efterlevnadsportalen",
+    "openEmployeePortal": "Öppna medarbetarportalen",
+    "downloadExport": "Ladda ner export",
+    "downloadExpiry": "Den här nedladdningslänken upphör att gälla om 24 timmar.",
+    "date": "{{day}} {{month}} {{year}}",
+    "months": {
+      "1": "januari",
+      "2": "februari",
+      "3": "mars",
+      "4": "april",
+      "5": "maj",
+      "6": "juni",
+      "7": "juli",
+      "8": "augusti",
+      "9": "september",
+      "10": "oktober",
+      "11": "november",
+      "12": "december"
+    }
+  },
+  "items": {
+    "review": "Granska",
+    "sign": "Signera",
+    "open": "Öppna",
+    "due": "Förfaller {{date}}",
+    "dueInline": "förfaller {{date}}",
+    "moreDocuments_one": "+ {{count}} dokument till",
+    "moreDocuments_other": "+ {{count}} dokument till",
+    "moreFiles_one": "+ {{count}} fil till",
+    "moreFiles_other": "+ {{count}} filer till",
+    "moreTasks_one": "+ {{count}} uppgift till",
+    "moreTasks_other": "+ {{count}} uppgifter till",
+    "moreSignatures_one": "+ {{count}} signatur till",
+    "moreSignatures_other": "+ {{count}} signaturer till",
+    "moreApprovals_one": "+ {{count}} godkännande till",
+    "moreApprovals_other": "+ {{count}} godkännanden till",
+    "moreDueTasks_one": "+ {{count}} uppgift till som förfaller den här veckan",
+    "moreDueTasks_other": "+ {{count}} uppgifter till som förfaller den här veckan"
+  },
+  "documentTypes": {
+    "OTHER": "Dokument",
+    "GOVERNANCE": "Styrning",
+    "POLICY": "Policy",
+    "PROCEDURE": "Rutin",
+    "PLAN": "Plan",
+    "REGISTER": "Register",
+    "RECORD": "Redovisande dokument",
+    "REPORT": "Rapport",
+    "TEMPLATE": "Mall",
+    "STATEMENT_OF_APPLICABILITY": "Uttalande om tillämplighet"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "Sekretessavtal",
+    "DPA": "Personuppgiftsbiträdesavtal",
+    "MSA": "Ramavtal för tjänster",
+    "SOW": "Arbetsbeskrivning",
+    "SLA": "Servicenivåavtal",
+    "TOS": "Användarvillkor",
+    "PRIVACY_POLICY": "Integritetspolicy",
+    "GOVERNANCE": "Styrningsdokument"
+  },
+  "confirmEmail": {
+    "subject": "Bekräfta din e-postadress",
+    "body": "Bekräfta din e-postadress för att slutföra konfigurationen av ditt Probo-konto.",
+    "action": "Bekräfta e-postadress",
+    "ignore": "Om du inte har skapat ett Probo-konto kan du ignorera det här meddelandet."
+  },
+  "passwordReset": {
+    "subject": "Återställ ditt lösenord",
+    "preview": "Använd den här länken för att återställa lösenordet till ditt Probo-konto.",
+    "body": "Vi har fått en begäran om att återställa lösenordet till ditt Probo-konto.",
+    "action": "Återställ lösenord",
+    "ignore": "Om du inte har begärt en lösenordsåterställning kan du ignorera det här meddelandet."
+  },
+  "invitation": {
+    "subject": "Inbjudan till {{organization}} på Probo",
+    "preview": "Aktivera din åtkomst till medarbetarportalen för {{organization}} på Probo.",
+    "body": "{{organization}} har bjudit in dig till sin medarbetarportal på Probo för att granska företagets policyer och tilldelade uppgifter.",
+    "activation": "Använd inbjudningslänken ovan för att aktivera ditt konto. Om du inte väntade dig den här inbjudan kan du ignorera det här meddelandet."
+  },
+  "documentApproval": {
+    "subject": "{{organization}}: efterlevnadsdokument väntar på ditt godkännande",
+    "preview": "Granska och godkänn efterlevnadsdokument från {{organization}} före publicering.",
+    "body_one": "{{organization}} har begärt ditt godkännande av {{count}} uppdaterat dokument före publicering.",
+    "body_other": "{{organization}} har begärt ditt godkännande av {{count}} uppdaterade dokument före publicering.",
+    "action_one": "Granska dokument",
+    "action_other": "Granska väntande godkännanden"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}: efterlevnadsdokument att granska och signera",
+    "preview_one": "{{count}} efterlevnadsdokument från {{organization}} är redo för din granskning och signatur.",
+    "preview_other": "{{count}} efterlevnadsdokument från {{organization}} är redo för din granskning och signatur.",
+    "body_one": "{{organization}} har delat {{count}} efterlevnadsdokument för din granskning och signatur.",
+    "body_other": "{{organization}} har delat {{count}} efterlevnadsdokument för din granskning och signatur.",
+    "action_one": "Granska dokument",
+    "action_other": "Granska {{count}} dokument"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}: efterlevnadsuppgifter tilldelade till dig",
+    "preview_one": "{{count}} öppen efterlevnadsuppgift har tilldelats dig hos {{organization}}.",
+    "preview_other": "{{count}} öppna efterlevnadsuppgifter har tilldelats dig hos {{organization}}.",
+    "body_one": "{{organization}} har tilldelat dig {{count}} öppen efterlevnadsuppgift.",
+    "body_other": "{{organization}} har tilldelat dig {{count}} öppna efterlevnadsuppgifter.",
+    "action_one": "Öppna uppgift",
+    "action_other": "Öppna tilldelade uppgifter"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}: du har nämnts i efterlevnadsuppgifter",
+    "preview_one": "Du har nämnts i {{count}} öppen uppgift hos {{organization}}.",
+    "preview_other": "Du har nämnts i {{count}} öppna uppgifter hos {{organization}}.",
+    "body_one": "{{organization}} har nämnt dig i {{count}} efterlevnadsuppgift.",
+    "body_other": "{{organization}} har nämnt dig i {{count}} efterlevnadsuppgifter.",
+    "action_one": "Öppna uppgift",
+    "action_other": "Öppna uppgifter"
+  },
+  "taskDue": {
+    "subject": "{{organization}}: efterlevnadsuppgifter som förfaller",
+    "preview_one": "{{count}} öppen uppgift kräver din uppmärksamhet hos {{organization}}.",
+    "preview_other": "{{count}} öppna uppgifter kräver din uppmärksamhet hos {{organization}}.",
+    "bodyMixed_one": "{{count}} öppen efterlevnadsuppgift som tilldelats dig hos {{organization}} kräver din uppmärksamhet.",
+    "bodyMixed_other": "{{count}} öppna efterlevnadsuppgifter som tilldelats dig hos {{organization}} kräver din uppmärksamhet.",
+    "bodyDueSoon_one": "{{count}} öppen efterlevnadsuppgift som tilldelats dig hos {{organization}} når snart sitt förfallodatum.",
+    "bodyDueSoon_other": "{{count}} öppna efterlevnadsuppgifter som tilldelats dig hos {{organization}} når snart sitt förfallodatum.",
+    "bodyOverdue_one": "{{count}} öppen efterlevnadsuppgift som tilldelats dig hos {{organization}} har nått sitt förfallodatum.",
+    "bodyOverdue_other": "{{count}} öppna efterlevnadsuppgifter som tilldelats dig hos {{organization}} har nått sitt förfallodatum.",
+    "action_one": "Öppna uppgift",
+    "action_other": "Öppna uppgifter",
+    "dueSoon": "Förfaller snart",
+    "overdue": "Försenade"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}: veckosammanfattning av efterlevnad",
+    "preview_one": "{{count}} efterlevnadspunkt väntar fortfarande på dig den här veckan hos {{organization}}.",
+    "preview_other": "{{count}} efterlevnadspunkter väntar fortfarande på dig den här veckan hos {{organization}}.",
+    "body_one": "{{organization}} har {{count}} efterlevnadspunkt som fortfarande väntar på dig den här veckan.",
+    "body_other": "{{organization}} har {{count}} efterlevnadspunkter som fortfarande väntar på dig den här veckan.",
+    "signatures": "Signaturer",
+    "approvals": "Godkännanden",
+    "tasks": "Uppgifter",
+    "dueTasks": "Uppgifter som förfaller den här veckan"
+  },
+  "documentExport": {
+    "subject": "Din dokumentexport är klar",
+    "body": "Din dokumentexport från Probo har skapats och är klar att laddas ner."
+  },
+  "frameworkExport": {
+    "subject": "Din ramverksexport är klar",
+    "body": "Din ramverksexport från Probo har skapats och är klar att laddas ner."
+  },
+  "auditLogExport": {
+    "subject": "Din export av granskningsloggen är klar",
+    "body": "Din export av granskningsloggen från Probo har skapats och är klar att laddas ner."
+  },
+  "scimEventExport": {
+    "subject": "Din export av SCIM-händelser är klar",
+    "body": "Din export av SCIM-händelser från Probo har skapats och är klar att laddas ner."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}: din åtkomst till efterlevnadsportalen är klar",
+    "preview": "Du har nu åtkomst till säkerhets- och efterlevnadsdokumentation från {{organization}}.",
+    "body": "{{organization}} har gett dig åtkomst till sin efterlevnadsportal och säkerhetsdokumentation."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}: uppdatering om din begäran om efterlevnadsdokument",
+    "preview": "{{organization}} kunde inte godkänna åtkomst till de begärda efterlevnadsfilerna.",
+    "body": "{{organization}} kunde inte godkänna din begäran om följande filer i efterlevnadsportalen."
+  },
+  "magicLink": {
+    "subject": "Anslut till {{organization}}",
+    "preview_one": "Engångslänk för att öppna efterlevnadsportalen för {{organization}} (upphör att gälla om {{count}} minut).",
+    "preview_other": "Engångslänk för att öppna efterlevnadsportalen för {{organization}} (upphör att gälla om {{count}} minuter).",
+    "body": "{{organization}} har skickat en engångslänk till dig för att öppna sin efterlevnadsportal.",
+    "expiry_one": "Den här länken upphör att gälla om {{count}} minut. Om du inte har begärt åtkomst kan du ignorera det här meddelandet.",
+    "expiry_other": "Den här länken upphör att gälla om {{count}} minuter. Om du inte har begärt åtkomst kan du ignorera det här meddelandet."
+  },
+  "certificate": {
+    "subject": "{{document}}: ditt certifikat för slutförd signering",
+    "eyebrow": "Signaturcertifikat",
+    "preview": "Certifikatet för slutförd signering av {{document}} bifogas som PDF.",
+    "bodyFromSender": "{{sender}} har bifogat ditt certifikat för slutförd signering av {{document}} som PDF-dokument.",
+    "body": "Ditt certifikat för slutförd signering av {{document}} bifogas som PDF-dokument.",
+    "keep": "Spara den här PDF-filen för dina signeringsuppgifter. Kontakta supporten om du har frågor."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – Bekräfta din prenumeration på efterlevnadsuppdateringar",
+    "preview": "Bekräfta att du vill få efterlevnadsuppdateringar från {{organization}}.",
+    "body": "{{organization}} har fått din begäran om att prenumerera på uppdateringar från sin efterlevnadsportal.",
+    "action": "Bekräfta prenumeration",
+    "ignore": "Om du inte har begärt den här prenumerationen kan du ignorera det här meddelandet."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – Din prenumeration har avslutats",
+    "preview": "Du får inte längre e-post med efterlevnadsuppdateringar från {{organization}}.",
+    "body": "{{organization}} har tagit bort din e-postadress från sin lista för efterlevnadsuppdateringar. Du får inte längre aviseringar när ny information publiceras.",
+    "confirmation": "Det här meddelandet bekräftar att din prenumeration har avslutats."
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} har publicerat en ny efterlevnadsuppdatering: {{title}}.",
+    "body": "{{organization}} har publicerat en ny efterlevnadsuppdatering.",
+    "action": "Visa efterlevnadsportalen"
+  }
+}

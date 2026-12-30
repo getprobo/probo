@@ -29,6 +29,7 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/packages/emails"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/gid"
 )
 
@@ -91,7 +92,7 @@ func sendDocumentNotification(
 		rows = append(rows, notificationDocument{
 			summary: emails.DocumentSummary{
 				Title: document.Title,
-				Type:  document.DocumentType.Label(),
+				Type:  document.DocumentType.String(),
 			},
 			path: documentPath,
 		})
@@ -131,7 +132,22 @@ func sendDocumentNotification(
 	mainURL := links[len(documents)]
 	settingsURL := links[len(documents)+1]
 
-	email, err := renderNotificationEmail(ctx, kind, recipient, organization.Name, mainURL, documents, settingsURL, baseURL)
+	locale, err := emaillocale.ForProfile(ctx, tx, recipient)
+	if err != nil {
+		return fmt.Errorf("cannot resolve email locale: %w", err)
+	}
+
+	email, err := renderNotificationEmail(
+		ctx,
+		kind,
+		recipient,
+		locale,
+		organization.Name,
+		mainURL,
+		documents,
+		settingsURL,
+		baseURL,
+	)
 	if err != nil {
 		return fmt.Errorf("cannot render notification email: %w", err)
 	}
@@ -147,13 +163,14 @@ func renderNotificationEmail(
 	ctx context.Context,
 	kind notificationKind,
 	recipient *coredata.MembershipProfile,
+	locale emails.Locale,
 	organizationName string,
 	mainURL string,
 	documents []emails.DocumentSummary,
 	settingsURL string,
 	baseURL string,
 ) (*coredata.Email, error) {
-	emailPresenter := emails.NewPresenter(baseURL, recipient.FullName)
+	emailPresenter := emails.NewPresenter(baseURL, recipient.FullName, locale)
 
 	var (
 		subject  string

@@ -1,0 +1,213 @@
+{
+  "common": {
+    "greeting": "Bonjour {{name}},",
+    "greetingAnonymous": "Bonjour,",
+    "securityHelp": "Une question ou un e-mail inattendu ? Contactez votre équipe sécurité ou informatique interne.",
+    "sentVia": "Envoyé via {{brand}}",
+    "notificationSettings": "Paramètres de notification",
+    "unsubscribe": "Se désabonner",
+    "signInHint": "Vous préférez ne pas cliquer sur les liens dans les e-mails ? Rendez-vous directement sur {{url}} et connectez-vous avec votre adresse e-mail.",
+    "compliancePage": "Portail de conformité",
+    "employeePortal": "Portail employé",
+    "openCompliancePage": "Ouvrir le portail de conformité",
+    "openEmployeePortal": "Ouvrir le portail employé",
+    "downloadExport": "Télécharger l’export",
+    "downloadExpiry": "Ce lien de téléchargement expire dans 24 heures.",
+    "date": "{{day}} {{month}} {{year}}",
+    "months": {
+      "1": "janv.",
+      "2": "févr.",
+      "3": "mars",
+      "4": "avr.",
+      "5": "mai",
+      "6": "juin",
+      "7": "juil.",
+      "8": "août",
+      "9": "sept.",
+      "10": "oct.",
+      "11": "nov.",
+      "12": "déc."
+    }
+  },
+  "items": {
+    "review": "Examiner",
+    "sign": "Signer",
+    "open": "Ouvrir",
+    "due": "Échéance : {{date}}",
+    "dueInline": "échéance : {{date}}",
+    "moreDocuments_one": "+ {{count}} autre document",
+    "moreDocuments_other": "+ {{count}} autres documents",
+    "moreFiles_one": "+ {{count}} autre fichier",
+    "moreFiles_other": "+ {{count}} autres fichiers",
+    "moreTasks_one": "+ {{count}} autre tâche",
+    "moreTasks_other": "+ {{count}} autres tâches",
+    "moreSignatures_one": "+ {{count}} autre signature",
+    "moreSignatures_other": "+ {{count}} autres signatures",
+    "moreApprovals_one": "+ {{count}} autre approbation",
+    "moreApprovals_other": "+ {{count}} autres approbations",
+    "moreDueTasks_one": "+ {{count}} autre tâche à échéance cette semaine",
+    "moreDueTasks_other": "+ {{count}} autres tâches à échéance cette semaine"
+  },
+  "documentTypes": {
+    "OTHER": "Document",
+    "GOVERNANCE": "Gouvernance",
+    "POLICY": "Politique",
+    "PROCEDURE": "Procédure",
+    "PLAN": "Plan",
+    "REGISTER": "Registre",
+    "RECORD": "Enregistrement",
+    "REPORT": "Rapport",
+    "TEMPLATE": "Modèle",
+    "STATEMENT_OF_APPLICABILITY": "Déclaration d’applicabilité"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "Accord de confidentialité",
+    "DPA": "Accord de traitement des données",
+    "MSA": "Contrat-cadre de services",
+    "SOW": "Cahier des charges",
+    "SLA": "Accord de niveau de service",
+    "TOS": "Conditions d’utilisation",
+    "PRIVACY_POLICY": "Politique de confidentialité",
+    "GOVERNANCE": "Document de gouvernance"
+  },
+  "confirmEmail": {
+    "subject": "Confirmez votre adresse e-mail",
+    "body": "Confirmez votre adresse e-mail pour terminer la configuration de votre compte Probo.",
+    "action": "Confirmer l’adresse e-mail",
+    "ignore": "Si vous n’avez pas créé de compte Probo, vous pouvez ignorer cet e-mail."
+  },
+  "passwordReset": {
+    "subject": "Réinitialisez votre mot de passe",
+    "preview": "Utilisez ce lien pour réinitialiser le mot de passe de votre compte Probo.",
+    "body": "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Probo.",
+    "action": "Réinitialiser le mot de passe",
+    "ignore": "Si vous n’avez pas demandé de réinitialisation de mot de passe, vous pouvez ignorer cet e-mail."
+  },
+  "invitation": {
+    "subject": "Invitation à rejoindre {{organization}} sur Probo",
+    "preview": "Activez votre accès au portail employé de {{organization}} sur Probo.",
+    "body": "{{organization}} vous invite sur son portail employé Probo pour consulter les politiques de l’entreprise et les tâches qui vous sont assignées.",
+    "activation": "Pour activer votre compte, utilisez le lien d’invitation ci-dessus. Si vous n’attendiez pas cette invitation, vous pouvez ignorer cet e-mail."
+  },
+  "documentApproval": {
+    "subject": "{{organization}} : documents de conformité en attente de votre approbation",
+    "preview": "Examinez et approuvez les documents de conformité de {{organization}} avant leur publication.",
+    "body_one": "{{organization}} a demandé votre approbation sur {{count}} document mis à jour avant publication.",
+    "body_other": "{{organization}} a demandé votre approbation sur {{count}} documents mis à jour avant publication.",
+    "action_one": "Examiner le document",
+    "action_other": "Examiner les approbations en attente"
+  },
+  "documentSigning": {
+    "subject": "{{organization}} : documents de conformité à examiner et à signer",
+    "preview_one": "{{count}} document de conformité de {{organization}} est prêt à être examiné et signé.",
+    "preview_other": "{{count}} documents de conformité de {{organization}} sont prêts à être examinés et signés.",
+    "body_one": "{{organization}} a partagé {{count}} document de conformité à examiner et à signer.",
+    "body_other": "{{organization}} a partagé {{count}} documents de conformité à examiner et à signer.",
+    "action_one": "Examiner le document",
+    "action_other": "Examiner {{count}} documents"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}} : des tâches de conformité vous sont assignées",
+    "preview_one": "{{count}} tâche de conformité ouverte vous a été assignée chez {{organization}}.",
+    "preview_other": "{{count}} tâches de conformité ouvertes vous ont été assignées chez {{organization}}.",
+    "body_one": "{{organization}} vous a assigné {{count}} tâche de conformité ouverte.",
+    "body_other": "{{organization}} vous a assigné {{count}} tâches de conformité ouvertes.",
+    "action_one": "Ouvrir la tâche",
+    "action_other": "Ouvrir les tâches assignées"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}} : vous avez été mentionné dans des tâches de conformité",
+    "preview_one": "Vous avez été mentionné dans {{count}} tâche ouverte chez {{organization}}.",
+    "preview_other": "Vous avez été mentionné dans {{count}} tâches ouvertes chez {{organization}}.",
+    "body_one": "{{organization}} vous a mentionné dans {{count}} tâche de conformité.",
+    "body_other": "{{organization}} vous a mentionné dans {{count}} tâches de conformité.",
+    "action_one": "Ouvrir la tâche",
+    "action_other": "Ouvrir les tâches"
+  },
+  "taskDue": {
+    "subject": "{{organization}} : tâches de conformité à échéance",
+    "preview_one": "{{count}} tâche ouverte requiert votre attention chez {{organization}}.",
+    "preview_other": "{{count}} tâches ouvertes requièrent votre attention chez {{organization}}.",
+    "bodyMixed_one": "{{count}} tâche de conformité ouverte qui vous est assignée chez {{organization}} requiert votre attention.",
+    "bodyMixed_other": "{{count}} tâches de conformité ouvertes qui vous sont assignées chez {{organization}} requièrent votre attention.",
+    "bodyDueSoon_one": "{{count}} tâche de conformité ouverte qui vous est assignée chez {{organization}} arrive bientôt à échéance.",
+    "bodyDueSoon_other": "{{count}} tâches de conformité ouvertes qui vous sont assignées chez {{organization}} arrivent bientôt à échéance.",
+    "bodyOverdue_one": "{{count}} tâche de conformité ouverte qui vous est assignée chez {{organization}} est arrivée à échéance.",
+    "bodyOverdue_other": "{{count}} tâches de conformité ouvertes qui vous sont assignées chez {{organization}} sont arrivées à échéance.",
+    "action_one": "Ouvrir la tâche",
+    "action_other": "Ouvrir les tâches",
+    "dueSoon": "Bientôt à échéance",
+    "overdue": "En retard"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}} : résumé hebdomadaire de conformité",
+    "preview_one": "{{count}} élément de conformité vous attend encore cette semaine chez {{organization}}.",
+    "preview_other": "{{count}} éléments de conformité vous attendent encore cette semaine chez {{organization}}.",
+    "body_one": "{{organization}} a {{count}} élément de conformité qui vous attend encore cette semaine.",
+    "body_other": "{{organization}} a {{count}} éléments de conformité qui vous attendent encore cette semaine.",
+    "signatures": "Signatures",
+    "approvals": "Approbations",
+    "tasks": "Tâches",
+    "dueTasks": "Tâches à échéance cette semaine"
+  },
+  "documentExport": {
+    "subject": "Votre export de documents est prêt",
+    "body": "Votre export de documents Probo a été généré et est prêt à être téléchargé."
+  },
+  "frameworkExport": {
+    "subject": "Votre export de référentiel est prêt",
+    "body": "Votre export de référentiel Probo a été généré et est prêt à être téléchargé."
+  },
+  "auditLogExport": {
+    "subject": "Votre export du journal d’audit est prêt",
+    "body": "Votre export du journal d’audit Probo a été généré et est prêt à être téléchargé."
+  },
+  "scimEventExport": {
+    "subject": "Votre export d’événements SCIM est prêt",
+    "body": "Votre export d’événements SCIM Probo a été généré et est prêt à être téléchargé."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}} : votre accès au portail de conformité est prêt",
+    "preview": "Vous avez désormais accès à la documentation de sécurité et de conformité de {{organization}}.",
+    "body": "{{organization}} vous a accordé l’accès à son portail de conformité et à sa documentation de sécurité."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}} : suite donnée à votre demande de documents de conformité",
+    "preview": "{{organization}} n’a pas pu approuver l’accès aux fichiers de conformité demandés.",
+    "body": "{{organization}} n’a pas pu approuver votre demande concernant les fichiers suivants du portail de conformité."
+  },
+  "magicLink": {
+    "subject": "Connexion à {{organization}}",
+    "preview_one": "Lien à usage unique pour ouvrir le portail de conformité de {{organization}} (expire dans {{count}} minute).",
+    "preview_other": "Lien à usage unique pour ouvrir le portail de conformité de {{organization}} (expire dans {{count}} minutes).",
+    "body": "{{organization}} vous a envoyé un lien à usage unique pour ouvrir son portail de conformité.",
+    "expiry_one": "Ce lien expire dans {{count}} minute. Si vous n’avez pas demandé d’accès, vous pouvez ignorer cet e-mail.",
+    "expiry_other": "Ce lien expire dans {{count}} minutes. Si vous n’avez pas demandé d’accès, vous pouvez ignorer cet e-mail."
+  },
+  "certificate": {
+    "subject": "{{document}} : votre certificat d’achèvement de signature",
+    "eyebrow": "Certificat de signature",
+    "preview": "Le certificat d’achèvement pour {{document}} est joint au format PDF.",
+    "bodyFromSender": "{{sender}} a joint votre certificat d’achèvement pour {{document}} au format PDF.",
+    "body": "Votre certificat d’achèvement pour {{document}} est joint au format PDF.",
+    "keep": "Conservez ce PDF dans vos archives de signature. Pour toute question, veuillez contacter le support."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – Confirmez votre abonnement aux actualités de conformité",
+    "preview": "Confirmez que vous souhaitez recevoir les actualités de conformité de {{organization}}.",
+    "body": "{{organization}} a reçu votre demande d’abonnement aux actualités de son portail de conformité.",
+    "action": "Confirmer l’abonnement",
+    "ignore": "Si vous n’avez pas demandé cet abonnement, vous pouvez ignorer cet e-mail."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – Vous êtes désabonné",
+    "preview": "Vous ne recevrez plus les e-mails d’actualités de conformité de {{organization}}.",
+    "body": "{{organization}} a retiré votre adresse e-mail de sa liste d’actualités de conformité. Vous ne recevrez plus de notifications lors de la publication de nouvelles informations.",
+    "confirmation": "Cet e-mail confirme votre demande de désabonnement."
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} a publié une nouvelle actualité de conformité : {{title}}.",
+    "body": "{{organization}} a publié une nouvelle actualité de conformité.",
+    "action": "Voir le portail de conformité"
+  }
+}

@@ -33,6 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/cipher"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/mail"
@@ -245,9 +246,26 @@ func (s *Service) CreateSubscriber(
 	if req.Confirmed {
 		status = coredata.MailingListSubscriberStatusConfirmed
 	} else {
-		var err error
+		var locales emaillocale.ByAddress
 
-		emailRecord, err = s.buildConfirmationMail(ctx, mailingListID, email, fullName)
+		err := s.pg.WithConn(
+			ctx,
+			func(ctx context.Context, conn pg.Querier) error {
+				var err error
+
+				locales, err = emaillocale.ForAddresses(ctx, conn, mail.Addrs{email})
+				if err != nil {
+					return fmt.Errorf("cannot resolve subscription confirmation email locale: %w", err)
+				}
+
+				return nil
+			},
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		emailRecord, err = s.buildConfirmationMail(ctx, mailingListID, email, fullName, locales.Get(email))
 		if err != nil {
 			return nil, fmt.Errorf("cannot build confirmation mail: %w", err)
 		}
@@ -323,7 +341,18 @@ func (s *Service) UnsubscribeByEmail(
 			}
 
 			if wasConfirmed {
-				emailRecord, err := s.buildUnsubscriptionMail(ctx, mailingListID, subscriber.Email, subscriber.FullName)
+				locales, err := emaillocale.ForAddresses(ctx, tx, mail.Addrs{subscriber.Email})
+				if err != nil {
+					return fmt.Errorf("cannot resolve unsubscription email locale: %w", err)
+				}
+
+				emailRecord, err := s.buildUnsubscriptionMail(
+					ctx,
+					mailingListID,
+					subscriber.Email,
+					subscriber.FullName,
+					locales.Get(subscriber.Email),
+				)
 				if err != nil {
 					return fmt.Errorf("cannot build unsubscription email: %w", err)
 				}
@@ -398,7 +427,18 @@ func (s *Service) DeleteSubscriber(
 			}
 
 			if wasConfirmed {
-				emailRecord, err := s.buildUnsubscriptionMail(ctx, subscriber.MailingListID, subscriber.Email, subscriber.FullName)
+				locales, err := emaillocale.ForAddresses(ctx, tx, mail.Addrs{subscriber.Email})
+				if err != nil {
+					return fmt.Errorf("cannot resolve unsubscription email locale: %w", err)
+				}
+
+				emailRecord, err := s.buildUnsubscriptionMail(
+					ctx,
+					subscriber.MailingListID,
+					subscriber.Email,
+					subscriber.FullName,
+					locales.Get(subscriber.Email),
+				)
 				if err != nil {
 					return fmt.Errorf("cannot build unsubscription email: %w", err)
 				}
@@ -807,6 +847,16 @@ func (s *Service) CreateUpdateEmails(
 				return nil
 			}
 
+			addresses := make(mail.Addrs, 0, len(subscribers))
+			for _, sub := range subscribers {
+				addresses = append(addresses, sub.Email)
+			}
+
+			locales, err := emaillocale.ForAddresses(ctx, tx, addresses)
+			if err != nil {
+				return fmt.Errorf("cannot resolve mailing list update email locales: %w", err)
+			}
+
 			emailRecords := make(coredata.Emails, 0, len(subscribers))
 			for _, sub := range subscribers {
 				unsubscribeURL, err := s.buildUnsubscribeURL(mailingListID, sub.Email)
@@ -814,7 +864,7 @@ func (s *Service) CreateUpdateEmails(
 					return fmt.Errorf("cannot generate unsubscribe URL: %w", err)
 				}
 
-				subject, textBody, htmlBody, err := emails.NewPresenterFromConfig(presenterCfg, sub.FullName).
+				subject, textBody, htmlBody, err := emails.NewPresenterFromConfig(presenterCfg, sub.FullName, locales.Get(sub.Email)).
 					RenderMailingListNews(ctx, orgName, updateTitle, updateBody, compliancePageURL, unsubscribeURL)
 				if err != nil {
 					return fmt.Errorf("cannot render mailing list update email: %w", err)
@@ -852,6 +902,7 @@ func (s *Service) buildConfirmationMail(
 	mailingListID gid.GID,
 	email mail.Addr,
 	fullName string,
+	locale emails.Locale,
 ) (*coredata.Email, error) {
 	unsubscribeURL, err := s.buildUnsubscribeURL(mailingListID, email)
 	if err != nil {
@@ -868,7 +919,7 @@ func (s *Service) buildConfirmationMail(
 		return nil, fmt.Errorf("cannot get subscription confirmation email config: %w", err)
 	}
 
-	subject, textBody, htmlBody, err := emails.NewPresenterFromConfig(presenterCfg, fullName).
+	subject, textBody, htmlBody, err := emails.NewPresenterFromConfig(presenterCfg, fullName, locale).
 		RenderMailingListSubscription(ctx, orgName, confirmURL, unsubscribeURL)
 	if err != nil {
 		return nil, fmt.Errorf("cannot render subscription confirmation email: %w", err)
@@ -893,13 +944,14 @@ func (s *Service) buildUnsubscriptionMail(
 	mailingListID gid.GID,
 	email mail.Addr,
 	fullName string,
+	locale emails.Locale,
 ) (*coredata.Email, error) {
 	presenterCfg, orgName, replyTo, err := s.UnsubscribeEmailConfig(ctx, mailingListID)
 	if err != nil {
 		return nil, fmt.Errorf("cannot get unsubscription email config: %w", err)
 	}
 
-	subject, textBody, htmlBody, err := emails.NewPresenterFromConfig(presenterCfg, fullName).
+	subject, textBody, htmlBody, err := emails.NewPresenterFromConfig(presenterCfg, fullName, locale).
 		RenderMailingListUnsubscription(ctx, orgName)
 	if err != nil {
 		return nil, fmt.Errorf("cannot render unsubscription email: %w", err)

@@ -503,3 +503,44 @@ WHERE
 
 	return nil
 }
+
+// Tenant id scope is not applied because identities are shared by all tenants.
+func (i *Identities) LoadByEmails(
+	ctx context.Context,
+	conn pg.Querier,
+	emails mail.Addrs,
+) error {
+	q := `
+SELECT
+    id,
+    email_address,
+    full_name,
+    hashed_password,
+    email_address_verified,
+    saml_subject,
+    locale,
+    avatar_file_id,
+    created_at,
+    updated_at
+FROM
+    identities
+WHERE
+    email_address = ANY(@identity_emails::citext[])
+`
+
+	args := pgx.StrictNamedArgs{"identity_emails": emails}
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query identities by email: %w", err)
+	}
+
+	identities, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Identity])
+	if err != nil {
+		return fmt.Errorf("cannot collect identities by email: %w", err)
+	}
+
+	*i = identities
+
+	return nil
+}

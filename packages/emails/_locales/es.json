@@ -1,0 +1,213 @@
+{
+  "common": {
+    "greeting": "Hola, {{name}}:",
+    "greetingAnonymous": "Hola:",
+    "securityHelp": "¿Tiene preguntas o no esperaba este correo? Consulte con su equipo interno de seguridad o de TI.",
+    "sentVia": "Enviado mediante {{brand}}",
+    "notificationSettings": "Ajustes de notificaciones",
+    "unsubscribe": "Cancelar suscripción",
+    "signInHint": "¿Prefiere no hacer clic en enlaces de correos? Vaya directamente a {{url}} e inicie sesión con su correo electrónico.",
+    "compliancePage": "Portal de cumplimiento",
+    "employeePortal": "Portal del empleado",
+    "openCompliancePage": "Abrir el portal de cumplimiento",
+    "openEmployeePortal": "Abrir el portal del empleado",
+    "downloadExport": "Descargar exportación",
+    "downloadExpiry": "Este enlace de descarga caduca en 24 horas.",
+    "date": "{{day}} {{month}} {{year}}",
+    "months": {
+      "1": "ene",
+      "2": "feb",
+      "3": "mar",
+      "4": "abr",
+      "5": "may",
+      "6": "jun",
+      "7": "jul",
+      "8": "ago",
+      "9": "sept",
+      "10": "oct",
+      "11": "nov",
+      "12": "dic"
+    }
+  },
+  "items": {
+    "review": "Revisar",
+    "sign": "Firmar",
+    "open": "Abrir",
+    "due": "Vence el {{date}}",
+    "dueInline": "vence el {{date}}",
+    "moreDocuments_one": "+ {{count}} documento más",
+    "moreDocuments_other": "+ {{count}} documentos más",
+    "moreFiles_one": "+ {{count}} archivo más",
+    "moreFiles_other": "+ {{count}} archivos más",
+    "moreTasks_one": "+ {{count}} tarea más",
+    "moreTasks_other": "+ {{count}} tareas más",
+    "moreSignatures_one": "+ {{count}} firma más",
+    "moreSignatures_other": "+ {{count}} firmas más",
+    "moreApprovals_one": "+ {{count}} aprobación más",
+    "moreApprovals_other": "+ {{count}} aprobaciones más",
+    "moreDueTasks_one": "+ {{count}} tarea más que vence esta semana",
+    "moreDueTasks_other": "+ {{count}} tareas más que vencen esta semana"
+  },
+  "documentTypes": {
+    "OTHER": "Documento",
+    "GOVERNANCE": "Gobernanza",
+    "POLICY": "Política",
+    "PROCEDURE": "Procedimiento",
+    "PLAN": "Plan",
+    "REGISTER": "Registro",
+    "RECORD": "Acta",
+    "REPORT": "Informe",
+    "TEMPLATE": "Plantilla",
+    "STATEMENT_OF_APPLICABILITY": "Declaración de aplicabilidad"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "Acuerdo de confidencialidad",
+    "DPA": "Acuerdo de tratamiento de datos",
+    "MSA": "Contrato marco de servicios",
+    "SOW": "Declaración de trabajo",
+    "SLA": "Acuerdo de nivel de servicio",
+    "TOS": "Términos del servicio",
+    "PRIVACY_POLICY": "Política de privacidad",
+    "GOVERNANCE": "Documento de gobernanza"
+  },
+  "confirmEmail": {
+    "subject": "Confirme su dirección de correo electrónico",
+    "body": "Confirme su dirección de correo electrónico para terminar de configurar su cuenta de Probo.",
+    "action": "Confirmar correo electrónico",
+    "ignore": "Si no ha creado una cuenta de Probo, puede ignorar este correo."
+  },
+  "passwordReset": {
+    "subject": "Restablezca su contraseña",
+    "preview": "Use este enlace para restablecer la contraseña de su cuenta de Probo.",
+    "body": "Hemos recibido una solicitud para restablecer la contraseña de su cuenta de Probo.",
+    "action": "Restablecer contraseña",
+    "ignore": "Si no ha solicitado restablecer la contraseña, puede ignorar este correo."
+  },
+  "invitation": {
+    "subject": "Invitación para unirse a {{organization}} en Probo",
+    "preview": "Active su acceso al portal del empleado de {{organization}} en Probo.",
+    "body": "{{organization}} le ha invitado a su portal del empleado en Probo para revisar las políticas de la empresa y las tareas asignadas.",
+    "activation": "Para activar su cuenta, use el enlace de invitación anterior. Si no esperaba esta invitación, puede ignorar este correo."
+  },
+  "documentApproval": {
+    "subject": "{{organization}}: documentos de cumplimiento pendientes de su aprobación",
+    "preview": "Revise y apruebe los documentos de cumplimiento de {{organization}} antes de su publicación.",
+    "body_one": "{{organization}} ha solicitado su aprobación de {{count}} documento actualizado antes de su publicación.",
+    "body_other": "{{organization}} ha solicitado su aprobación de {{count}} documentos actualizados antes de su publicación.",
+    "action_one": "Revisar documento",
+    "action_other": "Revisar aprobaciones pendientes"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}: documentos de cumplimiento para revisar y firmar",
+    "preview_one": "{{count}} documento de cumplimiento de {{organization}} está listo para su revisión y firma.",
+    "preview_other": "{{count}} documentos de cumplimiento de {{organization}} están listos para su revisión y firma.",
+    "body_one": "{{organization}} ha compartido {{count}} documento de cumplimiento para su revisión y firma.",
+    "body_other": "{{organization}} ha compartido {{count}} documentos de cumplimiento para su revisión y firma.",
+    "action_one": "Revisar documento",
+    "action_other": "Revisar {{count}} documentos"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}: tareas de cumplimiento asignadas a usted",
+    "preview_one": "Se le ha asignado {{count}} tarea de cumplimiento abierta en {{organization}}.",
+    "preview_other": "Se le han asignado {{count}} tareas de cumplimiento abiertas en {{organization}}.",
+    "body_one": "{{organization}} le ha asignado {{count}} tarea de cumplimiento abierta.",
+    "body_other": "{{organization}} le ha asignado {{count}} tareas de cumplimiento abiertas.",
+    "action_one": "Abrir tarea",
+    "action_other": "Abrir tareas asignadas"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}: se le ha mencionado en tareas de cumplimiento",
+    "preview_one": "Se le ha mencionado en {{count}} tarea abierta en {{organization}}.",
+    "preview_other": "Se le ha mencionado en {{count}} tareas abiertas en {{organization}}.",
+    "body_one": "{{organization}} le ha mencionado en {{count}} tarea de cumplimiento.",
+    "body_other": "{{organization}} le ha mencionado en {{count}} tareas de cumplimiento.",
+    "action_one": "Abrir tarea",
+    "action_other": "Abrir tareas"
+  },
+  "taskDue": {
+    "subject": "{{organization}}: tareas de cumplimiento con vencimiento",
+    "preview_one": "{{count}} tarea abierta requiere su atención en {{organization}}.",
+    "preview_other": "{{count}} tareas abiertas requieren su atención en {{organization}}.",
+    "bodyMixed_one": "{{count}} tarea de cumplimiento abierta asignada a usted en {{organization}} requiere su atención.",
+    "bodyMixed_other": "{{count}} tareas de cumplimiento abiertas asignadas a usted en {{organization}} requieren su atención.",
+    "bodyDueSoon_one": "{{count}} tarea de cumplimiento abierta asignada a usted en {{organization}} vencerá pronto.",
+    "bodyDueSoon_other": "{{count}} tareas de cumplimiento abiertas asignadas a usted en {{organization}} vencerán pronto.",
+    "bodyOverdue_one": "{{count}} tarea de cumplimiento abierta asignada a usted en {{organization}} ha alcanzado su fecha de vencimiento.",
+    "bodyOverdue_other": "{{count}} tareas de cumplimiento abiertas asignadas a usted en {{organization}} han alcanzado su fecha de vencimiento.",
+    "action_one": "Abrir tarea",
+    "action_other": "Abrir tareas",
+    "dueSoon": "Próximas a vencer",
+    "overdue": "Vencidas"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}: resumen semanal de cumplimiento",
+    "preview_one": "{{count}} elemento de cumplimiento sigue pendiente de usted esta semana en {{organization}}.",
+    "preview_other": "{{count}} elementos de cumplimiento siguen pendientes de usted esta semana en {{organization}}.",
+    "body_one": "{{organization}} tiene {{count}} elemento de cumplimiento pendiente de usted esta semana.",
+    "body_other": "{{organization}} tiene {{count}} elementos de cumplimiento pendientes de usted esta semana.",
+    "signatures": "Firmas",
+    "approvals": "Aprobaciones",
+    "tasks": "Tareas",
+    "dueTasks": "Tareas que vencen esta semana"
+  },
+  "documentExport": {
+    "subject": "Su exportación de documentos está lista",
+    "body": "Su exportación de documentos de Probo se ha generado y está lista para descargar."
+  },
+  "frameworkExport": {
+    "subject": "Su exportación del marco normativo está lista",
+    "body": "Su exportación del marco normativo de Probo se ha generado y está lista para descargar."
+  },
+  "auditLogExport": {
+    "subject": "Su exportación del registro de auditoría está lista",
+    "body": "Su exportación del registro de auditoría de Probo se ha generado y está lista para descargar."
+  },
+  "scimEventExport": {
+    "subject": "Su exportación de eventos SCIM está lista",
+    "body": "Su exportación de eventos SCIM de Probo se ha generado y está lista para descargar."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}: su acceso al portal de cumplimiento está listo",
+    "preview": "Ya tiene acceso a la documentación de seguridad y cumplimiento de {{organization}}.",
+    "body": "{{organization}} le ha concedido acceso a su portal de cumplimiento y a su documentación de seguridad."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}: novedades sobre su solicitud de documentos de cumplimiento",
+    "preview": "{{organization}} no ha podido aprobar el acceso a los archivos de cumplimiento solicitados.",
+    "body": "{{organization}} no ha podido aprobar su solicitud de los siguientes archivos del portal de cumplimiento."
+  },
+  "magicLink": {
+    "subject": "Conectarse a {{organization}}",
+    "preview_one": "Enlace de un solo uso para abrir el portal de cumplimiento de {{organization}} (caduca en {{count}} minuto).",
+    "preview_other": "Enlace de un solo uso para abrir el portal de cumplimiento de {{organization}} (caduca en {{count}} minutos).",
+    "body": "{{organization}} le ha enviado un enlace de un solo uso para abrir su portal de cumplimiento.",
+    "expiry_one": "Este enlace caduca en {{count}} minuto. Si no ha solicitado acceso, puede ignorar este correo.",
+    "expiry_other": "Este enlace caduca en {{count}} minutos. Si no ha solicitado acceso, puede ignorar este correo."
+  },
+  "certificate": {
+    "subject": "{{document}}: su certificado de finalización de firma",
+    "eyebrow": "Certificado de firma",
+    "preview": "Se adjunta en PDF el certificado de finalización de {{document}}.",
+    "bodyFromSender": "{{sender}} ha adjuntado su certificado de finalización de {{document}} como documento PDF.",
+    "body": "Su certificado de finalización de {{document}} se adjunta como documento PDF.",
+    "keep": "Conserve este PDF en su registro de firmas. Si tiene alguna pregunta, póngase en contacto con el servicio de asistencia."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – Confirme su suscripción a las actualizaciones de cumplimiento",
+    "preview": "Confirme que desea recibir actualizaciones de cumplimiento de {{organization}}.",
+    "body": "{{organization}} ha recibido su solicitud de suscripción a las actualizaciones de su portal de cumplimiento.",
+    "action": "Confirmar suscripción",
+    "ignore": "Si no ha solicitado esta suscripción, puede ignorar este correo."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – Se ha cancelado su suscripción",
+    "preview": "Ya no recibirá correos con actualizaciones de cumplimiento de {{organization}}.",
+    "body": "{{organization}} ha eliminado su dirección de correo electrónico de su lista de actualizaciones de cumplimiento. Ya no recibirá notificaciones cuando se publique nueva información.",
+    "confirmation": "Este correo confirma su solicitud de cancelación de la suscripción."
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} ha publicado una nueva actualización de cumplimiento: {{title}}.",
+    "body": "{{organization}} ha publicado una nueva actualización de cumplimiento.",
+    "action": "Ver el portal de cumplimiento"
+  }
+}

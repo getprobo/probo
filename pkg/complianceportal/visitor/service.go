@@ -365,12 +365,7 @@ func (s *Service) ProvisionPortalMember(
 							FileID:         *compliancePage.NonDisclosureAgreementFileID,
 							SignerEmail:    identity.EmailAddress,
 							ConsentText:    management.NDAConsentText(ref.UnrefOrZero(compliancePage.Email)),
-							EmailSubject: &esign.EmailSubject{
-								Text: fmt.Sprintf(
-									"Your signed %s - Certificate of Completion",
-									coredata.ElectronicSignatureDocumentTypeNDA.DisplayName(),
-								),
-							},
+							EmailSubject:   esign.DefaultEmailSubject(coredata.ElectronicSignatureDocumentTypeNDA),
 						},
 					)
 					if err != nil {

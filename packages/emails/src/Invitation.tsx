@@ -26,29 +26,29 @@ import EmailLayout, {
   buttonContainer,
   footerText,
 } from './components/EmailLayout';
+import { t } from './components/i18n';
 
 export const Invitation = () => {
   return (
     <EmailLayout
-      subject={'Invitation to join {{.OrganizationName}} on Probo'}
-      preview={'Activate your {{.OrganizationName}} employee portal access on Probo.'}
+      subject={t('invitation.subject', { organization: '.OrganizationName' })}
+      preview={t('invitation.preview', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Employee Portal"
+      contextEyebrow={t('common.employeePortal')}
       showSecurityHelp
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} invited you to its employee portal on Probo to review company policies and assigned tasks.'}
+        {t('invitation.body', { organization: '.OrganizationName' })}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.InvitationUrl}}'}>
-          Open employee portal
+          {t('common.openEmployeePortal')}
         </Button>
       </Section>
 
       <Text className="pe-muted" style={footerText}>
-        To activate your account, use the invitation link above. If you were not expecting this
-        invitation, you can safely ignore this email.
+        {t('invitation.activation')}
       </Text>
     </EmailLayout>
   );

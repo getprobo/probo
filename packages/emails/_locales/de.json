@@ -1,0 +1,213 @@
+{
+  "common": {
+    "greeting": "Guten Tag {{name}},",
+    "greetingAnonymous": "Guten Tag,",
+    "securityHelp": "Fragen oder eine unerwartete E-Mail? Wenden Sie sich an Ihr internes Sicherheits- oder IT-Team.",
+    "sentVia": "Gesendet über {{brand}}",
+    "notificationSettings": "Benachrichtigungseinstellungen",
+    "unsubscribe": "Abbestellen",
+    "signInHint": "Sie möchten lieber nicht auf Links in E-Mails klicken? Öffnen Sie direkt {{url}} und melden Sie sich mit Ihrer E-Mail-Adresse an.",
+    "compliancePage": "Compliance-Portal",
+    "employeePortal": "Mitarbeiterportal",
+    "openCompliancePage": "Compliance-Portal öffnen",
+    "openEmployeePortal": "Mitarbeiterportal öffnen",
+    "downloadExport": "Export herunterladen",
+    "downloadExpiry": "Dieser Download-Link läuft in 24 Stunden ab.",
+    "date": "{{day}}. {{month}} {{year}}",
+    "months": {
+      "1": "Januar",
+      "2": "Februar",
+      "3": "März",
+      "4": "April",
+      "5": "Mai",
+      "6": "Juni",
+      "7": "Juli",
+      "8": "August",
+      "9": "September",
+      "10": "Oktober",
+      "11": "November",
+      "12": "Dezember"
+    }
+  },
+  "items": {
+    "review": "Prüfen",
+    "sign": "Unterschreiben",
+    "open": "Öffnen",
+    "due": "Fällig am {{date}}",
+    "dueInline": "fällig am {{date}}",
+    "moreDocuments_one": "+ {{count}} weiteres Dokument",
+    "moreDocuments_other": "+ {{count}} weitere Dokumente",
+    "moreFiles_one": "+ {{count}} weitere Datei",
+    "moreFiles_other": "+ {{count}} weitere Dateien",
+    "moreTasks_one": "+ {{count}} weitere Aufgabe",
+    "moreTasks_other": "+ {{count}} weitere Aufgaben",
+    "moreSignatures_one": "+ {{count}} weitere Unterschrift",
+    "moreSignatures_other": "+ {{count}} weitere Unterschriften",
+    "moreApprovals_one": "+ {{count}} weitere Genehmigung",
+    "moreApprovals_other": "+ {{count}} weitere Genehmigungen",
+    "moreDueTasks_one": "+ {{count}} weitere Aufgabe, die diese Woche fällig ist",
+    "moreDueTasks_other": "+ {{count}} weitere Aufgaben, die diese Woche fällig sind"
+  },
+  "documentTypes": {
+    "OTHER": "Dokument",
+    "GOVERNANCE": "Governance",
+    "POLICY": "Richtlinie",
+    "PROCEDURE": "Verfahren",
+    "PLAN": "Plan",
+    "REGISTER": "Register",
+    "RECORD": "Aufzeichnung",
+    "REPORT": "Bericht",
+    "TEMPLATE": "Vorlage",
+    "STATEMENT_OF_APPLICABILITY": "Anwendbarkeitserklärung"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "Geheimhaltungsvereinbarung",
+    "DPA": "Auftragsverarbeitungsvertrag",
+    "MSA": "Rahmendienstleistungsvertrag",
+    "SOW": "Leistungsbeschreibung",
+    "SLA": "Service-Level-Vereinbarung",
+    "TOS": "Nutzungsbedingungen",
+    "PRIVACY_POLICY": "Datenschutzerklärung",
+    "GOVERNANCE": "Governance-Dokument"
+  },
+  "confirmEmail": {
+    "subject": "Bestätigen Sie Ihre E-Mail-Adresse",
+    "body": "Bestätigen Sie Ihre E-Mail-Adresse, um die Einrichtung Ihres Probo-Kontos abzuschließen.",
+    "action": "E-Mail-Adresse bestätigen",
+    "ignore": "Wenn Sie kein Probo-Konto erstellt haben, können Sie diese E-Mail ignorieren."
+  },
+  "passwordReset": {
+    "subject": "Setzen Sie Ihr Passwort zurück",
+    "preview": "Verwenden Sie diesen Link, um das Passwort Ihres Probo-Kontos zurückzusetzen.",
+    "body": "Wir haben eine Anfrage zum Zurücksetzen des Passworts für Ihr Probo-Konto erhalten.",
+    "action": "Passwort zurücksetzen",
+    "ignore": "Wenn Sie kein Zurücksetzen des Passworts angefordert haben, können Sie diese E-Mail ignorieren."
+  },
+  "invitation": {
+    "subject": "Einladung zu {{organization}} auf Probo",
+    "preview": "Aktivieren Sie Ihren Zugang zum Mitarbeiterportal von {{organization}} auf Probo.",
+    "body": "{{organization}} hat Sie in das Mitarbeiterportal auf Probo eingeladen, um Unternehmensrichtlinien und zugewiesene Aufgaben einzusehen.",
+    "activation": "Um Ihr Konto zu aktivieren, verwenden Sie den Einladungslink oben. Wenn Sie diese Einladung nicht erwartet haben, können Sie diese E-Mail ignorieren."
+  },
+  "documentApproval": {
+    "subject": "{{organization}}: Compliance-Dokumente warten auf Ihre Genehmigung",
+    "preview": "Prüfen und genehmigen Sie Compliance-Dokumente von {{organization}} vor der Veröffentlichung.",
+    "body_one": "{{organization}} bittet Sie vor der Veröffentlichung um Ihre Genehmigung für {{count}} aktualisiertes Dokument.",
+    "body_other": "{{organization}} bittet Sie vor der Veröffentlichung um Ihre Genehmigung für {{count}} aktualisierte Dokumente.",
+    "action_one": "Dokument prüfen",
+    "action_other": "Ausstehende Genehmigungen prüfen"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}: Compliance-Dokumente zur Prüfung und Unterschrift",
+    "preview_one": "{{count}} Compliance-Dokument von {{organization}} liegt zur Prüfung und Unterschrift bereit.",
+    "preview_other": "{{count}} Compliance-Dokumente von {{organization}} liegen zur Prüfung und Unterschrift bereit.",
+    "body_one": "{{organization}} hat {{count}} Compliance-Dokument zur Prüfung und Unterschrift mit Ihnen geteilt.",
+    "body_other": "{{organization}} hat {{count}} Compliance-Dokumente zur Prüfung und Unterschrift mit Ihnen geteilt.",
+    "action_one": "Dokument prüfen",
+    "action_other": "{{count}} Dokumente prüfen"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}: Ihnen zugewiesene Compliance-Aufgaben",
+    "preview_one": "Ihnen wurde {{count}} offene Compliance-Aufgabe bei {{organization}} zugewiesen.",
+    "preview_other": "Ihnen wurden {{count}} offene Compliance-Aufgaben bei {{organization}} zugewiesen.",
+    "body_one": "{{organization}} hat Ihnen {{count}} offene Compliance-Aufgabe zugewiesen.",
+    "body_other": "{{organization}} hat Ihnen {{count}} offene Compliance-Aufgaben zugewiesen.",
+    "action_one": "Aufgabe öffnen",
+    "action_other": "Zugewiesene Aufgaben öffnen"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}: Sie wurden in Compliance-Aufgaben erwähnt",
+    "preview_one": "Sie wurden bei {{organization}} in {{count}} offenen Aufgabe erwähnt.",
+    "preview_other": "Sie wurden bei {{organization}} in {{count}} offenen Aufgaben erwähnt.",
+    "body_one": "{{organization}} hat Sie in {{count}} Compliance-Aufgabe erwähnt.",
+    "body_other": "{{organization}} hat Sie in {{count}} Compliance-Aufgaben erwähnt.",
+    "action_one": "Aufgabe öffnen",
+    "action_other": "Aufgaben öffnen"
+  },
+  "taskDue": {
+    "subject": "{{organization}}: fällige Compliance-Aufgaben",
+    "preview_one": "{{count}} offene Aufgabe bei {{organization}} erfordert Ihre Aufmerksamkeit.",
+    "preview_other": "{{count}} offene Aufgaben bei {{organization}} erfordern Ihre Aufmerksamkeit.",
+    "bodyMixed_one": "{{count}} offene Compliance-Aufgabe, die Ihnen bei {{organization}} zugewiesen ist, erfordert Ihre Aufmerksamkeit.",
+    "bodyMixed_other": "{{count}} offene Compliance-Aufgaben, die Ihnen bei {{organization}} zugewiesen sind, erfordern Ihre Aufmerksamkeit.",
+    "bodyDueSoon_one": "{{count}} offene Compliance-Aufgabe, die Ihnen bei {{organization}} zugewiesen ist, wird bald fällig.",
+    "bodyDueSoon_other": "{{count}} offene Compliance-Aufgaben, die Ihnen bei {{organization}} zugewiesen sind, werden bald fällig.",
+    "bodyOverdue_one": "{{count}} offene Compliance-Aufgabe, die Ihnen bei {{organization}} zugewiesen ist, hat ihr Fälligkeitsdatum erreicht.",
+    "bodyOverdue_other": "{{count}} offene Compliance-Aufgaben, die Ihnen bei {{organization}} zugewiesen sind, haben ihr Fälligkeitsdatum erreicht.",
+    "action_one": "Aufgabe öffnen",
+    "action_other": "Aufgaben öffnen",
+    "dueSoon": "Bald fällig",
+    "overdue": "Überfällig"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}: wöchentliche Compliance-Zusammenfassung",
+    "preview_one": "{{count}} Compliance-Punkt wartet diese Woche bei {{organization}} noch auf Sie.",
+    "preview_other": "{{count}} Compliance-Punkte warten diese Woche bei {{organization}} noch auf Sie.",
+    "body_one": "Bei {{organization}} wartet {{count}} Compliance-Punkt diese Woche noch auf Sie.",
+    "body_other": "Bei {{organization}} warten {{count}} Compliance-Punkte diese Woche noch auf Sie.",
+    "signatures": "Unterschriften",
+    "approvals": "Genehmigungen",
+    "tasks": "Aufgaben",
+    "dueTasks": "Diese Woche fällige Aufgaben"
+  },
+  "documentExport": {
+    "subject": "Ihr Dokumentenexport ist bereit",
+    "body": "Ihr Probo-Dokumentenexport wurde erstellt und steht zum Download bereit."
+  },
+  "frameworkExport": {
+    "subject": "Ihr Framework-Export ist bereit",
+    "body": "Ihr Probo-Framework-Export wurde erstellt und steht zum Download bereit."
+  },
+  "auditLogExport": {
+    "subject": "Ihr Audit-Log-Export ist bereit",
+    "body": "Ihr Probo-Audit-Log-Export wurde erstellt und steht zum Download bereit."
+  },
+  "scimEventExport": {
+    "subject": "Ihr Export der SCIM-Ereignisse ist bereit",
+    "body": "Ihr Probo-Export der SCIM-Ereignisse wurde erstellt und steht zum Download bereit."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}: Ihr Zugang zum Compliance-Portal ist bereit",
+    "preview": "Sie haben jetzt Zugriff auf die Sicherheits- und Compliance-Dokumentation von {{organization}}.",
+    "body": "{{organization}} hat Ihnen Zugriff auf das Compliance-Portal und die Sicherheitsdokumentation gewährt."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}: Neuigkeiten zu Ihrer Anfrage nach Compliance-Dokumenten",
+    "preview": "{{organization}} konnte den Zugriff auf die angefragten Compliance-Dateien nicht genehmigen.",
+    "body": "{{organization}} konnte Ihre Anfrage für die folgenden Dateien des Compliance-Portals nicht genehmigen."
+  },
+  "magicLink": {
+    "subject": "Bei {{organization}} anmelden",
+    "preview_one": "Einmal-Link zum Öffnen des Compliance-Portals von {{organization}} (läuft in {{count}} Minute ab).",
+    "preview_other": "Einmal-Link zum Öffnen des Compliance-Portals von {{organization}} (läuft in {{count}} Minuten ab).",
+    "body": "{{organization}} hat Ihnen einen Einmal-Link zum Öffnen des Compliance-Portals gesendet.",
+    "expiry_one": "Dieser Link läuft in {{count}} Minute ab. Wenn Sie keinen Zugang angefordert haben, können Sie diese E-Mail ignorieren.",
+    "expiry_other": "Dieser Link läuft in {{count}} Minuten ab. Wenn Sie keinen Zugang angefordert haben, können Sie diese E-Mail ignorieren."
+  },
+  "certificate": {
+    "subject": "{{document}} unterschrieben – Ihr Abschlusszertifikat",
+    "eyebrow": "Signaturzertifikat",
+    "preview": "Das Abschlusszertifikat für {{document}} ist als PDF beigefügt.",
+    "bodyFromSender": "{{sender}} hat Ihr Abschlusszertifikat für {{document}} als PDF-Dokument beigefügt.",
+    "body": "Ihr Abschlusszertifikat für {{document}} ist als PDF-Dokument beigefügt.",
+    "keep": "Bewahren Sie dieses PDF für Ihre Unterlagen auf. Bei Fragen wenden Sie sich bitte an den Support."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – Bestätigen Sie Ihr Abonnement der Compliance-Aktualisierungen",
+    "preview": "Bestätigen Sie, dass Sie Compliance-Aktualisierungen von {{organization}} erhalten möchten.",
+    "body": "{{organization}} hat Ihre Anfrage erhalten, die Aktualisierungen des Compliance-Portals zu abonnieren.",
+    "action": "Abonnement bestätigen",
+    "ignore": "Wenn Sie dieses Abonnement nicht angefordert haben, können Sie diese E-Mail ignorieren."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – Sie wurden abgemeldet",
+    "preview": "Sie erhalten keine E-Mails mit Compliance-Aktualisierungen von {{organization}} mehr.",
+    "body": "{{organization}} hat Ihre E-Mail-Adresse aus der Liste für Compliance-Aktualisierungen entfernt. Sie erhalten keine Benachrichtigungen mehr, wenn neue Informationen veröffentlicht werden.",
+    "confirmation": "Diese E-Mail bestätigt Ihre Abmeldung."
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} hat eine neue Compliance-Aktualisierung veröffentlicht: {{title}}.",
+    "body": "{{organization}} hat eine neue Compliance-Aktualisierung veröffentlicht.",
+    "action": "Compliance-Portal ansehen"
+  }
+}

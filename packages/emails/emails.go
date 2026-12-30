@@ -64,13 +64,23 @@ type (
 
 		// Other common variables
 		RecipientFullName string
+
+		Locale Locale
+		// Email clients do not support logical CSS properties, so templates
+		// mirror right-to-left layouts with these values.
+		Direction   string
+		RightToLeft bool
+		EndAlign    string
 	}
 
 	Presenter struct {
 		config            PresenterConfig
 		RecipientFullName string
+		locale            Locale
 	}
 
+	// DocumentSummary is a document listed in an email. Type is the document
+	// type value, such as "POLICY". The presenter translates it.
 	DocumentSummary struct {
 		Title string
 		Type  string
@@ -78,7 +88,13 @@ type (
 	}
 
 	TaskSummary struct {
-		ID      string
+		ID       string
+		Title    string
+		URL      string
+		Deadline *time.Time
+	}
+
+	taskView struct {
 		Title   string
 		URL     string
 		DueDate string
@@ -98,21 +114,17 @@ type (
 		RemainingSignatures int
 		Approvals           []DocumentSummary
 		RemainingApprovals  int
-		Tasks               []TaskSummary
+		Tasks               []taskView
 		RemainingTasks      int
-		DueTasks            []TaskSummary
+		DueTasks            []taskView
 		RemainingDueTasks   int
 	}
 )
 
-// FormatDueDate formats a task deadline for an email. Deadlines are calendar
+// FormatDueDate formats a task deadline in English. Deadlines are calendar
 // days stored at midnight UTC. A nil deadline is empty.
 func FormatDueDate(deadline *time.Time) string {
-	if deadline == nil {
-		return ""
-	}
-
-	return deadline.UTC().Format("Jan 2, 2006")
+	return LocaleEnglish.formatDate(deadline)
 }
 
 func DefaultPresenterConfig(baseURL string) PresenterConfig {
@@ -127,41 +139,21 @@ func DefaultPresenterConfig(baseURL string) PresenterConfig {
 	}
 }
 
-func NewPresenterFromConfig(cfg PresenterConfig, fullName string) *Presenter {
+func NewPresenterFromConfig(cfg PresenterConfig, fullName string, locale Locale) *Presenter {
 	return &Presenter{
 		config:            cfg,
 		RecipientFullName: fullName,
+		locale:            locale,
 	}
 }
 
-func NewPresenter(baseURL string, fullName string) *Presenter {
+func NewPresenter(baseURL string, fullName string, locale Locale) *Presenter {
 	return NewPresenterFromConfig(
 		DefaultPresenterConfig(baseURL),
 		fullName,
+		locale,
 	)
 }
-
-const (
-	subjectConfirmEmail                           = "Confirm your email address"
-	subjectPasswordReset                          = "Reset your password"
-	subjectInvitation                             = "Invitation to join %s on Probo"
-	subjectDocumentApproval                       = "%s: compliance documents awaiting your approval"
-	subjectDocumentSigning                        = "%s: compliance documents to review and sign"
-	subjectTaskAssigned                           = "%s: compliance tasks assigned to you"
-	subjectTaskMentioned                          = "%s: you were mentioned in compliance tasks"
-	subjectTaskDue                                = "%s: compliance tasks due"
-	subjectNotificationDigest                     = "%s: weekly compliance summary"
-	subjectDocumentExport                         = "Your document export is ready"
-	subjectFrameworkExport                        = "Your framework export is ready"
-	subjectCompliancePortalAccess                 = "%s: your compliance page access is ready"
-	subjectCompliancePortalDocumentAccessRejected = "%s: update on your compliance document request"
-	subjectMagicLink                              = "Connect to %s"
-	subjectMailingListSubscription                = "%s – Confirm Your Compliance Updates Subscription"
-	subjectMailingListUnsubscription              = "%s – You've been unsubscribed"
-	subjectMailingListUpdates                     = "%s – %s"
-	subjectAuditLogExport                         = "Your audit log export is ready"
-	subjectSCIMEventExport                        = "Your SCIM event export is ready"
-)
 
 var (
 	confirmEmailHTMLTemplate                           = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/confirm-email.html.tmpl"))
@@ -232,6 +224,52 @@ func countDistinctTasks(lists ...[]TaskSummary) int {
 	return len(seen)
 }
 
+// T translates key. args alternates placeholder names and values.
+func (v *CommonVariables) T(key string, args ...any) string {
+	return v.Locale.translate(key, args...)
+}
+
+// TN translates key in the plural form that count needs, and fills {{count}}.
+func (v *CommonVariables) TN(key string, count int, args ...any) string {
+	return v.Locale.translatePlural(key, count, args...)
+}
+
+// TParts translates key and cuts it around placeholder.
+func (v *CommonVariables) TParts(key string, placeholder string, args ...any) MessageParts {
+	return v.Locale.translateParts(key, placeholder, args...)
+}
+
+func (p *Presenter) documentViews(documents []DocumentSummary) []DocumentSummary {
+	views := make([]DocumentSummary, 0, len(documents))
+
+	for _, document := range documents {
+		if document.Type != "" {
+			document.Type = p.locale.documentTypeLabel(document.Type)
+		}
+
+		views = append(views, document)
+	}
+
+	return views
+}
+
+func (p *Presenter) taskViews(tasks []TaskSummary) []taskView {
+	views := make([]taskView, 0, len(tasks))
+
+	for _, task := range tasks {
+		views = append(
+			views,
+			taskView{
+				Title:   task.Title,
+				URL:     task.URL,
+				DueDate: p.locale.formatDate(task.Deadline),
+			},
+		)
+	}
+
+	return views
+}
+
 func (p *Presenter) getCommonVariables() (*CommonVariables, error) {
 	apiBaseURL := baseurl.MustParse(p.config.APIBaseURL)
 	poweredByLogoURL := apiBaseURL.AppendPath(p.config.PoweredByLogoPath).MustString()
@@ -239,6 +277,11 @@ func (p *Presenter) getCommonVariables() (*CommonVariables, error) {
 	var senderCompanyLogoURL string
 	if p.config.SenderCompanyLogoPath != "" {
 		senderCompanyLogoURL = apiBaseURL.AppendPath(p.config.SenderCompanyLogoPath).MustString()
+	}
+
+	direction, endAlign := "ltr", "right"
+	if p.locale.isRightToLeft() {
+		direction, endAlign = "rtl", "left"
 	}
 
 	return &CommonVariables{
@@ -252,6 +295,10 @@ func (p *Presenter) getCommonVariables() (*CommonVariables, error) {
 		SenderCompanyHeadquarterAddress: p.config.SenderCompanyHeadquarterAddress,
 		ShowPoweredBy:                   p.config.SenderCompanyName != "Probo",
 		RecipientFullName:               p.RecipientFullName,
+		Locale:                          p.locale,
+		Direction:                       direction,
+		RightToLeft:                     p.locale.isRightToLeft(),
+		EndAlign:                        endAlign,
 	}, nil
 }
 
@@ -297,7 +344,7 @@ func (p *Presenter) RenderConfirmEmail(ctx context.Context, confirmationURLPath 
 
 	textBody, htmlBody, err = renderEmail(confirmEmailTextTemplate, confirmEmailHTMLTemplate, data)
 
-	return subjectConfirmEmail, textBody, htmlBody, err
+	return vars.T("confirmEmail.subject"), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderPasswordReset(ctx context.Context, resetPasswordURLPath string, resetPasswordToken string) (subject string, textBody string, htmlBody *string, err error) {
@@ -322,7 +369,7 @@ func (p *Presenter) RenderPasswordReset(ctx context.Context, resetPasswordURLPat
 
 	textBody, htmlBody, err = renderEmail(passwordResetTextTemplate, passwordResetHTMLTemplate, data)
 
-	return subjectPasswordReset, textBody, htmlBody, err
+	return vars.T("passwordReset.subject"), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderInvitation(ctx context.Context, invitationURLPath string, invitationToken string, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
@@ -349,7 +396,7 @@ func (p *Presenter) RenderInvitation(ctx context.Context, invitationURLPath stri
 
 	textBody, htmlBody, err = renderEmail(invitationTextTemplate, invitationHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectInvitation, organizationName), textBody, htmlBody, err
+	return vars.T("invitation.subject", "organization", organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderDocumentApproval(
@@ -364,7 +411,7 @@ func (p *Presenter) RenderDocumentApproval(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleDocs, remaining := capItems(documents)
+	visibleDocs, remaining := capItems(p.documentViews(documents))
 
 	data := struct {
 		*CommonVariables
@@ -386,7 +433,7 @@ func (p *Presenter) RenderDocumentApproval(
 
 	textBody, htmlBody, err = renderEmail(documentApprovalTextTemplate, documentApprovalHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectDocumentApproval, organizationName), textBody, htmlBody, err
+	return vars.T("documentApproval.subject", "organization", organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderDocumentSigning(
@@ -401,7 +448,7 @@ func (p *Presenter) RenderDocumentSigning(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleDocs, remaining := capItems(documents)
+	visibleDocs, remaining := capItems(p.documentViews(documents))
 
 	data := struct {
 		*CommonVariables
@@ -423,7 +470,7 @@ func (p *Presenter) RenderDocumentSigning(
 
 	textBody, htmlBody, err = renderEmail(documentSigningTextTemplate, documentSigningHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectDocumentSigning, organizationName), textBody, htmlBody, err
+	return vars.T("documentSigning.subject", "organization", organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderTaskAssigned(
@@ -438,13 +485,13 @@ func (p *Presenter) RenderTaskAssigned(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleTasks, remaining := capItems(tasks)
+	visibleTasks, remaining := capItems(p.taskViews(tasks))
 
 	data := struct {
 		*CommonVariables
 		TasksUrl                string
 		OrganizationName        string
-		Tasks                   []TaskSummary
+		Tasks                   []taskView
 		TotalCount              int
 		RemainingCount          int
 		NotificationSettingsUrl string
@@ -460,7 +507,7 @@ func (p *Presenter) RenderTaskAssigned(
 
 	textBody, htmlBody, err = renderEmail(taskAssignedTextTemplate, taskAssignedHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectTaskAssigned, organizationName), textBody, htmlBody, err
+	return vars.T("taskAssigned.subject", "organization", organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderTaskMentioned(
@@ -475,13 +522,13 @@ func (p *Presenter) RenderTaskMentioned(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleTasks, remaining := capItems(tasks)
+	visibleTasks, remaining := capItems(p.taskViews(tasks))
 
 	data := struct {
 		*CommonVariables
 		TasksUrl                string
 		OrganizationName        string
-		Tasks                   []TaskSummary
+		Tasks                   []taskView
 		TotalCount              int
 		RemainingCount          int
 		NotificationSettingsUrl string
@@ -497,7 +544,7 @@ func (p *Presenter) RenderTaskMentioned(
 
 	textBody, htmlBody, err = renderEmail(taskMentionedTextTemplate, taskMentionedHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectTaskMentioned, organizationName), textBody, htmlBody, err
+	return vars.T("taskMentioned.subject", "organization", organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderTaskDue(
@@ -513,17 +560,17 @@ func (p *Presenter) RenderTaskDue(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleDueSoonTasks, remainingDueSoonTasks := capItems(dueSoonTasks)
-	visibleOverdueTasks, remainingOverdueTasks := capItems(overdueTasks)
+	visibleDueSoonTasks, remainingDueSoonTasks := capItems(p.taskViews(dueSoonTasks))
+	visibleOverdueTasks, remainingOverdueTasks := capItems(p.taskViews(overdueTasks))
 
 	data := struct {
 		*CommonVariables
 		TasksUrl                string
 		OrganizationName        string
 		TotalCount              int
-		DueSoonTasks            []TaskSummary
+		DueSoonTasks            []taskView
 		RemainingDueSoonTasks   int
-		OverdueTasks            []TaskSummary
+		OverdueTasks            []taskView
 		RemainingOverdueTasks   int
 		NotificationSettingsUrl string
 	}{
@@ -540,7 +587,7 @@ func (p *Presenter) RenderTaskDue(
 
 	textBody, htmlBody, err = renderEmail(taskDueTextTemplate, taskDueHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectTaskDue, organizationName), textBody, htmlBody, err
+	return vars.T("taskDue.subject", "organization", organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderNotificationDigest(
@@ -553,10 +600,10 @@ func (p *Presenter) RenderNotificationDigest(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleSigs, remSigs := capItems(organization.Signatures)
-	visibleApprovals, remApprovals := capItems(organization.Approvals)
-	visibleTasks, remTasks := capItems(organization.Tasks)
-	visibleDueTasks, remDueTasks := capItems(organization.DueTasks)
+	visibleSigs, remSigs := capItems(p.documentViews(organization.Signatures))
+	visibleApprovals, remApprovals := capItems(p.documentViews(organization.Approvals))
+	visibleTasks, remTasks := capItems(p.taskViews(organization.Tasks))
+	visibleDueTasks, remDueTasks := capItems(p.taskViews(organization.DueTasks))
 	totalCount := len(organization.Signatures) + len(organization.Approvals) + countDistinctTasks(organization.Tasks, organization.DueTasks)
 
 	view := notificationDigestOrganizationView{
@@ -587,7 +634,7 @@ func (p *Presenter) RenderNotificationDigest(
 
 	textBody, htmlBody, err = renderEmail(notificationDigestTextTemplate, notificationDigestHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectNotificationDigest, organization.Name), textBody, htmlBody, err
+	return vars.T("notificationDigest.subject", "organization", organization.Name), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderDocumentExport(ctx context.Context, downloadUrl string) (subject string, textBody string, htmlBody *string, err error) {
@@ -606,7 +653,7 @@ func (p *Presenter) RenderDocumentExport(ctx context.Context, downloadUrl string
 
 	textBody, htmlBody, err = renderEmail(documentExportTextTemplate, documentExportHTMLTemplate, data)
 
-	return subjectDocumentExport, textBody, htmlBody, err
+	return vars.T("documentExport.subject"), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderFrameworkExport(ctx context.Context, downloadUrl string) (subject string, textBody string, htmlBody *string, err error) {
@@ -625,7 +672,7 @@ func (p *Presenter) RenderFrameworkExport(ctx context.Context, downloadUrl strin
 
 	textBody, htmlBody, err = renderEmail(frameworkExportTextTemplate, frameworkExportHTMLTemplate, data)
 
-	return subjectFrameworkExport, textBody, htmlBody, err
+	return vars.T("frameworkExport.subject"), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderLogExport(ctx context.Context, downloadUrl string, isSCIMEvent bool) (subject string, textBody string, htmlBody *string, err error) {
@@ -634,23 +681,22 @@ func (p *Presenter) RenderLogExport(ctx context.Context, downloadUrl string, isS
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	subject = subjectAuditLogExport
-	exportLabel := "audit log"
-
+	exportKey := "auditLogExport"
 	if isSCIMEvent {
-		subject = subjectSCIMEventExport
-		exportLabel = "SCIM event"
+		exportKey = "scimEventExport"
 	}
+
+	subject = vars.T(exportKey + ".subject")
 
 	data := struct {
 		*CommonVariables
 		Subject     string
-		ExportLabel string
+		Body        string
 		DownloadUrl string
 	}{
 		CommonVariables: vars,
 		Subject:         subject,
-		ExportLabel:     exportLabel,
+		Body:            vars.T(exportKey + ".body"),
 		DownloadUrl:     downloadUrl,
 	}
 
@@ -675,7 +721,7 @@ func (p *Presenter) RenderCompliancePortalAccess(ctx context.Context, organizati
 
 	textBody, htmlBody, err = renderEmail(compliancePortalAccessTextTemplate, compliancePortalAccessHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectCompliancePortalAccess, organizationName), textBody, htmlBody, err
+	return vars.T("compliancePortalAccess.subject", "organization", organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderCompliancePortalDocumentAccessRejected(
@@ -706,7 +752,7 @@ func (p *Presenter) RenderCompliancePortalDocumentAccessRejected(
 
 	textBody, htmlBody, err = renderEmail(compliancePortalDocumentAccessRejectedTextTemplate, compliancePortalDocumentAccessRejectedHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectCompliancePortalDocumentAccessRejected, organizationName), textBody, htmlBody, err
+	return vars.T("documentAccessRejected.subject", "organization", organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderMagicLink(ctx context.Context, magicLinkUrlPath string, tokenString string, tokenDuration time.Duration, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
@@ -729,28 +775,47 @@ func (p *Presenter) RenderMagicLink(ctx context.Context, magicLinkUrlPath string
 
 	textBody, htmlBody, err = renderEmail(magicLinkTextTemplate, magicLinkHTMLTemplate, data)
 
-	return fmt.Sprintf(subjectMagicLink, organizationName), textBody, htmlBody, err
+	return vars.T("magicLink.subject", "organization", organizationName), textBody, htmlBody, err
 }
 
-func (p *Presenter) RenderElectronicSignatureCertificate(ctx context.Context, signerName string, documentName string, subject string) (textBody string, htmlBody *string, err error) {
+// RenderElectronicSignatureCertificate renders the certificate-of-completion
+// email. An empty documentName falls back to the translated documentType, and
+// an empty customSubject to the translated default subject.
+func (p *Presenter) RenderElectronicSignatureCertificate(
+	ctx context.Context,
+	documentType string,
+	documentName string,
+	customSubject string,
+) (subject string, textBody string, htmlBody *string, err error) {
 	vars, err := p.getCommonVariables()
 	if err != nil {
-		return "", nil, fmt.Errorf("cannot get common variables: %w", err)
+		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
+	}
+
+	documentTypeLabel := p.locale.signatureDocumentTypeLabel(documentType)
+
+	if documentName == "" {
+		documentName = documentTypeLabel
+	}
+
+	subject = customSubject
+	if subject == "" {
+		subject = vars.T("certificate.subject", "document", documentTypeLabel)
 	}
 
 	data := struct {
 		*CommonVariables
-		SignerName   string
 		DocumentName string
 		Subject      string
 	}{
 		CommonVariables: vars,
-		SignerName:      signerName,
 		DocumentName:    documentName,
 		Subject:         subject,
 	}
 
-	return renderEmail(electronicSignatureCertificateTextTemplate, electronicSignatureCertificateHTMLTemplate, data)
+	textBody, htmlBody, err = renderEmail(electronicSignatureCertificateTextTemplate, electronicSignatureCertificateHTMLTemplate, data)
+
+	return subject, textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderMailingListSubscription(ctx context.Context, organizationName string, confirmURL string, unsubscribeURL string) (subject string, textBody string, htmlBody *string, err error) {
@@ -776,7 +841,7 @@ func (p *Presenter) RenderMailingListSubscription(ctx context.Context, organizat
 		return "", "", nil, err
 	}
 
-	return fmt.Sprintf(subjectMailingListSubscription, organizationName), textBody, htmlBody, nil
+	return vars.T("mailingListSubscription.subject", "organization", organizationName), textBody, htmlBody, nil
 }
 
 func (p *Presenter) RenderMailingListUnsubscription(ctx context.Context, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
@@ -798,7 +863,7 @@ func (p *Presenter) RenderMailingListUnsubscription(ctx context.Context, organiz
 		return "", "", nil, err
 	}
 
-	return fmt.Sprintf(subjectMailingListUnsubscription, organizationName), textBody, htmlBody, nil
+	return vars.T("mailingListUnsubscription.subject", "organization", organizationName), textBody, htmlBody, nil
 }
 
 func (p *Presenter) RenderMailingListNews(ctx context.Context, organizationName string, newsTitle string, newsBody string, compliancePageURL string, unsubscribeURL string) (subject string, textBody string, htmlBody *string, err error) {
@@ -828,7 +893,7 @@ func (p *Presenter) RenderMailingListNews(ctx context.Context, organizationName 
 		return "", "", nil, err
 	}
 
-	return fmt.Sprintf(subjectMailingListUpdates, organizationName, newsTitle), textBody, htmlBody, nil
+	return fmt.Sprintf("%s – %s", organizationName, newsTitle), textBody, htmlBody, nil
 }
 
 func renderEmail(textTemplate *texttemplate.Template, htmlTemplate *htmltemplate.Template, data any) (textBody string, htmlBody *string, err error) {

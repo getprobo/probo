@@ -157,6 +157,10 @@ func (c *Client) doWithEndpoint(endpoint string, query string, variables map[str
 
 	req.Header.Set("Content-Type", "application/json")
 
+	if c.acceptLanguage != "" {
+		req.Header.Set("Accept-Language", c.acceptLanguage)
+	}
+
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %w", err)

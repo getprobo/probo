@@ -27,14 +27,15 @@ import EmailLayout, {
   buttonContainer,
 } from './components/EmailLayout';
 import { TaskRows } from './components/ItemList';
+import { t, tn } from './components/i18n';
 
 export const TaskMentioned = () => {
   return (
     <EmailLayout
-      subject={'{{.OrganizationName}}: you were mentioned in compliance tasks'}
-      preview={'You were mentioned in {{if eq .TotalCount 1}}1 open task{{else}}{{.TotalCount}} open tasks{{end}} at {{.OrganizationName}}.'}
+      subject={t('taskMentioned.subject', { organization: '.OrganizationName' })}
+      preview={tn('taskMentioned.preview', '.TotalCount', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Employee Portal"
+      contextEyebrow={t('common.employeePortal')}
       showSecurityHelp
       footerAction="notification-settings"
       cardFooter={
@@ -45,12 +46,12 @@ export const TaskMentioned = () => {
       }
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} mentioned you in {{if eq .TotalCount 1}}1 compliance task{{else}}{{.TotalCount}} compliance tasks{{end}}.'}
+        {tn('taskMentioned.body', '.TotalCount', { organization: '.OrganizationName' })}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.TasksUrl}}'}>
-          {'{{if eq .TotalCount 1}}Open task{{else}}Open tasks{{end}}'}
+          {tn('taskMentioned.action', '.TotalCount')}
         </Button>
       </Section>
     </EmailLayout>

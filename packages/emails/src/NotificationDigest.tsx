@@ -32,14 +32,15 @@ import {
   DigestGroupSpacer,
   OverflowRow,
 } from './components/ItemList';
+import { t, tn } from './components/i18n';
 
 export const NotificationDigest = () => {
   return (
     <EmailLayout
-      subject={'{{.OrganizationName}}: weekly compliance summary'}
-      preview={'{{if eq .TotalCount 1}}1 compliance item is{{else}}{{.TotalCount}} compliance items are{{end}} still waiting on you this week at {{.OrganizationName}}.'}
+      subject={t('notificationDigest.subject', { organization: '.OrganizationName' })}
+      preview={tn('notificationDigest.preview', '.TotalCount', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Employee Portal"
+      contextEyebrow={t('common.employeePortal')}
       showSecurityHelp
       footerAction="notification-settings"
       cardFooter={
@@ -50,12 +51,12 @@ export const NotificationDigest = () => {
       }
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} has {{if eq .TotalCount 1}}1 compliance item{{else}}{{.TotalCount}} compliance items{{end}} still waiting on you this week.'}
+        {tn('notificationDigest.body', '.TotalCount', { organization: '.OrganizationName' })}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.BaseURL}}'}>
-          Open employee portal
+          {t('common.openEmployeePortal')}
         </Button>
       </Section>
     </EmailLayout>
@@ -67,60 +68,44 @@ function DigestSections() {
     <>
       {'{{range .Organizations}}'}
       {'{{if .Signatures}}'}
-      <DigestGroupHeader label="Signatures" />
+      <DigestGroupHeader label={t('notificationDigest.signatures')} />
       {'{{range .Signatures}}'}
-      <ClickableItemRow withType actionLabel="Sign" />
+      <ClickableItemRow withType actionLabel={t('items.sign')} />
       {'{{end}}'}
-      <OverflowRow
-        fieldName="RemainingSignatures"
-        singular="signature"
-        plural="signatures"
-      />
+      <OverflowRow fieldName="RemainingSignatures" messageKey="items.moreSignatures" />
       {'{{if or .Approvals .Tasks .DueTasks}}'}
       <DigestGroupSpacer />
       {'{{end}}'}
       {'{{end}}'}
 
       {'{{if .Approvals}}'}
-      <DigestGroupHeader label="Approvals" />
+      <DigestGroupHeader label={t('notificationDigest.approvals')} />
       {'{{range .Approvals}}'}
-      <ClickableItemRow withType actionLabel="Review" />
+      <ClickableItemRow withType actionLabel={t('items.review')} />
       {'{{end}}'}
-      <OverflowRow
-        fieldName="RemainingApprovals"
-        singular="approval"
-        plural="approvals"
-      />
+      <OverflowRow fieldName="RemainingApprovals" messageKey="items.moreApprovals" />
       {'{{if or .Tasks .DueTasks}}'}
       <DigestGroupSpacer />
       {'{{end}}'}
       {'{{end}}'}
 
       {'{{if .Tasks}}'}
-      <DigestGroupHeader label="Tasks" />
+      <DigestGroupHeader label={t('notificationDigest.tasks')} />
       {'{{range .Tasks}}'}
-      <ClickableItemRow actionLabel="Open" />
+      <ClickableItemRow />
       {'{{end}}'}
-      <OverflowRow
-        fieldName="RemainingTasks"
-        singular="task"
-        plural="tasks"
-      />
+      <OverflowRow fieldName="RemainingTasks" messageKey="items.moreTasks" />
       {'{{end}}'}
 
       {'{{if and .Tasks .DueTasks}}'}
       <DigestGroupSpacer />
       {'{{end}}'}
       {'{{if .DueTasks}}'}
-      <DigestGroupHeader label="Tasks due this week" />
+      <DigestGroupHeader label={t('notificationDigest.dueTasks')} />
       {'{{range .DueTasks}}'}
-      <ClickableItemRow withDueDate actionLabel="Open" />
+      <ClickableItemRow withDueDate />
       {'{{end}}'}
-      <OverflowRow
-        fieldName="RemainingDueTasks"
-        singular="task due this week"
-        plural="tasks due this week"
-      />
+      <OverflowRow fieldName="RemainingDueTasks" messageKey="items.moreDueTasks" />
       {'{{end}}'}
       {'{{end}}'}
     </>

@@ -26,28 +26,29 @@ import EmailLayout, {
   buttonContainer,
   footerText,
 } from './components/EmailLayout';
+import { t } from './components/i18n';
 
 export const MailingListSubscription = () => {
   return (
     <EmailLayout
-      subject={'{{.OrganizationName}} – Confirm Your Compliance Updates Subscription'}
-      preview={'Confirm that you want to receive compliance updates from {{.OrganizationName}}.'}
+      subject={t('mailingListSubscription.subject', { organization: '.OrganizationName' })}
+      preview={t('mailingListSubscription.preview', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Compliance Page"
+      contextEyebrow={t('common.compliancePage')}
       footerAction="unsubscribe"
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} received your request to subscribe to its compliance page updates.'}
+        {t('mailingListSubscription.body', { organization: '.OrganizationName' })}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.ConfirmURL}}'}>
-          Confirm subscription
+          {t('mailingListSubscription.action')}
         </Button>
       </Section>
 
       <Text className="pe-muted" style={footerText}>
-        If you did not request this subscription, you can safely ignore this email.
+        {t('mailingListSubscription.ignore')}
       </Text>
     </EmailLayout>
   );

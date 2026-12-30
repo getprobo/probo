@@ -62,6 +62,8 @@ type (
 	ChangeEmailRequest struct {
 		NewEmail mail.Addr
 		Password string
+		// AcceptLanguage picks the email language when the identity has no locale.
+		AcceptLanguage string
 	}
 
 	UpdateIdentityRequest struct {
@@ -78,7 +80,8 @@ type (
 )
 
 // SupportedIdentityLocales are short URL locale tags accepted for
-// Identity.locale. Keep in sync with the compliance-portal URL_LOCALES list.
+// Identity.locale. Keep in sync with the compliance-portal URL_LOCALES list and
+// with the catalogs in packages/emails/_locales.
 var SupportedIdentityLocales = []string{
 	"en", "fr", "ar", "de", "es", "id", "it", "ja", "ko", "nl", "pl", "pt", "sv", "tr", "uk", "zh",
 }
@@ -224,7 +227,11 @@ func (s AccountService) ChangeEmail(ctx context.Context, identityID gid.GID, req
 				return fmt.Errorf("cannot insert token: %w", err)
 			}
 
-			emailPresenter := emails.NewPresenter(s.baseURL, identity.FullName)
+			emailPresenter := emails.NewPresenter(
+				s.baseURL,
+				identity.FullName,
+				emails.MatchLocale(identity.Locale, &req.AcceptLanguage),
+			)
 
 			subject, textBody, htmlBody, err := emailPresenter.RenderConfirmEmail(ctx, "/auth/verify-email", confirmationToken)
 			if err != nil {
@@ -373,7 +380,9 @@ func (s AccountService) confirmEmailChange(
 	return identity, true, nil
 }
 
-func (s AccountService) ResendVerificationEmail(ctx context.Context, email mail.Addr) error {
+// ResendVerificationEmail writes in the identity's locale, or in the language
+// of acceptLanguage when it has none.
+func (s AccountService) ResendVerificationEmail(ctx context.Context, email mail.Addr, acceptLanguage string) error {
 	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
@@ -400,7 +409,11 @@ func (s AccountService) ResendVerificationEmail(ctx context.Context, email mail.
 				return fmt.Errorf("cannot generate confirmation token: %w", err)
 			}
 
-			emailPresenter := emails.NewPresenter(s.baseURL, identity.FullName)
+			emailPresenter := emails.NewPresenter(
+				s.baseURL,
+				identity.FullName,
+				emails.MatchLocale(identity.Locale, &acceptLanguage),
+			)
 
 			subject, textBody, htmlBody, err := emailPresenter.RenderConfirmEmail(ctx, "/auth/verify-email", confirmationToken)
 			if err != nil {
