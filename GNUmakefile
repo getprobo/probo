@@ -358,6 +358,11 @@ test-e2e-run:
 	PROBO_E2E_CONFIG=$(E2E_CONFIG) \
 	GOTESTSUM_FORMAT=testname $(GO_BASE) tool gotestsum -- $(E2E_TEST_FLAGS) -count=1 ./e2e/internal/... ./e2e/console/...
 
+.PHONY: test-e2e-compile
+test-e2e-compile: CGO_ENABLED=1
+test-e2e-compile:
+	$(GO_BASE) test -c -o /dev/null ./e2e/console
+
 .PHONY: bin/probod-coverage
 bin/probod-coverage: CGO_ENABLED=0
 bin/probod-coverage: generate embed
