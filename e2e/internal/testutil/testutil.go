@@ -99,6 +99,16 @@ func (s *switchableWriter) switchTo(w io.Writer) {
 }
 
 func Setup() {
+	setup(false)
+}
+
+// SetupWithPublicHTTPS is Setup for suites in which probod itself fetches
+// compliance portal URLs.
+func SetupWithPublicHTTPS() {
+	setup(true)
+}
+
+func setup(publicHTTPS bool) {
 	setupOnce.Do(func() {
 		binaryPath := os.Getenv("PROBO_E2E_BINARY")
 		coverDir := os.Getenv("PROBO_E2E_COVERDIR")
@@ -198,6 +208,10 @@ func Setup() {
 
 		if !verbose {
 			testEnv.outputWriter.switchTo(io.Discard)
+		}
+
+		if publicHTTPS {
+			forwardStandardHTTPS()
 		}
 	})
 }

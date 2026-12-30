@@ -32,7 +32,6 @@ func TestCompliancePortal_CIMDMetadataDocument(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	compliancePortalID := lookupCompliancePortalID(t, owner)
 	trustHost := lookupTrustHost(t, owner, compliancePortalID)
-	testutil.WaitForCompliancePortalHTTPS(t, trustHost)
 
 	client := testutil.TrustHTTPClient(trustHost)
 	resp, err := client.Get("https://" + trustHost + "/.well-known/oauth-client-metadata")

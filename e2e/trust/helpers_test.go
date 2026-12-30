@@ -36,6 +36,7 @@ func lookupCompliancePortalID(t *testing.T, owner *testutil.Client) string {
 	return factory.CreateCompliancePortal(owner)
 }
 
+// lookupTrustHost activates the portal and waits until it is served over HTTPS.
 func lookupTrustHost(t *testing.T, owner *testutil.Client, compliancePortalID string) string {
 	t.Helper()
 
@@ -66,6 +67,8 @@ func lookupTrustHost(t *testing.T, owner *testutil.Client, compliancePortalID st
 	publicURL, err := url.Parse(result.Node.PublicURL)
 	require.NoError(t, err)
 	require.NotEmpty(t, publicURL.Host)
+
+	testutil.WaitForCompliancePortalHTTPS(t, publicURL.Host)
 
 	return publicURL.Host
 }

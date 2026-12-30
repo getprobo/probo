@@ -25,7 +25,6 @@ import (
 	"net/http"
 	"net/url"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -121,8 +120,7 @@ func TestCompliancePortal_LLMsTxt(t *testing.T) {
 	require.NoError(t, err)
 
 	trustHost := llmsTxtTrustHost(t, owner, portalID)
-	// Issuance is asynchronous, so a busy provisioner can miss the default 30s wait.
-	testutil.WaitForCompliancePortalHTTPSWithin(t, trustHost, 3*time.Minute)
+	testutil.WaitForCompliancePortalHTTPS(t, trustHost)
 
 	client := testutil.TrustHTTPClient(trustHost)
 	resp, err := client.Get("https://" + trustHost + "/llms.txt")

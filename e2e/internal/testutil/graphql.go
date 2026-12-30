@@ -256,19 +256,9 @@ func trustHTTPClientWithJar(serverName string, jar http.CookieJar) *http.Client 
 }
 
 // WaitForCompliancePortalHTTPS blocks until the dedicated trust-center listener
-// serves the page over TLS, or 30s elapse. Managed domains provision
-// certificates asynchronously after activation. Use
-// WaitForCompliancePortalHTTPSWithin when a busy provisioner needs a longer
-// budget.
+// serves the page over TLS, or 3 minutes elapse. Managed domains provision
+// certificates asynchronously after activation, one at a time.
 func WaitForCompliancePortalHTTPS(t testing.TB, host string) {
-	t.Helper()
-
-	WaitForCompliancePortalHTTPSWithin(t, host, 30*time.Second)
-}
-
-// WaitForCompliancePortalHTTPSWithin is WaitForCompliancePortalHTTPS with an
-// explicit timeout.
-func WaitForCompliancePortalHTTPSWithin(t testing.TB, host string, timeout time.Duration) {
 	t.Helper()
 
 	client := TrustHTTPClient(host)
@@ -285,7 +275,7 @@ func WaitForCompliancePortalHTTPSWithin(t testing.TB, host string, timeout time.
 
 			return resp.StatusCode == http.StatusOK
 		},
-		timeout,
+		3*time.Minute,
 		500*time.Millisecond,
 		"compliance portal did not become servable on the dedicated listener",
 	)

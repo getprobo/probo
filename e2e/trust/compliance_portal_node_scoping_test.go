@@ -56,9 +56,6 @@ func TestCompliancePortal_SubprocessorNodeScoping(t *testing.T) {
 	publishingHost := lookupTrustHost(t, owner, publishingPortalID)
 	siblingHost := lookupTrustHost(t, owner, siblingPortalID)
 
-	testutil.WaitForCompliancePortalHTTPS(t, publishingHost)
-	testutil.WaitForCompliancePortalHTTPS(t, siblingHost)
-
 	publishedID := factory.NewThirdParty(owner).
 		WithName(factory.SafeName("Published")).
 		WithCategory("CLOUD_PROVIDER").
