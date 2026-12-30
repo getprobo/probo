@@ -352,14 +352,19 @@ jobs:
             exit 1
           fi
       - name: "Run golangci-lint"
-        run: golangci-lint run ./...
+        id: golangci
+        run: |
+          golangci-lint run --output.text.path=stdout \
+            --output.checkstyle.path="$RUNNER_TEMP/golangci.xml" ./...
+      # Also runs on success so reviewdog deletes comments for fixed findings.
       - name: "Annotate PR with golangci-lint findings"
-        if: failure() && github.event_name == 'pull_request'
+        if: "!cancelled() && github.event_name == 'pull_request' && (steps.golangci.outcome == 'success' || steps.golangci.outcome == 'failure')"
+        continue-on-error: true
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          golangci-lint run --out-format=line-number ./... 2>&1 | \
-            reviewdog -f=golangci-lint -reporter=github-pr-review -filter-mode=nofilter -name="golangci-lint" || true
+          reviewdog -f=checkstyle -reporter=github-pr-review -filter-mode=nofilter \
+            -name="golangci-lint" < "$RUNNER_TEMP/golangci.xml"
 
   lint-js:
     name: "lint-js"
@@ -383,16 +388,30 @@ jobs:
       - name: "Generate Relay artifacts"
         run: make relay
       - name: "Run eslint"
-        run: npm run lint
+        id: eslint
+        env:
+          ESLINT_REVIEWDOG_REPORT: "${{ runner.temp }}/eslint.jsonl"
+        run: |
+          formatter="$PWD/contrib/ci/eslint-reviewdog-formatter.mjs"
+          status=0
+          npm run lint:eslint -- --format "$formatter" || status=1
+          if ! npm -w @probo/n8n-nodes-probo run lint; then
+            status=1
+            # n8n-node lint cannot emit a report, so collect one for reviewdog.
+            (cd packages/n8n-node && ESLINT_REVIEWDOG_REPORT="$RUNNER_TEMP/n8n.jsonl" \
+              npx eslint . --format "$formatter" > /dev/null) || true
+          fi
+          exit "$status"
+      # Also runs on success so reviewdog deletes comments for fixed findings.
       - name: "Annotate PR with eslint findings"
-        if: failure() && github.event_name == 'pull_request'
+        if: "!cancelled() && github.event_name == 'pull_request' && (steps.eslint.outcome == 'success' || steps.eslint.outcome == 'failure')"
+        continue-on-error: true
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for dir in apps/console apps/compliance-portal apps/employee-portal packages/ui packages/eslint-config; do
-            (cd "$dir" && npx eslint . --concurrency 4 --format stylish 2>/dev/null) | \
-              reviewdog -f=eslint -reporter=github-pr-review -filter-mode=nofilter -name="eslint ($dir)" || true
-          done
+          touch "$RUNNER_TEMP/n8n.jsonl"
+          cat "$RUNNER_TEMP/eslint.jsonl" "$RUNNER_TEMP/n8n.jsonl" | \
+            reviewdog -f=rdjsonl -reporter=github-pr-review -filter-mode=nofilter -name="eslint"
 
   test-js:
     name: "test-js"
@@ -444,14 +463,20 @@ jobs:
           sources="$(find cmd/probo-agent/installer/macos/enroll-ui \( -name '*.swift' ! -name '*.generated.swift' ! -path '*/.build/*' \) | sort)"
           swift format lint --configuration .swift-format --strict --parallel $sources
       - name: "Run SwiftLint"
-        run: swiftlint lint --strict --config .swiftlint.yml --cache-path /tmp/swiftlint-cache
+        id: swiftlint
+        shell: bash
+        run: |
+          swiftlint lint --strict --config .swiftlint.yml --cache-path /tmp/swiftlint-cache | \
+            tee "$RUNNER_TEMP/swiftlint.txt"
+      # Also runs on success so reviewdog deletes comments for fixed findings.
       - name: "Annotate PR with SwiftLint findings"
-        if: failure() && github.event_name == 'pull_request'
+        if: "!cancelled() && github.event_name == 'pull_request' && (steps.swiftlint.outcome == 'success' || steps.swiftlint.outcome == 'failure')"
+        continue-on-error: true
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          swiftlint lint --config .swiftlint.yml --cache-path /tmp/swiftlint-cache 2>&1 | \
-            reviewdog -f=swiftlint -reporter=github-pr-review -filter-mode=nofilter -name="swiftlint" || true
+          reviewdog -efm='%f:%l:%c: %t%*[^:]: %m' -efm='%f:%l: %t%*[^:]: %m' \
+            -reporter=github-pr-review -filter-mode=nofilter -name="swiftlint" < "$RUNNER_TEMP/swiftlint.txt"
 
   lint-shell:
     name: "lint-shell"
