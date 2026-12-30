@@ -121,6 +121,8 @@ func registerFileTransferTool(srv *mcp.Server, r *Resolver, recoverFunc mcpgenmc
 			return r.uploadFileTransfer(ctx, req, input)
 		},
 	)
+
+	registerFileTransferTools(srv, r, recoverFunc)
 }
 
 func (r *Resolver) uploadFileTransfer(

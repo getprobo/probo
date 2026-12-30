@@ -212,11 +212,13 @@ func TestRegisterFileTransferTool(t *testing.T) {
 
 	list, err := session.ListTools(t.Context(), nil)
 	require.NoError(t, err)
-	require.Len(t, list.Tools, 1)
+	require.Len(t, list.Tools, 12)
 
-	schema, err := json.Marshal(list.Tools[0].InputSchema)
-	require.NoError(t, err)
-	assert.Contains(t, string(schema), `"x-mcp-file"`)
+	for _, tool := range list.Tools {
+		schema, err := json.Marshal(tool.InputSchema)
+		require.NoError(t, err)
+		assert.Contains(t, string(schema), `"x-mcp-file"`, "tool %s missing x-mcp-file schema", tool.Name)
+	}
 
 	// The call has no identity, so authorization panics.
 	result, err := session.CallTool(
