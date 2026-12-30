@@ -474,7 +474,8 @@ probo:
     maxConcurrency: 1
     staleAfter: 1500
 
-  # Tracker mapping agent (optional, inherits the default provider)
+  # Set provider to enable tracker mapping. When it matches the default
+  # provider, modelName can be left empty to inherit the default model.
   trackerMapping:
     provider: ""
     modelName: ""

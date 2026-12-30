@@ -235,13 +235,29 @@ probo:
     defaultModelName: "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 ```
 
-Apply these values with your existing settings and run an evidence
-description on a test PDF. Inference incurs AWS charges. The example uses
-a US cross-region inference profile. Confirm its destination regions meet
-your data residency requirements. To keep another provider as the default,
+Before deploying, run `helm install --dry-run --hide-secret` with your
+chart and values. Check the notes and the agent defaults in the Deployment.
+With `image.tag` empty, including in the production example, the server
+image tag should be `v<appVersion>` from `Chart.yaml`.
+
+| Bedrock settings | OpenAI key | Expected defaults and setup hint |
+| --- | --- | --- |
+| Enabled, no model | Absent | OpenAI, show the setup hint |
+| Enabled, no model | Present | Keep the OpenAI model, hide the hint |
+| Enabled with a model | Either | Set the Bedrock provider and model once, hide the hint |
+| Disabled with a model | Absent | OpenAI, show the setup hint |
+
+The example uses a US cross-region inference profile. Confirm its
+destination regions meet your data residency requirements. After deploying,
+run an evidence description on a test PDF. Inference incurs AWS charges.
+To keep another provider as the default,
 omit `defaultModelName` and set both `probo.thirdPartyVetter.provider` to
 `bedrock` and `probo.thirdPartyVetter.modelName` to the model ID or profile
-ARN. A VPC endpoint must have the form
+ARN. Agents that switch providers need their own model. Set
+`probo.trackerMapping.provider` to enable tracker mapping. If it matches
+the default provider, the tracker can inherit the default model.
+
+A VPC endpoint must have the form
 `https://vpce-0123456789abcdef0.bedrock-runtime.us-east-1.vpce.amazonaws.com`.
 With private DNS enabled, the regional endpoint also resolves privately.
 
@@ -261,9 +277,11 @@ server configuration, set `probod.llm.providers.bedrock.type` to `bedrock`,
 Set `probod.llm.defaults.provider` and `model-name` as above, or set them
 under `third-party-vetter` or `evidence-describer` for individual agents.
 
-Grant the role the following permissions on the model or profile ARN and,
-for cross-region inference, the underlying models in all destination
-regions. Replace the example resources with the ARNs for your deployment.
+For the example profile, grant the role access to the profile and
+[limit model invocation to that profile](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html).
+Replace the account ID in both statements. For another profile, use
+`aws bedrock get-inference-profile` in the source region to find its ARN
+and the underlying model ARNs.
 
 ```json
 {
@@ -271,17 +289,29 @@ regions. Replace the example resources with the ARNs for your deployment.
   "Statement": [{
     "Effect": "Allow",
     "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+    "Resource": "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  }, {
+    "Effect": "Allow",
+    "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
     "Resource": [
-      "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0",
-      "arn:aws:bedrock:us-*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0"
-    ]
+      "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+      "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+      "arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0"
+    ],
+    "Condition": {
+      "StringEquals": {
+        "bedrock:InferenceProfileArn": "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0"
+      }
+    }
   }]
 }
 ```
 
 Choose a [model](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html)
 that supports Converse and ConverseStream. Vetting uses tools, structured
-outputs and Claude thinking. Evidence descriptions send the file bytes to
+outputs and, for identifiable Claude model or profile IDs, Claude thinking.
+Opaque application profile ARNs omit automatic Claude reasoning settings.
+Evidence descriptions send the file bytes to
 Bedrock, so check [document and image limits](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Message.html)
 and permissions before enabling the feature.
 

@@ -149,6 +149,10 @@ func (impl *Implm) resolveAgentClient(
 		return LLMAgentConfig{}, nil, fmt.Errorf("unknown LLM provider %q for %s agent", resolved.Provider, name)
 	}
 
+	if resolved.ModelName == "" {
+		return LLMAgentConfig{}, nil, fmt.Errorf("model-name is required for %s agent using provider %q", name, resolved.Provider)
+	}
+
 	client, err := impl.buildLLMClient(providerCfg, l.Named("llm."+name), tp, r)
 	if err != nil {
 		return LLMAgentConfig{}, nil, fmt.Errorf("cannot create %s LLM client: %w", name, err)

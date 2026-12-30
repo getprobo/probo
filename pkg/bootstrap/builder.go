@@ -810,17 +810,44 @@ func (b *Builder) validateRequired() error {
 		}
 	}
 
-	if b.resolver.getEnv("PROBOD_AGENT_DEFAULT_PROVIDER") == "bedrock" {
-		if !b.resolver.getEnvBoolOrDefault("PROBOD_BEDROCK_ENABLED", false) {
-			missing = append(missing, "PROBOD_BEDROCK_ENABLED=true (required for the Bedrock provider)")
+	defaultProvider := b.resolver.getEnvOrDefault("PROBOD_AGENT_DEFAULT_PROVIDER", "openai")
+
+	usesBedrock := defaultProvider == "bedrock"
+	if usesBedrock && b.resolver.getEnv("PROBOD_AGENT_DEFAULT_MODEL_NAME") == "" {
+		missing = append(missing, "PROBOD_AGENT_DEFAULT_MODEL_NAME (required for the Bedrock provider)")
+	}
+
+	agents := []string{"PROBO", "EVIDENCE_DESCRIBER", "THIRD_PARTY_VETTER", "COMMON_THIRD_PARTY_ENRICHMENT"}
+
+	if b.resolver.getEnv("PROBOD_AGENT_TRACKER_MAPPING_PROVIDER") != "" {
+		agents = append(agents, "TRACKER_MAPPING", "TRACKER_ENRICHMENT")
+	}
+
+	slackbotEnabled := b.resolver.getEnvBoolOrDefault("PROBOD_SLACKBOT_ENABLED", false)
+	if slackbotEnabled {
+		agents = append(agents, "SLACKBOT")
+	}
+
+	for _, agent := range agents {
+		prefix := "PROBOD_AGENT_" + agent
+
+		provider := b.resolver.getEnv(prefix + "_PROVIDER")
+		if provider == "" || provider == defaultProvider {
+			continue
 		}
 
-		if b.resolver.getEnv("PROBOD_AGENT_DEFAULT_MODEL_NAME") == "" {
-			missing = append(missing, "PROBOD_AGENT_DEFAULT_MODEL_NAME (required for the Bedrock provider)")
+		usesBedrock = usesBedrock || provider == "bedrock"
+
+		if b.resolver.getEnv(prefix+"_MODEL_NAME") == "" {
+			missing = append(missing, prefix+"_MODEL_NAME (required when overriding the default provider)")
 		}
 	}
 
-	if b.resolver.getEnvBoolOrDefault("PROBOD_SLACKBOT_ENABLED", false) {
+	if usesBedrock && !b.resolver.getEnvBoolOrDefault("PROBOD_BEDROCK_ENABLED", false) {
+		missing = append(missing, "PROBOD_BEDROCK_ENABLED=true (required for the Bedrock provider)")
+	}
+
+	if slackbotEnabled {
 		slackbotRequired := []string{
 			"PROBOD_SLACKBOT_SIGNING_SECRET",
 			"PROBOD_SLACKBOT_CLIENT_ID",
@@ -833,14 +860,7 @@ func (b *Builder) validateRequired() error {
 			}
 		}
 
-		provider := b.resolver.getEnv("PROBOD_AGENT_SLACKBOT_PROVIDER")
-		if provider == "" {
-			provider = b.resolver.getEnv("PROBOD_AGENT_DEFAULT_PROVIDER")
-		}
-
-		if provider == "" {
-			provider = "openai"
-		}
+		provider := b.resolver.getEnvOrDefault("PROBOD_AGENT_SLACKBOT_PROVIDER", defaultProvider)
 
 		var providerAPIKey string
 

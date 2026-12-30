@@ -68,6 +68,8 @@ func TestProvider_IAMAndEvidence(t *testing.T) {
 								`[{"role":"user","content":[
 									{"text":"Describe this evidence."},
 									{"document":{"name":"Document 1","format":"pdf","source":{"bytes":"cGRm"}}},
+									{"document":{"name":"Document 2","format":"csv","source":{"bytes":"YSxi"}}},
+									{"document":{"name":"Document 3","format":"csv","source":{"bytes":"YSxi"}}},
 									{"image":{"format":"png","source":{"bytes":"cG5n"}}}
 								]}]`,
 								string(body["messages"]),
@@ -109,6 +111,8 @@ func TestProvider_IAMAndEvidence(t *testing.T) {
 						Parts: []llm.Part{
 							llm.TextPart{Text: "Describe this evidence."},
 							llm.FilePart{MimeType: "application/pdf", Data: "cGRm", Filename: "untrusted.file_name.pdf"},
+							llm.FilePart{MimeType: "application/csv; charset=utf-8", Data: "YSxi"},
+							llm.FilePart{MimeType: "text/csv", Data: "YSxi"},
 							llm.FilePart{MimeType: "image/png", Data: "cG5n"},
 						},
 					}},
@@ -149,20 +153,61 @@ func TestBuildInput_RejectsInvalidFiles(t *testing.T) {
 	}
 }
 
+func TestBuildInput_RejectsNonObjectSchema(t *testing.T) {
+	t.Parallel()
+
+	for _, schema := range []string{"", "{", "null", "[]", "true", "42", `"text"`} {
+		_, err := buildInput(&llm.ChatCompletionRequest{
+			ResponseFormat: &llm.ResponseFormat{
+				Type:       llm.ResponseFormatJSONSchema,
+				JSONSchema: &llm.JSONSchema{Schema: json.RawMessage(schema)},
+			},
+		})
+		require.ErrorContains(t, err, "invalid JSON schema", "schema %q", schema)
+	}
+}
+
+func TestBuildInput_NonClaudeModels(t *testing.T) {
+	t.Parallel()
+
+	for _, model := range []string{
+		"amazon.nova-lite-v1:0",
+		"arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/abcdefghijkl",
+	} {
+		in, err := buildInput(&llm.ChatCompletionRequest{
+			Model:       model,
+			Thinking:    &llm.ThinkingConfig{Enabled: true, BudgetTokens: 2048},
+			Effort:      llm.EffortHigh,
+			MaxTokens:   new(4096),
+			Temperature: new(0.25),
+			TopP:        new(0.75),
+		})
+		require.NoError(t, err)
+		assert.Nil(t, in.AdditionalModelRequestFields, model)
+		assert.Nil(t, in.OutputConfig, model)
+		assert.Equal(t, new(float32(0.25)), in.InferenceConfig.Temperature, model)
+		assert.Equal(t, new(float32(0.75)), in.InferenceConfig.TopP, model)
+	}
+}
+
 func TestBuildInput_Vetting(t *testing.T) {
 	t.Parallel()
 
 	for _, tt := range []struct {
-		model string
-		want  string
+		model  string
+		want   string
+		effort *string
 	}{
-		{"us.anthropic.claude-haiku-4-5-20251001-v1:0", `{"thinking":{"type":"enabled","budget_tokens":3072}}`},
-		{"global.anthropic.claude-opus-4-7", `{"thinking":{"type":"adaptive"}}`},
+		{"us.anthropic.claude-haiku-4-5-20251001-v1:0", `{"thinking":{"type":"enabled","budget_tokens":3072}}`, nil},
+		{"global.anthropic.claude-opus-4-7", `{"thinking":{"type":"adaptive"}}`, new("high")},
+		{"arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.anthropic.claude-opus-4-7", `{"thinking":{"type":"adaptive"}}`, new("high")},
 	} {
 		req := &llm.ChatCompletionRequest{
 			Model:       tt.model,
 			MaxTokens:   new(4096),
 			Temperature: new(0.1),
+			TopP:        new(0.9),
+			Effort:      llm.EffortHigh,
 			Thinking:    &llm.ThinkingConfig{Enabled: true, BudgetTokens: 40000},
 			ResponseFormat: &llm.ResponseFormat{
 				Type: llm.ResponseFormatJSONSchema,
@@ -176,11 +221,13 @@ func TestBuildInput_Vetting(t *testing.T) {
 		in, err := buildInput(req)
 		require.NoError(t, err)
 		assert.Nil(t, in.InferenceConfig.Temperature)
+		assert.Nil(t, in.InferenceConfig.TopP)
 		require.NotNil(t, in.AdditionalModelRequestFields)
 		fields, err := in.AdditionalModelRequestFields.MarshalSmithyDocument()
 		require.NoError(t, err)
 		assert.JSONEq(t, tt.want, string(fields))
 		require.NotNil(t, in.OutputConfig)
+		assert.Equal(t, tt.effort, in.OutputConfig.Effort)
 
 		schema := in.OutputConfig.TextFormat.Structure.(*types.OutputFormatStructureMemberJsonSchema).Value
 		assert.Equal(t, "assessment", *schema.Name)

@@ -43,6 +43,7 @@ var (
 	}
 	documentFormats = map[string]types.DocumentFormat{
 		"application/pdf":          types.DocumentFormatPdf,
+		"application/csv":          types.DocumentFormatCsv,
 		"text/csv":                 types.DocumentFormatCsv,
 		"text/plain":               types.DocumentFormatTxt,
 		"text/markdown":            types.DocumentFormatMd,

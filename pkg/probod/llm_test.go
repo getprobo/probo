@@ -133,6 +133,29 @@ func TestResolveAgentClient_Bedrock(t *testing.T) {
 	assert.Equal(t, impl.cfg.Agents.Default, cfg)
 }
 
+func TestResolveAgentClient_ProviderOverrideNeedsModel(t *testing.T) {
+	t.Parallel()
+
+	impl := New()
+	impl.cfg.Agents = AgentsConfig{
+		Providers: map[string]LLMProviderConfig{
+			"aws":    {Type: "bedrock", Region: "us-east-1"},
+			"openai": {Type: "openai", APIKey: "test-key"},
+		},
+		Default: LLMAgentConfig{Provider: "openai", ModelName: "gpt-6.2-sol"},
+	}
+	_, client, err := impl.resolveAgentClient(
+		"third-party-vetter",
+		LLMAgentConfig{Provider: "aws"},
+		log.NewLogger(log.WithOutput(io.Discard)),
+		noop.NewTracerProvider(),
+		prometheus.NewRegistry(),
+	)
+	require.ErrorContains(t, err, "model-name")
+	assert.ErrorContains(t, err, "third-party-vetter")
+	assert.Nil(t, client)
+}
+
 func TestBuildLLMClient_RejectsUnsafeBedrockConfig(t *testing.T) {
 	t.Parallel()
 

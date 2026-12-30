@@ -125,6 +125,13 @@ func modelError(model, region string, err error) error {
 	return fmt.Errorf("cannot invoke Bedrock model %q in %s: %w", model, region, mapError(err))
 }
 
+// Bedrock IDs can include a routing prefix or be embedded in a profile
+// ARN. An opaque application profile gives no evidence of a Claude model.
+func isClaude(model string) bool {
+	id := model[strings.LastIndexByte(model, '/')+1:]
+	return strings.HasPrefix(id, "anthropic.claude-") || strings.Contains(id, ".anthropic.claude-")
+}
+
 // additionalFields returns this provider's Body option as Bedrock's
 // additional model request fields. Bedrock takes provider settings in
 // the body, so a Headers option is an error rather than dropped.
@@ -135,7 +142,7 @@ func additionalFields(req *llm.ChatCompletionRequest) (document.Interface, error
 	}
 
 	body := opts.Body
-	if t := req.Thinking; t != nil && t.Enabled {
+	if t := req.Thinking; t != nil && t.Enabled && isClaude(req.Model) {
 		if _, exists := body["thinking"]; exists {
 			return nil, errors.New("cannot set thinking twice")
 		}
@@ -186,11 +193,23 @@ func buildInput(req *llm.ChatCompletionRequest) (*bedrockruntime.ConverseInput, 
 		return nil, fmt.Errorf("cannot convert messages: %w", err)
 	}
 
+	var (
+		effort   llm.Effort
+		sampling = true
+	)
+
+	if isClaude(req.Model) {
+		profile := claude.ProfileFor(req.Model)
+		effort = profile.Effort(req.Effort)
+		// Claude rejects sampling parameters with extended thinking.
+		sampling = profile.Sampling && (req.Thinking == nil || !req.Thinking.Enabled)
+	}
+
 	input := &bedrockruntime.ConverseInput{
 		ModelId:                      aws.String(req.Model),
 		Messages:                     messages,
 		System:                       system,
-		InferenceConfig:              buildInferenceConfig(req),
+		InferenceConfig:              buildInferenceConfig(req, sampling),
 		AdditionalModelRequestFields: fields,
 	}
 
@@ -203,7 +222,9 @@ func buildInput(req *llm.ChatCompletionRequest) (*bedrockruntime.ConverseInput, 
 
 	// Vetting agents use a schema to extract their assessment.
 	if f := req.ResponseFormat; f != nil && f.Type != llm.ResponseFormatText {
-		if f.Type != llm.ResponseFormatJSONSchema || f.JSONSchema == nil || !json.Valid(f.JSONSchema.Schema) {
+		var object map[string]json.RawMessage
+		if f.Type != llm.ResponseFormatJSONSchema || f.JSONSchema == nil ||
+			json.Unmarshal(f.JSONSchema.Schema, &object) != nil || object == nil {
 			return nil, errors.New("invalid JSON schema for Bedrock structured output")
 		}
 
@@ -224,7 +245,7 @@ func buildInput(req *llm.ChatCompletionRequest) (*bedrockruntime.ConverseInput, 
 		}
 	}
 
-	if effort := claude.ProfileFor(req.Model).Effort(req.Effort); effort != "" {
+	if effort != "" {
 		if input.OutputConfig == nil {
 			input.OutputConfig = &types.OutputConfig{}
 		}
@@ -235,7 +256,7 @@ func buildInput(req *llm.ChatCompletionRequest) (*bedrockruntime.ConverseInput, 
 	return input, nil
 }
 
-func buildInferenceConfig(req *llm.ChatCompletionRequest) *types.InferenceConfiguration {
+func buildInferenceConfig(req *llm.ChatCompletionRequest, sampling bool) *types.InferenceConfiguration {
 	cfg := &types.InferenceConfiguration{}
 
 	if req.MaxTokens != nil {
@@ -243,8 +264,6 @@ func buildInferenceConfig(req *llm.ChatCompletionRequest) *types.InferenceConfig
 		cfg.MaxTokens = &v
 	}
 
-	// Claude rejects sampling parameters with extended thinking.
-	sampling := claude.ProfileFor(req.Model).Sampling && (req.Thinking == nil || !req.Thinking.Enabled)
 	if req.Temperature != nil && sampling {
 		v := float32(*req.Temperature)
 		cfg.Temperature = &v

@@ -2,10 +2,10 @@
 # This file provides a template for production deployment.
 # Copy this file to values-production.yaml and customize it for your environment.
 
-# Use specific version tag
+# Use the version pinned by Chart.yaml. Set tag to override it.
 image:
   repository: artifact.probo.inc/probo/probo
-  tag: "v0.384.0"
+  tag: ""
   pullPolicy: IfNotPresent
 
 # Scale for high availability
@@ -243,7 +243,8 @@ probo:
   #   baseUrl: ""
 
   # Amazon Bedrock with the pod's IAM identity. Clear openai.apiKey above
-  # when using only Bedrock. The example profile routes across US regions.
+  # when using only Bedrock. Disable Slackbot below or set its provider
+  # to "bedrock" and modelName to the profile. This example uses US regions.
   # bedrock:
   #   enabled: true
   #   region: "us-east-1"

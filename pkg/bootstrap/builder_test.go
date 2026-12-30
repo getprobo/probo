@@ -641,6 +641,56 @@ func TestBuilder_BedrockRequiresOptInAndModel(t *testing.T) {
 	require.ErrorContains(t, err, "PROBOD_AGENT_DEFAULT_MODEL_NAME")
 }
 
+func TestBuilder_BedrockAgentOverrides(t *testing.T) {
+	t.Parallel()
+
+	const model = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+	env := requiredEnv()
+	env["PROBOD_OPENAI_API_KEY"] = "test-key"
+	env["PROBOD_AGENT_THIRD_PARTY_VETTER_PROVIDER"] = "bedrock"
+	env["PROBOD_AGENT_THIRD_PARTY_VETTER_MODEL_NAME"] = model
+	build := func() (*probodconfig.FullConfig, error) {
+		return NewBuilder(NewResolver(mockEnv(env))).Build()
+	}
+
+	_, err := build()
+	require.ErrorContains(t, err, "PROBOD_BEDROCK_ENABLED")
+
+	env["PROBOD_BEDROCK_ENABLED"] = "true"
+	env["PROBOD_BEDROCK_REGION"] = "us-east-1"
+	cfg, err := build()
+	require.NoError(t, err)
+	assert.Equal(t, "openai", cfg.Probod.Agents.Default.Provider)
+	assert.Equal(t, model, cfg.Probod.Agents.ThirdPartyVetter.ModelName)
+
+	delete(env, "PROBOD_AGENT_THIRD_PARTY_VETTER_MODEL_NAME")
+
+	_, err = build()
+	require.ErrorContains(t, err, "PROBOD_AGENT_THIRD_PARTY_VETTER_MODEL_NAME")
+
+	env["PROBOD_AGENT_DEFAULT_PROVIDER"] = "bedrock"
+	env["PROBOD_AGENT_DEFAULT_MODEL_NAME"] = model
+	env["PROBOD_AGENT_EVIDENCE_DESCRIBER_PROVIDER"] = "openai"
+	_, err = build()
+	require.ErrorContains(t, err, "PROBOD_AGENT_EVIDENCE_DESCRIBER_MODEL_NAME")
+
+	env["PROBOD_AGENT_EVIDENCE_DESCRIBER_MODEL_NAME"] = "gpt-6.2-sol"
+	// Disabled agents do not need models.
+	env["PROBOD_AGENT_SLACKBOT_PROVIDER"] = "openai"
+	env["PROBOD_AGENT_TRACKER_ENRICHMENT_PROVIDER"] = "openai"
+	cfg, err = build()
+	require.NoError(t, err)
+
+	agents := cfg.Probod.Agents
+	assert.Equal(t, model, agents.ResolveAgent(agents.ThirdPartyVetter).ModelName)
+	assert.Equal(t, "gpt-6.2-sol", agents.ResolveAgent(agents.EvidenceDescriber).ModelName)
+
+	env["PROBOD_AGENT_TRACKER_MAPPING_PROVIDER"] = "bedrock"
+	_, err = build()
+	require.ErrorContains(t, err, "PROBOD_AGENT_TRACKER_ENRICHMENT_MODEL_NAME")
+}
+
 func TestBuilder_Build_CustomValues(t *testing.T) {
 	env := requiredEnv()
 	// Unit

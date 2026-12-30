@@ -199,14 +199,14 @@ func (c AgentToolsConfig) IsZero() bool {
 	return c.FirecrawlAPIKey == ""
 }
 
-// ResolveAgent returns a fully populated LLMAgentConfig by filling in
-// zero-valued fields from the default config.
+// ResolveAgent fills in zero-valued fields from the default config.
+// Model names belong to a provider, so an override needs its own model.
 func (c *AgentsConfig) ResolveAgent(agent LLMAgentConfig) LLMAgentConfig {
 	if agent.Provider == "" {
 		agent.Provider = c.Default.Provider
 	}
 
-	if agent.ModelName == "" {
+	if agent.ModelName == "" && agent.Provider == c.Default.Provider {
 		agent.ModelName = c.Default.ModelName
 	}
 

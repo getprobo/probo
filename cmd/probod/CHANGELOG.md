@@ -12,10 +12,17 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - `DEVICE_MANAGER` membership role, with console shell access and the same
   ITAM permissions as an admin, so owners can delegate device management
   without granting the rest of the console
-- Set `PROBOD_BEDROCK_ENABLED=true` in `probod-bootstrap` to use the
-  server's AWS identity for agent tools, evidence descriptions and
-  structured third-party assessments. The Bedrock region and optional
-  VPC endpoint can differ from object storage.
+
+## [0.384.3] - 2026-12-30
+
+### Added
+
+- Agents can use the server's AWS identity for Amazon Bedrock, including
+  evidence files and structured third-party assessments. To select it
+  in `probod-bootstrap`, set `PROBOD_BEDROCK_ENABLED=true`,
+  `PROBOD_AGENT_DEFAULT_PROVIDER=bedrock` and
+  `PROBOD_AGENT_DEFAULT_MODEL_NAME` to a model ID or inference profile.
+  The region and optional VPC endpoint can differ from object storage
 
 ## [0.383.0] - 2026-12-29
 

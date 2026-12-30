@@ -183,7 +183,8 @@ func TestProvider_ToolTurn(t *testing.T) {
 									}
 									assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
 
-									if len(body.Messages) >= 3 {
+									if assert.Len(t, body.Messages, 3) {
+										assert.JSONEq(t, `{"role":"user","content":[{"text":"Lookup"}]}`, string(body.Messages[0]))
 										assert.JSONEq(t, `{"role":"assistant","content":[
 										    {"toolUse":{"toolUseId":"one","name":"lookup","input":{"city":"Boston"}}},
 										    {"toolUse":{"toolUseId":"two","name":"lookup","input":{"city":"Paris"}}}
@@ -192,8 +193,6 @@ func TestProvider_ToolTurn(t *testing.T) {
 										    {"toolResult":{"toolUseId":"one","content":[{"text":"Boston"}]}},
 										    {"toolResult":{"toolUseId":"two","content":[{"text":"Paris"}]}}
 										]}`, string(body.Messages[2]))
-									} else {
-										t.Error("missing tool results")
 									}
 								}
 
