@@ -28,7 +28,7 @@ import (
 )
 
 func NewTaskComment(c *coredata.TaskComment) (*TaskComment, error) {
-	content, err := taskRichTextToMarkdown(c.Content)
+	content, err := richTextToMarkdown(c.Content)
 	if err != nil {
 		return nil, fmt.Errorf("cannot convert task comment content to markdown: %w", err)
 	}

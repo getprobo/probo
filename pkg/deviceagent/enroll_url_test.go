@@ -27,6 +27,33 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestProboURLHost(t *testing.T) {
+	t.Parallel()
+
+	t.Run("enroll host", func(t *testing.T) {
+		t.Parallel()
+
+		host, ok := ProboURLHost("probo://enroll?server=https%3A%2F%2Fus.probo.com&token=secret-token")
+		require.True(t, ok)
+		assert.Equal(t, "enroll", host)
+	})
+
+	t.Run("resource host", func(t *testing.T) {
+		t.Parallel()
+
+		host, ok := ProboURLHost("probo://AbCdEfGhIjKlMnOpQrStUvWxYz012345")
+		require.True(t, ok)
+		assert.Equal(t, "AbCdEfGhIjKlMnOpQrStUvWxYz012345", host)
+	})
+
+	t.Run("other scheme", func(t *testing.T) {
+		t.Parallel()
+
+		_, ok := ProboURLHost("https://example.com/enroll")
+		assert.False(t, ok)
+	})
+}
+
 func TestParseEnrollURL(t *testing.T) {
 	t.Parallel()
 

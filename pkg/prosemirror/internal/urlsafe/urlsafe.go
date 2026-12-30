@@ -55,7 +55,7 @@ func LinkHref(href string) string {
 
 	if u.Scheme != "" {
 		switch strings.ToLower(u.Scheme) {
-		case "http", "https", "mailto", "tel":
+		case "http", "https", "mailto", "tel", "probo":
 			return href
 		default:
 			return "#"

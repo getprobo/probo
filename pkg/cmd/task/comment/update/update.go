@@ -121,7 +121,7 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&flagContent, "content", "", "Comment content as markdown or ProseMirror JSON. Images and links to /api/files/v1/{id} are kept. Mention a membership profile with @[Full Name](profile_id)")
+	cmd.Flags().StringVar(&flagContent, "content", "", "Comment content as markdown or ProseMirror JSON. Images and links to probo://{id} are kept. Mention a membership profile with @[Full Name](probo://profile_id)")
 
 	return cmd
 }

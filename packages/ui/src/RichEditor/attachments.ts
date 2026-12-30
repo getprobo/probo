@@ -59,7 +59,7 @@ const privateFilePathPrefix = "/api/files/v1/";
 const attachmentPathPrefix = "/api/files/v1/attachments/";
 
 export function attachmentPath(fileId: string) {
-  return `${privateFilePathPrefix}${encodeURIComponent(fileId)}`;
+  return `${window.location.origin}${privateFilePathPrefix}${encodeURIComponent(fileId)}`;
 }
 
 export function fileIDFromAttachmentURL(src: string | null | undefined) {

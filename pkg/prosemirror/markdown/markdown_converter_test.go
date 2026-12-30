@@ -295,6 +295,7 @@ func TestParseMarkdown_LinkSanitizesDangerousHrefs(t *testing.T) {
 		{name: "data html", markdown: `[x](data:text/html,<script>alert(1)</script>)`, wantHref: `#`},
 		{name: "protocol-relative", markdown: `[x](//evil.example/phish)`, wantHref: `#`},
 		{name: "https preserved", markdown: `[x](https://example.com/y)`, wantHref: `https://example.com/y`},
+		{name: "probo preserved", markdown: `[x](probo://AbCdEfGhIjKlMnOpQrStUvWxYz012345)`, wantHref: `probo://AbCdEfGhIjKlMnOpQrStUvWxYz012345`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -443,7 +444,7 @@ func TestParseMarkdown_ImageWidthRoundTrip(t *testing.T) {
 
 	rendered, err := richtext.DocumentMarkdown.Render(doc)
 	require.NoError(t, err)
-	assert.Equal(t, `<img src="/api/files/v1/`+fileID+`" alt="diagram" width="50%">`+"\n", rendered)
+	assert.Equal(t, `<img src="probo://`+fileID+`" alt="diagram" width="50%">`+"\n", rendered)
 }
 
 func TestParseMarkdown_ImageFormattedAltText(t *testing.T) {

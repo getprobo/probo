@@ -29,7 +29,7 @@ import (
 )
 
 func NewTask(t *coredata.Task, internalControlIDs []gid.GID) *Task {
-	content, err := taskRichTextToMarkdown(t.Content)
+	content, err := richTextToMarkdown(t.Content)
 	if err != nil {
 		panic(fmt.Errorf("cannot convert task content to markdown: %w", err))
 	}

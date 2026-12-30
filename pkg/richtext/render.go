@@ -28,17 +28,12 @@ import (
 )
 
 var (
-	// DocumentHTML renders DocumentSchema nodes to HTML.
-	DocumentHTML = html.NewRenderer(
-		DocumentSchema,
-		append(html.Nodes(), append(attachment.HTMLNodes(), mention.HTMLNodes()...)...),
-		html.Marks(),
-	)
+	documentMarkdownHTML = newDocumentHTML("")
 
 	// DocumentMarkdown renders DocumentSchema nodes to Markdown.
 	DocumentMarkdown = markdown.NewRenderer(
 		DocumentSchema,
-		DocumentHTML,
+		documentMarkdownHTML,
 		append(markdown.Nodes(), append(attachment.MarkdownNodes(), mention.MarkdownNodes()...)...),
 		markdown.Marks(),
 	)
@@ -57,13 +52,18 @@ var (
 		append(markdown.Nodes(), mention.MarkdownNodes()...),
 		markdown.Marks(),
 	)
-
-	// TaskMarkdown renders task and task-comment nodes to Markdown, keeping
-	// profile mention IDs so MCP read/write round trips preserve mentions.
-	TaskMarkdown = markdown.NewRenderer(
-		DocumentSchema,
-		DocumentHTML,
-		append(markdown.Nodes(), append(attachment.MarkdownNodes(), mention.MarkdownNodesWithIDs()...)...),
-		markdown.Marks(),
-	)
 )
+
+// DocumentHTML renders DocumentSchema nodes to HTML. File and image URLs are
+// absolute when baseURL is set.
+func DocumentHTML(baseURL string) *html.Renderer {
+	return newDocumentHTML(baseURL)
+}
+
+func newDocumentHTML(baseURL string) *html.Renderer {
+	return html.NewRenderer(
+		DocumentSchema,
+		append(html.Nodes(), append(attachment.HTMLNodes(baseURL), mention.HTMLNodes()...)...),
+		html.Marks(),
+	)
+}

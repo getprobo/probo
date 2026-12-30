@@ -38,7 +38,7 @@ func TestMCP_TaskMention_RoundTrip(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 	profileID := member.GetProfileID().String()
-	mention := fmt.Sprintf("@[Member](%s)", profileID)
+	mention := fmt.Sprintf("@[Member](probo://%s)", profileID)
 
 	var addResult struct {
 		Task struct {
@@ -109,7 +109,7 @@ func TestMCP_TaskCommentMention_RoundTrip(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	taskID := factory.NewTaskWithoutInternalControl(owner).Create()
 	profileID := member.GetProfileID().String()
-	mention := fmt.Sprintf("[@Member](%s)", profileID)
+	mention := fmt.Sprintf("[@Member](probo://%s)", profileID)
 
 	var addResult struct {
 		TaskComment struct {
@@ -122,7 +122,7 @@ func TestMCP_TaskCommentMention_RoundTrip(t *testing.T) {
 		"content": "Ping " + mention,
 	}, &addResult)
 	require.NotEmpty(t, addResult.TaskComment.ID)
-	assert.Equal(t, "Ping @[Member]("+profileID+")\n", addResult.TaskComment.Content)
+	assert.Equal(t, "Ping @[Member](probo://"+profileID+")\n", addResult.TaskComment.Content)
 
 	var getResult struct {
 		TaskComment struct {
@@ -132,7 +132,7 @@ func TestMCP_TaskCommentMention_RoundTrip(t *testing.T) {
 	mc.CallToolInto("getTaskComment", map[string]any{
 		"id": addResult.TaskComment.ID,
 	}, &getResult)
-	assert.Equal(t, "Ping @[Member]("+profileID+")\n", getResult.TaskComment.Content)
+	assert.Equal(t, "Ping @[Member](probo://"+profileID+")\n", getResult.TaskComment.Content)
 
 	var listResult struct {
 		TaskComments []struct {
@@ -145,7 +145,7 @@ func TestMCP_TaskCommentMention_RoundTrip(t *testing.T) {
 	}, &listResult)
 	require.NotEmpty(t, listResult.TaskComments)
 	assert.Equal(t, addResult.TaskComment.ID, listResult.TaskComments[0].ID)
-	assert.Equal(t, "Ping @[Member]("+profileID+")\n", listResult.TaskComments[0].Content)
+	assert.Equal(t, "Ping @[Member](probo://"+profileID+")\n", listResult.TaskComments[0].Content)
 
 	var updateResult struct {
 		TaskComment struct {
@@ -156,7 +156,7 @@ func TestMCP_TaskCommentMention_RoundTrip(t *testing.T) {
 		"id":      addResult.TaskComment.ID,
 		"content": getResult.TaskComment.Content,
 	}, &updateResult)
-	assert.Equal(t, "Ping @[Member]("+profileID+")\n", updateResult.TaskComment.Content)
+	assert.Equal(t, "Ping @[Member](probo://"+profileID+")\n", updateResult.TaskComment.Content)
 
 	assert.Equal(t, 1, mcpTaskMentionNotificationCount(t, member, taskID))
 }
@@ -168,7 +168,7 @@ func TestMCP_TaskMention_RejectsNonMember(t *testing.T) {
 	outsider := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
-	mention := fmt.Sprintf("@[Outsider](%s)", outsider.GetProfileID().String())
+	mention := fmt.Sprintf("@[Outsider](probo://%s)", outsider.GetProfileID().String())
 
 	errText := mc.CallToolExpectToolError("addTask", map[string]any{
 		"organization_id": orgID,

@@ -51,7 +51,8 @@ func FormatRichText(content string) (string, error) {
 
 // CLIContent stores editor text. Valid ProseMirror document JSON is kept.
 // Plain text keeps one paragraph per line. Markdown, including headings,
-// lists, and links to /api/files/v1/{id}, is parsed as markdown.
+// lists, links to probo://{id}, and mentions as
+// @[Full Name](probo://profile_id), is parsed as markdown.
 func CLIContent(text string) (string, error) {
 	trimmed := strings.TrimSpace(text)
 	if strings.HasPrefix(trimmed, "{") && richtext.DocumentSchema.ValidateJSON(text) == nil {

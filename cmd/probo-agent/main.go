@@ -75,6 +75,10 @@ func main() {
 	}
 
 	if len(os.Args) == 2 {
+		if host, ok := deviceagent.ProboURLHost(os.Args[1]); ok && host != "enroll" {
+			os.Exit(0)
+		}
+
 		if _, _, err := deviceagent.ParseEnrollURL(os.Args[1]); err == nil {
 			os.Args = []string{os.Args[0], "enroll-url", os.Args[1]}
 		}

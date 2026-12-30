@@ -162,7 +162,7 @@ func isPartialLinearEmbed(err error) bool {
 	return errors.As(err, &partial)
 }
 
-// embedLinearFiles replaces stored file URLs in markdown with Linear asset
+// embedLinearFiles replaces stored file hrefs in markdown with Linear asset
 // URLs. known maps a file id to an asset URL already stored for this task.
 // The returned map includes known entries plus any file uploaded by this call.
 // changed reports that the map gained an entry.
@@ -220,9 +220,9 @@ func (s *Service) embedLinearFiles(
 		}
 
 		files[fileID] = assetURL
-		path := attachment.Path(fileID)
 
-		if path == "" || !strings.Contains(remote, path) {
+		replaced, ok := replaceFileHrefs(remote, fileID, assetURL)
+		if !ok {
 			missing := fmt.Errorf("cannot embed attachment %q: missing from markdown", fileID)
 			embedErr = errors.Join(embedErr, missing)
 			s.warnLinearAttachment(ctx, fileID, missing)
@@ -230,7 +230,7 @@ func (s *Service) embedLinearFiles(
 			continue
 		}
 
-		remote = strings.ReplaceAll(remote, path, assetURL)
+		remote = replaced
 	}
 
 	if embedErr != nil {
@@ -238,6 +238,21 @@ func (s *Service) embedLinearFiles(
 	}
 
 	return remote, files, changed, nil
+}
+
+func replaceFileHrefs(markdown, fileID, assetURL string) (string, bool) {
+	replaced := false
+
+	for _, href := range []string{attachment.MarkdownHref(fileID), attachment.Path(fileID)} {
+		if href == "" || !strings.Contains(markdown, href) {
+			continue
+		}
+
+		markdown = strings.ReplaceAll(markdown, href, assetURL)
+		replaced = true
+	}
+
+	return markdown, replaced
 }
 
 func (s *Service) warnLinearAttachment(ctx context.Context, fileID string, err error) {

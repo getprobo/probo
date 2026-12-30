@@ -23,10 +23,10 @@ package mention
 import (
 	"fmt"
 
-	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/prosemirror/markdown"
+	"go.probo.inc/probo/pkg/richtext/probohref"
 )
 
 type markdownRenderer struct{}
@@ -44,38 +44,8 @@ func (markdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) error {
 
 	w.EnsurePrefix()
 
-	if err := w.WriteByte('@'); err != nil {
-		return fmt.Errorf("cannot write mention node: %w", err)
-	}
-
-	w.WriteEscaped(attrs.Label)
-
-	return nil
-}
-
-// MarkdownNodes returns Markdown renderers for mention nodes.
-func MarkdownNodes() []markdown.NodeRenderer {
-	return []markdown.NodeRenderer{MarkdownNode()}
-}
-
-type markdownIDRenderer struct{}
-
-// MarkdownNodeWithIDs returns a Markdown renderer that keeps the mention
-// target so ParseMarkdown can restore the mention node.
-func MarkdownNodeWithIDs() markdown.NodeRenderer { return markdownIDRenderer{} }
-
-func (markdownIDRenderer) Node() prosemirror.NodeType { return prosemirror.NodeMention }
-
-func (markdownIDRenderer) Render(w *markdown.Writer, n prosemirror.Node) error {
-	attrs, err := n.MentionAttrs()
-	if err != nil {
-		return fmt.Errorf("cannot render mention node: %w", err)
-	}
-
-	w.EnsurePrefix()
-
 	id, err := gid.ParseGID(attrs.ID)
-	if err != nil || id.EntityType() != coredata.MembershipProfileEntityType {
+	if err != nil {
 		if err := w.WriteByte('@'); err != nil {
 			return fmt.Errorf("cannot write mention node: %w", err)
 		}
@@ -88,7 +58,7 @@ func (markdownIDRenderer) Render(w *markdown.Writer, n prosemirror.Node) error {
 	w.WriteString("@[")
 	w.WriteLinkText(attrs.Label)
 	w.WriteString("](")
-	w.WriteString(id.String())
+	w.WriteString(probohref.URL(id))
 
 	if err := w.WriteByte(')'); err != nil {
 		return fmt.Errorf("cannot write mention node: %w", err)
@@ -97,7 +67,7 @@ func (markdownIDRenderer) Render(w *markdown.Writer, n prosemirror.Node) error {
 	return nil
 }
 
-// MarkdownNodesWithIDs returns Markdown renderers that emit mention profile IDs.
-func MarkdownNodesWithIDs() []markdown.NodeRenderer {
-	return []markdown.NodeRenderer{MarkdownNodeWithIDs()}
+// MarkdownNodes returns Markdown renderers for mention nodes.
+func MarkdownNodes() []markdown.NodeRenderer {
+	return []markdown.NodeRenderer{MarkdownNode()}
 }

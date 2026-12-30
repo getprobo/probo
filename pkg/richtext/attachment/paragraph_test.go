@@ -64,6 +64,34 @@ func TestAttachmentFromParagraph_IgnoresSurroundingSpace(t *testing.T) {
 	assert.Equal(t, fileID, attrs.FileID)
 }
 
+func TestAttachmentFromParagraph_AcceptsProboHref(t *testing.T) {
+	t.Parallel()
+
+	fileID := gid.New(gid.TenantID{}, 25).String()
+	href, err := json.Marshal(prosemirror.LinkAttrs{Href: attachment.MarkdownHref(fileID)})
+	require.NoError(t, err)
+
+	paragraph := prosemirror.Node{
+		Type: prosemirror.NodeParagraph,
+		Content: []prosemirror.Node{
+			{
+				Type: prosemirror.NodeText,
+				Text: "policy.pdf",
+				Marks: []prosemirror.Mark{
+					{Type: prosemirror.MarkLink, Attrs: href},
+				},
+			},
+		},
+	}
+
+	file, ok := attachment.AttachmentFromParagraph(paragraph)
+	require.True(t, ok)
+
+	attrs, err := file.FileAttrs()
+	require.NoError(t, err)
+	assert.Equal(t, fileID, attrs.FileID)
+}
+
 func TestAttachmentFromParagraph_RejectsPartialLinkText(t *testing.T) {
 	t.Parallel()
 

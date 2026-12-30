@@ -21,21 +21,28 @@
 package mention
 
 import (
-	"encoding/json"
 	"strings"
 
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/prosemirror/markdown"
+	"go.probo.inc/probo/pkg/richtext/probohref"
 )
 
-type importRule struct{}
+type (
+	importRule struct{}
 
-// ImportRule returns a markdown import rule that rewrites @[Label](profile_id)
-// and [@Label](profile_id) links targeting membership-profile GIDs into mention
-// nodes. Links with formatting, a hard break, or an image within the label are
-// left as links.
+	// linkID identifies one markdown link. The converter shares one Attrs slice
+	// across the text nodes of a link, so two links with the same href still have
+	// distinct identities.
+	linkID *byte
+)
+
+// ImportRule returns a markdown import rule that rewrites
+// @[Label](probo://profile_id) and [@Label](probo://profile_id) links targeting
+// membership-profile GIDs into mention nodes. Links with formatting, a hard
+// break, or an image within the label are left as links.
 func ImportRule() markdown.Rule {
 	return importRule{}
 }
@@ -47,24 +54,34 @@ func (importRule) Rewrite(n *prosemirror.Node) {
 		return
 	}
 
-	sizes := make(map[*byte]int)
-
-	prosemirror.Walk(n, func(node *prosemirror.Node) bool {
-		if link, ok := linkMark(*node); ok {
-			sizes[linkKey(link)]++
-		}
-
-		return true
-	})
-
-	if len(sizes) > 0 {
-		rewriteLinks(n, sizes)
+	sizes := linkTextCounts(n)
+	if len(sizes) == 0 {
+		return
 	}
+
+	rewriteLinks(n, sizes)
+}
+
+func linkTextCounts(n *prosemirror.Node) map[linkID]int {
+	sizes := make(map[linkID]int)
+
+	prosemirror.Walk(
+		n,
+		func(node *prosemirror.Node) bool {
+			if link, ok := linkMark(*node); ok {
+				sizes[idOf(link)]++
+			}
+
+			return true
+		},
+	)
+
+	return sizes
 }
 
 // rewriteLinks converts the links under n. sizes holds the number of text nodes
 // of each link in the document.
-func rewriteLinks(n *prosemirror.Node, sizes map[*byte]int) {
+func rewriteLinks(n *prosemirror.Node, sizes map[linkID]int) {
 	if len(n.Content) == 0 {
 		return
 	}
@@ -87,7 +104,7 @@ func rewriteLinks(n *prosemirror.Node, sizes map[*byte]int) {
 		}
 
 		nodes := n.Content[i:end]
-		if len(nodes) == sizes[linkKey(link)] {
+		if len(nodes) == sizes[idOf(link)] {
 			out = appendLink(out, nodes, link)
 		} else {
 			out = append(out, nodes...)
@@ -101,7 +118,11 @@ func rewriteLinks(n *prosemirror.Node, sizes map[*byte]int) {
 
 // appendLink appends the text nodes of one link to out, as a mention when they
 // form one.
-func appendLink(out []prosemirror.Node, nodes []prosemirror.Node, link prosemirror.Mark) []prosemirror.Node {
+func appendLink(
+	out []prosemirror.Node,
+	nodes []prosemirror.Node,
+	link prosemirror.Mark,
+) []prosemirror.Node {
 	id, ok := profileID(link)
 	if !ok {
 		return append(out, nodes...)
@@ -112,12 +133,13 @@ func appendLink(out []prosemirror.Node, nodes []prosemirror.Node, link prosemirr
 		return append(out, nodes...)
 	}
 
-	if after, ok := strings.CutPrefix(label, "@"); ok {
-		if mentionNode, ok := newMentionNode(id, after); ok {
-			return append(out, mentionNode)
+	if after, found := strings.CutPrefix(label, "@"); found {
+		mentionNode, ok := newMentionNode(id, after)
+		if !ok {
+			return append(out, nodes...)
 		}
 
-		return append(out, nodes...)
+		return append(out, mentionNode)
 	}
 
 	if len(out) == 0 || !endsWithAt(out[len(out)-1]) {
@@ -144,9 +166,9 @@ func linkMark(n prosemirror.Node) (prosemirror.Mark, bool) {
 		return prosemirror.Mark{}, false
 	}
 
-	for _, m := range n.Marks {
-		if m.Type == prosemirror.MarkLink && len(m.Attrs) > 0 {
-			return m, true
+	for _, mark := range n.Marks {
+		if mark.Type == prosemirror.MarkLink && len(mark.Attrs) > 0 {
+			return mark, true
 		}
 	}
 
@@ -154,15 +176,12 @@ func linkMark(n prosemirror.Node) (prosemirror.Mark, bool) {
 }
 
 func hasLink(n prosemirror.Node, link prosemirror.Mark) bool {
-	m, ok := linkMark(n)
+	mark, ok := linkMark(n)
 
-	return ok && linkKey(m) == linkKey(link)
+	return ok && idOf(mark) == idOf(link)
 }
 
-// linkKey identifies the source link of a mark. The converter shares one Attrs
-// slice between the text nodes of a link, so its address tells apart links with
-// equal attributes.
-func linkKey(link prosemirror.Mark) *byte {
+func idOf(link prosemirror.Mark) linkID {
 	return &link.Attrs[0]
 }
 
@@ -172,8 +191,8 @@ func profileID(link prosemirror.Mark) (gid.GID, bool) {
 		return gid.Nil, false
 	}
 
-	id, err := gid.ParseGID(strings.TrimSpace(attrs.Href))
-	if err != nil || id.EntityType() != coredata.MembershipProfileEntityType {
+	id, ok := probohref.Parse(attrs.Href)
+	if !ok || id.EntityType() != coredata.MembershipProfileEntityType {
 		return gid.Nil, false
 	}
 
@@ -188,7 +207,7 @@ func plainLabel(nodes []prosemirror.Node) (string, bool) {
 	for _, n := range nodes {
 		// Marks are ordered outermost first, so marks after the link are
 		// inside its label.
-		if n.Marks[len(n.Marks)-1].Type != prosemirror.MarkLink {
+		if len(n.Marks) == 0 || n.Marks[len(n.Marks)-1].Type != prosemirror.MarkLink {
 			return "", false
 		}
 
@@ -204,8 +223,8 @@ func endsWithAt(n prosemirror.Node) bool {
 		return false
 	}
 
-	for _, m := range n.Marks {
-		if m.Type == prosemirror.MarkCode || m.Type == prosemirror.MarkLink {
+	for _, mark := range n.Marks {
+		if mark.Type == prosemirror.MarkCode || mark.Type == prosemirror.MarkLink {
 			return false
 		}
 	}
@@ -219,18 +238,15 @@ func newMentionNode(id gid.GID, rawLabel string) (prosemirror.Node, bool) {
 		return prosemirror.Node{}, false
 	}
 
-	raw, err := json.Marshal(
+	n := prosemirror.Node{Type: prosemirror.NodeMention}
+	if err := n.SetAttrs(
 		prosemirror.MentionAttrs{
 			ID:    id.String(),
 			Label: label,
 		},
-	)
-	if err != nil {
+	); err != nil {
 		return prosemirror.Node{}, false
 	}
 
-	return prosemirror.Node{
-		Type:  prosemirror.NodeMention,
-		Attrs: raw,
-	}, true
+	return n, true
 }

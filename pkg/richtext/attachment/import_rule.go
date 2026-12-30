@@ -28,7 +28,7 @@ import (
 type importRule struct{}
 
 // ImportRule returns a markdown import rule that rewrites uploaded file URLs
-// into image FileID attrs and standalone file blocks.
+// and probo:// file hrefs into image FileID attrs and standalone file blocks.
 func ImportRule() markdown.Rule {
 	return importRule{}
 }

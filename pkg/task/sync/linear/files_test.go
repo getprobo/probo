@@ -109,7 +109,7 @@ func TestEmbedLinearFiles_UploadsAndRestoresFileID(t *testing.T) {
 
 	markdown, err := ContentToMarkdown(content)
 	require.NoError(t, err)
-	require.Contains(t, markdown, attachment.Path(fileID.String()))
+	require.Contains(t, markdown, attachment.MarkdownHref(fileID.String()))
 
 	var (
 		srv        *httptest.Server
@@ -201,6 +201,7 @@ func TestEmbedLinearFiles_UploadsAndRestoresFileID(t *testing.T) {
 	assert.Equal(t, "diagram.png", name)
 	assert.Equal(t, "image/png", mime)
 	assert.Contains(t, remote, "https://uploads.linear.app/file/diagram")
+	assert.NotContains(t, remote, attachment.MarkdownHref(fileID.String()))
 	assert.NotContains(t, remote, attachment.Path(fileID.String()))
 	assert.Equal(t, "https://uploads.linear.app/file/diagram", files[fileID.String()])
 
@@ -333,9 +334,9 @@ func TestEmbedLinearFiles_KeepsTextWhenOneAttachmentFails(t *testing.T) {
 
 	goodID := gid.New(gid.NewTenantID(), coredata.FileEntityType)
 	badID := gid.New(gid.NewTenantID(), coredata.FileEntityType)
-	goodPath := attachment.Path(goodID.String())
-	badPath := attachment.Path(badID.String())
-	content, err := MarkdownToContent("![diagram](" + goodPath + ")\n\n![other](" + badPath + ")")
+	goodHref := attachment.MarkdownHref(goodID.String())
+	badHref := attachment.MarkdownHref(badID.String())
+	content, err := MarkdownToContent("![diagram](" + goodHref + ")\n\n![other](" + badHref + ")")
 	require.NoError(t, err)
 
 	markdown, err := ContentToMarkdown(content)
@@ -360,8 +361,8 @@ func TestEmbedLinearFiles_KeepsTextWhenOneAttachmentFails(t *testing.T) {
 	assert.ErrorContains(t, err, badID.String())
 	assert.False(t, changed)
 	assert.Contains(t, remote, assetURL)
-	assert.Contains(t, remote, badPath)
-	assert.NotContains(t, remote, goodPath)
+	assert.Contains(t, remote, badHref)
+	assert.NotContains(t, remote, goodHref)
 	assert.Equal(t, assetURL, files[goodID.String()])
 	assert.Empty(t, files[badID.String()])
 }
@@ -371,9 +372,9 @@ func TestEmbedLinearFiles_UploadsOneFileWhenAnotherFails(t *testing.T) {
 
 	goodID := gid.New(gid.NewTenantID(), coredata.FileEntityType)
 	badID := gid.New(gid.NewTenantID(), coredata.FileEntityType)
-	goodPath := attachment.Path(goodID.String())
-	badPath := attachment.Path(badID.String())
-	content, err := MarkdownToContent("![diagram](" + goodPath + ")\n\n![other](" + badPath + ")")
+	goodHref := attachment.MarkdownHref(goodID.String())
+	badHref := attachment.MarkdownHref(badID.String())
+	content, err := MarkdownToContent("![diagram](" + goodHref + ")\n\n![other](" + badHref + ")")
 	require.NoError(t, err)
 
 	markdown, err := ContentToMarkdown(content)
@@ -433,8 +434,8 @@ func TestEmbedLinearFiles_UploadsOneFileWhenAnotherFails(t *testing.T) {
 	assert.Equal(t, assetURL, files[goodID.String()])
 	assert.Empty(t, files[badID.String()])
 	assert.Contains(t, remote, assetURL)
-	assert.Contains(t, remote, badPath)
-	assert.NotContains(t, remote, goodPath)
+	assert.Contains(t, remote, badHref)
+	assert.NotContains(t, remote, goodHref)
 }
 
 func TestMergeAttachments_KeepsAppActor(t *testing.T) {

@@ -95,7 +95,7 @@ func TestRewriteInboundMentionNodes_ProfileURLBecomesMention(t *testing.T) {
 
 		markdown, err := ContentToMarkdown(content)
 		require.NoError(t, err)
-		assert.Contains(t, markdown, "@Jane Doe")
+		assert.Contains(t, markdown, "@[Jane Doe](probo://"+profileID.String()+")")
 		assert.NotContains(t, markdown, "linear.app")
 	})
 
@@ -112,7 +112,7 @@ func TestRewriteInboundMentionNodes_ProfileURLBecomesMention(t *testing.T) {
 
 		markdown, err := ContentToMarkdown(content)
 		require.NoError(t, err)
-		assert.Contains(t, markdown, "@Jane Doe")
+		assert.Contains(t, markdown, "@[Jane Doe](probo://"+profileID.String()+")")
 		assert.NotContains(t, markdown, "linear.app")
 	})
 
@@ -193,11 +193,11 @@ func TestRewriteOutboundMentionNodes(t *testing.T) {
 		assert.NotContains(t, markdown, "@Jane Doe")
 	})
 
-	t.Run("unresolved mention stays plain", func(t *testing.T) {
+	t.Run("unresolved mention keeps the profile id", func(t *testing.T) {
 		t.Parallel()
 
 		markdown := outboundMentionMarkdown(t, content, "")
-		assert.Contains(t, markdown, "@Jane Doe")
+		assert.Contains(t, markdown, "@[Jane Doe](probo://"+profileID.String()+")")
 		assert.NotContains(t, markdown, "linear.app")
 	})
 }

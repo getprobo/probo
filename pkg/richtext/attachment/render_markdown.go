@@ -45,7 +45,7 @@ func (imageMarkdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) erro
 
 	if attrs.Width != nil {
 		w.WriteString("<img")
-		w.WriteAttr("src", imageSrc(attrs))
+		w.WriteAttr("src", imageMarkdownSrc(attrs))
 
 		if attrs.Alt != nil {
 			w.WriteAttr("alt", *attrs.Alt)
@@ -71,7 +71,7 @@ func (imageMarkdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) erro
 	}
 
 	w.WriteString("](")
-	w.WriteString(imageSrc(attrs))
+	w.WriteString(imageMarkdownSrc(attrs))
 
 	if attrs.Title != nil {
 		w.WriteString(` "`)
@@ -110,7 +110,7 @@ func (fileMarkdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) error
 
 	w.WriteLinkText(attrs.FileName)
 	w.WriteString("](")
-	w.WriteString(Path(attrs.FileID))
+	w.WriteString(MarkdownHref(attrs.FileID))
 
 	if err := w.WriteByte(')'); err != nil {
 		return fmt.Errorf("cannot write file link end: %w", err)

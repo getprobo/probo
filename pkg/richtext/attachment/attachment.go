@@ -25,8 +25,10 @@ import (
 	"net/url"
 	"strings"
 
+	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/prosemirror"
+	"go.probo.inc/probo/pkg/richtext/probohref"
 )
 
 // Ref is a file id stored on an image or file node.
@@ -45,13 +47,32 @@ func Path(fileID string) string {
 	return "/api/files/v1/" + url.PathEscape(id)
 }
 
+// MarkdownHref is the markdown URL for a stored file.
+func MarkdownHref(fileID string) string {
+	id, err := gid.ParseGID(strings.TrimSpace(fileID))
+	if err != nil {
+		return ""
+	}
+
+	return probohref.URL(id)
+}
+
 // ParseID returns the file id stored in an attachment URL.
-// The URL may be the path alone or an absolute http(s) URL with that path.
-// Other schemes and protocol-relative URLs are ignored.
+// The URL may be probo://<file_id>, the files-API path, or an absolute
+// http(s) URL with that path. Other schemes and protocol-relative URLs
+// are ignored.
 func ParseID(raw string) (string, bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return "", false
+	}
+
+	if id, ok := probohref.Parse(raw); ok {
+		if id.EntityType() != coredata.FileEntityType {
+			return "", false
+		}
+
+		return id.String(), true
 	}
 
 	u, err := url.Parse(raw)
@@ -176,12 +197,38 @@ func validFileID(id string) bool {
 	return err == nil
 }
 
-func imageSrc(attrs prosemirror.ImageAttrs) string {
+func imageMarkdownSrc(attrs prosemirror.ImageAttrs) string {
 	if attrs.FileID != nil {
-		if path := Path(*attrs.FileID); path != "" {
-			return path
+		if href := MarkdownHref(*attrs.FileID); href != "" {
+			return href
 		}
 	}
 
 	return prosemirror.SafeImageSrc(attrs.Src)
+}
+
+func imageHTMLSrc(baseURL string, attrs prosemirror.ImageAttrs) string {
+	if attrs.FileID != nil {
+		if href := HTMLURL(baseURL, *attrs.FileID); href != "" {
+			return href
+		}
+	}
+
+	return prosemirror.SafeImageSrc(attrs.Src)
+}
+
+// HTMLURL is the files-API URL for a stored file. When baseURL is set, the
+// result is absolute.
+func HTMLURL(baseURL, fileID string) string {
+	path := Path(fileID)
+	if path == "" {
+		return ""
+	}
+
+	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	if base == "" {
+		return path
+	}
+
+	return base + path
 }

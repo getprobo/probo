@@ -31,10 +31,6 @@ import (
 )
 
 func proseMirrorJSONToMarkdown(pmJSON string) (string, error) {
-	return renderProseMirrorJSON(pmJSON, richtext.DocumentMarkdown.Render)
-}
-
-func renderProseMirrorJSON(pmJSON string, render func(prosemirror.Node) (string, error)) (string, error) {
 	if strings.TrimSpace(pmJSON) == "" {
 		return "", nil
 	}
@@ -44,7 +40,7 @@ func renderProseMirrorJSON(pmJSON string, render func(prosemirror.Node) (string,
 		return "", fmt.Errorf("cannot parse prosemirror json: %w", err)
 	}
 
-	md, err := render(node)
+	md, err := richtext.DocumentMarkdown.Render(node)
 	if err != nil {
 		return "", fmt.Errorf("cannot render markdown: %w", err)
 	}
@@ -56,12 +52,6 @@ func renderProseMirrorJSON(pmJSON string, render func(prosemirror.Node) (string,
 // Used by MCP surfaces that still expose markdown.
 func richTextToMarkdown(s string) (string, error) {
 	return proseMirrorJSONToMarkdown(s)
-}
-
-// taskRichTextToMarkdown converts stored task or task-comment JSON to markdown
-// and keeps profile mention IDs.
-func taskRichTextToMarkdown(s string) (string, error) {
-	return renderProseMirrorJSON(s, richtext.TaskMarkdown.Render)
 }
 
 func optionalRichTextToMarkdown(s *string) (*string, error) {

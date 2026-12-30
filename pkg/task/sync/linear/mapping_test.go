@@ -262,7 +262,7 @@ func TestContentToMarkdown_SizedImageUsesMarkdown(t *testing.T) {
 
 	markdown, err := ContentToMarkdown(content)
 	require.NoError(t, err)
-	assert.Equal(t, "![probo-logo-only.svg]("+attachment.Path(fileID.String())+")\n", markdown)
+	assert.Equal(t, "![probo-logo-only.svg]("+attachment.MarkdownHref(fileID.String())+")\n", markdown)
 	assert.NotContains(t, markdown, "<img")
 }
 
@@ -270,18 +270,24 @@ func TestMarkdownToContent_RestoresUploadedFilesBothWays(t *testing.T) {
 	t.Parallel()
 
 	fileID := gid.New(gid.TenantID{}, 25).String()
+	href := attachment.MarkdownHref(fileID)
 	path := attachment.Path(fileID)
-	markdown := "![diagram](" + path + ")\n\n[policy.pdf](" + path + ")"
+	markdown := "![diagram](" + href + ")\n\n[policy.pdf](" + href + ")"
 
 	content, err := MarkdownToContent(markdown)
 	require.NoError(t, err)
 	assert.Contains(t, content, `"type":"file"`)
 	assert.Equal(t, fileID, imageFileID(t, content))
 
+	legacy, err := MarkdownToContent("![diagram](" + path + ")\n\n[policy.pdf](" + path + ")")
+	require.NoError(t, err)
+	assert.Contains(t, legacy, `"type":"file"`)
+	assert.Equal(t, fileID, imageFileID(t, legacy))
+
 	rendered, err := ContentToMarkdown(content)
 	require.NoError(t, err)
-	assert.Contains(t, rendered, "![diagram]("+path+")")
-	assert.Contains(t, rendered, "[policy.pdf]("+path+")")
+	assert.Contains(t, rendered, "![diagram]("+href+")")
+	assert.Contains(t, rendered, "[policy.pdf]("+href+")")
 
 	again, err := MarkdownToContent(rendered)
 	require.NoError(t, err)

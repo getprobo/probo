@@ -70,18 +70,14 @@ func TestRichTextToMarkdown(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	t.Run("task mention keeps profile id", func(t *testing.T) {
+	t.Run("mention keeps profile id", func(t *testing.T) {
 		t.Parallel()
 
 		profileID := gid.New(gid.NewTenantID(), coredata.MembershipProfileEntityType).String()
 		content := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"` + profileID + `","label":"Jane Doe"}}]}]}`
 
-		plain, err := richTextToMarkdown(content)
+		got, err := richTextToMarkdown(content)
 		require.NoError(t, err)
-		assert.Equal(t, "@Jane Doe\n", plain)
-
-		got, err := taskRichTextToMarkdown(content)
-		require.NoError(t, err)
-		assert.Equal(t, "@[Jane Doe]("+profileID+")\n", got)
+		assert.Equal(t, "@[Jane Doe](probo://"+profileID+")\n", got)
 	})
 }

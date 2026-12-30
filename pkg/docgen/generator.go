@@ -684,7 +684,7 @@ const (
 
 // ProseMirrorJSONToHTML converts ProseMirror/Tiptap document JSON to an HTML fragment.
 // On parse or render failure it returns a single escaped paragraph with the raw input.
-func ProseMirrorJSONToHTML(content json.RawMessage) template.HTML {
+func ProseMirrorJSONToHTML(content json.RawMessage, baseURL string) template.HTML {
 	s := strings.TrimSpace(string(content))
 	if s == "" {
 		return template.HTML("")
@@ -695,7 +695,7 @@ func ProseMirrorJSONToHTML(content json.RawMessage) template.HTML {
 		return template.HTML(fmt.Sprintf("<p>%s</p>", html.EscapeString(s)))
 	}
 
-	htmlStr, err := richtext.DocumentHTML.Render(node)
+	htmlStr, err := richtext.DocumentHTML(baseURL).Render(node)
 	if err != nil {
 		return template.HTML(fmt.Sprintf("<p>%s</p>", html.EscapeString(s)))
 	}
@@ -711,7 +711,7 @@ func RenderHTML(data DocumentData) ([]byte, error) {
 		BodyHTML template.HTML
 	}{
 		DocumentData: data,
-		BodyHTML:     ProseMirrorJSONToHTML(data.Content),
+		BodyHTML:     ProseMirrorJSONToHTML(data.Content, data.BaseURL),
 	}
 
 	var buf bytes.Buffer

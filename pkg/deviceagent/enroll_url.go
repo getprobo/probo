@@ -27,6 +27,17 @@ import (
 	"strings"
 )
 
+// ProboURLHost returns the host of a probo:// URL. It reports false when raw
+// is not a probo URL.
+func ProboURLHost(raw string) (string, bool) {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || parsed.Scheme != "probo" {
+		return "", false
+	}
+
+	return parsed.Host, true
+}
+
 func ParseEnrollURL(raw string) (serverURL string, enrollmentToken string, err error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {

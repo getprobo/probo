@@ -21,11 +21,17 @@
 import { getSchema } from "@tiptap/core";
 import { DOMParser, type Node as PmNode } from "@tiptap/pm/model";
 import { StarterKit } from "@tiptap/starter-kit";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { attachmentPath } from "./attachments";
 import { FileExtension } from "./FileExtension";
 import { element, text } from "./htmlDom";
+
+beforeAll(() => {
+  if (typeof window === "undefined") {
+    vi.stubGlobal("window", { location: { origin: "https://app.example" } });
+  }
+});
 
 describe("FileExtension", () => {
   it("trims a pasted file id", () => {

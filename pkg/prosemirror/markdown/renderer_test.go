@@ -284,6 +284,7 @@ func TestRenderMarkdown_LinkSanitizesDangerousHrefs(t *testing.T) {
 		{name: "empty href", href: ``, wantHref: `#`},
 		{name: "https preserved", href: `https://example.com/x`, wantHref: `https://example.com/x`},
 		{name: "mailto", href: `mailto:user@example.com`, wantHref: `mailto:user@example.com`},
+		{name: "probo", href: `probo://AbCdEfGhIjKlMnOpQrStUvWxYz012345`, wantHref: `probo://AbCdEfGhIjKlMnOpQrStUvWxYz012345`},
 	} {
 		t.Run(
 			tc.name,

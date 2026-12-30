@@ -21,17 +21,32 @@
 import { type Node as PmNode, Schema } from "@tiptap/pm/model";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   anyAttachmentAccept,
   attachmentKind,
+  attachmentPath,
   fileAccept,
+  fileIDFromAttachmentURL,
   imageAccept,
   maxAttachmentSize,
   prepareAttachment,
 } from "./attachments";
 import { uploadAttachments } from "./uploadAttachments";
+
+beforeAll(() => {
+  if (typeof window === "undefined") {
+    vi.stubGlobal("window", { location: { origin: "https://app.example" } });
+  }
+});
+
+describe("attachmentPath", () => {
+  it("returns an absolute files API URL", () => {
+    expect(attachmentPath("file-1")).toBe(`${window.location.origin}/api/files/v1/file-1`);
+    expect(fileIDFromAttachmentURL(attachmentPath("file-1"))).toBe("file-1");
+  });
+});
 
 describe("anyAttachmentAccept", () => {
   it("offers images and other files from one picker", () => {

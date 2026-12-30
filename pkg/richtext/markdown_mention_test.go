@@ -41,11 +41,12 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 	tenantID := gid.NewTenantID()
 	profileID := gid.New(tenantID, coredata.MembershipProfileEntityType)
 	taskID := gid.New(tenantID, coredata.TaskEntityType)
+	profileHref := "probo://" + profileID.String()
 
 	t.Run("at-before-bracket mention", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown("Hi @[Jane Doe](" + profileID.String() + "), please review.")
+		doc, err := richtext.ParseMarkdown("Hi @[Jane Doe](" + profileHref + "), please review.")
 		require.NoError(t, err)
 
 		raw, err := json.Marshal(doc)
@@ -59,13 +60,13 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 
 		rendered, err := richtext.DocumentMarkdown.Render(doc)
 		require.NoError(t, err)
-		assert.Equal(t, "Hi @Jane Doe, please review.\n", rendered)
+		assert.Equal(t, "Hi @[Jane Doe]("+profileHref+"), please review.\n", rendered)
 	})
 
 	t.Run("at-before-bracket at start of paragraph", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown("@[Jane Doe](" + profileID.String() + ") check this")
+		doc, err := richtext.ParseMarkdown("@[Jane Doe](" + profileHref + ") check this")
 		require.NoError(t, err)
 
 		require.Len(t, doc.Content, 1)
@@ -81,7 +82,7 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 	t.Run("at-inside-bracket mention", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown("Ping [@Jane Doe](" + profileID.String() + ")")
+		doc, err := richtext.ParseMarkdown("Ping [@Jane Doe](" + profileHref + ")")
 		require.NoError(t, err)
 
 		raw, err := json.Marshal(doc)
@@ -106,7 +107,7 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			doc, err := richtext.ParseMarkdown(fmt.Sprintf(tt.markdown, profileID))
+			doc, err := richtext.ParseMarkdown(fmt.Sprintf(tt.markdown, profileHref))
 			require.NoError(t, err)
 
 			require.Len(t, doc.Content, 1)
@@ -127,25 +128,25 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 	links := []struct {
 		name     string
 		markdown string
-		target   gid.GID
+		href     string
 		before   string
 		label    []string
 	}{
-		{name: "non-profile GID", markdown: "@[Some Task](%s)", target: taskID, before: "@", label: []string{"Some Task"}},
-		{name: "overlong label", markdown: "@[" + longLabel + "](%s)", target: profileID, before: "@", label: []string{longLabel}},
-		{name: "no at sign", markdown: "[Jane Doe](%s)", target: profileID, label: []string{"Jane Doe"}},
-		{name: "code label with at inside", markdown: "[`@Jane Doe`](%s)", target: profileID, label: []string{"@Jane Doe"}},
-		{name: "code label with at before", markdown: "@[`Jane Doe`](%s)", target: profileID, before: "@", label: []string{"Jane Doe"}},
-		{name: "bold label", markdown: "[**@Jane Doe**](%s)", target: profileID, label: []string{"@Jane Doe"}},
-		{name: "partly bold label", markdown: "@[Jane **Doe**](%s)", target: profileID, before: "@", label: []string{"Jane ", "Doe"}},
-		{name: "code at sign before link", markdown: "`@`[Jane Doe](%s)", target: profileID, before: "@", label: []string{"Jane Doe"}},
+		{name: "non-profile GID", markdown: "@[Some Task](%s)", href: "probo://" + taskID.String(), before: "@", label: []string{"Some Task"}},
+		{name: "overlong label", markdown: "@[" + longLabel + "](%s)", href: profileHref, before: "@", label: []string{longLabel}},
+		{name: "no at sign", markdown: "[Jane Doe](%s)", href: profileHref, label: []string{"Jane Doe"}},
+		{name: "code label with at inside", markdown: "[`@Jane Doe`](%s)", href: profileHref, label: []string{"@Jane Doe"}},
+		{name: "code label with at before", markdown: "@[`Jane Doe`](%s)", href: profileHref, before: "@", label: []string{"Jane Doe"}},
+		{name: "bold label", markdown: "[**@Jane Doe**](%s)", href: profileHref, label: []string{"@Jane Doe"}},
+		{name: "partly bold label", markdown: "@[Jane **Doe**](%s)", href: profileHref, before: "@", label: []string{"Jane ", "Doe"}},
+		{name: "code at sign before link", markdown: "`@`[Jane Doe](%s)", href: profileHref, before: "@", label: []string{"Jane Doe"}},
 	}
 
 	for _, tt := range links {
 		t.Run(tt.name+" stays a link", func(t *testing.T) {
 			t.Parallel()
 
-			doc, err := richtext.ParseMarkdown(fmt.Sprintf(tt.markdown, tt.target))
+			doc, err := richtext.ParseMarkdown(fmt.Sprintf(tt.markdown, tt.href))
 			require.NoError(t, err)
 			require.Len(t, doc.Content, 1)
 
@@ -160,7 +161,7 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 			require.Len(t, nodes, len(tt.label))
 
 			for i, node := range nodes {
-				assertLink(t, node, tt.label[i], tt.target.String())
+				assertLink(t, node, tt.label[i], tt.href)
 			}
 		})
 	}
@@ -168,7 +169,7 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 	t.Run("adjacent links to the same profile stay separate", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown(fmt.Sprintf("[@Jane](%[1]s)[Doe](%[1]s)", profileID))
+		doc, err := richtext.ParseMarkdown(fmt.Sprintf("[@Jane](%[1]s)[Doe](%[1]s)", profileHref))
 		require.NoError(t, err)
 		require.Len(t, doc.Content, 1)
 
@@ -179,54 +180,54 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 		attrs, err := nodes[0].MentionAttrs()
 		require.NoError(t, err)
 		assert.Equal(t, "Jane", attrs.Label)
-		assertLink(t, nodes[1], "Doe", profileID.String())
+		assertLink(t, nodes[1], "Doe", profileHref)
 	})
 
 	t.Run("linked at sign before a link stays a link", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown(fmt.Sprintf("[@](https://example.com)[Jane](%s)", profileID))
+		doc, err := richtext.ParseMarkdown(fmt.Sprintf("[@](https://example.com)[Jane](%s)", profileHref))
 		require.NoError(t, err)
 		require.Len(t, doc.Content, 1)
 
 		nodes := doc.Content[0].Content
 		require.Len(t, nodes, 2)
 		assertLink(t, nodes[0], "@", "https://example.com")
-		assertLink(t, nodes[1], "Jane", profileID.String())
+		assertLink(t, nodes[1], "Jane", profileHref)
 	})
 
 	t.Run("label with a hard break stays a link", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown(fmt.Sprintf("[@Jane  \nDoe](%s)", profileID))
+		doc, err := richtext.ParseMarkdown(fmt.Sprintf("[@Jane  \nDoe](%s)", profileHref))
 		require.NoError(t, err)
 		require.Len(t, doc.Content, 1)
 
 		nodes := doc.Content[0].Content
 		require.Len(t, nodes, 3)
-		assertLink(t, nodes[0], "@Jane", profileID.String())
+		assertLink(t, nodes[0], "@Jane", profileHref)
 		assert.Equal(t, prosemirror.NodeHardBreak, nodes[1].Type)
-		assertLink(t, nodes[2], "Doe", profileID.String())
+		assertLink(t, nodes[2], "Doe", profileHref)
 	})
 
 	t.Run("label with an image stays a link", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown(fmt.Sprintf("[@Jane![x](https://example.com/x.png)Doe](%s)", profileID))
+		doc, err := richtext.ParseMarkdown(fmt.Sprintf("[@Jane![x](https://example.com/x.png)Doe](%s)", profileHref))
 		require.NoError(t, err)
 		require.Len(t, doc.Content, 3)
 
 		require.Len(t, doc.Content[0].Content, 1)
-		assertLink(t, doc.Content[0].Content[0], "@Jane", profileID.String())
+		assertLink(t, doc.Content[0].Content[0], "@Jane", profileHref)
 		assert.Equal(t, prosemirror.NodeImage, doc.Content[1].Type)
 		require.Len(t, doc.Content[2].Content, 1)
-		assertLink(t, doc.Content[2].Content[0], "Doe", profileID.String())
+		assertLink(t, doc.Content[2].Content[0], "Doe", profileHref)
 	})
 
 	t.Run("mention inside a list item", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown(fmt.Sprintf("- ask @[Jane](%s)", profileID))
+		doc, err := richtext.ParseMarkdown(fmt.Sprintf("- ask @[Jane](%s)", profileHref))
 		require.NoError(t, err)
 
 		raw, err := json.Marshal(doc)
@@ -240,7 +241,7 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 	t.Run("hard break after a mention is kept", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown(fmt.Sprintf("@[Jane](%[1]s).  \n@[Doe](%[1]s)", profileID))
+		doc, err := richtext.ParseMarkdown(fmt.Sprintf("@[Jane](%[1]s).  \n@[Doe](%[1]s)", profileHref))
 		require.NoError(t, err)
 		require.Len(t, doc.Content, 1)
 
@@ -251,15 +252,42 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 		assert.Equal(t, prosemirror.NodeMention, nodes[3].Type)
 	})
 
-	t.Run("task markdown round trip keeps the profile id", func(t *testing.T) {
+	t.Run("probo href mention", func(t *testing.T) {
 		t.Parallel()
 
-		doc, err := richtext.ParseMarkdown("Hi @[Jane Doe](" + profileID.String() + ")")
+		doc, err := richtext.ParseMarkdown("Hi @[Jane Doe](" + profileHref + ")")
 		require.NoError(t, err)
 
-		rendered, err := richtext.TaskMarkdown.Render(doc)
+		raw, err := json.Marshal(doc)
 		require.NoError(t, err)
-		assert.Equal(t, "Hi @[Jane Doe]("+profileID.String()+")\n", rendered)
+
+		ids, err := mention.ProfileIDs(string(raw))
+		require.NoError(t, err)
+		assert.Equal(t, []gid.GID{profileID}, ids)
+	})
+
+	t.Run("bare profile id stays a link", func(t *testing.T) {
+		t.Parallel()
+
+		doc, err := richtext.ParseMarkdown("@[Jane Doe](" + profileID.String() + ")")
+		require.NoError(t, err)
+		require.Len(t, doc.Content, 1)
+
+		nodes := doc.Content[0].Content
+		require.Len(t, nodes, 2)
+		assert.Equal(t, "@", nodes[0].Text)
+		assertLink(t, nodes[1], "Jane Doe", profileID.String())
+	})
+
+	t.Run("markdown round trip keeps the profile id", func(t *testing.T) {
+		t.Parallel()
+
+		doc, err := richtext.ParseMarkdown("Hi @[Jane Doe](probo://" + profileID.String() + ")")
+		require.NoError(t, err)
+
+		rendered, err := richtext.DocumentMarkdown.Render(doc)
+		require.NoError(t, err)
+		assert.Equal(t, "Hi @[Jane Doe](probo://"+profileID.String()+")\n", rendered)
 
 		roundTrip, err := richtext.ParseMarkdown(rendered)
 		require.NoError(t, err)
@@ -270,6 +298,31 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 		ids, err := mention.ProfileIDs(string(raw))
 		require.NoError(t, err)
 		assert.Equal(t, []gid.GID{profileID}, ids)
+	})
+
+	t.Run("comment markdown round trip keeps the profile id", func(t *testing.T) {
+		t.Parallel()
+
+		doc, err := richtext.ParseMarkdown("Hi @[Jane Doe](probo://" + profileID.String() + ")")
+		require.NoError(t, err)
+		require.NoError(t, richtext.CommentSchema.Validate(doc))
+
+		rendered, err := richtext.CommentMarkdown.Render(doc)
+		require.NoError(t, err)
+		assert.Equal(t, "Hi @[Jane Doe](probo://"+profileID.String()+")\n", rendered)
+	})
+
+	t.Run("enrollment href stays a link", func(t *testing.T) {
+		t.Parallel()
+
+		doc, err := richtext.ParseMarkdown("@[Jane Doe](probo://enroll)")
+		require.NoError(t, err)
+		require.Len(t, doc.Content, 1)
+
+		nodes := doc.Content[0].Content
+		require.Len(t, nodes, 2)
+		assert.Equal(t, "@", nodes[0].Text)
+		assertLink(t, nodes[1], "Jane Doe", "probo://enroll")
 	})
 }
 
