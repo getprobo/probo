@@ -246,16 +246,23 @@ jobs:
           node: "false"
       - name: "Create placeholder dist files"
         run: |
-          mkdir -p apps/console/dist apps/compliance-portal/dist apps/employee-portal/dist
+          mkdir -p apps/console/dist apps/compliance-portal/dist apps/employee-portal/dist packages/emails/dist
           echo dev-server > apps/console/dist/index.html
           echo dev-server > apps/compliance-portal/dist/index.html
           echo dev-server > apps/employee-portal/dist/index.html
+          echo dev-server > packages/emails/dist/placeholder
       - name: "Generate Go code"
         run: |
           go generate ./pkg/server/api/connect/v1
           go generate ./pkg/server/api/mcp/v1
           go generate ./pkg/server/api/console/v1
           go generate ./pkg/server/api/complianceportal/v1
+      - name: "Wait for Node.js"
+        wait: node
+      - name: "Build email templates"
+        run: |
+          rm packages/emails/dist/placeholder
+          npm --workspace @probo/emails run build
       - parallel:
           - name: "Build probod"
             env:
@@ -275,9 +282,6 @@ jobs:
             run: |
               go build -ldflags "-s -w -X 'main.version=snapshot'" \
                 -gcflags="-e" -o bin/prb ./cmd/prb/main.go
-      - name: "Wait for Node.js"
-        wait: node
-      - run: "npm --workspace @probo/emails run build"
       - parallel:
           - uses: "actions/upload-artifact@v7.0.2"
             with:
@@ -581,15 +585,19 @@ jobs:
           node: "false"
       - name: "Create placeholder dist files"
         run: |
-          mkdir -p apps/console/dist apps/compliance-portal/dist apps/employee-portal/dist
+          mkdir -p apps/console/dist apps/compliance-portal/dist apps/employee-portal/dist packages/emails/dist
           echo dev-server > apps/console/dist/index.html
           echo dev-server > apps/compliance-portal/dist/index.html
           echo dev-server > apps/employee-portal/dist/index.html
+          echo dev-server > packages/emails/dist/placeholder
       - name: "Generate Go code"
         run: "make generate CGO_ENABLED=1"
       - name: "Wait for Node.js"
         wait: node
-      - run: "npm --workspace @probo/emails run build"
+      - name: "Build email templates"
+        run: |
+          rm packages/emails/dist/placeholder
+          npm --workspace @probo/emails run build
       # pkg/automerge runs in automerge.yaml. Spot reclaim SIGTERMs this
       # job while that package is still in flight.
       - name: "Wait for test database"
