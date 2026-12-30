@@ -456,8 +456,7 @@ cfg/dev.yaml: bin/probod-bootstrap $(CFG_DEV_OAUTH2_KEY) $(CFG_DEV_IDENTITY_FEDE
 	PROBOD_MAILER_SENDER_EMAIL=no-reply@notification.getprobo.com; \
 	PROBOD_MAILER_SENDER_NAME=Probo; \
 	PROBOD_OPENAI_API_KEY=thisisnotasecret; \
-	PROBOD_AGENT_THIRD_PARTY_VETTER_PROVIDER=openai; \
-	PROBOD_AGENT_THIRD_PARTY_VETTER_MODEL_NAME=gpt-6.2-sol; \
+	PROBOD_BEDROCK_ENABLED=false; \
 	PROBOD_CHROME_DP_ADDR=localhost:9222; \
 	PROBOD_TRACING_ENABLED=false; \
 	PROBOD_ACME_DIRECTORY=https://localhost:9000/acme/acme/directory; \

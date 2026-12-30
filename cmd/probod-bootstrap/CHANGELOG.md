@@ -12,6 +12,17 @@ All notable changes to `probod-bootstrap` will be documented in this file.
   the default. The child environment drops `PROBOD_*` after bootstrap has
   resolved those values.
 
+## [0.7.2] - 2026-12-30
+
+### Added
+
+- `PROBOD_BEDROCK_ENABLED=true` registers Amazon Bedrock using the
+  server's AWS identity. Set `PROBOD_BEDROCK_REGION` to override
+  `PROBOD_AWS_REGION` and `PROBOD_BEDROCK_ENDPOINT` for a regional
+  Bedrock Runtime VPC endpoint
+- Set a model when an agent overrides the default provider. A Bedrock
+  default requires `PROBOD_AGENT_DEFAULT_MODEL_NAME`
+
 ## [0.6.1] - 2026-12-16
 
 ### Fixed

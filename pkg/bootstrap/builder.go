@@ -747,6 +747,12 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		return nil, fmt.Errorf("cannot validate auth cookie config: %w", err)
 	}
 
+	if bedrock, ok := cfg.Probod.Agents.Providers["bedrock"]; ok {
+		if err := bedrock.Validate(); err != nil {
+			return nil, fmt.Errorf("cannot configure Bedrock: %w", err)
+		}
+	}
+
 	return cfg, nil
 }
 
@@ -804,7 +810,44 @@ func (b *Builder) validateRequired() error {
 		}
 	}
 
-	if b.resolver.getEnvBoolOrDefault("PROBOD_SLACKBOT_ENABLED", false) {
+	defaultProvider := b.resolver.getEnvOrDefault("PROBOD_AGENT_DEFAULT_PROVIDER", "openai")
+
+	usesBedrock := defaultProvider == "bedrock"
+	if usesBedrock && b.resolver.getEnv("PROBOD_AGENT_DEFAULT_MODEL_NAME") == "" {
+		missing = append(missing, "PROBOD_AGENT_DEFAULT_MODEL_NAME (required for the Bedrock provider)")
+	}
+
+	agents := []string{"PROBO", "EVIDENCE_DESCRIBER", "THIRD_PARTY_VETTER", "COMMON_THIRD_PARTY_ENRICHMENT"}
+
+	if b.resolver.getEnv("PROBOD_AGENT_TRACKER_MAPPING_PROVIDER") != "" {
+		agents = append(agents, "TRACKER_MAPPING", "TRACKER_ENRICHMENT")
+	}
+
+	slackbotEnabled := b.resolver.getEnvBoolOrDefault("PROBOD_SLACKBOT_ENABLED", false)
+	if slackbotEnabled {
+		agents = append(agents, "SLACKBOT")
+	}
+
+	for _, agent := range agents {
+		prefix := "PROBOD_AGENT_" + agent
+
+		provider := b.resolver.getEnv(prefix + "_PROVIDER")
+		if provider == "" || provider == defaultProvider {
+			continue
+		}
+
+		usesBedrock = usesBedrock || provider == "bedrock"
+
+		if b.resolver.getEnv(prefix+"_MODEL_NAME") == "" {
+			missing = append(missing, prefix+"_MODEL_NAME (required when overriding the default provider)")
+		}
+	}
+
+	if usesBedrock && !b.resolver.getEnvBoolOrDefault("PROBOD_BEDROCK_ENABLED", false) {
+		missing = append(missing, "PROBOD_BEDROCK_ENABLED=true (required for the Bedrock provider)")
+	}
+
+	if slackbotEnabled {
 		slackbotRequired := []string{
 			"PROBOD_SLACKBOT_SIGNING_SECRET",
 			"PROBOD_SLACKBOT_CLIENT_ID",
@@ -817,14 +860,7 @@ func (b *Builder) validateRequired() error {
 			}
 		}
 
-		provider := b.resolver.getEnv("PROBOD_AGENT_SLACKBOT_PROVIDER")
-		if provider == "" {
-			provider = b.resolver.getEnv("PROBOD_AGENT_DEFAULT_PROVIDER")
-		}
-
-		if provider == "" {
-			provider = "openai"
-		}
+		provider := b.resolver.getEnvOrDefault("PROBOD_AGENT_SLACKBOT_PROVIDER", defaultProvider)
 
 		var providerAPIKey string
 
@@ -1074,6 +1110,14 @@ func (b *Builder) buildLLMProviders() map[string]probodconfig.LLMProviderConfig 
 			Type:    "anthropic",
 			APIKey:  apiKey,
 			BaseURL: b.resolver.getEnv("PROBOD_ANTHROPIC_BASE_URL"),
+		}
+	}
+
+	if b.resolver.getEnvBoolOrDefault("PROBOD_BEDROCK_ENABLED", false) {
+		providers["bedrock"] = probodconfig.LLMProviderConfig{
+			Type:    "bedrock",
+			Region:  b.resolver.getEnvOrDefault("PROBOD_BEDROCK_REGION", b.resolver.getEnv("PROBOD_AWS_REGION")),
+			BaseURL: b.resolver.getEnv("PROBOD_BEDROCK_ENDPOINT"),
 		}
 	}
 

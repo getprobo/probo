@@ -354,10 +354,12 @@ spec:
                 secretKeyRef:
                   name: {{ include "probo.fullname" . }}
                   key: openai-api-key
+            {{- if not (and .Values.probo.bedrock.enabled .Values.probo.bedrock.defaultModelName) }}
             - name: PROBOD_AGENT_DEFAULT_MODEL_NAME
               value: {{ .Values.probo.openai.modelName | quote }}
             - name: PROBOD_AGENT_DEFAULT_MAX_TOKENS
               value: {{ .Values.probo.openai.maxTokens | quote }}
+            {{- end }}
             {{- if .Values.probo.openai.baseUrl }}
             - name: PROBOD_OPENAI_BASE_URL
               value: {{ .Values.probo.openai.baseUrl | quote }}
@@ -372,6 +374,26 @@ spec:
             {{- if .Values.probo.anthropic.baseUrl }}
             - name: PROBOD_ANTHROPIC_BASE_URL
               value: {{ .Values.probo.anthropic.baseUrl | quote }}
+            {{- end }}
+            {{- end }}
+            {{- with .Values.probo.bedrock }}
+            {{- if .enabled }}
+            - name: PROBOD_BEDROCK_ENABLED
+              value: "true"
+            {{- if .region }}
+            - name: PROBOD_BEDROCK_REGION
+              value: {{ .region | quote }}
+            {{- end }}
+            {{- if .endpoint }}
+            - name: PROBOD_BEDROCK_ENDPOINT
+              value: {{ .endpoint | quote }}
+            {{- end }}
+            {{- if .defaultModelName }}
+            - name: PROBOD_AGENT_DEFAULT_PROVIDER
+              value: "bedrock"
+            - name: PROBOD_AGENT_DEFAULT_MODEL_NAME
+              value: {{ .defaultModelName | quote }}
+            {{- end }}
             {{- end }}
             {{- end }}
             # Agent Tools

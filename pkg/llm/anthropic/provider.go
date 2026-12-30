@@ -40,6 +40,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/packages/ssestream"
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/internal/claude"
 )
 
 type (
@@ -63,9 +64,6 @@ type (
 )
 
 const (
-	anthropicThinkingMinBudgetTokens    = 1024
-	anthropicThinkingOutputTokenReserve = 1024
-
 	// statusOverloaded is Anthropic's non-standard "overloaded" status.
 	statusOverloaded = 529
 
@@ -201,14 +199,14 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []
 	}
 
 	system, messages := extractSystem(req.Messages)
-	profile := profileFor(req.Model)
+	profile := claude.ProfileFor(req.Model)
 
 	var changes []string
 
 	params := anthropic.MessageNewParams{
 		Model:     anthropic.Model(req.Model),
 		MaxTokens: int64(*req.MaxTokens),
-		Messages:  buildMessages(messages, profile.systemTurns),
+		Messages:  buildMessages(messages, profile.SystemTurns),
 	}
 
 	if len(system) > 0 {
@@ -240,7 +238,7 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []
 	}
 
 	if t := req.Thinking; t != nil && t.Enabled {
-		if profile.adaptive && (t.BudgetTokens <= 0 || !profile.budget) {
+		if profile.Adaptive && (t.BudgetTokens <= 0 || !profile.Budget) {
 			params.Thinking = anthropic.ThinkingConfigParamUnion{
 				OfAdaptive: &anthropic.ThinkingConfigAdaptiveParam{
 					Display: anthropic.ThinkingConfigAdaptiveDisplay(t.Display),
@@ -253,7 +251,7 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []
 			if t.BudgetTokens > 0 {
 				changes = append(changes, "replaced the thinking budget with adaptive thinking")
 			}
-		} else if budgetTokens, ok := resolveThinkingBudget(*req.MaxTokens, t); ok {
+		} else if budgetTokens, ok := claude.ResolveThinkingBudget(*req.MaxTokens, t); ok {
 			params.Thinking = anthropic.ThinkingConfigParamUnion{
 				OfEnabled: &anthropic.ThinkingConfigEnabledParam{
 					BudgetTokens: int64(budgetTokens),
@@ -270,7 +268,7 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []
 	var rejected string
 
 	switch {
-	case !profile.sampling:
+	case !profile.Sampling:
 		rejected = "which the model rejects"
 	case params.Thinking.OfEnabled != nil || params.Thinking.OfAdaptive != nil:
 		rejected = "which the model rejects with thinking"
@@ -293,7 +291,7 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []
 	}
 
 	if effort := req.Effort; effort != "" {
-		taken := profile.effort(effort)
+		taken := profile.Effort(effort)
 		switch {
 		case taken == "":
 			changes = append(changes, fmt.Sprintf("dropped %s effort, which the model does not take", effort))
@@ -327,28 +325,6 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []
 	}
 
 	return params, changes, nil
-}
-
-func resolveThinkingBudget(maxTokens int, thinking *llm.ThinkingConfig) (int, bool) {
-	if thinking == nil || !thinking.Enabled || thinking.BudgetTokens <= 0 {
-		return 0, false
-	}
-
-	if maxTokens <= anthropicThinkingMinBudgetTokens {
-		return 0, false
-	}
-
-	maxBudgetTokens := maxTokens - anthropicThinkingOutputTokenReserve
-	if maxBudgetTokens < anthropicThinkingMinBudgetTokens {
-		maxBudgetTokens = maxTokens - 1
-	}
-
-	budgetTokens := max(min(thinking.BudgetTokens, maxBudgetTokens), anthropicThinkingMinBudgetTokens)
-	if budgetTokens >= maxTokens {
-		return 0, false
-	}
-
-	return budgetTokens, true
 }
 
 // extractSystem returns the system messages before any other, which make

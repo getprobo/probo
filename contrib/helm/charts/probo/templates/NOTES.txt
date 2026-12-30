@@ -77,9 +77,10 @@
 2. Configure email delivery:
    Update probo.mailer.smtp settings with your SMTP server details
 
-{{- if not .Values.probo.openai.apiKey }}
-3. (Optional) Configure OpenAI integration for AI-powered features:
-   Set probo.openai.apiKey in values.yaml
+{{- if not (or .Values.probo.openai.apiKey (and .Values.probo.bedrock.enabled .Values.probo.bedrock.defaultModelName)) }}
+3. Configure the default AI provider in values.yaml.
+   Set probo.openai.apiKey or set both probo.bedrock.enabled=true
+   and probo.bedrock.defaultModelName.
 {{- end }}
 
 4. Review CORS allowed origins:

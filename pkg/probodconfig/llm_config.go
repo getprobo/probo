@@ -23,6 +23,8 @@ package probodconfig
 import (
 	"fmt"
 	"net/url"
+	"regexp"
+	"strings"
 )
 
 type (
@@ -31,7 +33,8 @@ type (
 	LLMProviderConfig struct {
 		Type    string `json:"type"`               // "openai", "anthropic", "bedrock"
 		APIKey  string `json:"api-key,omitempty"`  // for OpenAI and Anthropic
-		BaseURL string `json:"base-url,omitempty"` // https OpenAI or Anthropic compatible endpoint; empty uses the provider default
+		BaseURL string `json:"base-url,omitempty"` // provider endpoint, empty uses the provider default
+		Region  string `json:"region,omitempty"`   // AWS signing region for Bedrock
 	}
 
 	// LLMAgentConfig holds model parameters for a single agent. Provider
@@ -123,10 +126,29 @@ type (
 	}
 )
 
+var (
+	bedrockRegion = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-[0-9]+$`)
+	vpcEndpointID = regexp.MustCompile(`^vpce-[a-z0-9-]+$`)
+)
+
 // Validate reports a BaseURL that is not an absolute https URL, so a
 // typo fails at startup instead of on every LLM call. An empty
 // BaseURL is valid and selects the provider default.
 func (c LLMProviderConfig) Validate() error {
+	if c.Type == "bedrock" {
+		if c.APIKey != "" {
+			return fmt.Errorf("bedrock uses AWS credentials, remove api-key")
+		}
+
+		if !bedrockRegion.MatchString(c.Region) {
+			return fmt.Errorf("bedrock requires a valid AWS region")
+		}
+
+		if c.BaseURL != "" {
+			return c.validateBedrockEndpoint()
+		}
+	}
+
 	if c.BaseURL == "" {
 		return nil
 	}
@@ -143,8 +165,30 @@ func (c LLMProviderConfig) Validate() error {
 	return nil
 }
 
+// An explicit destination for the server's IAM credentials must be a
+// Bedrock Runtime interface endpoint in the configured signing region.
+func (c LLMProviderConfig) validateBedrockEndpoint() error {
+	u, err := url.Parse(c.BaseURL)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Host != u.Hostname() ||
+		(u.Path != "" && u.Path != "/") || u.RawPath != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return fmt.Errorf("bedrock endpoint must be an https origin")
+	}
+
+	domain := "amazonaws.com"
+	if strings.HasPrefix(c.Region, "cn-") {
+		domain = "amazonaws.com.cn"
+	}
+
+	id, service, _ := strings.Cut(u.Hostname(), ".")
+	if !vpcEndpointID.MatchString(id) || service != "bedrock-runtime."+c.Region+".vpce."+domain {
+		return fmt.Errorf("bedrock endpoint must be a Bedrock Runtime VPC endpoint in %s", c.Region)
+	}
+
+	return nil
+}
+
 func (c LLMProviderConfig) IsZero() bool {
-	return c.APIKey == ""
+	return c.Type != "bedrock" && c.APIKey == ""
 }
 
 func (c LLMAgentConfig) IsZero() bool {
@@ -155,14 +199,14 @@ func (c AgentToolsConfig) IsZero() bool {
 	return c.FirecrawlAPIKey == ""
 }
 
-// ResolveAgent returns a fully populated LLMAgentConfig by filling in
-// zero-valued fields from the default config.
+// ResolveAgent fills in zero-valued fields from the default config.
+// Model names belong to a provider, so an override needs its own model.
 func (c *AgentsConfig) ResolveAgent(agent LLMAgentConfig) LLMAgentConfig {
 	if agent.Provider == "" {
 		agent.Provider = c.Default.Provider
 	}
 
-	if agent.ModelName == "" {
+	if agent.ModelName == "" && agent.Provider == c.Default.Provider {
 		agent.ModelName = c.Default.ModelName
 	}
 

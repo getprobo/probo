@@ -22,9 +22,12 @@ package bedrock
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -33,6 +36,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/internal/claude"
 )
 
 type (
@@ -52,6 +56,21 @@ func WithBaseEndpoint(url string) Option {
 	return func(o *bedrockruntime.Options) { o.BaseEndpoint = &url }
 }
 
+// WithIAM signs requests with the SDK credential chain. Neither a
+// process-wide bearer token nor an SDK endpoint override may redirect
+// a server configured for IAM. An empty endpoint uses the AWS resolver.
+func WithIAM(endpoint string) Option {
+	return func(o *bedrockruntime.Options) {
+		o.BearerAuthTokenProvider = nil
+		o.AuthSchemePreference = []string{"sigv4"}
+
+		o.BaseEndpoint = nil
+		if endpoint != "" {
+			o.BaseEndpoint = &endpoint
+		}
+	}
+}
+
 func NewProvider(cfg aws.Config, opts ...Option) *Provider {
 	fns := make([]func(*bedrockruntime.Options), len(opts))
 	for i, o := range opts {
@@ -64,51 +83,53 @@ func NewProvider(cfg aws.Config, opts ...Option) *Provider {
 }
 
 func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	fields, err := additionalFields(req)
+	input, err := buildInput(req)
 	if err != nil {
 		return nil, fmt.Errorf("cannot build Bedrock request: %w", err)
 	}
-
-	input := buildInput(req)
-	input.AdditionalModelRequestFields = fields
 
 	output, err := p.client.Converse(ctx, input)
 	if err != nil {
-		return nil, mapError(err)
+		return nil, modelError(req.Model, p.client.Options().Region, err)
 	}
 
-	return mapResponse(output, req.Model), nil
+	return mapResponse(output, req)
 }
 
 func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	fields, err := additionalFields(req)
+	input, err := buildInput(req)
 	if err != nil {
-		return nil, fmt.Errorf("cannot build Bedrock request: %w", err)
+		return nil, fmt.Errorf("cannot build Bedrock streaming request: %w", err)
 	}
 
-	system, messages := buildSystem(req.Messages)
-
-	input := &bedrockruntime.ConverseStreamInput{
-		ModelId:                      aws.String(req.Model),
-		Messages:                     buildMessages(messages),
-		InferenceConfig:              buildInferenceConfig(req),
-		AdditionalModelRequestFields: fields,
-	}
-
-	if len(system) > 0 {
-		input.System = system
-	}
-
-	if len(req.Tools) > 0 && (req.ToolChoice == nil || req.ToolChoice.Type != llm.ToolChoiceNone) {
-		input.ToolConfig = buildToolConfig(req)
-	}
-
-	output, err := p.client.ConverseStream(ctx, input)
+	output, err := p.client.ConverseStream(
+		ctx,
+		&bedrockruntime.ConverseStreamInput{
+			ModelId:                      input.ModelId,
+			Messages:                     input.Messages,
+			System:                       input.System,
+			InferenceConfig:              input.InferenceConfig,
+			AdditionalModelRequestFields: input.AdditionalModelRequestFields,
+			ToolConfig:                   input.ToolConfig,
+			OutputConfig:                 input.OutputConfig,
+		},
+	)
 	if err != nil {
-		return nil, mapError(err)
+		return nil, modelError(req.Model, p.client.Options().Region, err)
 	}
 
-	return newBedrockStream(output.GetStream(), req.Model), nil
+	return newBedrockStream(output.GetStream(), req, p.client.Options().Region), nil
+}
+
+func modelError(model, region string, err error) error {
+	return fmt.Errorf("cannot invoke Bedrock model %q in %s: %w", model, region, mapError(err))
+}
+
+// Bedrock IDs can include a routing prefix or be embedded in a profile
+// ARN. An opaque application profile gives no evidence of a Claude model.
+func isClaude(model string) bool {
+	id := model[strings.LastIndexByte(model, '/')+1:]
+	return strings.HasPrefix(id, "anthropic.claude-") || strings.Contains(id, ".anthropic.claude-")
 }
 
 // additionalFields returns this provider's Body option as Bedrock's
@@ -120,34 +141,122 @@ func additionalFields(req *llm.ChatCompletionRequest) (document.Interface, error
 		return nil, errors.New("headers are not supported, use Body for additional model request fields")
 	}
 
-	if len(opts.Body) == 0 {
+	body := opts.Body
+	if t := req.Thinking; t != nil && t.Enabled && isClaude(req.Model) {
+		if _, exists := body["thinking"]; exists {
+			return nil, errors.New("cannot set thinking twice")
+		}
+
+		profile := claude.ProfileFor(req.Model)
+		thinking := map[string]any{}
+
+		switch {
+		case profile.Adaptive && (!profile.Budget || t.BudgetTokens <= 0):
+			thinking["type"] = "adaptive"
+		case req.MaxTokens != nil:
+			budget, ok := claude.ResolveThinkingBudget(*req.MaxTokens, t)
+			if !ok {
+				return nil, errors.New("cannot fit the thinking budget into max tokens")
+			}
+
+			thinking["type"] = "enabled"
+			thinking["budget_tokens"] = budget
+		default:
+			return nil, errors.New("cannot enable budgeted thinking without max tokens")
+		}
+
+		if t.Display != "" {
+			thinking["display"] = string(t.Display)
+		}
+
+		body = map[string]any{"thinking": thinking}
+		maps.Copy(body, opts.Body)
+	}
+
+	if len(body) == 0 {
 		return nil, nil
 	}
 
-	return document.NewLazyDocument(opts.Body), nil
+	return document.NewLazyDocument(body), nil
 }
 
-func buildInput(req *llm.ChatCompletionRequest) *bedrockruntime.ConverseInput {
-	system, messages := buildSystem(req.Messages)
+func buildInput(req *llm.ChatCompletionRequest) (*bedrockruntime.ConverseInput, error) {
+	fields, err := additionalFields(req)
+	if err != nil {
+		return nil, fmt.Errorf("cannot build model fields: %w", err)
+	}
+
+	system, rest := buildSystem(req.Messages)
+
+	messages, err := buildMessages(rest)
+	if err != nil {
+		return nil, fmt.Errorf("cannot convert messages: %w", err)
+	}
+
+	var (
+		effort   llm.Effort
+		sampling = true
+	)
+
+	if isClaude(req.Model) {
+		profile := claude.ProfileFor(req.Model)
+		effort = profile.Effort(req.Effort)
+		// Claude rejects sampling parameters with extended thinking.
+		sampling = profile.Sampling && (req.Thinking == nil || !req.Thinking.Enabled)
+	}
 
 	input := &bedrockruntime.ConverseInput{
-		ModelId:         aws.String(req.Model),
-		Messages:        buildMessages(messages),
-		InferenceConfig: buildInferenceConfig(req),
+		ModelId:                      aws.String(req.Model),
+		Messages:                     messages,
+		System:                       system,
+		InferenceConfig:              buildInferenceConfig(req, sampling),
+		AdditionalModelRequestFields: fields,
 	}
 
-	if len(system) > 0 {
-		input.System = system
+	if len(offeredTools(req)) > 0 {
+		input.ToolConfig, err = buildToolConfig(req)
+		if err != nil {
+			return nil, fmt.Errorf("cannot configure tools: %w", err)
+		}
 	}
 
-	if len(req.Tools) > 0 && (req.ToolChoice == nil || req.ToolChoice.Type != llm.ToolChoiceNone) {
-		input.ToolConfig = buildToolConfig(req)
+	// Vetting agents use a schema to extract their assessment.
+	if f := req.ResponseFormat; f != nil && f.Type != llm.ResponseFormatText {
+		var object map[string]json.RawMessage
+		if f.Type != llm.ResponseFormatJSONSchema || f.JSONSchema == nil ||
+			json.Unmarshal(f.JSONSchema.Schema, &object) != nil || object == nil {
+			return nil, errors.New("invalid JSON schema for Bedrock structured output")
+		}
+
+		schema := types.JsonSchemaDefinition{Schema: new(string(f.JSONSchema.Schema))}
+		if f.JSONSchema.Name != "" {
+			schema.Name = &f.JSONSchema.Name
+		}
+
+		if f.JSONSchema.Description != "" {
+			schema.Description = &f.JSONSchema.Description
+		}
+
+		input.OutputConfig = &types.OutputConfig{
+			TextFormat: &types.OutputFormat{
+				Type:      types.OutputFormatTypeJsonSchema,
+				Structure: &types.OutputFormatStructureMemberJsonSchema{Value: schema},
+			},
+		}
 	}
 
-	return input
+	if effort != "" {
+		if input.OutputConfig == nil {
+			input.OutputConfig = &types.OutputConfig{}
+		}
+
+		input.OutputConfig.Effort = new(string(effort))
+	}
+
+	return input, nil
 }
 
-func buildInferenceConfig(req *llm.ChatCompletionRequest) *types.InferenceConfiguration {
+func buildInferenceConfig(req *llm.ChatCompletionRequest, sampling bool) *types.InferenceConfiguration {
 	cfg := &types.InferenceConfiguration{}
 
 	if req.MaxTokens != nil {
@@ -155,12 +264,12 @@ func buildInferenceConfig(req *llm.ChatCompletionRequest) *types.InferenceConfig
 		cfg.MaxTokens = &v
 	}
 
-	if req.Temperature != nil {
+	if req.Temperature != nil && sampling {
 		v := float32(*req.Temperature)
 		cfg.Temperature = &v
 	}
 
-	if req.TopP != nil {
+	if req.TopP != nil && sampling {
 		v := float32(*req.TopP)
 		cfg.TopP = &v
 	}
@@ -194,7 +303,7 @@ func buildSystem(messages []llm.Message) ([]types.SystemContentBlock, []llm.Mess
 // next user turn, or else the one before it, or else takes a turn of its
 // own. One between a tool call and its results goes after the results,
 // which must come first.
-func buildMessages(messages []llm.Message) []types.Message {
+func buildMessages(messages []llm.Message) ([]types.Message, error) {
 	var (
 		out    []types.Message
 		system []types.ContentBlock
@@ -222,103 +331,82 @@ func buildMessages(messages []llm.Message) []types.Message {
 				system = append(system, &types.ContentBlockMemberText{Value: llm.SystemReminder(text)})
 			}
 		case llm.RoleUser:
-			content := system
-			system = nil
-
-			for _, p := range msg.Parts {
-				if tp, ok := p.(llm.TextPart); ok {
-					content = append(content, &types.ContentBlockMemberText{Value: tp.Text})
-				}
+			blocks, err := userBlocks(msg)
+			if err != nil {
+				return nil, fmt.Errorf("cannot build user content: %w", err)
 			}
 
-			out = append(
-				out, types.Message{
-					Role:    types.ConversationRoleUser,
-					Content: content,
-				},
-			)
-
+			out = append(out, types.Message{Role: types.ConversationRoleUser, Content: append(system, blocks...)})
+			system = nil
 		case llm.RoleAssistant:
 			flushSystem()
 
-			var content []types.ContentBlock
-			if text := msg.Text(); text != "" {
-				content = append(content, &types.ContentBlockMemberText{Value: text})
+			blocks, err := assistantBlocks(msg)
+			if err != nil {
+				return nil, fmt.Errorf("cannot build assistant content: %w", err)
 			}
 
-			for _, tc := range msg.ToolCalls {
-				var input any
-
-				_ = json.Unmarshal([]byte(tc.Function.Arguments), &input)
-				content = append(
-					content,
-					&types.ContentBlockMemberToolUse{
-						Value: types.ToolUseBlock{
-							ToolUseId: aws.String(tc.ID),
-							Name:      aws.String(tc.Function.Name),
-							Input:     document.NewLazyDocument(input),
-						},
-					},
-				)
-			}
-
-			out = append(
-				out, types.Message{
-					Role:    types.ConversationRoleAssistant,
-					Content: content,
-				},
-			)
-
+			out = append(out, types.Message{Role: types.ConversationRoleAssistant, Content: blocks})
 		case llm.RoleTool:
-			out = append(out, types.Message{
-				Role: types.ConversationRoleUser,
-				Content: []types.ContentBlock{
-					&types.ContentBlockMemberToolResult{
-						Value: types.ToolResultBlock{
-							ToolUseId: aws.String(msg.ToolCallID),
-							Content: []types.ToolResultContentBlock{
-								&types.ToolResultContentBlockMemberText{Value: msg.Text()},
-							},
-						},
-					},
-				},
-			})
+			result, err := toolResult(msg)
+			if err != nil {
+				return nil, fmt.Errorf("cannot build tool result: %w", err)
+			}
+
+			// All results for a parallel tool call belong in one user turn.
+			if len(out) == 0 || out[len(out)-1].Role != types.ConversationRoleUser {
+				out = append(out, types.Message{Role: types.ConversationRoleUser})
+			}
+
+			last := &out[len(out)-1]
+			last.Content = append(last.Content, &types.ContentBlockMemberToolResult{Value: result})
+		default:
+			return nil, fmt.Errorf("unsupported message role %q", msg.Role)
 		}
 	}
 
 	flushSystem()
 
-	return out
+	return out, nil
 }
 
-func buildToolConfig(req *llm.ChatCompletionRequest) *types.ToolConfiguration {
+func offeredTools(req *llm.ChatCompletionRequest) []llm.Tool {
+	if req.ToolChoice != nil && req.ToolChoice.Type == llm.ToolChoiceNone {
+		return nil
+	}
+
+	return req.Tools
+}
+
+func buildToolConfig(req *llm.ChatCompletionRequest) (*types.ToolConfiguration, error) {
 	config := &types.ToolConfiguration{}
 
-	tools := make([]types.Tool, len(req.Tools))
-	for i, t := range req.Tools {
-		spec := types.ToolSpecification{
-			Name:        aws.String(t.Name),
-			Description: aws.String(t.Description),
-		}
-		if t.Parameters != nil {
-			var schema any
-
-			_ = json.Unmarshal(t.Parameters, &schema)
-			spec.InputSchema = &types.ToolInputSchemaMemberJson{
-				Value: document.NewLazyDocument(schema),
+	for _, t := range req.Tools {
+		var schema map[string]any
+		if t.Parameters == nil {
+			schema = map[string]any{"type": "object", "properties": map[string]any{}}
+		} else {
+			if err := json.Unmarshal(t.Parameters, &schema); err != nil || schema == nil {
+				return nil, fmt.Errorf("cannot parse schema for tool %q", t.Name)
 			}
 		}
 
-		tools[i] = &types.ToolMemberToolSpec{Value: spec}
-	}
+		spec := types.ToolSpecification{
+			Name:        aws.String(t.Name),
+			InputSchema: &types.ToolInputSchemaMemberJson{Value: document.NewLazyDocument(schema)},
+		}
+		if t.Description != "" {
+			spec.Description = &t.Description
+		}
 
-	config.Tools = tools
+		config.Tools = append(config.Tools, &types.ToolMemberToolSpec{Value: spec})
+	}
 
 	if req.ToolChoice != nil {
 		config.ToolChoice = buildToolChoice(req.ToolChoice)
 	}
 
-	return config
+	return config, nil
 }
 
 func buildToolChoice(tc *llm.ToolChoice) types.ToolChoice {
@@ -355,9 +443,9 @@ func mapUsage(u *types.TokenUsage) llm.Usage {
 	}
 }
 
-func mapResponse(output *bedrockruntime.ConverseOutput, model string) *llm.ChatCompletionResponse {
+func mapResponse(output *bedrockruntime.ConverseOutput, req *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
 	resp := &llm.ChatCompletionResponse{
-		Model:        model,
+		Model:        req.Model,
 		FinishReason: mapStopReason(output.StopReason),
 		Message: llm.Message{
 			Role: llm.RoleAssistant,
@@ -368,31 +456,65 @@ func mapResponse(output *bedrockruntime.ConverseOutput, model string) *llm.ChatC
 		resp.Usage = mapUsage(output.Usage)
 	}
 
-	// Extract message content from the response output union.
-	if msgOutput, ok := output.Output.(*types.ConverseOutputMemberMessage); ok {
-		for _, block := range msgOutput.Value.Content {
-			switch b := block.(type) {
-			case *types.ContentBlockMemberText:
-				resp.Message.Parts = append(resp.Message.Parts, llm.TextPart{Text: b.Value})
-			case *types.ContentBlockMemberToolUse:
-				var args any
-				if b.Value.Input != nil {
-					_ = b.Value.Input.UnmarshalSmithyDocument(&args)
-				}
+	msg, ok := output.Output.(*types.ConverseOutputMemberMessage)
+	if !ok {
+		return nil, errors.New("missing Bedrock response message")
+	}
 
-				argsJSON, _ := json.Marshal(args)
-				resp.Message.ToolCalls = append(resp.Message.ToolCalls, llm.ToolCall{
-					ID: aws.ToString(b.Value.ToolUseId),
-					Function: llm.FunctionCall{
-						Name:      aws.ToString(b.Value.Name),
-						Arguments: string(argsJSON),
-					},
-				})
+	if msg.Value.Role != types.ConversationRoleAssistant {
+		return nil, errors.New("expected a Bedrock assistant message")
+	}
+
+	for _, block := range msg.Value.Content {
+		switch b := block.(type) {
+		case *types.ContentBlockMemberText:
+			resp.Message.Parts = append(resp.Message.Parts, llm.TextPart{Text: b.Value})
+		case *types.ContentBlockMemberReasoningContent:
+			part := llm.ThinkingPart{Provider: ProviderName}
+
+			switch v := b.Value.(type) {
+			case *types.ReasoningContentBlockMemberReasoningText:
+				part.Text = aws.ToString(v.Value.Text)
+				part.Signature = aws.ToString(v.Value.Signature)
+			case *types.ReasoningContentBlockMemberRedactedContent:
+				part.Redacted = true
+				part.Signature = base64.StdEncoding.EncodeToString(v.Value)
+			default:
+				return nil, fmt.Errorf("unsupported Bedrock reasoning content %T", v)
 			}
+
+			resp.Message.Parts = append(resp.Message.Parts, part)
+		case *types.ContentBlockMemberToolUse:
+			id := aws.ToString(b.Value.ToolUseId)
+
+			name := aws.ToString(b.Value.Name)
+			if id == "" || name == "" || b.Value.Input == nil {
+				return nil, errors.New("incomplete Bedrock tool call")
+			}
+
+			args, err := b.Value.Input.MarshalSmithyDocument()
+			if err != nil {
+				return nil, fmt.Errorf("cannot decode Bedrock tool arguments: %w", err)
+			}
+
+			resp.Message.Parts = append(resp.Message.Parts, llm.ToolCallPart{ID: id})
+			resp.Message.ToolCalls = append(
+				resp.Message.ToolCalls,
+				llm.ToolCall{
+					ID:       id,
+					Function: llm.FunctionCall{Name: name, Arguments: string(args)},
+				},
+			)
+		default:
+			return nil, fmt.Errorf("unsupported Bedrock response content %T", b)
 		}
 	}
 
-	return resp
+	if err := validateToolTurn(offeredTools(req), resp.Message.ToolCalls, resp.FinishReason); err != nil {
+		return nil, err
+	}
+
+	return resp, nil
 }
 
 // mapStopReason passes a reason it does not know on as it is, so the
@@ -452,7 +574,7 @@ func mapError(err error) error {
 		return &llm.ErrOverloaded{RetryAfter: llm.ParseRetryAfter(respErr.Response.Response), Err: err}
 	case 400:
 		msg := err.Error()
-		if strings.Contains(msg, "context") || strings.Contains(msg, "token") {
+		if strings.Contains(msg, "context length") || strings.Contains(msg, "too many input tokens") {
 			return &llm.ErrContextLength{Err: err}
 		}
 
@@ -466,46 +588,137 @@ func mapError(err error) error {
 	}
 }
 
-// bedrockStream adapts a Bedrock ConverseStream to our ChatCompletionStream interface.
-type bedrockStream struct {
-	eventStream *bedrockruntime.ConverseStreamEventStream
-	events      <-chan types.ConverseStreamOutput
-	current     llm.ChatCompletionStreamEvent
-	err         error
-	model       string
-	modelSent   bool
-	toolIndex   int
-	inToolUse   bool
-}
+type (
+	// Bedrock streams may interleave tool blocks. Keep one buffer per
+	// service index, including closed blocks, until the turn is complete.
+	streamBlock struct {
+		id       string
+		name     string
+		input    strings.Builder
+		redacted []byte
+		closed   bool
+	}
 
-func newBedrockStream(eventStream *bedrockruntime.ConverseStreamEventStream, model string) *bedrockStream {
+	bedrockStream struct {
+		eventStream *bedrockruntime.ConverseStreamEventStream
+		events      <-chan types.ConverseStreamOutput
+		current     llm.ChatCompletionStreamEvent
+		err         error
+		model       string
+		region      string
+		started     bool
+		modelSent   bool
+		tools       []llm.Tool
+		blocks      map[int]*streamBlock
+		finish      llm.FinishReason
+		metadata    bool
+		pending     []llm.ChatCompletionStreamEvent
+	}
+)
+
+func newBedrockStream(eventStream *bedrockruntime.ConverseStreamEventStream, req *llm.ChatCompletionRequest, region string) *bedrockStream {
 	return &bedrockStream{
 		eventStream: eventStream,
 		events:      eventStream.Events(),
-		model:       model,
+		model:       req.Model,
+		region:      region,
+		tools:       offeredTools(req),
 	}
 }
 
 func (s *bedrockStream) Next() bool {
-	for event := range s.events {
+	if s.err != nil {
+		return false
+	}
+
+	for s.events != nil {
+		event, ok := <-s.events
+		if !ok {
+			s.events = nil
+			s.err = s.complete()
+
+			break
+		}
+
 		mapped, ok := s.mapEvent(event)
+		if s.err != nil {
+			return false
+		}
+
 		if ok {
-			if !s.modelSent {
-				mapped.Model = s.model
-				s.modelSent = true
-			}
-
-			s.current = mapped
-
-			return true
+			return s.emit(mapped)
 		}
 	}
 
-	if err := s.eventStream.Err(); err != nil {
-		s.err = mapError(err)
+	if s.err != nil || len(s.pending) == 0 {
+		return false
 	}
 
-	return false
+	next := s.pending[0]
+	s.pending = s.pending[1:]
+
+	return s.emit(next)
+}
+
+func (s *bedrockStream) emit(event llm.ChatCompletionStreamEvent) bool {
+	if !s.modelSent {
+		event.Model = s.model
+		s.modelSent = true
+	}
+
+	s.current = event
+
+	return true
+}
+
+// Keep executable deltas and the finish event back until the entire
+// batch, the usage trailer and the end of the transport are known.
+func (s *bedrockStream) complete() error {
+	if err := s.eventStream.Err(); err != nil {
+		return modelError(s.model, s.region, err)
+	}
+
+	if s.finish == "" || !s.metadata {
+		return errors.New("incomplete Bedrock stream without messageStop and usage")
+	}
+
+	var calls []llm.ToolCall
+
+	for _, index := range slices.Sorted(maps.Keys(s.blocks)) {
+		block := s.blocks[index]
+		if !block.closed {
+			return errors.New("incomplete Bedrock content block")
+		}
+
+		if block.id == "" {
+			continue
+		}
+
+		args := block.input.String()
+		if args == "" {
+			args = "{}"
+		}
+
+		delta := llm.ToolCallDelta{Index: len(calls), ID: block.id, Name: block.name, Arguments: args}
+		calls = append(
+			calls,
+			llm.ToolCall{ID: block.id, Function: llm.FunctionCall{Name: block.name, Arguments: args}},
+		)
+		s.pending = append(
+			s.pending,
+			llm.ChatCompletionStreamEvent{
+				Delta: llm.MessageDelta{BlockIndex: index, ToolCalls: []llm.ToolCallDelta{delta}},
+			},
+		)
+	}
+
+	if err := validateToolTurn(s.tools, calls, s.finish); err != nil {
+		return err
+	}
+
+	s.pending = append(s.pending, llm.ChatCompletionStreamEvent{FinishReason: &s.finish})
+
+	return nil
 }
 
 func (s *bedrockStream) Event() llm.ChatCompletionStreamEvent {
@@ -520,71 +733,156 @@ func (s *bedrockStream) Close() error {
 	return s.eventStream.Close()
 }
 
+func (s *bedrockStream) block(index *int32, start bool) *streamBlock {
+	if index == nil || *index < 0 {
+		s.err = errors.New("invalid Bedrock content block index")
+		return nil
+	}
+
+	if s.blocks == nil {
+		s.blocks = make(map[int]*streamBlock)
+	}
+
+	i := int(*index)
+
+	b := s.blocks[i]
+	if b == nil {
+		// Text and thinking blocks can open with a delta.
+		b = &streamBlock{}
+		s.blocks[i] = b
+	} else if b.closed || start {
+		s.err = errors.New("reused Bedrock content block index")
+		return nil
+	}
+
+	return b
+}
+
 func (s *bedrockStream) mapEvent(event types.ConverseStreamOutput) (llm.ChatCompletionStreamEvent, bool) {
-	switch e := event.(type) {
-	case *types.ConverseStreamOutputMemberContentBlockStart:
-		if start, ok := e.Value.Start.(*types.ContentBlockStartMemberToolUse); ok {
-			s.inToolUse = true
-
-			return llm.ChatCompletionStreamEvent{
-				Delta: llm.MessageDelta{
-					ToolCalls: []llm.ToolCallDelta{{
-						Index: s.toolIndex,
-						ID:    aws.ToString(start.Value.ToolUseId),
-						Name:  aws.ToString(start.Value.Name),
-					}},
-				},
-			}, true
+	if !s.started {
+		start, ok := event.(*types.ConverseStreamOutputMemberMessageStart)
+		if !ok || start.Value.Role != types.ConversationRoleAssistant {
+			s.err = errors.New("expected a Bedrock assistant message start")
+			return llm.ChatCompletionStreamEvent{}, false
 		}
 
-		s.inToolUse = false
+		s.started = true
 
-		return llm.ChatCompletionStreamEvent{}, false
-
-	case *types.ConverseStreamOutputMemberContentBlockDelta:
-		switch d := e.Value.Delta.(type) {
-		case *types.ContentBlockDeltaMemberText:
-			return llm.ChatCompletionStreamEvent{
-				Delta: llm.MessageDelta{Content: d.Value},
-			}, true
-		case *types.ContentBlockDeltaMemberToolUse:
-			return llm.ChatCompletionStreamEvent{
-				Delta: llm.MessageDelta{
-					ToolCalls: []llm.ToolCallDelta{{
-						Index:     s.toolIndex,
-						Arguments: aws.ToString(d.Value.Input),
-					}},
-				},
-			}, true
-		}
-
-		return llm.ChatCompletionStreamEvent{}, false
-
-	case *types.ConverseStreamOutputMemberContentBlockStop:
-		if s.inToolUse {
-			s.toolIndex++
-			s.inToolUse = false
-		}
-
-		return llm.ChatCompletionStreamEvent{}, false
-
-	case *types.ConverseStreamOutputMemberMessageStop:
-		fr := mapStopReason(e.Value.StopReason)
-
-		return llm.ChatCompletionStreamEvent{
-			FinishReason: &fr,
-		}, true
-
-	case *types.ConverseStreamOutputMemberMetadata:
-		if e.Value.Usage != nil {
-			return llm.ChatCompletionStreamEvent{
-				Usage: new(mapUsage(e.Value.Usage)),
-			}, true
-		}
-
-		return llm.ChatCompletionStreamEvent{}, false
-
-	default:
 		return llm.ChatCompletionStreamEvent{}, false
 	}
+
+	if metadata, ok := event.(*types.ConverseStreamOutputMemberMetadata); ok {
+		if s.finish == "" || s.metadata || metadata.Value.Usage == nil {
+			s.err = errors.New("invalid Bedrock stream metadata")
+			return llm.ChatCompletionStreamEvent{}, false
+		}
+
+		s.metadata = true
+
+		return llm.ChatCompletionStreamEvent{Usage: new(mapUsage(metadata.Value.Usage))}, true
+	}
+
+	if s.finish != "" {
+		s.err = errors.New("unexpected Bedrock event after messageStop")
+		return llm.ChatCompletionStreamEvent{}, false
+	}
+
+	switch e := event.(type) {
+	case *types.ConverseStreamOutputMemberContentBlockStart:
+		b := s.block(e.Value.ContentBlockIndex, true)
+		if b == nil {
+			return llm.ChatCompletionStreamEvent{}, false
+		}
+
+		start, ok := e.Value.Start.(*types.ContentBlockStartMemberToolUse)
+		if !ok || aws.ToString(start.Value.ToolUseId) == "" || aws.ToString(start.Value.Name) == "" {
+			s.err = errors.New("invalid Bedrock tool call start")
+			return llm.ChatCompletionStreamEvent{}, false
+		}
+
+		b.id = *start.Value.ToolUseId
+		b.name = *start.Value.Name
+
+	case *types.ConverseStreamOutputMemberContentBlockDelta:
+		return s.delta(e.Value)
+
+	case *types.ConverseStreamOutputMemberContentBlockStop:
+		b := s.block(e.Value.ContentBlockIndex, false)
+		if b == nil {
+			return llm.ChatCompletionStreamEvent{}, false
+		}
+
+		b.closed = true
+
+		if len(b.redacted) > 0 {
+			delta := llm.MessageDelta{
+				BlockIndex:        int(*e.Value.ContentBlockIndex),
+				ThinkingSignature: base64.StdEncoding.EncodeToString(b.redacted),
+				ThinkingProvider:  ProviderName,
+				ThinkingRedacted:  true,
+			}
+
+			return llm.ChatCompletionStreamEvent{Delta: delta}, true
+		}
+
+	case *types.ConverseStreamOutputMemberMessageStop:
+		if e.Value.StopReason == "" {
+			s.err = errors.New("incomplete Bedrock message")
+			return llm.ChatCompletionStreamEvent{}, false
+		}
+
+		s.finish = mapStopReason(e.Value.StopReason)
+	default:
+		s.err = fmt.Errorf("unrecognized or out-of-order Bedrock event %T", event)
+	}
+
+	return llm.ChatCompletionStreamEvent{}, false
+}
+
+func (s *bedrockStream) delta(event types.ContentBlockDeltaEvent) (llm.ChatCompletionStreamEvent, bool) {
+	b := s.block(event.ContentBlockIndex, false)
+	if b == nil {
+		return llm.ChatCompletionStreamEvent{}, false
+	}
+
+	if tool, ok := event.Delta.(*types.ContentBlockDeltaMemberToolUse); ok {
+		if b.id == "" || tool.Value.Input == nil {
+			s.err = errors.New("invalid Bedrock tool input delta")
+			return llm.ChatCompletionStreamEvent{}, false
+		}
+
+		b.input.WriteString(*tool.Value.Input)
+
+		return llm.ChatCompletionStreamEvent{}, false
+	}
+
+	if b.id != "" {
+		s.err = errors.New("unexpected Bedrock content inside a tool call")
+		return llm.ChatCompletionStreamEvent{}, false
+	}
+
+	delta := llm.MessageDelta{BlockIndex: int(*event.ContentBlockIndex)}
+
+	switch d := event.Delta.(type) {
+	case *types.ContentBlockDeltaMemberText:
+		delta.Content = d.Value
+	case *types.ContentBlockDeltaMemberReasoningContent:
+		delta.ThinkingProvider = ProviderName
+
+		switch v := d.Value.(type) {
+		case *types.ReasoningContentBlockDeltaMemberText:
+			delta.Thinking = v.Value
+		case *types.ReasoningContentBlockDeltaMemberSignature:
+			delta.ThinkingSignature = v.Value
+		case *types.ReasoningContentBlockDeltaMemberRedactedContent:
+			b.redacted = append(b.redacted, v.Value...)
+			return llm.ChatCompletionStreamEvent{}, false
+		default:
+			s.err = fmt.Errorf("unsupported Bedrock reasoning delta %T", v)
+		}
+	default:
+		s.err = fmt.Errorf("unsupported Bedrock content delta %T", d)
+	}
+
+	return llm.ChatCompletionStreamEvent{Delta: delta}, true
 }

@@ -2,10 +2,10 @@
 # This file provides a template for production deployment.
 # Copy this file to values-production.yaml and customize it for your environment.
 
-# Use specific version tag
+# Use the version pinned by Chart.yaml. Set tag to override it.
 image:
   repository: artifact.probo.inc/probo/probo
-  tag: "0.74.7"
+  tag: ""
   pullPolicy: IfNotPresent
 
 # Scale for high availability
@@ -241,6 +241,15 @@ probo:
   #   apiKey: "CHANGE_ME_ANTHROPIC_API_KEY"
   #   # Anthropic compatible endpoint. Empty uses api.anthropic.com.
   #   baseUrl: ""
+
+  # Amazon Bedrock with the pod's IAM identity. Clear openai.apiKey above
+  # when using only Bedrock. Disable Slackbot below or set its provider
+  # to "bedrock" and modelName to the profile. This example uses US regions.
+  # bedrock:
+  #   enabled: true
+  #   region: "us-east-1"
+  #   defaultModelName: "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  #   endpoint: ""
 
   # Agent tools (optional, shared across agents)
   # agentTools:
