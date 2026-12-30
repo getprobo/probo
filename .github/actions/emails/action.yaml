@@ -1,0 +1,20 @@
+name: "Email templates"
+description: "Restore built email templates into $RUNNER_TEMP/emails, building them on a cache miss."
+runs:
+  using: "composite"
+  steps:
+    - name: "Restore email templates"
+      id: "cache"
+      uses: "actions/cache@v6.1.0"
+      with:
+        path: "${{ runner.temp }}/emails"
+        key: "emails-${{ hashFiles('packages/emails/src/**', 'packages/emails/templates/**', 'packages/emails/scripts/**', 'packages/emails/package.json', 'packages/emails/tsconfig.json', 'packages/tsconfig/base.json', 'package-lock.json') }}"
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: "$/.github/actions/setup"
+      with:
+        go: "false"
+    # Built outside packages/emails/dist so this can run during Go codegen.
+    - name: "Build email templates"
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm --workspace @probo/emails run build -- "$RUNNER_TEMP/emails"

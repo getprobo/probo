@@ -234,12 +234,10 @@ jobs:
       - uses: "runs-on/action@v2.7.1"
         with:
           remote_cache: "go"
-      - name: "Set up Node.js"
-        id: node
+      - name: "Prepare email templates"
+        id: emails
         background: true
-        uses: "$/.github/actions/setup"
-        with:
-          go: "false"
+        uses: "$/.github/actions/emails"
       - name: "Set up Go"
         uses: "$/.github/actions/setup"
         with:
@@ -257,12 +255,12 @@ jobs:
           go generate ./pkg/server/api/mcp/v1
           go generate ./pkg/server/api/console/v1
           go generate ./pkg/server/api/complianceportal/v1
-      - name: "Wait for Node.js"
-        wait: node
-      - name: "Build email templates"
+      - name: "Wait for email templates"
+        wait: emails
+      - name: "Install email templates"
         run: |
           rm packages/emails/dist/placeholder
-          npm --workspace @probo/emails run build
+          cp "$RUNNER_TEMP"/emails/* packages/emails/dist/
       - parallel:
           - name: "Build probod"
             env:
@@ -554,12 +552,10 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet \
             /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
-      - name: "Set up Node.js"
-        id: node
+      - name: "Prepare email templates"
+        id: emails
         background: true
-        uses: "$/.github/actions/setup"
-        with:
-          go: "false"
+        uses: "$/.github/actions/emails"
       - name: "Configure Docker image source"
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
@@ -592,12 +588,12 @@ jobs:
           echo dev-server > packages/emails/dist/placeholder
       - name: "Generate Go code"
         run: "make generate CGO_ENABLED=1"
-      - name: "Wait for Node.js"
-        wait: node
-      - name: "Build email templates"
+      - name: "Wait for email templates"
+        wait: emails
+      - name: "Install email templates"
         run: |
           rm packages/emails/dist/placeholder
-          npm --workspace @probo/emails run build
+          cp "$RUNNER_TEMP"/emails/* packages/emails/dist/
       # pkg/automerge runs in automerge.yaml. Spot reclaim SIGTERMs this
       # job while that package is still in flight.
       - name: "Wait for test database"

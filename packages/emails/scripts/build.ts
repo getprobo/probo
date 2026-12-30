@@ -132,7 +132,7 @@ const templates: TemplateConfig[] = [
 ];
 
 async function build() {
-  const outputDir = join(__dirname, "..", "dist");
+  const outputDir = process.argv[2] ?? join(__dirname, "..", "dist");
   const templatesDir = join(__dirname, "..", "templates");
   await mkdir(outputDir, { recursive: true });
 
