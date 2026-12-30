@@ -438,6 +438,19 @@ func TestEmbedLinearFiles_UploadsOneFileWhenAnotherFails(t *testing.T) {
 	assert.NotContains(t, remote, goodHref)
 }
 
+func TestReplaceFileHrefs_LegacyPath(t *testing.T) {
+	t.Parallel()
+
+	fileID := gid.New(gid.NewTenantID(), coredata.FileEntityType).String()
+	path := attachment.Path(fileID)
+	assetURL := "https://uploads.linear.app/file/diagram"
+
+	replaced, ok := replaceFileHrefs("![diagram]("+path+")", fileID, assetURL)
+	require.True(t, ok)
+	assert.Equal(t, "![diagram]("+assetURL+")", replaced)
+	assert.NotContains(t, replaced, path)
+}
+
 func TestMergeAttachments_KeepsAppActor(t *testing.T) {
 	t.Parallel()
 

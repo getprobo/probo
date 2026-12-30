@@ -32,51 +32,68 @@ func TaskMentionNotificationCount(t *testing.T, client *Client, taskID string) i
 	t.Helper()
 
 	const query = `
-		query($organizationId: ID!) {
+		query($organizationId: ID!, $after: CursorKey) {
 			viewer {
 				notifications(
 					organizationId: $organizationId
 					filter: { types: [TASK_MENTIONED] }
-					first: 20
+					first: 50
+					after: $after
 				) {
 					edges {
 						node {
 							subjectId
 						}
 					}
+					pageInfo {
+						hasNextPage
+						endCursor
+					}
 				}
 			}
 		}
 	`
 
-	var result struct {
-		Viewer struct {
-			Notifications struct {
-				Edges []struct {
-					Node struct {
-						SubjectID string `json:"subjectId"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"notifications"`
-		} `json:"viewer"`
-	}
-
-	err := client.Execute(
-		query,
-		map[string]any{
-			"organizationId": client.GetOrganizationID().String(),
-		},
-		&result,
-	)
-	require.NoError(t, err)
-
 	count := 0
 
-	for _, edge := range result.Viewer.Notifications.Edges {
-		if edge.Node.SubjectID == taskID {
-			count++
-		}
-	}
+	var after *string
 
-	return count
+	for {
+		var result struct {
+			Viewer struct {
+				Notifications struct {
+					Edges []struct {
+						Node struct {
+							SubjectID string `json:"subjectId"`
+						} `json:"node"`
+					} `json:"edges"`
+					PageInfo PageInfo `json:"pageInfo"`
+				} `json:"notifications"`
+			} `json:"viewer"`
+		}
+
+		vars := map[string]any{
+			"organizationId": client.GetOrganizationID().String(),
+		}
+
+		if after != nil {
+			vars["after"] = *after
+		}
+
+		err := client.Execute(query, vars, &result)
+		require.NoError(t, err)
+
+		for _, edge := range result.Viewer.Notifications.Edges {
+			if edge.Node.SubjectID == taskID {
+				count++
+			}
+		}
+
+		if !result.Viewer.Notifications.PageInfo.HasNextPage {
+			return count
+		}
+
+		require.NotNil(t, result.Viewer.Notifications.PageInfo.EndCursor)
+		after = result.Viewer.Notifications.PageInfo.EndCursor
+	}
 }

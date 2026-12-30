@@ -25,6 +25,8 @@ package urlsafe
 import (
 	"net/url"
 	"strings"
+
+	"go.probo.inc/probo/pkg/gid"
 )
 
 // LinkHref returns a value safe to store on a link and to emit in an HTML href
@@ -55,8 +57,14 @@ func LinkHref(href string) string {
 
 	if u.Scheme != "" {
 		switch strings.ToLower(u.Scheme) {
-		case "http", "https", "mailto", "tel", "probo":
+		case "http", "https", "mailto", "tel":
 			return href
+		case "probo":
+			if proboResourceHref(u) {
+				return href
+			}
+
+			return "#"
 		default:
 			return "#"
 		}
@@ -121,6 +129,24 @@ func PersistedImageSrc(src string) string {
 	}
 
 	return ImageSrc(src)
+}
+
+func proboResourceHref(u *url.URL) bool {
+	if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
+
+	if u.Path != "" && u.Path != "/" {
+		return false
+	}
+
+	if u.Host == "" {
+		return false
+	}
+
+	_, err := gid.ParseGID(u.Host)
+
+	return err == nil
 }
 
 func imageDataURL(src string) bool {

@@ -341,7 +341,7 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 		nodes := doc.Content[0].Content
 		require.Len(t, nodes, 2)
 		assert.Equal(t, "@", nodes[0].Text)
-		assertLink(t, nodes[1], "Jane Doe", "probo://enroll")
+		assertLink(t, nodes[1], "Jane Doe", "#")
 	})
 }
 

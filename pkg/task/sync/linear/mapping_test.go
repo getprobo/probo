@@ -283,6 +283,7 @@ func TestMarkdownToContent_RestoresUploadedFilesBothWays(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, legacy, `"type":"file"`)
 	assert.Equal(t, fileID, imageFileID(t, legacy))
+	assert.Equal(t, fileID, fileNodeID(t, legacy))
 
 	rendered, err := ContentToMarkdown(content)
 	require.NoError(t, err)
@@ -331,6 +332,43 @@ func imageFileID(t *testing.T, content string) string {
 	require.NotNil(t, attrs.FileID)
 
 	return *attrs.FileID
+}
+
+func fileNodeID(t *testing.T, content string) string {
+	t.Helper()
+
+	doc, err := prosemirror.Parse(content)
+	require.NoError(t, err)
+
+	var fileID string
+
+	found := false
+
+	var walk func(prosemirror.Node)
+
+	walk = func(node prosemirror.Node) {
+		if found {
+			return
+		}
+
+		if node.Type == prosemirror.NodeFile {
+			attrs, attrErr := node.FileAttrs()
+			require.NoError(t, attrErr)
+
+			fileID = attrs.FileID
+			found = true
+
+			return
+		}
+
+		for _, child := range node.Content {
+			walk(child)
+		}
+	}
+	walk(doc)
+	require.True(t, found)
+
+	return fileID
 }
 
 func TestMarkdownToContent_KeepsTaskLists(t *testing.T) {

@@ -50,7 +50,7 @@ func Path(fileID string) string {
 // MarkdownHref is the markdown URL for a stored file.
 func MarkdownHref(fileID string) string {
 	id, err := gid.ParseGID(strings.TrimSpace(fileID))
-	if err != nil {
+	if err != nil || id.EntityType() != coredata.FileEntityType {
 		return ""
 	}
 

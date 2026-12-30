@@ -38,6 +38,7 @@ import (
 var htmlBlockSanitizePolicy = func() *bluemonday.Policy {
 	policy := bluemonday.UGCPolicy()
 	policy.AllowAttrs("width").OnElements("img")
+	policy.AllowURLSchemes("probo")
 	// Checkbox inputs are the HTML form of a task list. Only these attributes
 	// are kept, and the converter stores them as a checked flag rather than HTML.
 	policy.AllowAttrs("type", "checked", "disabled").OnElements("input")

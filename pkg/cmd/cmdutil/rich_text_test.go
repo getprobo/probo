@@ -190,6 +190,14 @@ func TestCLIContent(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, legacyDoc.Content, 2)
 		assert.Equal(t, prosemirror.NodeImage, legacyDoc.Content[0].Type)
+		legacyImageAttrs, err := legacyDoc.Content[0].ImageAttrs()
+		require.NoError(t, err)
+		require.NotNil(t, legacyImageAttrs.FileID)
+		assert.Equal(t, fileID, *legacyImageAttrs.FileID)
+
 		assert.Equal(t, prosemirror.NodeFile, legacyDoc.Content[1].Type)
+		legacyFileAttrs, err := legacyDoc.Content[1].FileAttrs()
+		require.NoError(t, err)
+		assert.Equal(t, fileID, legacyFileAttrs.FileID)
 	})
 }

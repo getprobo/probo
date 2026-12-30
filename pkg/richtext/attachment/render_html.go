@@ -28,7 +28,8 @@ import (
 )
 
 type imageHTMLRenderer struct {
-	baseURL string
+	baseURL  string
+	markdown bool
 }
 
 // HTMLImage returns the HTML renderer for image nodes.
@@ -44,8 +45,13 @@ func (r imageHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
 		return fmt.Errorf("cannot render image node: %w", err)
 	}
 
+	src := imageHTMLSrc(r.baseURL, attrs)
+	if r.markdown {
+		src = imageMarkdownSrc(attrs)
+	}
+
 	w.WriteString("<img")
-	w.WriteAttr("src", imageHTMLSrc(r.baseURL, attrs))
+	w.WriteAttr("src", src)
 
 	if attrs.Alt != nil {
 		w.WriteAttr("alt", *attrs.Alt)
@@ -67,7 +73,8 @@ func (r imageHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
 }
 
 type fileHTMLRenderer struct {
-	baseURL string
+	baseURL  string
+	markdown bool
 }
 
 // HTMLFile returns the HTML renderer for file nodes.
@@ -83,8 +90,13 @@ func (r fileHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
 		return fmt.Errorf("cannot render file node: %w", err)
 	}
 
+	href := HTMLURL(r.baseURL, attrs.FileID)
+	if r.markdown {
+		href = MarkdownHref(attrs.FileID)
+	}
+
 	w.WriteString("<a")
-	w.WriteAttr("href", HTMLURL(r.baseURL, attrs.FileID))
+	w.WriteAttr("href", href)
 	w.WriteAttr("class", "document-file")
 
 	if err := w.WriteByte('>'); err != nil {
@@ -100,4 +112,13 @@ func (r fileHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
 // HTMLNodes returns HTML renderers for image and file nodes.
 func HTMLNodes(baseURL string) []html.NodeRenderer {
 	return []html.NodeRenderer{HTMLImage(baseURL), HTMLFile(baseURL)}
+}
+
+// MarkdownHTMLNodes returns HTML renderers that emit probo:// hrefs for
+// markdown table cells that cannot be written as inline markdown.
+func MarkdownHTMLNodes() []html.NodeRenderer {
+	return []html.NodeRenderer{
+		imageHTMLRenderer{markdown: true},
+		fileHTMLRenderer{markdown: true},
+	}
 }

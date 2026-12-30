@@ -31,7 +31,7 @@ import (
 // is not a probo URL.
 func ProboURLHost(raw string) (string, bool) {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || parsed.Scheme != "probo" {
+	if err != nil || !strings.EqualFold(parsed.Scheme, "probo") {
 		return "", false
 	}
 
@@ -49,11 +49,11 @@ func ParseEnrollURL(raw string) (serverURL string, enrollmentToken string, err e
 		return "", "", fmt.Errorf("cannot parse enrollment URL: %w", err)
 	}
 
-	if parsed.Scheme != "probo" {
+	if !strings.EqualFold(parsed.Scheme, "probo") {
 		return "", "", errors.New("enrollment URL must use probo scheme")
 	}
 
-	if parsed.Host != "enroll" {
+	if !strings.EqualFold(parsed.Host, "enroll") {
 		return "", "", errors.New("enrollment URL must be probo://enroll")
 	}
 

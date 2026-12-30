@@ -21,6 +21,8 @@
 package richtext
 
 import (
+	"sync"
+
 	"go.probo.inc/probo/pkg/prosemirror/html"
 	"go.probo.inc/probo/pkg/prosemirror/markdown"
 	"go.probo.inc/probo/pkg/richtext/attachment"
@@ -28,7 +30,13 @@ import (
 )
 
 var (
-	documentMarkdownHTML = newDocumentHTML("")
+	documentHTMLCache sync.Map
+
+	documentMarkdownHTML = html.NewRenderer(
+		DocumentSchema,
+		append(html.Nodes(), append(attachment.MarkdownHTMLNodes(), mention.HTMLNodes()...)...),
+		html.Marks(),
+	)
 
 	// DocumentMarkdown renders DocumentSchema nodes to Markdown.
 	DocumentMarkdown = markdown.NewRenderer(
@@ -57,7 +65,14 @@ var (
 // DocumentHTML renders DocumentSchema nodes to HTML. File and image URLs are
 // absolute when baseURL is set.
 func DocumentHTML(baseURL string) *html.Renderer {
-	return newDocumentHTML(baseURL)
+	if cached, ok := documentHTMLCache.Load(baseURL); ok {
+		return cached.(*html.Renderer)
+	}
+
+	renderer := newDocumentHTML(baseURL)
+	cached, _ := documentHTMLCache.LoadOrStore(baseURL, renderer)
+
+	return cached.(*html.Renderer)
 }
 
 func newDocumentHTML(baseURL string) *html.Renderer {

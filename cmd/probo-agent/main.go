@@ -30,6 +30,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 
@@ -75,7 +76,7 @@ func main() {
 	}
 
 	if len(os.Args) == 2 {
-		if host, ok := deviceagent.ProboURLHost(os.Args[1]); ok && host != "enroll" {
+		if host, ok := deviceagent.ProboURLHost(os.Args[1]); ok && !strings.EqualFold(host, "enroll") {
 			os.Exit(0)
 		}
 

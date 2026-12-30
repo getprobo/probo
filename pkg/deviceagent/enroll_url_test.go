@@ -52,6 +52,14 @@ func TestProboURLHost(t *testing.T) {
 		_, ok := ProboURLHost("https://example.com/enroll")
 		assert.False(t, ok)
 	})
+
+	t.Run("enroll host is case insensitive", func(t *testing.T) {
+		t.Parallel()
+
+		host, ok := ProboURLHost("probo://ENROLL?server=https%3A%2F%2Fus.probo.com&token=secret-token")
+		require.True(t, ok)
+		assert.Equal(t, "ENROLL", host)
+	})
 }
 
 func TestParseEnrollURL(t *testing.T) {
@@ -64,6 +72,20 @@ func TestParseEnrollURL(t *testing.T) {
 
 			serverURL, enrollmentToken, err := ParseEnrollURL(
 				"probo://enroll?server=https%3A%2F%2Fus.probo.com&token=secret-token",
+			)
+			require.NoError(t, err)
+			assert.Equal(t, "https://us.probo.com", serverURL)
+			assert.Equal(t, "secret-token", enrollmentToken)
+		},
+	)
+
+	t.Run(
+		"parses uppercase enroll host",
+		func(t *testing.T) {
+			t.Parallel()
+
+			serverURL, enrollmentToken, err := ParseEnrollURL(
+				"PROBO://ENROLL?server=https%3A%2F%2Fus.probo.com&token=secret-token",
 			)
 			require.NoError(t, err)
 			assert.Equal(t, "https://us.probo.com", serverURL)

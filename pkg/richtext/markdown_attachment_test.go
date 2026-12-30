@@ -98,6 +98,21 @@ func TestParseMarkdown_RestoresUploadedImageAndFile(t *testing.T) {
 	assert.Contains(t, rendered, "[policy.pdf]("+href+")")
 }
 
+func TestDocumentMarkdown_TableCellHTMLUsesProboHref(t *testing.T) {
+	t.Parallel()
+
+	fileID := gid.New(gid.TenantID{}, coredata.FileEntityType).String()
+	href := attachment.MarkdownHref(fileID)
+
+	doc, err := ParseMarkdown("| Image |\n| --- |\n| ![diagram](" + href + ") |\n")
+	require.NoError(t, err)
+
+	rendered, err := DocumentMarkdown.Render(doc)
+	require.NoError(t, err)
+	assert.Contains(t, rendered, href)
+	assert.NotContains(t, rendered, attachment.Path(fileID))
+}
+
 func TestParseMarkdown_ProfileGIDIsNotAFile(t *testing.T) {
 	t.Parallel()
 

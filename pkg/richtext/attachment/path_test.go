@@ -27,6 +27,15 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
+func TestMarkdownHref(t *testing.T) {
+	t.Parallel()
+
+	fileID := gid.New(gid.TenantID{}, 25).String()
+	assert.Equal(t, "probo://"+fileID, MarkdownHref(fileID))
+	assert.Empty(t, MarkdownHref(gid.New(gid.TenantID{}, 51).String()))
+	assert.Empty(t, MarkdownHref("not-a-gid"))
+}
+
 func TestParseID(t *testing.T) {
 	t.Parallel()
 
