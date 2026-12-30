@@ -115,7 +115,7 @@ GENERATED= pkg/server/api/connect/v1/schema/schema.go \
 EMBEDDED= apps/console/dist/index.html \
 	apps/compliance-portal/dist/index.html \
 	apps/employee-portal/dist/index.html \
-	@probo/emails
+	packages/emails/dist/.stamp
 
 AUTOMERGE_REFERENCE_DIR=	pkg/automerge/internal/testsupport/reference
 AUTOMERGE_REFERENCE_WASM=	$(AUTOMERGE_REFERENCE_DIR)/reference.wasm
@@ -542,9 +542,17 @@ $(PROBO_AGENT_GUI_BIN):
 	$(GO_BUILD) $(PROBO_AGENT_GUI_LDFLAGS) -o $(PROBO_AGENT_GUI_BIN) $(PROBO_AGENT_SRC)
 endif
 
-.PHONY: @probo/emails
-@probo/emails:
-	$(NPM) --workspace $@ run build
+# Directories are included so that deleting a source triggers a rebuild.
+EMAIL_SOURCES = $(shell find packages/emails/src packages/emails/templates packages/emails/scripts) \
+	packages/emails/package.json \
+	packages/emails/tsconfig.json \
+	packages/tsconfig/base.json \
+	package-lock.json
+
+packages/emails/dist/.stamp: $(EMAIL_SOURCES)
+	$(RM) -rf $(@D)
+	$(NPM) --workspace @probo/emails run build
+	touch $@
 
 RELAY_SCHEMAS = \
 	pkg/server/api/connect/v1/schema.graphql \
