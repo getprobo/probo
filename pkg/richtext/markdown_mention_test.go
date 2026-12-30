@@ -312,6 +312,25 @@ func TestParseMarkdown_Mentions(t *testing.T) {
 		assert.Equal(t, "Hi @[Jane Doe](probo://"+profileID.String()+")\n", rendered)
 	})
 
+	t.Run("label starting with at sign round trips", func(t *testing.T) {
+		t.Parallel()
+
+		doc, err := richtext.ParseMarkdown("[@@Jane](" + profileHref + ")")
+		require.NoError(t, err)
+		require.Len(t, doc.Content, 1)
+		require.Len(t, doc.Content[0].Content, 1)
+		assert.Equal(t, prosemirror.NodeMention, doc.Content[0].Content[0].Type)
+
+		attrs, err := doc.Content[0].Content[0].MentionAttrs()
+		require.NoError(t, err)
+		assert.Equal(t, "@Jane", attrs.Label)
+		assert.Equal(t, profileID.String(), attrs.ID)
+
+		rendered, err := richtext.DocumentMarkdown.Render(doc)
+		require.NoError(t, err)
+		assert.Equal(t, "[@@Jane]("+profileHref+")\n", rendered)
+	})
+
 	t.Run("enrollment href stays a link", func(t *testing.T) {
 		t.Parallel()
 

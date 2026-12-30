@@ -227,6 +227,34 @@ func TestRenderMarkdown_InvalidMentionIDOmitsHref(t *testing.T) {
 	assert.Equal(t, "@Jane Doe\n", got)
 }
 
+func TestRenderMarkdown_NonProfileMentionOmitsHref(t *testing.T) {
+	t.Parallel()
+
+	taskID := gid.New(gid.TenantID{}, coredata.TaskEntityType).String()
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"` + taskID + `","label":"Jane Doe"}}]}]}`
+
+	var n prosemirror.Node
+	require.NoError(t, json.Unmarshal([]byte(raw), &n))
+
+	got, err := mentionMarkdown.Render(n)
+	require.NoError(t, err)
+	assert.Equal(t, "@Jane Doe\n", got)
+}
+
+func TestRenderMarkdown_MentionLabelStartingWithAt(t *testing.T) {
+	t.Parallel()
+
+	profileID := gid.New(gid.TenantID{}, coredata.MembershipProfileEntityType).String()
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"` + profileID + `","label":"@Jane"}}]}]}`
+
+	var n prosemirror.Node
+	require.NoError(t, json.Unmarshal([]byte(raw), &n))
+
+	got, err := mentionMarkdown.Render(n)
+	require.NoError(t, err)
+	assert.Equal(t, "[@@Jane](probo://"+profileID+")\n", got)
+}
+
 func TestProfileIDs(t *testing.T) {
 	t.Parallel()
 

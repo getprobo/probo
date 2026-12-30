@@ -52,7 +52,7 @@ func (r *Resolver) validateTaskMentions(
 
 	ids, err := mention.ProfileIDs(*content)
 	if err != nil {
-		r.logger.ErrorCtx(ctx, "cannot collect task mentions", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot collect task mentions")
 
 		return fmt.Errorf("internal server error")
 	}

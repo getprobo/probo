@@ -77,12 +77,14 @@ func TestMCP_TaskMention_RoundTrip(t *testing.T) {
 	}, &listResult)
 
 	var listed *string
+
 	for _, task := range listResult.Tasks {
 		if task.ID == addResult.Task.ID {
 			listed = task.Content
 			break
 		}
 	}
+
 	require.NotNil(t, listed)
 	assert.Equal(t, "Please review "+mention+"\n", *listed)
 
@@ -98,7 +100,7 @@ func TestMCP_TaskMention_RoundTrip(t *testing.T) {
 	require.NotNil(t, updateResult.Task.Content)
 	assert.Equal(t, "Please review "+mention+"\n", *updateResult.Task.Content)
 
-	assert.Equal(t, 1, mcpTaskMentionNotificationCount(t, member, addResult.Task.ID))
+	assert.Equal(t, 1, testutil.TaskMentionNotificationCount(t, member, addResult.Task.ID))
 }
 
 func TestMCP_TaskCommentMention_RoundTrip(t *testing.T) {
@@ -158,7 +160,7 @@ func TestMCP_TaskCommentMention_RoundTrip(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Ping @[Member](probo://"+profileID+")\n", updateResult.TaskComment.Content)
 
-	assert.Equal(t, 1, mcpTaskMentionNotificationCount(t, member, taskID))
+	assert.Equal(t, 1, testutil.TaskMentionNotificationCount(t, member, taskID))
 }
 
 func TestMCP_TaskMention_RejectsNonMember(t *testing.T) {
@@ -183,52 +185,27 @@ func TestMCP_TaskMention_RejectsNonMember(t *testing.T) {
 		"content": mention,
 	})
 	assert.Contains(t, errText, "mentioned profile is not a member of the organization")
-}
 
-func mcpTaskMentionNotificationCount(t *testing.T, client *testutil.Client, taskID string) int {
-	t.Helper()
+	errText = mc.CallToolExpectToolError("updateTask", map[string]any{
+		"id":      taskID,
+		"content": mention,
+	})
+	assert.Contains(t, errText, "mentioned profile is not a member of the organization")
 
-	const query = `
-		query($organizationId: ID!) {
-			viewer {
-				notifications(
-					organizationId: $organizationId
-					filter: { types: [TASK_MENTIONED] }
-					first: 20
-				) {
-					edges {
-						node {
-							subjectId
-						}
-					}
-				}
-			}
-		}
-	`
-
-	var result struct {
-		Viewer struct {
-			Notifications struct {
-				Edges []struct {
-					Node struct {
-						SubjectID string `json:"subjectId"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"notifications"`
-		} `json:"viewer"`
+	var commentResult struct {
+		TaskComment struct {
+			ID string `json:"id"`
+		} `json:"task_comment"`
 	}
+	mc.CallToolInto("addTaskComment", map[string]any{
+		"task_id": taskID,
+		"content": "Looks good",
+	}, &commentResult)
+	require.NotEmpty(t, commentResult.TaskComment.ID)
 
-	err := client.Execute(query, map[string]any{
-		"organizationId": client.GetOrganizationID().String(),
-	}, &result)
-	require.NoError(t, err)
-
-	count := 0
-	for _, edge := range result.Viewer.Notifications.Edges {
-		if edge.Node.SubjectID == taskID {
-			count++
-		}
-	}
-
-	return count
+	errText = mc.CallToolExpectToolError("updateTaskComment", map[string]any{
+		"id":      commentResult.TaskComment.ID,
+		"content": mention,
+	})
+	assert.Contains(t, errText, "mentioned profile is not a member of the organization")
 }

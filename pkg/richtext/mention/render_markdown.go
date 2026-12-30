@@ -22,7 +22,9 @@ package mention
 
 import (
 	"fmt"
+	"strings"
 
+	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/prosemirror/markdown"
@@ -45,7 +47,7 @@ func (markdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) error {
 	w.EnsurePrefix()
 
 	id, err := gid.ParseGID(attrs.ID)
-	if err != nil {
+	if err != nil || id.EntityType() != coredata.MembershipProfileEntityType {
 		if err := w.WriteByte('@'); err != nil {
 			return fmt.Errorf("cannot write mention node: %w", err)
 		}
@@ -55,7 +57,15 @@ func (markdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) error {
 		return nil
 	}
 
-	w.WriteString("@[")
+	// A label that starts with @ cannot use @[label](...): the importer
+	// would treat the label's leading @ as mention syntax. [@label](...)
+	// round-trips because the importer strips one leading @ from the link.
+	if strings.HasPrefix(attrs.Label, "@") {
+		w.WriteString("[@")
+	} else {
+		w.WriteString("@[")
+	}
+
 	w.WriteLinkText(attrs.Label)
 	w.WriteString("](")
 	w.WriteString(probohref.URL(id))
