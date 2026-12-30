@@ -1,0 +1,57 @@
+{
+  "bind": {
+    "title": "Slack'i Probo'ya bağlayın",
+    "description": "Probot'un size yardımcı olabilmesi için bu Slack hesabını Probo kimliğinize bağlayın.",
+    "breadcrumb": "Bağlan",
+    "fields": {
+      "tenant": "Çalışma Alanı",
+      "account": "Hesap"
+    },
+    "actions": {
+      "confirm": "Slack hesabını bağla"
+    },
+    "messages": {
+      "linked": "Slack hesabınız artık Probo'ya bağlı."
+    },
+    "missingToken": {
+      "title": "Onay bağlantısı yok",
+      "description": "Size özel bir onay bağlantısı almak için Slack'te /probot login komutunu çalıştırın."
+    },
+    "errors": {
+      "linkFailed": "Hesap bağlanamadı",
+      "invalidOrExpiredTokenTitle": "Bu bağlantının süresi doldu",
+      "invalidOrExpiredToken": "Bottan size özel yeni bir onay bağlantısı isteyin."
+    }
+  },
+  "list": {
+    "title": "Slack",
+    "breadcrumb": "Slack",
+    "description": "Probot'un bu kuruluş üzerinden size yardımcı olabilmesi için Slack hesabınızı bağlayın.",
+    "connectedDescription": "{{account}} · {{workspace}}",
+    "providers": {
+      "slack": "Slack"
+    },
+    "columns": {
+      "account": "Hesap",
+      "action": "İşlem"
+    },
+    "actions": {
+      "unlink": "Bağlantıyı kaldır",
+      "cancel": "İptal"
+    },
+    "empty": {
+      "title": "Bağlı Slack hesabı yok",
+      "description": "Size özel bir onay bağlantısı almak için Slack'te <cmd>/probot login</cmd> komutunu çalıştırın."
+    },
+    "messages": {
+      "unlinked": "Slack hesabının bağlantısı kaldırıldı."
+    },
+    "errors": {
+      "unlinkFailed": "Bu hesabın bağlantısı kaldırılamadı."
+    },
+    "confirmations": {
+      "unlinkTitle": "Slack hesabının bağlantısını kaldır",
+      "unlink": "Bu Slack hesabının bağlantısı kaldırılsın mı? Yeniden bağlayana kadar Probot size yardımcı olamaz."
+    }
+  }
+}

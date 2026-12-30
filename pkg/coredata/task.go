@@ -443,6 +443,185 @@ FOR UPDATE SKIP LOCKED
 	return nil
 }
 
+// LockTaskDueNotificationClaims serializes due notification claims. Inserting a
+// notification does not change the task row, so the row lock alone lets a second
+// worker with an older snapshot claim the same task again.
+func LockTaskDueNotificationClaims(ctx context.Context, tx pg.Tx) error {
+	q := `SELECT pg_advisory_xact_lock(hashtext('task_due_notifications_claim'))`
+
+	if _, err := tx.Exec(ctx, q); err != nil {
+		return fmt.Errorf("cannot lock task due notification claims: %w", err)
+	}
+
+	return nil
+}
+
+// LoadNextUnnotifiedDueForUpdateSkipLocked locks the next open, assigned task
+// that is due within lead of now and whose assignee has no due notification
+// yet. It scans every tenant. A deadline is a calendar day stored at midnight
+// UTC, so a task stays eligible through the end of its due day.
+// Call it while holding LockTaskDueNotificationClaims.
+//
+// A notification created inside the current deadline's lead window counts, even
+// once resolved, so a read notification is not sent again. Moving the deadline
+// later moves that window, which allows a new one.
+func (t *Task) LoadNextUnnotifiedDueForUpdateSkipLocked(
+	ctx context.Context,
+	conn pg.Tx,
+	now time.Time,
+	lead time.Duration,
+) error {
+	q := `
+SELECT
+    id,
+    organization_id,
+    name,
+    content,
+    state,
+    priority,
+    reference_id,
+    time_estimate,
+    assigned_to_profile_id,
+    deadline,
+    recurrence,
+    rank,
+    priority_rank,
+    created_at,
+    updated_at
+FROM
+    tasks
+WHERE
+    deadline >= date_trunc('day', @now::timestamptz, 'UTC')
+    AND deadline <= @now::timestamptz + make_interval(secs => @lead_seconds)
+    AND state = ANY(@open_states::task_state[])
+    AND EXISTS (
+        SELECT
+            1
+        FROM
+            iam_membership_profiles
+        WHERE
+            iam_membership_profiles.id = tasks.assigned_to_profile_id
+            AND iam_membership_profiles.state <> @deactivated
+    )
+    AND NOT EXISTS (
+        SELECT
+            1
+        FROM
+            notifications
+        WHERE
+            notifications.subject_id = tasks.id
+            AND notifications.recipient_profile_id = tasks.assigned_to_profile_id
+            AND notifications.type = @notification_type
+            AND (
+                notifications.status = @pending
+                OR notifications.created_at >= tasks.deadline - make_interval(secs => @lead_seconds)
+            )
+    )
+ORDER BY
+    deadline,
+    id
+LIMIT 1
+FOR UPDATE SKIP LOCKED
+`
+
+	args := pgx.StrictNamedArgs{
+		"now":               now,
+		"lead_seconds":      lead.Seconds(),
+		"open_states":       OpenTaskStates(),
+		"deactivated":       ProfileStateDeactivated,
+		"notification_type": NotificationTypeTaskDue,
+		"pending":           NotificationStatusPending,
+	}
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query unnotified due tasks: %w", err)
+	}
+
+	task, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Task])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect unnotified due task: %w", err)
+	}
+
+	*t = task
+
+	return nil
+}
+
+// LoadOpenByAssigneeDueBetween loads the assignee's open tasks whose deadline
+// is between from and to, both included, soonest first.
+func (t *Tasks) LoadOpenByAssigneeDueBetween(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	assigneeID gid.GID,
+	from time.Time,
+	to time.Time,
+	limit int,
+) error {
+	q := `
+SELECT
+    id,
+    organization_id,
+    name,
+    content,
+    state,
+    priority,
+    reference_id,
+    time_estimate,
+    assigned_to_profile_id,
+    deadline,
+    recurrence,
+    rank,
+    priority_rank,
+    created_at,
+    updated_at
+FROM
+    tasks
+WHERE
+    %s
+    AND organization_id = @organization_id
+    AND assigned_to_profile_id = @assignee_id
+    AND state = ANY(@open_states::task_state[])
+    AND deadline BETWEEN @from AND @to
+ORDER BY
+    deadline,
+    id
+LIMIT @limit
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+		"assignee_id":     assigneeID,
+		"open_states":     OpenTaskStates(),
+		"from":            from,
+		"to":              to,
+		"limit":           limit,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query tasks by assignee and deadline: %w", err)
+	}
+
+	tasks, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Task])
+	if err != nil {
+		return fmt.Errorf("cannot collect tasks by assignee and deadline: %w", err)
+	}
+
+	*t = tasks
+
+	return nil
+}
+
 func (t *Tasks) LoadByIDs(
 	ctx context.Context,
 	conn pg.Querier,

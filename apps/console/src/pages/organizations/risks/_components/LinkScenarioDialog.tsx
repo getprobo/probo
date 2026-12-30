@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import {
   Button,
   Dialog,
@@ -148,8 +149,8 @@ function LinkScenarioDialogContent(props: ContentProps) {
   const filteredScenarios = useMemo(() => {
     return scenarios.filter(
       scenario =>
-        scenario.name?.toLowerCase().includes(search.toLowerCase())
-        || scenario.description?.toLowerCase().includes(search.toLowerCase()),
+        matchesSearch(scenario.name, search)
+        || matchesSearch(scenario.description ?? "", search),
     );
   }, [scenarios, search]);
 

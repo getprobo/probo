@@ -114,6 +114,34 @@ func InsertTaskAssignment(
 	return nil
 }
 
+// InsertTaskDue notifies the assignee that the task's due date is close.
+func InsertTaskDue(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	taskID gid.GID,
+	taskName string,
+	assigneeID gid.GID,
+) error {
+	if err := Insert(
+		ctx,
+		tx,
+		scope,
+		InsertRequest{
+			OrganizationID:     organizationID,
+			RecipientProfileID: assigneeID,
+			Type:               coredata.NotificationTypeTaskDue,
+			SubjectID:          taskID,
+			Title:              taskName,
+		},
+	); err != nil {
+		return fmt.Errorf("cannot insert task due notification: %w", err)
+	}
+
+	return nil
+}
+
 // InsertTaskMentions notifies each mentioned profile that belongs to the
 // organization and is not deactivated. The actor is never notified.
 func InsertTaskMentions(

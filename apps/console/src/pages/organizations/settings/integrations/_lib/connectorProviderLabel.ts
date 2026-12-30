@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
+
 // Spoken and searchable region for an OVHcloud connector. The console shows
 // this as a flag beside the name, so the words stay out of the label.
 const ovhcloudRegionLabels: Record<string, string> = {
@@ -61,7 +63,7 @@ export function connectorProviderMatchesSearch(
     displayName,
     provider.replaceAll("_", " "),
     ovhcloudRegionLabel(provider),
-  ].filter(part => part != null && part !== "").join(" ").toLowerCase();
+  ].filter(part => part != null && part !== "").join(" ");
 
-  return haystack.includes(normalizedSearch);
+  return matchesSearch(haystack, normalizedSearch);
 }

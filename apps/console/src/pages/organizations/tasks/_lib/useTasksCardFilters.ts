@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import {
   type TaskDueFilter,
   taskDueFilterBounds,
@@ -73,7 +74,7 @@ export function taskMatchesFilter(
   ) {
     return false;
   }
-  if (filter.query != null && !task.name.toLowerCase().includes(filter.query.toLowerCase())) {
+  if (filter.query != null && !matchesSearch(task.name, filter.query)) {
     return false;
   }
 

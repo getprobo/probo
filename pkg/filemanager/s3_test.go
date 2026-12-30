@@ -74,7 +74,7 @@ func newTestS3Service(
 		},
 	)
 
-	return filemanager.NewService(nil, nil, s3Client, log.NewLogger(log.WithOutput(io.Discard)))
+	return filemanager.NewService(nil, nil, s3Client, "", log.NewLogger(log.WithOutput(io.Discard)))
 }
 
 func TestOpenFile_StreamsBody(t *testing.T) {

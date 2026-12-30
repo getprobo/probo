@@ -265,6 +265,7 @@ func NewServer(cfg Config) (*Server, error) {
 	csrf.AddInsecureBypassPattern("POST /mcp/v1/{rest...}")
 	csrf.AddInsecureBypassPattern("DELETE /mcp/v1")
 	csrf.AddInsecureBypassPattern("DELETE /mcp/v1/{rest...}")
+	csrf.AddInsecureBypassPattern("PUT /mcp/v1/uploads/{token}")
 
 	csrf.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		logger := httpserver.LoggerFromContext(r.Context())

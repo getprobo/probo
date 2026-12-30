@@ -1,0 +1,528 @@
+{
+  "list": {
+    "title": "Varlıklar",
+    "description": "Envanterdeki manuel eklenen ve keşfedilen varlıklar.",
+    "empty": "Henüz aktif varlık yok.",
+    "deactivatedEmpty": "Devre dışı bırakılmış varlık yok.",
+    "emptyValue": "—",
+    "columns": {
+      "name": "Ad",
+      "type": "Tür",
+      "provider": "Sağlayıcı",
+      "kind": "Tür",
+      "region": "Bölge",
+      "account": "Hesap",
+      "tags": "Etiketler",
+      "owner": "Sahip",
+      "thirdParties": "Üçüncü taraflar",
+      "status": "Durum",
+      "lastSeen": "Son görülme"
+    },
+    "types": {
+      "physical": "Fiziksel",
+      "virtual": "Sanal"
+    },
+    "statuses": {
+      "active": "Aktif",
+      "deactivated": "Devre dışı"
+    },
+    "kinds": {
+      "aws": {
+        "apigateway": {
+          "rest_api": "API Gateway API'si",
+          "rest_api_one": "API Gateway API'si",
+          "rest_api_other": "API Gateway API'si"
+        },
+        "cloudfront": {
+          "distribution": "CloudFront dağıtımı",
+          "distribution_one": "CloudFront dağıtımı",
+          "distribution_other": "CloudFront dağıtımı"
+        },
+        "dynamodb": {
+          "table": "DynamoDB tablosu",
+          "table_one": "DynamoDB tablosu",
+          "table_other": "DynamoDB tablosu"
+        },
+        "ec2": {
+          "address": "Elastik IP",
+          "address_one": "Elastik IP",
+          "address_other": "Elastik IP",
+          "instance": "EC2 bulut sunucusu",
+          "instance_one": "EC2 bulut sunucusu",
+          "instance_other": "EC2 bulut sunucusu",
+          "internet_gateway": "İnternet ağ geçidi",
+          "internet_gateway_one": "İnternet ağ geçidi",
+          "internet_gateway_other": "İnternet ağ geçidi",
+          "nat_gateway": "NAT ağ geçidi",
+          "nat_gateway_one": "NAT ağ geçidi",
+          "nat_gateway_other": "NAT ağ geçidi",
+          "security_group": "Güvenlik grubu",
+          "security_group_one": "Güvenlik grubu",
+          "security_group_other": "Güvenlik grubu",
+          "subnet": "Alt ağ",
+          "subnet_one": "Alt ağ",
+          "subnet_other": "Alt ağ",
+          "transit_gateway": "Transit ağ geçidi",
+          "transit_gateway_one": "Transit ağ geçidi",
+          "transit_gateway_other": "Transit ağ geçidi",
+          "vpc": "VPC",
+          "vpc_one": "VPC",
+          "vpc_other": "VPC",
+          "vpc_endpoint": "VPC uç noktası",
+          "vpc_endpoint_one": "VPC uç noktası",
+          "vpc_endpoint_other": "VPC uç noktası",
+          "vpc_peering_connection": "VPC eşleme bağlantısı",
+          "vpc_peering_connection_one": "VPC eşleme bağlantısı",
+          "vpc_peering_connection_other": "VPC eşleme bağlantısı",
+          "vpn_connection": "VPN bağlantısı",
+          "vpn_connection_one": "VPN bağlantısı",
+          "vpn_connection_other": "VPN bağlantısı"
+        },
+        "ecs": {
+          "service": "ECS hizmeti",
+          "service_one": "ECS hizmeti",
+          "service_other": "ECS hizmeti"
+        },
+        "eks": {
+          "cluster": "EKS kümesi",
+          "cluster_one": "EKS kümesi",
+          "cluster_other": "EKS kümesi"
+        },
+        "elasticloadbalancing": {
+          "load_balancer": "Yük dengeleyici",
+          "load_balancer_one": "Yük dengeleyici",
+          "load_balancer_other": "Yük dengeleyici"
+        },
+        "lambda": {
+          "function": "Lambda işlevi",
+          "function_one": "Lambda işlevi",
+          "function_other": "Lambda işlevi"
+        },
+        "rds": {
+          "db_automated_backup": "RDS otomatik yedeği",
+          "db_automated_backup_one": "RDS otomatik yedeği",
+          "db_automated_backup_other": "RDS otomatik yedeği",
+          "db_instance": "RDS veritabanı",
+          "db_instance_one": "RDS veritabanı",
+          "db_instance_other": "RDS veritabanı",
+          "db_parameter_group": "RDS parametre grubu",
+          "db_parameter_group_one": "RDS parametre grubu",
+          "db_parameter_group_other": "RDS parametre grubu",
+          "db_snapshot": "RDS anlık görüntüsü",
+          "db_snapshot_one": "RDS anlık görüntüsü",
+          "db_snapshot_other": "RDS anlık görüntüsü",
+          "db_subnet_group": "RDS alt ağ grubu",
+          "db_subnet_group_one": "RDS alt ağ grubu",
+          "db_subnet_group_other": "RDS alt ağ grubu"
+        },
+        "route53": {
+          "hosted_zone": "Route 53 barındırılan bölgesi",
+          "hosted_zone_one": "Route 53 barındırılan bölgesi",
+          "hosted_zone_other": "Route 53 barındırılan bölgesi"
+        },
+        "s3": {
+          "bucket": "S3 bucket'ı",
+          "bucket_one": "S3 bucket'ı",
+          "bucket_other": "S3 bucket'ı"
+        }
+      },
+      "azure": {
+        "compute": {
+          "disk": "Yönetilen disk",
+          "disk_one": "Yönetilen disk",
+          "disk_other": "Yönetilen disk",
+          "virtual_machine": "Sanal makine",
+          "virtual_machine_one": "Sanal makine",
+          "virtual_machine_other": "Sanal makine"
+        },
+        "containerservice": {
+          "managed_cluster": "AKS kümesi",
+          "managed_cluster_one": "AKS kümesi",
+          "managed_cluster_other": "AKS kümesi"
+        },
+        "network": {
+          "backend_address_pool": "Arka uç adres havuzu",
+          "backend_address_pool_one": "Arka uç adres havuzu",
+          "backend_address_pool_other": "Arka uç adres havuzu",
+          "dns_zone": "DNS bölgesi",
+          "dns_zone_one": "DNS bölgesi",
+          "dns_zone_other": "DNS bölgesi",
+          "load_balancer": "Yük dengeleyici",
+          "load_balancer_one": "Yük dengeleyici",
+          "load_balancer_other": "Yük dengeleyici",
+          "network_interface": "Ağ arabirimi",
+          "network_interface_one": "Ağ arabirimi",
+          "network_interface_other": "Ağ arabirimi",
+          "network_security_group": "Ağ güvenlik grubu",
+          "network_security_group_one": "Ağ güvenlik grubu",
+          "network_security_group_other": "Ağ güvenlik grubu",
+          "public_ip_address": "Genel IP adresi",
+          "public_ip_address_one": "Genel IP adresi",
+          "public_ip_address_other": "Genel IP adresi",
+          "subnet": "Alt ağ",
+          "subnet_one": "Alt ağ",
+          "subnet_other": "Alt ağ",
+          "virtual_network": "Sanal ağ",
+          "virtual_network_one": "Sanal ağ",
+          "virtual_network_other": "Sanal ağ"
+        },
+        "sql": {
+          "server": "SQL sunucusu",
+          "server_one": "SQL sunucusu",
+          "server_other": "SQL sunucusu"
+        },
+        "storage": {
+          "storage_account": "Depolama hesabı",
+          "storage_account_one": "Depolama hesabı",
+          "storage_account_other": "Depolama hesabı"
+        }
+      },
+      "gcp": {
+        "compute": {
+          "instance": "Compute Engine örneği",
+          "instance_one": "Compute Engine örneği",
+          "instance_other": "Compute Engine örneği",
+          "network": "VPC ağı",
+          "network_one": "VPC ağı",
+          "network_other": "VPC ağı",
+          "subnetwork": "Alt ağ",
+          "subnetwork_one": "Alt ağ",
+          "subnetwork_other": "Alt ağ",
+          "firewall": "Güvenlik duvarı kuralı",
+          "firewall_one": "Güvenlik duvarı kuralı",
+          "firewall_other": "Güvenlik duvarı kuralı",
+          "route": "Rota",
+          "route_one": "Rota",
+          "route_other": "Rota",
+          "disk": "Kalıcı disk",
+          "disk_one": "Kalıcı disk",
+          "disk_other": "Kalıcı disk",
+          "address": "Statik IP adresi",
+          "address_one": "Statik IP adresi",
+          "address_other": "Statik IP adresi",
+          "forwarding_rule": "Yönlendirme kuralı",
+          "forwarding_rule_one": "Yönlendirme kuralı",
+          "forwarding_rule_other": "Yönlendirme kuralı",
+          "backend_service": "Arka uç hizmeti",
+          "backend_service_one": "Arka uç hizmeti",
+          "backend_service_other": "Arka uç hizmeti"
+        },
+        "storage": {
+          "bucket": "Cloud Storage bucket'ı",
+          "bucket_one": "Cloud Storage bucket'ı",
+          "bucket_other": "Cloud Storage bucket'ı"
+        },
+        "sql": {
+          "instance": "Cloud SQL örneği",
+          "instance_one": "Cloud SQL örneği",
+          "instance_other": "Cloud SQL örneği"
+        },
+        "container": {
+          "cluster": "GKE kümesi",
+          "cluster_one": "GKE kümesi",
+          "cluster_other": "GKE kümesi"
+        },
+        "dns": {
+          "managed_zone": "Cloud DNS bölgesi",
+          "managed_zone_one": "Cloud DNS bölgesi",
+          "managed_zone_other": "Cloud DNS bölgesi"
+        }
+      },
+      "github": {
+        "organization": "Kuruluş",
+        "organization_one": "Kuruluş",
+        "organization_other": "Kuruluş",
+        "repository": "Depo",
+        "repository_one": "Depo",
+        "repository_other": "Depo"
+      }
+    },
+    "views": {
+      "ariaLabel": "Varlık listeleri",
+      "active": "Aktif",
+      "deactivated": "Devre dışı"
+    },
+    "filters": {
+      "search": "Varlık ara",
+      "allProviders": "Tüm sağlayıcılar",
+      "selectedProviderCount": "{{count}} sağlayıcı",
+      "allKinds": "Tüm türler",
+      "selectedKindCount": "{{count}} tür",
+      "allOwners": "Tüm sahipler",
+      "empty": "Bu filtrelerle eşleşen varlık yok."
+    },
+    "placeholders": {
+      "noPeople": "Kişi yok"
+    },
+    "actions": {
+      "add": "Varlık ekle",
+      "select": "Varlık seç",
+      "doneSelecting": "Seçimi bitir",
+      "updateOwner": "Sahibi güncelle",
+      "publish": "Yayınla",
+      "publishAll": "Tüm aktif varlıkları yayınla",
+      "publishThese_one": "Bu varlığı yayınla",
+      "publishThese_other": "Bu {{count}} varlığı yayınla",
+      "publishNeedsSelection": "Yayınlanacak varlıkları seçin",
+      "publishCount": "Yayınla ({{count}})",
+      "more": "Diğer işlemler",
+      "selectAll": "Tümünü seç",
+      "selectAllCount": "Tümünü seç ({{count}})",
+      "unselectAll": "Tüm seçimi kaldır",
+      "selectPage": "Bu sayfayı seç",
+      "selectFiltered": "Filtrelenen varlıkları seç",
+      "selectAllActive": "Tüm aktif varlıkları seç",
+      "selectAsset": "{{name}} öğesini seç",
+      "document": "Belge",
+      "menu": "Varlık işlemleri",
+      "refresh": "Yenile",
+      "deactivate": "Devre dışı bırak",
+      "delete": "Sil",
+      "activate": "Geri yükle",
+      "restore": "Geri yükle",
+      "cancel": "İptal",
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "save": "Kaydet",
+      "saving": "Kaydediliyor",
+      "loadMore": "Daha fazla yükle"
+    },
+    "selection": {
+      "count": "{{selected}} / {{total}} varlık seçildi",
+      "unnamed": "Bu varlık"
+    },
+    "tagOverflow_one": "{{count}} etiket daha",
+    "tagOverflow_other": "{{count}} etiket daha",
+    "tagOverflowWithNames_one": "{{count}} etiket daha: {{names}}",
+    "tagOverflowWithNames_other": "{{count}} etiket daha: {{names}}",
+    "join": {
+      "pair": "{{first}} ve {{second}}",
+      "earlier": "{{earlier}}, {{next}}",
+      "last": "{{earlier}} ve {{last}}"
+    },
+    "sync": {
+      "label": {
+        "QUEUED": "Sırada",
+        "RUNNING": "Çalışıyor",
+        "SUCCEEDED": "Başarılı",
+        "FAILED": "Başarısız"
+      },
+      "lastOn": "Son senkronizasyon: {{at}}",
+      "tooltip": {
+        "QUEUED": "Varlık senkronizasyonu istendi",
+        "RUNNING": "Varlık senkronizasyonu sürüyor",
+        "SUCCEEDED": "Varlıklar senkronize edildi",
+        "FAILED": "Varlık senkronizasyonu başarısız oldu"
+      },
+      "tooltipAt": {
+        "QUEUED": "Varlık senkronizasyonu istendi: {{at}}",
+        "RUNNING": "Varlık senkronizasyonu sürüyor: {{at}}",
+        "SUCCEEDED": "Varlıklar senkronize edildi: {{at}}",
+        "FAILED": "Varlık senkronizasyonu başarısız oldu: {{at}}"
+      }
+    },
+    "messages": {
+      "deactivated": "Varlık devre dışı bırakıldı",
+      "deleted": "Varlık silindi",
+      "deactivatedMany": "{{count}} varlık devre dışı bırakıldı",
+      "restored": "Varlık geri yüklendi",
+      "restoredMany": "{{count}} varlık geri yüklendi",
+      "saved": "Varlık kaydedildi",
+      "ownerUpdated": "Sahip güncellendi",
+      "ownerUpdatedMany": "{{count}} varlığın sahibi güncellendi",
+      "refreshStarted": "Varlık senkronizasyonu sıraya alındı"
+    },
+    "errors": {
+      "deactivate": "Varlık devre dışı bırakılamadı",
+      "delete": "Varlık silinemedi",
+      "restore": "Varlık geri yüklenemedi",
+      "save": "Varlık kaydedilemedi",
+      "updateOwner": "Sahip güncellenemedi",
+      "updateOwnerPartial": "{{count}} varlıktan {{updated}} tanesinin sahibi güncellendi. Kalanlar kaydedilmedi.",
+      "refresh": "Varlıklar yenilenemedi",
+      "selectFiltered": "Filtrelenen varlıklar seçilemedi",
+      "selectFilteredLimit": "Tek seferde seçilemeyecek kadar çok varlık var",
+      "deactivateLimit": "Devre dışı bırakmak için en fazla {{count}} varlık seçin",
+      "activateLimit": "Geri yüklemek için en fazla {{count}} varlık seçin",
+      "syncStatus": "Senkronizasyon kontrol edilemedi",
+      "syncStatusTimeout": "Senkronizasyonun kontrolü durduruldu"
+    },
+    "deactivateConfirmation": "{{name}} devre dışı bırakılsın mı? Aktif envanterden çıkar ve daha sonra geri yüklenebilir.",
+    "deleteConfirmation": "{{name}} silinsin mi? Bu işlem geri alınamaz.",
+    "deactivateManyConfirmation": "{{count}} varlık devre dışı bırakılsın mı? Aktif envanterden çıkar ve daha sonra geri yüklenebilirler.",
+    "activateConfirmation": "{{name}} geri yüklensin mi? Aktif envantere geri döner.",
+    "activateManyConfirmation": "{{count}} varlık geri yüklensin mi? Aktif envantere geri dönerler."
+  },
+  "details": {
+    "title": "Ayrıntılar",
+    "back": "Varlıklar",
+    "backDeactivated": "Devre dışı varlıklar",
+    "groups": {
+      "record": "Kayıt",
+      "discovery": "Keşif"
+    },
+    "leave": {
+      "title": "Bu düzenlemeler korunsun mu?",
+      "description": "Varlıkta hâlâ kaydedilmemiş değişiklikler var.",
+      "stay": "Düzenlemeye devam et",
+      "discard": "Değişikliklerden vazgeç"
+    },
+    "fields": {
+      "name": "Ad",
+      "amount": "Miktar",
+      "type": "Tür",
+      "owner": "Sahip",
+      "thirdParties": "Üçüncü taraflar",
+      "dataTypes": "Saklanan veri türleri",
+      "externalId": "Harici kimlik",
+      "region": "Bölge",
+      "tags": "Etiketler"
+    },
+    "tagsEditor": {
+      "add": "Etiket ekle",
+      "remove": "{{name}} öğesini kaldır",
+      "create": "\"{{name}}\" oluştur",
+      "empty": "Eşleşen etiket yok",
+      "errors": {
+        "save": "Etiketler güncellenemedi"
+      }
+    },
+    "placeholders": {
+      "owner": "Sahip yok",
+      "noOwner": "Sahip yok"
+    },
+    "validation": {
+      "nameRequired": "Ad gereklidir",
+      "amountRequired": "Miktar gereklidir"
+    },
+    "configuration": {
+      "title": "Yapılandırma"
+    },
+    "connector": {
+      "title": "Bağlayıcı",
+      "empty": "Bağlayıcı yok"
+    },
+    "history": {
+      "title": "Değişiklik geçmişi",
+      "empty": "Henüz değişiklik yok.",
+      "showMore": "Daha fazla göster",
+      "before": "Önce",
+      "after": "Sonra",
+      "diff": "Değişiklik",
+      "sentences": {
+        "created": "Oluşturuldu",
+        "deactivated": "Devre dışı",
+        "deactivatedMore": "Devre dışı bırakıldı, {{changes}}",
+        "recorded": "Bir değişiklik kaydedildi",
+        "changed": "{{field}} değiştirildi",
+        "added": "{{field}} eklendi",
+        "removed": "{{field}} kaldırıldı",
+        "changedUnknown": "Bir alan değiştirildi",
+        "addedUnknown": "Bir alan eklendi",
+        "removedUnknown": "Bir alan kaldırıldı"
+      },
+      "headings": {
+        "added": "Eklenen",
+        "removed": "Kaldırılan"
+      },
+      "fields": {
+        "name": "Ad",
+        "amount": "Miktar",
+        "asset_type": "Tür",
+        "owner_profile_id": "Sahip",
+        "data_types_stored": "Veri türleri",
+        "third_party_ids": "Üçüncü taraflar",
+        "business_function_ids": "İş fonksiyonları",
+        "tags": "Etiketler",
+        "kind": "Tür",
+        "region": "Bölge",
+        "external_id": "Harici kimlik",
+        "status": "Durum",
+        "last_seen_at": "Son görülme",
+        "configuration": "Yapılandırma",
+        "schema_version": "Şema sürümü",
+        "connector_id": "Bağlayıcı",
+        "connector_account_id": "Hesap"
+      },
+      "sync": "Senkronizasyon",
+      "columns": {
+        "time": "Zaman",
+        "change": "Değişiklik",
+        "actor": "Aktör"
+      },
+      "types": {
+        "CREATED": "Oluşturuldu",
+        "UPDATED": "Güncellendi",
+        "DEACTIVATED": "Devre dışı"
+      }
+    }
+  },
+  "createAssetDialog": {
+    "breadcrumb": {
+      "assets": "Varlıklar",
+      "newAsset": "Yeni Varlık"
+    },
+    "validation": {
+      "nameRequired": "Ad gereklidir",
+      "amountRequired": "Miktar gereklidir",
+      "ownerRequired": "Sahip gereklidir",
+      "dataTypesStoredRequired": "Saklanan veri türleri gereklidir"
+    },
+    "fields": {
+      "name": "Ad",
+      "amount": "Miktar",
+      "assetType": "Varlık Türü",
+      "dataTypesStored": "Saklanan Veri Türleri",
+      "owner": "Sahip",
+      "thirdParties": "Üçüncü taraflar"
+    },
+    "assetTypes": {
+      "physical": "Fiziksel",
+      "virtual": "Sanal"
+    },
+    "actions": {
+      "cancel": "İptal",
+      "create": "Oluştur"
+    }
+  },
+  "regions": {
+    "action": "Bölgeler",
+    "title": "Bölgeler",
+    "summary": "Her satır, keşfedilen varlıkların bir hesabını ve bir bölgesini gösterir.",
+    "back": "Varlıklar",
+    "ignoresFilters": "Geçerli filtreler burada dikkate alınmaz.",
+    "emptyTitle": "Henüz bölge yok",
+    "empty": "Senkronizasyon, bir bölgeye ait bulut kaynakları bulduğunda bölgeler burada görünür.",
+    "actions": "İşlemler",
+    "nothingToDeactivate": "Devre dışı bırakılacak bir şey yok.",
+    "nothingToRestore": "Geri yüklenecek bir şey yok.",
+    "manualStay": "Manuel eklenen varlıklar envanterde kalır.",
+    "deactivateConfirm_one": "{{account}} hesabındaki <region>{{region}}</region> bölgesi devre dışı bırakılsın mı? <count>1</count> varlık aktif envanterden çıkar ve daha sonra geri yüklenebilir.",
+    "deactivateConfirm_other": "{{account}} hesabındaki <region>{{region}}</region> bölgesi devre dışı bırakılsın mı? <count>{{count}}</count> varlık aktif envanterden çıkar ve daha sonra geri yüklenebilir.",
+    "restoreConfirm_one": "{{account}} hesabındaki <region>{{region}}</region> bölgesi geri yüklensin mi? <count>1</count> varlık aktif envantere geri döner.",
+    "restoreConfirm_other": "{{account}} hesabındaki <region>{{region}}</region> bölgesi geri yüklensin mi? <count>{{count}}</count> varlık aktif envantere geri döner.",
+    "deactivatedToast_one": "{{region}} bölgesinde 1 varlık devre dışı bırakıldı.",
+    "deactivatedToast_other": "{{region}} bölgesinde {{count}} varlık devre dışı bırakıldı.",
+    "restoredToast_one": "{{region}} bölgesinde 1 varlık geri yüklendi.",
+    "restoredToast_other": "{{region}} bölgesinde {{count}} varlık geri yüklendi.",
+    "deactivateFailed": "Bölge devre dışı bırakılamadı.",
+    "restoreFailed": "Bölge geri yüklenemedi.",
+    "deactivateName": "{{account}} hesabındaki {{region}} bölgesini devre dışı bırak",
+    "restoreName": "{{account}} hesabındaki {{region}} bölgesini geri yükle",
+    "otherDeactivated_one": "Bu bölgedeki <count>1</count> varlık zaten devre dışı ve öyle kalır.",
+    "otherDeactivated_other": "Bu bölgedeki <count>{{count}}</count> varlık zaten devre dışı ve öyle kalır.",
+    "otherActive_one": "Bu bölgedeki <count>1</count> varlık hâlâ aktif ve öyle kalır.",
+    "otherActive_other": "Bu bölgedeki <count>{{count}}</count> varlık hâlâ aktif ve öyle kalır.",
+    "kindCount_one": "{{count}} {{kind}}",
+    "kindCount_other": "{{count}} {{kind}}"
+  },
+  "publishAssetListDialog": {
+    "title": "Varlık Listesini Yayınla",
+    "errors": {
+      "publish": "Varlık listesi yayınlanamadı"
+    },
+    "messages": {
+      "published": "Varlık listesi başarıyla yayınlandı."
+    }
+  }
+}

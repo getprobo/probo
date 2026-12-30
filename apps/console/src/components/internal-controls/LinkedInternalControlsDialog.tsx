@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import {
   Badge,
   Button,
@@ -82,8 +83,8 @@ function LinkedInternalControlsDialogContent(props: Omit<Props, "children">) {
     return internalControls.filter(
       internalControl =>
         (category === null || internalControl.category === category)
-        && (internalControl.name.toLowerCase().includes(search.toLowerCase())
-          || internalControl.description?.toLowerCase().includes(search.toLowerCase())),
+        && (matchesSearch(internalControl.name, search)
+          || matchesSearch(internalControl.description ?? "", search)),
     );
   }, [internalControls, search, category]);
 

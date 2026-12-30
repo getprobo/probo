@@ -8,7 +8,7 @@
   },
   "dialog": {
     "title": "Güncellemelere abone ol",
-    "description": "Yeni uyumluluk güncellemeleri yayınladığımızda, alt işlemciler eklediğimizde veya sertifikaları yenilediğimizde bildirim alın.",
+    "description": "Yeni uyumluluk güncellemeleri yayınladığımızda, alt veri işleyen eklediğimizde veya sertifikaları yenilediğimizde bildirim alın.",
     "email": "E-posta adresi",
     "consent": "Abone olarak {{name}} kaynaklı uyumluluk güncellemelerini almayı kabul etmiş olursunuz. İstediğiniz zaman abonelikten çıkabilirsiniz.",
     "cancel": "İptal",

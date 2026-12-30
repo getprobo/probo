@@ -31,19 +31,24 @@ type Service struct {
 	pg       *pg.Client
 	baseURL  *baseurl.BaseURL
 	s3Client *awss3.Client
+	bucket   string
 	logger   *log.Logger
 }
 
+// NewService returns a file manager. New files go to bucket; existing files are
+// read from the bucket recorded on their row.
 func NewService(
 	pgClient *pg.Client,
 	baseURL *baseurl.BaseURL,
 	s3Client *awss3.Client,
+	bucket string,
 	logger *log.Logger,
 ) *Service {
 	return &Service{
 		pg:       pgClient,
 		baseURL:  baseURL,
 		s3Client: s3Client,
+		bucket:   bucket,
 		logger:   logger,
 	}
 }

@@ -1,0 +1,317 @@
+{
+  "detailsPage": {
+    "notFound": "Görev bulunamadı",
+    "back": "Görevler",
+    "empty": "—",
+    "none": "Yok",
+    "linkInternalControls": "İç kontrollere bağla",
+    "searchInternalControls": "İç kontrol ara",
+    "noInternalControls": "İç kontrol yok",
+    "findings": "Bulgular",
+    "findingsHint": "Bulgular bu göreve, görevin bağlı olduğu aksiyon planları üzerinden gelir.",
+    "noFindings": "Bağlantılı bulgu yok",
+    "internalControlsLoadError": "İç kontroller yüklenemedi",
+    "noDescription": "Açıklama yok",
+    "unassigned": "Atanmamış",
+    "fields": {
+      "name": "Ad",
+      "description": "Açıklama",
+      "descriptionPlaceholder": "Bir açıklama yazın…",
+      "state": "Durum",
+      "priority": "Öncelik",
+      "assignedTo": "Atanan kişi",
+      "linear": "Linear",
+      "asana": "Asana",
+      "internalControls": "İç kontroller",
+      "timeEstimate": "Süre tahmini",
+      "timeEstimateUnit": "Süre tahmini birimi",
+      "deadline": "Son tarih",
+      "recurrence": "Yinelenme",
+      "recurrenceUnit": "Yinelenme birimi",
+      "createdAt": "Oluşturulma tarihi",
+      "updatedAt": "Güncellenme tarihi"
+    },
+    "duration": {
+      "S": "Saniye",
+      "M": "Dakika",
+      "H": "Saat",
+      "D": "Gün",
+      "W": "Hafta",
+      "MO": "Ay",
+      "Y": "Yıl"
+    },
+    "states": {
+      "backlog": "Bekleme listesi",
+      "todo": "Yapılacak",
+      "inProgress": "Devam ediyor",
+      "done": "Tamamlandı",
+      "canceled": "İptal edildi",
+      "duplicate": "Yinelenen"
+    },
+    "priorities": {
+      "urgent": "Acil",
+      "high": "Yüksek",
+      "medium": "Orta",
+      "low": "Düşük"
+    },
+    "doesNotRepeat": "Yinelenmiyor",
+    "hints": {
+      "recurrenceNeedsDeadline": "Yinelenme aralığı eklemeden önce bir son tarih belirleyin"
+    },
+    "actions": {
+      "addEstimate": "Tahmin ekle",
+      "clearEstimate": "Tahmini temizle",
+      "addRecurrence": "Aralık ekle",
+      "clearRecurrence": "Aralığı temizle",
+      "delete": "Sil",
+      "loadMoreInternalControls": "Daha fazla yükle",
+      "loadMoreFindings": "Daha fazla yükle",
+      "removeInternalControl": "Kaldır",
+      "cancel": "İptal",
+      "retry": "Yeniden dene"
+    },
+    "delete": {
+      "title": "Görevi sil",
+      "description": "Bu görevi silmek istediğinizden emin misiniz?",
+      "loadError": "Kalan iç kontroller yüklenemedi.",
+      "confirm": "Sil"
+    },
+    "messages": {
+      "updated": "Görev başarıyla güncellendi.",
+      "deleted": "Görev başarıyla silindi."
+    },
+    "linear": {
+      "connect": "Linear'ı bağla",
+      "publish": "Oluştur",
+      "link": "Bağla",
+      "linkTo": "Bağla",
+      "unlink": "Bağlantıyı kaldır",
+      "team": "Linear ekibi",
+      "issue": "Linear kaydı",
+      "chooseTeam": "Ekip seçin",
+      "noTeam": "Ekip yok",
+      "chooseIssue": "Kayıt seçin",
+      "newIssue": "Yeni kayıt",
+      "searchTeam": "Ada veya kimliğe göre ara",
+      "searchIssue": "Ada veya kimliğe göre ara",
+      "project": "Linear projesi",
+      "allProjects": "Tüm projeler",
+      "noProject": "Proje yok",
+      "searchProject": "Ada göre ara",
+      "linkHint": "Linear kaydına bağla",
+      "linkedIssue": "<issue>{{issue}}</issue> kaydına bağlı",
+      "noResults": "Sonuç yok",
+      "loadMore": "Daha fazla yükle",
+      "retry": "Tekrar dene",
+      "createWithoutTeam": "Linear ekibi olmadan oluştur",
+      "published": "Görev Linear'da oluşturuldu.",
+      "linked": "Görev Linear'a bağlandı.",
+      "unlinked": "Linear kaydının bağlantısı kaldırıldı.",
+      "errors": {
+        "publish": "Görev Linear'da oluşturulamadı",
+        "link": "Görev Linear'a bağlanamadı",
+        "unlink": "Linear kaydının bağlantısı kaldırılamadı",
+        "load": "Linear görüntülenemedi"
+      }
+    },
+    "asana": {
+      "noResults": "Sonuç yok",
+      "loadMore": "Daha fazla yükle",
+      "errors": {
+        "load": "Asana görüntülenemedi",
+        "publish": "Görev Asana'da oluşturulamadı",
+        "link": "Görev Asana'ya bağlanamadı",
+        "unlink": "Asana görevinin bağlantısı kaldırılamadı"
+      },
+      "publish": "Oluştur",
+      "link": "Bağla",
+      "linkTo": "Bağla",
+      "unlink": "Bağlantıyı kaldır",
+      "project": "Asana projesi",
+      "task": "Asana görevi",
+      "chooseProject": "Proje seçin",
+      "noProject": "Proje yok",
+      "chooseTask": "Görev seçin",
+      "newTask": "Yeni görev",
+      "searchProject": "Ada göre ara",
+      "searchTask": "Ada göre ara",
+      "linkHint": "Asana'ya bağla",
+      "linkedTask": "<task>{{task}}</task> görevine bağlı",
+      "published": "Görev Asana'da oluşturuldu.",
+      "linked": "Görev Asana'ya bağlandı.",
+      "unlinked": "Asana görevinin bağlantısı kaldırıldı."
+    },
+    "errors": {
+      "delete": "Görev silinemedi",
+      "update": "Görev güncellenemedi",
+      "content": "Bu açıklama görüntülenemedi"
+    },
+    "comments": {
+      "title": "Yorumlar",
+      "empty": "Henüz yorum yok",
+      "authorFallback": "Biri",
+      "fields": {
+        "comment": "Yorum",
+        "leaveAComment": "Yorum bırakın…"
+      },
+      "actions": {
+        "submit": "Yorum ekle",
+        "send": "Gönder",
+        "edit": "Yorumu düzenle",
+        "save": "Kaydet",
+        "cancel": "İptal",
+        "delete": "Yorumu sil",
+        "showMore": "Daha fazla göster"
+      },
+      "delete": {
+        "title": "Yorumu sil",
+        "description": "Bu yorumu silmek istediğinizden emin misiniz?",
+        "confirm": "Sil"
+      },
+      "messages": {
+        "created": "Yorum başarıyla eklendi.",
+        "updated": "Yorum başarıyla güncellendi.",
+        "deleted": "Yorum başarıyla silindi."
+      },
+      "errors": {
+        "create": "Yorum eklenemedi",
+        "update": "Yorum güncellenemedi",
+        "delete": "Yorum silinemedi",
+        "content": "Bu yorum görüntülenemedi",
+        "contentRequired": "Bir yorum girin",
+        "contentTooLong": "Yorum en fazla {{max}} karakter olmalıdır"
+      }
+    },
+    "activity": {
+      "title": "Etkinlik",
+      "empty": "Henüz etkinlik yok",
+      "actorFallback": "Biri",
+      "justNow": "az önce",
+      "commented": "<name>{{name}}</name> <time>{{time}}</time>",
+      "actions": {
+        "showMore": "Daha fazla göster"
+      }
+    }
+  },
+  "settingsDialog": {
+    "trigger": "Ayarlar",
+    "title": "Ayarlar",
+    "integrations": {
+      "title": "Görev entegrasyonları",
+      "description": "Görevleri yayınlamak ve ad, açıklama, son tarih, atanan kişi, yorum, dosya ve bahsetmeleri iki yönlü olarak senkronize tutmak için Linear'ı veya Asana'yı bağlayın. Kişiler e-postaya göre eşleştirilir."
+    },
+    "linear": {
+      "name": "Linear",
+      "description": "Durumu ve önceliği de senkronize eder.",
+      "defaultTeam": "Varsayılan ekip",
+      "defaultTeamDescription": "Başka bir ekip seçilmedikçe yeni görevler bu Linear ekibini kullanır.",
+      "defaultTeamReadOnly": "Varsayılan ekibi değiştirme izniniz yok.",
+      "noDefaultTeam": "Varsayılan ekip yok",
+      "defaultProject": "Varsayılan proje",
+      "defaultProjectDescription": "Kayıt içe aktarmayı varsayılan ekibin bu projesiyle sınırlar ve yeni görevler bu projede oluşturulur. Ekibin tamamını kullanmak için boş bırakın.",
+      "defaultProjectReadOnly": "Varsayılan projeyi değiştirme izniniz yok.",
+      "defaultProjectNeedsTeam": "Proje seçmeden önce varsayılan bir ekip seçin.",
+      "noDefaultProject": "Varsayılan proje yok",
+      "issueImport": "Yeni kayıtları içe aktar",
+      "issueImportDescription": "Aktif olduğunda, varsayılan ekipteki her yeni kayıt için (varsayılan proje belirlenmişse yalnızca o projedekiler için) bir Probo görevi oluşturur ve senkronize tutar.",
+      "issueImportReadOnly": "Kayıt içe aktarma ayarını değiştirme izniniz yok.",
+      "issueImportNeedsTeam": "Kayıt içe aktarmayı etkinleştirmeden önce varsayılan bir ekip seçin.",
+      "issueImportStatus": {
+        "active": "Aktif",
+        "inactive": "Pasif"
+      },
+      "disconnect": {
+        "title": "Linear bağlantısı kesilsin mi?",
+        "description": "Görevler artık Linear ile senkronize edilmeyecek. Daha sonra yeniden bağlanabilirsiniz.",
+        "confirm": "Bağlantıyı kes"
+      },
+      "messages": {
+        "disconnected": "Linear bağlantısı kesildi.",
+        "defaultProjectSaved": "Varsayılan proje kaydedildi.",
+        "defaultTeamSaved": "Varsayılan ekip kaydedildi.",
+        "issueImportSaved": "Kayıt içe aktarma ayarı kaydedildi."
+      },
+      "errors": {
+        "connect": "Linear bağlanamadı",
+        "disconnect": "Linear bağlantısı kesilemedi",
+        "defaultTeam": "Varsayılan ekip kaydedilemedi",
+        "defaultProject": "Varsayılan proje kaydedilemedi",
+        "issueImport": "Kayıt içe aktarma ayarı kaydedilemedi"
+      }
+    },
+    "asana": {
+      "name": "Asana",
+      "description": "Durum ve öncelik için bir proje eşlemesi kullanır.",
+      "defaultProject": "Varsayılan proje",
+      "defaultProjectDescription": "Başka bir proje seçilmedikçe yeni görevler bu projede yayınlanır. Yeni görevleri Probo'da tutmak için boş bırakın.",
+      "noDefaultProject": "Varsayılan proje yok",
+      "searchProject": "Proje ara",
+      "chooseProject": "Bir proje seçin",
+      "taskImport": "Yeni görevleri içe aktar",
+      "taskImportDescription": "Aktif olduğunda, varsayılan projedeki her yeni görev için bir Probo görevi oluşturur.",
+      "taskImportReadOnly": "Görev içe aktarma ayarını değiştirme izniniz yok.",
+      "taskImportNeedsProject": "Görev içe aktarmayı etkinleştirmeden önce varsayılan bir proje seçin.",
+      "taskImportStatus": {
+        "active": "Aktif",
+        "inactive": "Pasif"
+      },
+      "mapping": "Durum ve öncelik eşlemesi",
+      "customFieldsUnavailable": "Bu Asana çalışma alanı özel alanları içermediği için öncelik eşlenemiyor. Durum yine de bölümleri izleyebilir. Önceliği eşlemek için bağlı Asana çalışma alanının ücretli bir plana ihtiyacı var.",
+      "mappingHint": "Bölümlerini ve öncelik alanını eşlemek için bir proje seçin. Siz bir eşleme kaydedene kadar durum, Asana görevinin tamamlanıp tamamlanmadığına göre belirlenir.",
+      "loadingMapping": "Proje yükleniyor…",
+      "noSection": "Bölüm değiştirilmesin",
+      "priorityField": "Öncelik alanı",
+      "noPriority": "Öncelik senkronize edilmesin",
+      "noOption": "Yok say",
+      "saveMapping": "Eşlemeyi kaydet",
+      "deleteMapping": "Eşlemeyi sil",
+      "deleteMappingTitle": "Eşleme silinsin mi?",
+      "deleteMappingDescription": "Yeni bir eşleme kaydedene kadar durum, Asana görevinin tamamlanıp tamamlanmadığına göre belirlenir.",
+      "disconnect": {
+        "title": "Asana bağlantısı kesilsin mi?",
+        "description": "Görevler artık Asana ile senkronize edilmeyecek. Daha sonra yeniden bağlanabilirsiniz.",
+        "confirm": "Bağlantıyı kes"
+      },
+      "messages": {
+        "disconnected": "Asana bağlantısı kesildi.",
+        "defaultProjectSaved": "Varsayılan proje kaydedildi.",
+        "taskImportSaved": "Görev içe aktarma ayarı kaydedildi.",
+        "mappingSaved": "Eşleme kaydedildi.",
+        "mappingDeleted": "Eşleme silindi."
+      },
+      "errors": {
+        "connect": "Asana bağlanamadı",
+        "disconnect": "Asana bağlantısı kesilemedi",
+        "defaultProject": "Varsayılan proje kaydedilemedi",
+        "taskImport": "Görev içe aktarma ayarı kaydedilemedi",
+        "mapping": "Eşleme kaydedilemedi",
+        "deleteMapping": "Eşleme silinemedi"
+      }
+    },
+    "status": {
+      "connected": "Bağlı",
+      "notConnected": "Bağlı değil"
+    },
+    "actions": {
+      "connect": "Bağlan",
+      "disconnect": "Bağlantıyı kes",
+      "close": "Kapat"
+    }
+  },
+  "newPage": {
+    "title": "Görev Ekle",
+    "fields": {
+      "namePlaceholder": "Görev adı"
+    },
+    "actions": {
+      "create": "Görev oluştur"
+    },
+    "messages": {
+      "created": "Görev başarıyla oluşturuldu."
+    },
+    "errors": {
+      "create": "Görev oluşturulamadı",
+      "nameRequired": "Bir görev adı girin"
+    }
+  }
+}

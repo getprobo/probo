@@ -1,0 +1,980 @@
+{
+  "newPortalPage": {
+    "pageTitle": "Yeni uyumluluk portalı",
+    "title": "Uyumluluk portalı oluştur",
+    "description": "Herkese açık yeni bir uyumluluk portalı kurun. URL kısa adı (slug), sayfa oluşturulduğunda otomatik olarak atanır.",
+    "fields": {
+      "entityName": {
+        "label": "Kurum adı",
+        "placeholder": "Acme A.Ş."
+      }
+    },
+    "actions": {
+      "create": "Uyumluluk portalı oluştur",
+      "creating": "Oluşturuluyor..."
+    },
+    "messages": {
+      "created": "Uyumluluk portalı başarıyla oluşturuldu",
+      "successTitle": "Başarılı"
+    },
+    "errors": {
+      "create": "Uyumluluk portalı oluşturulamadı",
+      "title": "Hata"
+    }
+  },
+  "aliasField": {
+    "messages": {
+      "updated": "Takma ad başarıyla güncellendi.",
+      "removed": "Takma ad başarıyla kaldırıldı."
+    },
+    "errors": {
+      "update": "Takma ad güncellenemedi",
+      "remove": "Takma ad kaldırılamadı"
+    },
+    "placeholder": "ör. gizlilik-politikasi"
+  },
+  "hostingPage": {
+    "title": "Barındırma",
+    "description": "Portalınızı yayınlayın ve özel bir alan adında sunun."
+  },
+  "visitorsPage": {
+    "title": "Ziyaretçiler",
+    "description": "Özel belgeleri kimlerin okuyabileceğini belirleyin ve gizlilik sözleşmesi (NDA) imzalanmasını zorunlu tutun."
+  },
+  "integrationsPage": {
+    "title": "Entegrasyonlar",
+    "description": "Ekibinizin erişim taleplerinden haberdar olması için Slack'i bağlayın."
+  },
+  "brandingPage": {
+    "title": "Marka",
+    "description": "Ziyaretçilerin ilk gördüğü görünümü, profili ve özel bağlantıları ayarlayın."
+  },
+  "contentPage": {
+    "title": "İçerik",
+    "description": "Açılış sayfasında gösterilecek çerçeveleri, taahhütleri ve referansları seçin."
+  },
+  "rightRequestsPage": {
+    "title": "Gizlilik Talepleri",
+    "description": "Ziyaretçilerin kişisel verileriyle ilgili gizlilik talebi göndermesine izin verin."
+  },
+  "accessPage": {
+    "description": "Portala kişi ekleyin veya ziyaretçilerin belge, rapor ya da dosya talep etmesini bekleyin. Erişim talep eden ziyaretçilerden gizlilik sözleşmesini (NDA) imzalamaları istenir. İmzalamalarından önce de erişim verebilirsiniz, ancak NDA imzalanana kadar korumalı belgeleri görüntüleyemezler."
+  },
+  "visitorPage": {
+    "back": "Ziyaretçiler",
+    "notVisited": "Ziyaret etmedi",
+    "visitedOn": "Ziyaret tarihi: {{date}}",
+    "deactivated": "Devre dışı",
+    "deactivatedCallout": "Bu ziyaretçi yeniden etkinleştirilene kadar korumalı belgeleri talep edemez veya kullanamaz. Atanmış izinler korunur ancak o zamana kadar geçerli olmaz.",
+    "actions": {
+      "deactivate": "Devre dışı bırak",
+      "activate": "Etkinleştir"
+    },
+    "deactivate": {
+      "title": "Ziyaretçi devre dışı bırakılsın mı?",
+      "description": "Siz yeniden etkinleştirene kadar korumalı belgelere, raporlara ve dosyalara erişimini kaybeder. Atanmış izinler korunur ancak o zamana kadar geçerli olmaz.",
+      "actions": {
+        "cancel": "İptal",
+        "confirm": "Devre dışı bırak"
+      }
+    },
+    "messages": {
+      "updated": "Erişim güncellendi",
+      "deactivated": "Ziyaretçi devre dışı bırakıldı",
+      "activated": "Ziyaretçi etkinleştirildi"
+    },
+    "errors": {
+      "update": "Erişim güncellenemedi",
+      "deactivate": "Ziyaretçi devre dışı bırakılamadı",
+      "activate": "Ziyaretçi etkinleştirilemedi"
+    }
+  },
+  "accessList": {
+    "empty": "Henüz ziyaretçi yok",
+    "emptyDescription": "Kişi ekleyin veya portalınızda giriş yapmalarını bekleyin.",
+    "emptyFiltered": "Eşleşen ziyaretçi yok",
+    "emptyFilteredDescription": "Farklı bir ad veya e-posta deneyin ya da aramayı temizleyin.",
+    "search": {
+      "placeholder": "Ad veya e-posta ara"
+    },
+    "sort": {
+      "label": "Sıralama",
+      "ariaLabel": "Sıralama: {{value}}",
+      "requests": "Talep sayısına göre",
+      "joined": "Katılma tarihine göre"
+    },
+    "actions": {
+      "showMore": "Daha Fazla Göster",
+      "clearSearch": "Aramayı temizle"
+    }
+  },
+  "accessListItem": {
+    "notVisited": "Ziyaret etmedi",
+    "visitedOn": "Ziyaret tarihi: {{date}}",
+    "deactivated": "Devre dışı",
+    "requested_one": "{{count}} talebi incele",
+    "requested_other": "{{count}} talebi incele",
+    "nda": {
+      "signed": "NDA imzalandı",
+      "processing": "NDA işleniyor",
+      "pending": "NDA imzalanmadı",
+      "failed": "NDA başarısız"
+    },
+    "actions": {
+      "open": "Ziyaretçiyi aç"
+    }
+  },
+  "addVisitorDialog": {
+    "title": "Ziyaretçi ekle",
+    "searchPlaceholder": "Kişi arayın veya bir e-posta yazın",
+    "addEmail": "{{email}} adresini ekle",
+    "empty": "Eşleşen kişi yok",
+    "actions": {
+      "open": "Ziyaretçi ekle"
+    },
+    "messages": {
+      "created": "Ziyaretçi eklendi"
+    },
+    "errors": {
+      "create": "Ziyaretçi eklenemedi"
+    }
+  },
+  "documentAccessList": {
+    "title": "Kısıtlı Belge Erişimleri",
+    "actions": {
+      "grant": "İzin ver",
+      "reject": "Reddet",
+      "revoke": "İzni kaldır",
+      "rejectOrRevoke": "Reddet veya izni kaldır",
+      "cancel": "İptal",
+      "showMore": "Daha Fazla Göster"
+    },
+    "selection": {
+      "count": "{{count}} seçildi",
+      "clear": "Seçimi temizle",
+      "selectAll": "Tümünü seç",
+      "selectRow": "{{title}} öğesini seç"
+    },
+    "grantConfirm": {
+      "title": "{{count}} belge için izin verilsin mi?",
+      "description": "Bu ziyaretçi seçili belgeleri okuyabilecek.",
+      "confirm": "İzin ver"
+    },
+    "rejectOrRevokeConfirm": {
+      "title": "{{count}} belge için talep reddedilsin veya izin kaldırılsın mı?",
+      "description": "İzin verilen belgelerin izni kaldırılacak. Bekleyen talepler reddedilecek.",
+      "confirm": "Reddet veya izni kaldır"
+    },
+    "empty": "Kullanılabilir belge yok",
+    "emptyFilter": "Bu durumda belge yok",
+    "filter": {
+      "label": "Durum",
+      "all": "Tüm durumlar",
+      "none": "Yok"
+    }
+  },
+  "electronicSignature": {
+    "title": "NDA",
+    "certificateTitle": "Tamamlanma sertifikası",
+    "status": {
+      "signed": "Elektronik olarak imzalandı",
+      "processing": "İmza işleniyor",
+      "pending": "İmza bekleniyor",
+      "failed": "İmza başarısız"
+    },
+    "descriptions": {
+      "signedAt": "Bu ziyaretçi {{date}} tarihinde elektronik olarak imzaladı.",
+      "pending": "Bu ziyaretçi henüz imzalamadı.",
+      "processing": "Bu imza hâlâ işleniyor.",
+      "failed": "Bu imza tamamlanamadı.",
+      "completed": "Bu ziyaretçi elektronik olarak imzaladı."
+    },
+    "actions": {
+      "download": "İndir",
+      "signedFile": "İmzalı dosya",
+      "certificate": "Tamamlanma sertifikası"
+    },
+    "activity": "Etkinlik"
+  },
+  "eventTypeLabel": {
+    "documentViewed": "Belgeyi görüntüledi",
+    "consentGiven": "Elektronik olarak imzalamayı kabul etti",
+    "fullNameTyped": "Adını yazdı",
+    "signatureAccepted": "İmzalamayı kabul etti",
+    "signatureCompleted": "İmza kaydedildi",
+    "sealComputed": "Belge mühürlendi",
+    "timestampRequested": "Zaman damgası uygulandı",
+    "certificateGenerated": "Sertifika oluşturuldu",
+    "processingError": "İşleme başarısız oldu"
+  },
+  "auditsPage": {
+    "title": "Denetimler",
+    "description": "Denetim raporlarını ve uyumluluk sertifikalarını yönetin"
+  },
+  "auditList": {
+    "columns": {
+      "displayed": "Gösteriliyor",
+      "framework": "Çerçeve",
+      "name": "Ad",
+      "validUntil": "Geçerlilik Bitişi",
+      "state": "Durum",
+      "visibility": "Görünürlük"
+    },
+    "empty": "Kullanılabilir denetim yok"
+  },
+  "auditListItem": {
+    "messages": {
+      "visibilityUpdated": "Denetimin portal ayarları başarıyla güncellendi.",
+      "removed": "Denetim portaldan kaldırıldı."
+    },
+    "errors": {
+      "updateVisibility": "Denetimin görünürlüğü güncellenemedi",
+      "remove": "Denetim portaldan kaldırılamadı"
+    },
+    "actions": {
+      "toggle": "{{title}} öğesini uyumluluk portalında göster veya gizle"
+    },
+    "unlink": {
+      "title": "Denetim portaldan kaldırılsın mı?",
+      "description": "Bu denetim raporuna ilişkin ziyaretçi erişim talepleri kaldırılacak. Bu işlem geri alınamaz.",
+      "confirm": "Kaldır"
+    },
+    "noExpiry": "Süresiz",
+    "untitled": "Başlıksız",
+    "noFrameworks": "Çerçeve yok",
+    "states": {
+      "to_book": "Planlanacak",
+      "audit_booked": "Denetim planlandı",
+      "not_started": "Başlamadı",
+      "in_progress": "Devam Ediyor",
+      "completed": "Tamamlandı",
+      "rejected": "Reddedildi",
+      "outdated": "Güncel değil"
+    }
+  },
+  "brandPage": {
+    "messages": {
+      "updated": "Uyumluluk portalının marka ayarları başarıyla güncellendi"
+    },
+    "errors": {
+      "update": "Uyumluluk portalının marka ayarları güncellenemedi",
+      "fileTooLarge": {
+        "title": "Dosya boyutu çok büyük",
+        "description": "Dosya boyutu çok büyük. Lütfen 5 MB'tan küçük bir dosya yükleyin."
+      }
+    },
+    "actions": {
+      "uploading": "Yükleniyor...",
+      "noLogo": "Logo yok",
+      "uploadLogo": "Logo yükle",
+      "uploadDarkLogo": "Karanlık mod logosu yükle",
+      "changeLogo": "Logoyu değiştir",
+      "removeLogo": "Logoyu kaldır",
+      "changeDarkLogo": "Karanlık mod logosunu değiştir",
+      "removeDarkLogo": "Karanlık mod logosunu kaldır"
+    },
+    "logo": {
+      "label": "Logo",
+      "description": "Bu logo, herkese açık uyumluluk portalınızda gösterilir.",
+      "alt": "uyumluluk portalı logosu",
+      "uploadDescription": "Logo görseli yükleyin (en fazla 5 MB; PNG, JPG, SVG, WEBP)"
+    },
+    "darkLogo": {
+      "label": "Karanlık mod logosu",
+      "description": "Bu logo, karanlık mod etkinken kullanılır.",
+      "alt": "uyumluluk portalı karanlık mod logosu",
+      "uploadDescription": "Karanlık mod logosu görseli yükleyin (en fazla 5 MB; PNG, JPG, SVG, WEBP)"
+    },
+    "profile": {
+      "title": "Genel bilgiler",
+      "description": "Ziyaretçilere gösterilen açıklama ve iletişim bilgileri.",
+      "errors": {
+        "update": "Uyumluluk portalı bilgileri güncellenemedi"
+      },
+      "validation": {
+        "emailInvalid": "Lütfen geçerli bir e-posta adresi girin"
+      },
+      "fields": {
+        "entityName": "Kurum adı",
+        "entityNamePlaceholder": "Acme",
+        "description": "Açıklama",
+        "descriptionPlaceholder": "Ziyaretçiler için kısa açıklama",
+        "websiteUrl": "Web sitesi URL'si",
+        "email": "E-posta",
+        "emailPlaceholder": "iletisim@example.com",
+        "address": "Genel Merkez Adresi",
+        "addressPlaceholder": "Örnek Cad. No: 1, Şehir, Ülke"
+      }
+    }
+  },
+  "commitmentDialog": {
+    "title": {
+      "create": "Taahhüt Ekle",
+      "edit": "Taahhüdü Düzenle"
+    },
+    "validation": {
+      "iconRequired": "Simge gereklidir",
+      "titleRequired": "Başlık gereklidir",
+      "descriptionRequired": "Açıklama gereklidir"
+    },
+    "messages": {
+      "created": "Taahhüt başarıyla oluşturuldu",
+      "updated": "Taahhüt başarıyla güncellendi"
+    },
+    "errors": {
+      "create": "Taahhüt oluşturulamadı",
+      "update": "Taahhüt güncellenemedi"
+    },
+    "fields": {
+      "icon": "Simge",
+      "iconPlaceholder": "Bir simge seçin",
+      "eyebrow": "Üst başlık",
+      "eyebrowPlaceholder": "Başlığın üstündeki küçük vurgu etiketi",
+      "title": "Başlık",
+      "titlePlaceholder": "Taahhüt başlığı",
+      "description": "Açıklama",
+      "descriptionPlaceholder": "Destekleyici metin"
+    },
+    "actions": {
+      "add": "Taahhüt Ekle",
+      "update": "Taahhüdü Güncelle"
+    },
+    "icons": {
+      "lock_key": "Kilit ve anahtar",
+      "eye_slash": "Üstü çizili göz",
+      "fingerprint": "Parmak izi",
+      "shield_warning": "Uyarı işaretli kalkan",
+      "shield_check": "Onay işaretli kalkan",
+      "siren": "Siren",
+      "key": "Anahtar",
+      "lock": "Kilit",
+      "cloud": "Bulut",
+      "database": "Veritabanı",
+      "globe": "Dünya",
+      "eye": "Göz",
+      "users": "Kullanıcılar",
+      "certificate": "Sertifika",
+      "gavel": "Tokmak",
+      "heartbeat": "Kalp atışı",
+      "bell": "Zil",
+      "bug": "Böcek",
+      "code": "Kod",
+      "server": "Sunucu"
+    }
+  },
+  "commitmentGroupDialog": {
+    "title": {
+      "create": "Grup Ekle",
+      "edit": "Grubu Düzenle"
+    },
+    "validation": {
+      "titleRequired": "Başlık gereklidir",
+      "descriptionRequired": "Açıklama gereklidir"
+    },
+    "messages": {
+      "created": "Grup başarıyla oluşturuldu",
+      "updated": "Grup başarıyla güncellendi"
+    },
+    "errors": {
+      "create": "Grup oluşturulamadı",
+      "update": "Grup güncellenemedi"
+    },
+    "fields": {
+      "title": "Başlık",
+      "titlePlaceholder": "ör. Veri Koruma",
+      "description": "Açıklama",
+      "descriptionPlaceholder": "Bu taahhüt grubunun neleri kapsadığını açıklayın"
+    },
+    "actions": {
+      "add": "Grup Ekle",
+      "update": "Grubu Güncelle"
+    }
+  },
+  "commitmentGroupList": {
+    "title": "Güvenlik Taahhütleri",
+    "description": "Taahhüt kartlarını, uyumluluk portalınızda gösterilen bölümler halinde gruplayın",
+    "messages": {
+      "orderUpdated": "Sıralama başarıyla güncellendi"
+    },
+    "errors": {
+      "updateOrder": "Sıralama güncellenemedi"
+    },
+    "actions": {
+      "addGroup": "Grup Ekle"
+    },
+    "empty": "Henüz taahhüt grubu yok"
+  },
+  "commitmentGroupListItem": {
+    "messages": {
+      "deleted": "Grup başarıyla silindi",
+      "orderUpdated": "Sıralama başarıyla güncellendi"
+    },
+    "errors": {
+      "delete": "Grup silinemedi",
+      "updateOrder": "Sıralama güncellenemedi"
+    },
+    "delete": {
+      "title": "Grubu Sil",
+      "description": "\"{{title}}\" grubunu silmek istediğinizden emin misiniz?",
+      "warning": "Bu gruptaki tüm taahhüt kartları da silinecek. Bu işlem geri alınamaz."
+    },
+    "columns": {
+      "icon": "Simge",
+      "title": "Başlık",
+      "description": "Açıklama"
+    },
+    "actions": {
+      "deleting": "Siliniyor...",
+      "delete": "Sil",
+      "addCommitment": "Taahhüt Ekle"
+    },
+    "empty": "Henüz taahhüt kartı yok"
+  },
+  "commitmentListItem": {
+    "messages": {
+      "deleted": "Taahhüt başarıyla silindi"
+    },
+    "errors": {
+      "delete": "Taahhüt silinemedi"
+    }
+  },
+  "documentsPage": {
+    "title": "Belgeler",
+    "description": "Politikaları, prosedürleri ve uyumluluk belgelerini yönetin"
+  },
+  "documentList": {
+    "columns": {
+      "displayed": "Gösteriliyor",
+      "name": "Ad",
+      "type": "Tür",
+      "alias": "Takma ad",
+      "visibility": "Görünürlük"
+    },
+    "empty": "Yayınlanmış aktif belge yok"
+  },
+  "documentListItem": {
+    "messages": {
+      "visibilityUpdated": "Belgenin portal ayarları başarıyla güncellendi.",
+      "removed": "Belge portaldan kaldırıldı."
+    },
+    "errors": {
+      "updateVisibility": "Belgenin görünürlüğü güncellenemedi",
+      "remove": "Belge portaldan kaldırılamadı"
+    },
+    "actions": {
+      "toggle": "{{title}} öğesini uyumluluk portalında göster veya gizle"
+    },
+    "unlink": {
+      "title": "Belge portaldan kaldırılsın mı?",
+      "description": "Bu belgeye ilişkin ziyaretçi erişim talepleri kaldırılacak. Bu işlem geri alınamaz.",
+      "confirm": "Kaldır"
+    }
+  },
+  "thirdPartyListItem": {
+    "messages": {
+      "linked": "Alt veri işleyen portala eklendi.",
+      "removed": "Alt veri işleyen portaldan kaldırıldı."
+    },
+    "errors": {
+      "link": "Alt veri işleyen portala eklenemedi",
+      "remove": "Alt veri işleyen portaldan kaldırılamadı"
+    },
+    "actions": {
+      "toggle": "{{title}} öğesini uyumluluk portalında göster veya gizle"
+    }
+  },
+  "thirdPartyList": {
+    "columns": {
+      "displayed": "Gösteriliyor",
+      "name": "Ad",
+      "category": "Kategori"
+    },
+    "empty": "Kullanılabilir alt veri işleyen yok"
+  },
+  "referenceList": {
+    "columns": {
+      "name": "Ad",
+      "description": "Açıklama"
+    },
+    "empty": "Kullanılabilir referans yok",
+    "dragHint": "Gösterim sırasını değiştirmek için referansları sürükleyip bırakın"
+  },
+  "referencesPage": {
+    "title": "Referanslar",
+    "description": "Müşterilerinizi ve iş ortaklarınızı uyumluluk portalınızda öne çıkarın",
+    "actions": {
+      "add": "Referans ekle"
+    }
+  },
+  "statusSection": {
+    "title": "Görünürlük",
+    "description": "Uyumluluk portalınızı yayınlayın ve arama motorlarında bulunup bulunmayacağını seçin.",
+    "activation": {
+      "titleActive": "Uyumluluk portalı aktif",
+      "titleInactive": "Uyumluluk portalı pasif",
+      "description": "Müşterilerinizin güvenini kazanmak için uyumluluk portalınızı herkese açın"
+    },
+    "indexing": {
+      "title": "Arama motorlarında dizine eklenme",
+      "description": "Arama motorlarının uyumluluk portalınızı dizine eklemesine ve bulunabilir kılmasına izin verin",
+      "disabledHint": "Arama motorlarında dizine eklenmeyi açmak için önce uyumluluk portalınızı etkinleştirin"
+    },
+    "rightsRequests": {
+      "title": "Gizlilik talepleri",
+      "description": "Ziyaretçilerin uyumluluk portalınızda kişisel verileriyle ilgili gizlilik talebi göndermesine izin verin"
+    }
+  },
+  "domainsSection": {
+    "title": "Alan adları",
+    "description": "Uyumluluk portalınıza varsayılan probopage.com alt alan adından her zaman erişilebilir. Portalı ayrıca kendinize ait özel bir alan adında da sunabilirsiniz."
+  },
+  "slackSection": {
+    "title": "Slack bildirimleri",
+    "connectionTitle": "Bildirim kanalı",
+    "notInstalledTitle": "Slack botu yüklü değil",
+    "description": "Bu uyumluluk portalına ait erişim taleplerinin nereye gönderileceğini seçin.",
+    "notInstalled": "Kanal seçmeden önce Probo Slack uygulamasını kuruluş ayarlarından yükleyin.",
+    "channel": {
+      "label": "Kanal",
+      "placeholder": "Kanal seçin",
+      "loadMore": "Daha fazla göster",
+      "loadError": "Slack kanalları yüklenemedi.",
+      "emptyTitle": "@Probo'yu bir kanala davet etmeniz bekleniyor",
+      "emptyDescription": "@Probo henüz hiçbir kanala davet edilmedi."
+    },
+    "actions": {
+      "clear": "Temizle",
+      "install": "Yükle",
+      "refresh": "Yenile"
+    }
+  },
+  "externalUrls": {
+    "title": "Özel bağlantılar",
+    "description": "Uyumluluk portalınızda gösterilecek harici URL'ler ekleyin",
+    "validation": {
+      "nameRequired": "Ad gereklidir",
+      "urlInvalid": "Lütfen geçerli bir URL girin"
+    },
+    "messages": {
+      "created": "Bağlantı başarıyla eklendi.",
+      "updated": "Bağlantı başarıyla güncellendi.",
+      "deleted": "Bağlantı kaldırıldı.",
+      "orderUpdated": "Sıralama güncellendi."
+    },
+    "errors": {
+      "create": "Bağlantı eklenemedi.",
+      "update": "Bağlantı güncellenemedi.",
+      "delete": "Bağlantı kaldırılamadı.",
+      "orderUpdate": "Sıralama güncellenemedi."
+    },
+    "dialog": {
+      "titleCreate": "Bağlantı ekle",
+      "titleEdit": "Bağlantıyı düzenle"
+    },
+    "fields": {
+      "url": "URL",
+      "urlPlaceholder": "https://example.com",
+      "name": "Ad",
+      "namePlaceholder": "örneğin Twitter veya LinkedIn"
+    },
+    "actions": {
+      "add": "Bağlantı ekle",
+      "save": "Değişiklikleri kaydet",
+      "open": "Bağlantıyı aç",
+      "remove": "Bağlantıyı kaldır"
+    },
+    "dragHint": "Gösterim sırasını değiştirmek için sürükleyip bırakın"
+  },
+  "sendUpdateDialog": {
+    "title": "Güncellemeyi abonelere gönder",
+    "description": "Bu güncelleme, posta listesinin mevcut tüm abonelerine gönderilecek. Bu işlem geri alınamaz.",
+    "messages": {
+      "enqueued": "Güncelleme gönderim sırasına alındı"
+    },
+    "errors": {
+      "enqueue": "Güncelleme gönderim sırasına alınamadı"
+    },
+    "actions": {
+      "send": "Gönder"
+    }
+  },
+  "newSubscriberDialog": {
+    "title": "Abone ekle",
+    "description": "Güvenlik ve uyumluluk güncellemelerini alacak bir kişi ekleyin",
+    "validation": {
+      "fullNameRequired": "Ad soyad gereklidir",
+      "emailRequired": "E-posta gereklidir",
+      "emailInvalid": "Lütfen geçerli bir e-posta adresi girin"
+    },
+    "messages": {
+      "created": "Abone başarıyla eklendi"
+    },
+    "errors": {
+      "create": "Abone eklenemedi"
+    },
+    "fields": {
+      "fullName": "Ad soyad",
+      "fullNamePlaceholder": "Ahmet Yılmaz",
+      "email": "E-posta adresi",
+      "emailPlaceholder": "ahmet@example.com",
+      "skipConfirmation": "Onay e-postasını atla"
+    },
+    "consentNotice": "Bu kutuyu işaretleyerek, yürürlükteki veri koruma düzenlemelerine (örneğin GDPR ve CAN-SPAM) uygun olarak, bu iletileri alması için bu kişiden önceden doğrulanabilir bir onay aldığınızı beyan edersiniz. Gerektiğinde onayı kanıtlama sorumluluğunu tümüyle kabul edersiniz.",
+    "actions": {
+      "create": "Abone ekle"
+    }
+  },
+  "updateFormDialog": {
+    "title": {
+      "view": "Güncellemeyi görüntüle",
+      "edit": "Güncellemeyi düzenle",
+      "create": "Güncelleme ekle"
+    },
+    "validation": {
+      "titleRequired": "Başlık gereklidir",
+      "bodyRequired": "Metin gereklidir"
+    },
+    "messages": {
+      "created": "Güncelleme başarıyla oluşturuldu",
+      "updated": "Güncelleme başarıyla kaydedildi"
+    },
+    "errors": {
+      "create": "Güncelleme oluşturulamadı",
+      "update": "Güncelleme kaydedilemedi"
+    },
+    "confidentialityNotice": "Bu güncellemeye gizli veya hassas bilgi eklemeyin. Korunması gereken içeriği bunun yerine gizlilik sözleşmesiyle (NDA) korunan belgelerinize koyun.",
+    "fields": {
+      "title": "Başlık",
+      "body": "Metin"
+    },
+    "sentNotice": "Bu güncelleme gönderildi ve artık düzenlenemez.",
+    "actions": {
+      "save": "Kaydet",
+      "create": "Oluştur"
+    }
+  },
+  "updatesList": {
+    "messages": {
+      "deleted": "Güncelleme başarıyla silindi"
+    },
+    "errors": {
+      "delete": "Güncelleme silinemedi"
+    },
+    "empty": "Henüz güncelleme yok",
+    "columns": {
+      "title": "Başlık",
+      "status": "Durum",
+      "created": "Oluşturulma tarihi"
+    },
+    "status": {
+      "sent": "Gönderildi",
+      "enqueued": "Sırada",
+      "processing": "İşleniyor…",
+      "draft": "Taslak"
+    },
+    "actions": {
+      "send": "Gönder",
+      "edit": "Güncellemeyi düzenle",
+      "view": "Güncellemeyi görüntüle",
+      "delete": "Güncellemeyi sil",
+      "showMore": "Daha fazla göster"
+    }
+  },
+  "mailingList": {
+    "messages": {
+      "deleted": "Abone başarıyla kaldırıldı"
+    },
+    "errors": {
+      "delete": "Abone silinemedi"
+    },
+    "empty": "Posta listesinde henüz abone yok",
+    "columns": {
+      "name": "Ad",
+      "email": "E-posta",
+      "status": "Durum",
+      "subscribedOn": "Abonelik tarihi"
+    },
+    "status": {
+      "confirmed": "Onaylandı",
+      "pending": "Beklemede"
+    },
+    "actions": {
+      "delete": "Aboneyi sil",
+      "showMore": "Daha fazla göster"
+    }
+  },
+  "newFileDialog": {
+    "title": "Dosya ekle",
+    "uploadDescription": "Dosya yükleyin (en fazla 10 MB)",
+    "selectedFile": "Seçilen dosya: {{name}}",
+    "validation": {
+      "nameRequired": "Ad gereklidir",
+      "categoryRequired": "Kategori gereklidir",
+      "fileTypeNotAllowed": "Bu dosya türüne izin verilmiyor"
+    },
+    "messages": {
+      "created": "Dosya başarıyla yüklendi"
+    },
+    "errors": {
+      "create": "Dosya yüklenemedi"
+    },
+    "fields": {
+      "name": "Ad",
+      "category": "Kategori",
+      "visibility": "Görünürlük"
+    },
+    "actions": {
+      "add": "Dosya ekle"
+    }
+  },
+  "editFileDialog": {
+    "title": "Dosyayı düzenle",
+    "validation": {
+      "nameRequired": "Ad gereklidir",
+      "categoryRequired": "Kategori gereklidir"
+    },
+    "messages": {
+      "updated": "Dosya başarıyla güncellendi"
+    },
+    "errors": {
+      "update": "Dosya güncellenemedi"
+    },
+    "fields": {
+      "name": "Ad",
+      "category": "Kategori"
+    },
+    "actions": {
+      "save": "Kaydet"
+    }
+  },
+  "deleteFileDialog": {
+    "title": "Dosyayı sil",
+    "description": "Bu dosyaya ilişkin ziyaretçi erişim talepleri kaldırılacak. Bu işlem geri alınamaz.",
+    "messages": {
+      "deleted": "Dosya başarıyla silindi"
+    },
+    "errors": {
+      "delete": "Dosya silinemedi"
+    },
+    "actions": {
+      "delete": "Sil"
+    }
+  },
+  "fileListItem": {
+    "messages": {
+      "updated": "Dosya başarıyla güncellendi"
+    },
+    "errors": {
+      "update": "Dosya güncellenemedi"
+    },
+    "actions": {
+      "download": "İndir",
+      "edit": "Düzenle",
+      "delete": "Sil"
+    }
+  },
+  "fileList": {
+    "columns": {
+      "name": "Ad",
+      "category": "Kategori",
+      "uploadDate": "Yükleme tarihi",
+      "alias": "Takma ad",
+      "visibility": "Görünürlük"
+    },
+    "empty": "Kullanılabilir dosya yok"
+  },
+  "filesPage": {
+    "title": "Dosyalar",
+    "description": "Uyumluluk portalınız için dosya yükleyin ve yönetin",
+    "actions": {
+      "add": "Dosya ekle"
+    }
+  },
+  "customDomainForm": {
+    "title": "Özel alan adı ekle",
+    "messages": {
+      "created": "Alan adı başarıyla eklendi. Alan adınızı doğrulamak ve etkinleştirmek için DNS kayıtlarını yapılandırın."
+    },
+    "errors": {
+      "create": "Alan adı eklenemedi"
+    },
+    "fields": {
+      "domain": "Alan adı",
+      "domainPlaceholder": "compliance.example.com",
+      "domainInvalid": "Lütfen geçerli bir alan adı girin (ör. compliance.example.com)"
+    },
+    "examples": "Örnekler: compliance.example.com, trust.example.com",
+    "actions": {
+      "add": "Alan adı ekle"
+    }
+  },
+  "deleteDomainDialog": {
+    "title": "Özel alan adını sil",
+    "description": "{{domain}} özel alan adı ve tüm yapılandırması kalıcı olarak silinecek.",
+    "warning": "Bu işlem geri alınamaz.",
+    "confirmationLabel": "Silme işlemini onaylamak için aşağıya \"{{domain}}\" yazın:",
+    "confirmationMismatch": "Girilen değer alan adıyla eşleşmiyor.",
+    "messages": {
+      "deleted": "Alan adı başarıyla silindi"
+    },
+    "errors": {
+      "delete": "Alan adı silinemedi"
+    },
+    "actions": {
+      "delete": "Alan adını sil",
+      "cancel": "İptal"
+    }
+  },
+  "domainCard": {
+    "managed": "Yönetilen",
+    "active": {
+      "title": "Alan adı aktif",
+      "description": "Özel alan adınız doğrulandı ve SSL sertifikası aktif",
+      "dns": "Bu kayıtları yerinde bırakın. Alan adının buraya yönlenmesini sağlarlar."
+    },
+    "pending": {
+      "title": "DNS bekleniyor",
+      "description": "DNS kayıtlarını ekledikten sonra doğrulama otomatik olarak yapılır. Kayıtların yayılması birkaç dakika sürebilir.",
+      "dns": "Doğrulamayı tamamlamak için bu kayıtları DNS sağlayıcınıza ekleyin."
+    },
+    "provisioning": {
+      "title": "Sertifika düzenleniyor",
+      "description": "Bu alan adı için bir SSL sertifikası hazırlıyoruz.",
+      "dns": "Bu alan adı kullanıldığı sürece bu kayıtlar yerinde kalmalıdır."
+    },
+    "renewing": {
+      "title": "Sertifika yenileniyor",
+      "description": "Yeni bir SSL sertifikası düzenleniyor. İşlem tamamlanana kadar mevcut sertifika aktif kalır.",
+      "dns": "Bu kayıtlar yenileme sırasında ve sonrasında yerinde kalmalıdır."
+    },
+    "expired": {
+      "title": "Sertifikanın süresi doldu",
+      "description": "Bu alan adının SSL sertifikasının süresi doldu ve yeniden düzenlenmesi gerekiyor.",
+      "dns": "Sertifikayı yeniden düzenleyebilmemiz için bu kayıtlar hâlâ buraya yönlenmelidir."
+    },
+    "failed": {
+      "title": "Sertifika hazırlanamadı",
+      "description": "Bu alan adı için SSL sertifikası düzenleyemedik.",
+      "dns": "Bu kayıtların DNS sağlayıcınızdakilerle eşleştiğini kontrol edin. Uyuşmazlık, hatanın sık görülen bir nedenidir."
+    },
+    "error": {
+      "title": "Hazırlama hatası"
+    },
+    "sslExpires": "SSL bitiş tarihi: {{date}}",
+    "dns": {
+      "name": "Ad",
+      "value": "Değer",
+      "ttl": "TTL: {{ttl}}",
+      "copy": "Kopyala",
+      "purposePointToServers": "Alan adını Probo sunucularına yönlendirin"
+    },
+    "messages": {
+      "copied": "Kopyalandı",
+      "valueCopied": "Değer panoya kopyalandı",
+      "copyFailed": "Kopyalanamadı",
+      "valueCopyFailed": "Değer panoya kopyalanamadı"
+    },
+    "actions": {
+      "delete": "Sil"
+    }
+  },
+  "frameworkList": {
+    "title": "Uyumluluk çerçeveleri",
+    "description": "Herkese açık uyumluluk portalınızda hangi çerçevelerin gösterileceğini seçin.",
+    "empty": "Kullanılabilir çerçeve yok",
+    "dragHint": "Gösterim sırasını değiştirmek için aktif çerçeveleri sürükleyip bırakın veya ok düğmelerini kullanın",
+    "actions": {
+      "movePrevious": "{{name}} çerçevesini öne al",
+      "moveNext": "{{name}} çerçevesini arkaya al"
+    },
+    "status": {
+      "compliant": "Uyumlu",
+      "inProgress": "Devam ediyor"
+    },
+    "messages": {
+      "visibilityUpdated": "Çerçevenin görünürlüğü başarıyla güncellendi.",
+      "statusUpdated": "Çerçevenin durumu başarıyla güncellendi.",
+      "orderUpdated": "Çerçeve sıralaması başarıyla güncellendi."
+    },
+    "errors": {
+      "visibilityUpdate": "Çerçevenin görünürlüğü güncellenemedi",
+      "statusUpdate": "Çerçevenin durumu güncellenemedi",
+      "orderUpdate": "Çerçeve sıralaması güncellenemedi"
+    }
+  },
+  "ndaSection": {
+    "title": "Gizlilik sözleşmesi (NDA)",
+    "empty": "NDA dosyası yüklenmedi",
+    "description": "Ziyaretçiler özel belgeleri okuyabilmek için önce bu sözleşmeyi imzalamalıdır.",
+    "dropHint": "Buraya bir PDF bırakın",
+    "dropReplace": "Yeni PDF bırakın",
+    "dropActive": "PDF'yi bırakın",
+    "actions": {
+      "download": "İndir",
+      "upload": "NDA yükle",
+      "replace": "Değiştir",
+      "delete": "Sil",
+      "uploading": "Yükleniyor..."
+    },
+    "delete": {
+      "title": "NDA'yı sil",
+      "description": "NDA dosyasını silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+      "actions": {
+        "delete": "Sil",
+        "cancel": "İptal"
+      }
+    },
+    "errors": {
+      "invalidFileType": {
+        "title": "Desteklenmeyen dosya türü",
+        "description": "Lütfen bir PDF dosyası yükleyin."
+      },
+      "fileTooLarge": {
+        "title": "Dosya boyutu çok büyük",
+        "description": "Lütfen 10 MB'tan küçük bir dosya yükleyin."
+      },
+      "tooManyFiles": {
+        "title": "Çok fazla dosya",
+        "description": "Lütfen her seferinde bir PDF yükleyin."
+      }
+    }
+  },
+  "subprocessorsPage": {
+    "title": "Alt Veri İşleyenler",
+    "description": "Alt veri işleyen değerlendirmelerini ve üçüncü taraf risk bilgilerini yönetin"
+  },
+  "updatesPage": {
+    "title": "Güncellemeler",
+    "description": "Abonelere güvenlik ve uyumluluk güncellemeleri gönderin.",
+    "errors": {
+      "update": "Posta listesi güncellenemedi"
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "description": "Posta listenizin nasıl çalışacağını yapılandırın",
+      "replyTo": "Yanıt e-postası",
+      "replyToPlaceholder": "guvenlik@example.com"
+    },
+    "tabs": {
+      "updates": "Güncellemeler",
+      "subscribers": "Aboneler"
+    },
+    "actions": {
+      "addUpdate": "Güncelleme ekle",
+      "addSubscriber": "Abone ekle"
+    }
+  },
+  "documentsLayout": {
+    "tabs": {
+      "audits": "Denetimler",
+      "documents": "Belgeler",
+      "files": "Dosyalar"
+    }
+  },
+  "landingLayout": {
+    "tabs": {
+      "branding": "Marka",
+      "content": "İçerik"
+    }
+  }
+}

@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
+import { matchesSearch } from "@probo/helpers";
 import { usePageTitle } from "@probo/hooks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
@@ -162,14 +163,12 @@ export function AccessReviewSourcesPage({ queryRef }: AccessReviewSourcesPagePro
       const label = accessReviewSourceLabel({
         name: node.name,
         accountName: node.connectorAccount?.name,
-      }).toLowerCase();
-      const provider = node.connector?.provider
-        ?.replaceAll("_", " ")
-        .toLowerCase() ?? "";
+      });
+      const provider = node.connector?.provider?.replaceAll("_", " ") ?? "";
 
-      return node.name.toLowerCase().includes(normalizedSearch)
-        || label.includes(normalizedSearch)
-        || provider.includes(normalizedSearch);
+      return matchesSearch(node.name, normalizedSearch)
+        || matchesSearch(label, normalizedSearch)
+        || matchesSearch(provider, normalizedSearch);
     }),
     [accessReviewSources.edges, normalizedSearch],
   );

@@ -1,0 +1,54 @@
+{
+  "title": "المستندات",
+  "tabs": {
+    "all": "الكل",
+    "public": "عامة",
+    "restricted": "مقيّدة"
+  },
+  "sections": {
+    "reports": "تقارير الامتثال"
+  },
+  "types": {
+    "OTHER": "أخرى",
+    "GOVERNANCE": "الحوكمة",
+    "POLICY": "السياسات",
+    "PROCEDURE": "الإجراءات",
+    "PLAN": "الخطط",
+    "REGISTER": "دفاتر التسجيل",
+    "RECORD": "السجلات",
+    "REPORT": "التقارير",
+    "TEMPLATE": "القوالب",
+    "STATEMENT_OF_APPLICABILITY": "بيان قابلية التطبيق"
+  },
+  "actions": {
+    "view": "عرض",
+    "getAccess": "طلب الوصول",
+    "requested": "تم طلب الوصول"
+  },
+  "selection": {
+    "count": "المحدد: {{count}}",
+    "clear": "مسح التحديد",
+    "selectAll": "تحديد الكل",
+    "requestAccess": "طلب الوصول ({{count}})",
+    "selectRow": "تحديد {{title}}"
+  },
+  "empty": {
+    "title": "لا توجد مستندات متاحة",
+    "description": "لم تنشر بوابة الامتثال هذه أي مستندات بعد.",
+    "filteredTitle": "لا توجد مستندات مطابقة لهذه التصفية",
+    "filteredDescription": "جرّب علامة تبويب أخرى لعرض المستندات المتاحة."
+  },
+  "viewer": {
+    "back": "المستندات",
+    "copyLink": "نسخ الرابط",
+    "linkCopied": "تم نسخ الرابط إلى الحافظة",
+    "download": "تنزيل",
+    "previewUnavailable": "المعاينة غير متاحة",
+    "downloadToView": "لا يمكن معاينة هذا النوع من الملفات هنا. نزّله لعرضه.",
+    "locked": {
+      "title": "الوصول مطلوب",
+      "description": "ليس لديك حق الوصول إلى هذا المستند بعد.",
+      "signNda": "مراجعة اتفاقية عدم الإفصاح وتوقيعها"
+    }
+  }
+}

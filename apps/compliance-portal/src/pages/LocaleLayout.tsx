@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useParams } from "react-router";
 
@@ -27,22 +27,26 @@ import {
   urlLocaleToLanguage,
 } from "#/lib/i18n/locale";
 
-// Syncs i18next and <html lang> with the `/:lang` route param. Locale validation
+// Syncs i18next and <html lang dir> with the `/:lang` route param. Locale validation
 // and unprefixed redirects happen in the route loader before this mounts.
 export function LocaleLayout() {
   const { lang } = useParams();
   const { i18n } = useTranslation();
 
-  useEffect(() => {
-    if (!isUrlLocale(lang)) {
+  const validLang = isUrlLocale(lang) ? lang : null;
+  const language = validLang ? urlLocaleToLanguage(validLang) : null;
+  const dir = language ? i18n.dir(language) : undefined;
+
+  useLayoutEffect(() => {
+    if (!validLang || !language || !dir) {
       return;
     }
-    const language = urlLocaleToLanguage(lang);
     if (i18n.language !== language) {
       void i18n.changeLanguage(language);
     }
-    document.documentElement.lang = lang;
-  }, [lang, i18n]);
+    document.documentElement.lang = validLang;
+    document.documentElement.dir = dir;
+  }, [validLang, language, dir, i18n]);
 
   return <Outlet />;
 }

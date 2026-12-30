@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { countries, type CountryCode, getCountryName } from "@probo/helpers";
+import { countries, type CountryCode, getCountryName, matchesSearch } from "@probo/helpers";
 import { Badge, IconCrossLargeX, Input } from "@probo/ui";
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
@@ -152,7 +152,7 @@ function CountryInput({ availableCountries, onAdd, countryLabel }: CountryInputP
       availableCountries.includes(option.value as CountryCode),
     )
     .filter((option: { value: string; label: string }) =>
-      option.label.toLowerCase().includes(search.toLowerCase()),
+      matchesSearch(option.label, search),
     );
 
   const handleCountryClick = (value: string) => {

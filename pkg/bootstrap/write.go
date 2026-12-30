@@ -37,30 +37,36 @@ const (
 	FormatJSON Format = "json"
 )
 
+func MarshalConfig(cfg *probodconfig.FullConfig, format Format) ([]byte, error) {
+	switch format {
+	case FormatJSON:
+		data, err := json.MarshalIndent(cfg, "", "  ")
+		if err != nil {
+			return nil, fmt.Errorf("marshal config as json: %w", err)
+		}
+
+		return data, nil
+	case FormatYAML:
+		data, err := yaml.Marshal(cfg)
+		if err != nil {
+			return nil, fmt.Errorf("marshal config as yaml: %w", err)
+		}
+
+		return data, nil
+	default:
+		return nil, fmt.Errorf("unsupported config format: %q", format)
+	}
+}
+
 func WriteConfig(cfg *probodconfig.FullConfig, path string, format Format) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("create directory %s: %w", dir, err)
 	}
 
-	var (
-		data []byte
-		err  error
-	)
-
-	switch format {
-	case FormatJSON:
-		data, err = json.MarshalIndent(cfg, "", "  ")
-		if err != nil {
-			return fmt.Errorf("marshal config as json: %w", err)
-		}
-	case FormatYAML:
-		data, err = yaml.Marshal(cfg)
-		if err != nil {
-			return fmt.Errorf("marshal config as yaml: %w", err)
-		}
-	default:
-		return fmt.Errorf("unsupported config format: %q", format)
+	data, err := MarshalConfig(cfg, format)
+	if err != nil {
+		return err
 	}
 
 	if err := os.WriteFile(path, data, 0600); err != nil {

@@ -73,3 +73,15 @@ func TestNotificationEmailSkip_ExpiresAfterBackoff(t *testing.T) {
 	assert.Empty(t, skip.RecipientProfileIDs)
 	assert.Empty(t, skip.Types)
 }
+
+func TestWeeklyDueWindow(t *testing.T) {
+	t.Parallel()
+
+	paris := time.FixedZone("CET", 60*60)
+	sentAt := time.Date(2026, 12, 21, 17, 5, 0, 0, paris)
+
+	from, to := weeklyDueWindow(sentAt, 16)
+
+	assert.Equal(t, time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC), from)
+	assert.Equal(t, time.Date(2026, 12, 28, 16, 0, 0, 0, time.UTC), to)
+}

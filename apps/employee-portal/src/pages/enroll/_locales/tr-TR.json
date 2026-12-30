@@ -1,0 +1,20 @@
+{
+  "title": "Cihazı kaydet",
+  "unavailable": {
+    "title": "Kayıt kullanılamıyor",
+    "description": "Hiçbir kuruluşta cihaz kaydetme izniniz yok.",
+    "home": "Kuruluşlara dön"
+  },
+  "steps": {
+    "organization": {
+      "title": "Kuruluş seçin",
+      "description": "Bu cihazın hangi kuruluşa ait olacağını seçin."
+    }
+  },
+  "organization": {
+    "title": "Kuruluş seçin",
+    "description": "Bu cihazın ait olacağı ve onu yönetecek kuruluşu seçin.",
+    "placeholder": "Bir kuruluş seçin",
+    "continue": "Devam et"
+  }
+}

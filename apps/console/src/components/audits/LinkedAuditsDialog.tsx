@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { getAuditStateVariant } from "@probo/helpers";
+import { getAuditStateVariant, matchesSearch } from "@probo/helpers";
 import {
   Badge,
   Button,
@@ -147,14 +147,10 @@ function LinkedAuditsDialogContent(props: Omit<Props, "children">) {
   }, [props.linkedAudits]);
 
   const filteredAudits = useMemo(() => {
-    const normalizedSearch = search.toLowerCase();
-
-    return audits.filter((audit) => {
-      return (audit.name || "").toLowerCase().includes(normalizedSearch)
-        || (frameworkLabels[audit.id] || "")
-          .toLowerCase()
-          .includes(normalizedSearch);
-    });
+    return audits.filter(audit =>
+      matchesSearch(audit.name || "", search)
+      || matchesSearch(frameworkLabels[audit.id] || "", search),
+    );
   }, [audits, frameworkLabels, search]);
   const selectedAudit = audits.find(audit => audit.id === selectedAuditId);
 

@@ -10,6 +10,11 @@ All notable changes to the Probo Helm chart will be documented in this file.
   `probo.openai.modelName` for the default agent. Bedrock uses the pod's
   AWS identity and can use a separate region and VPC endpoint
 
+### Added
+
+- `probo.taskDue.interval` sets `PROBOD_TASK_DUE_INTERVAL`, the seconds
+  between scans for tasks due within 24 hours. The default is 3600
+
 ## [0.37.0] - 2026-12-09
 
 ### Added

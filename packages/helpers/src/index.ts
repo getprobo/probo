@@ -20,7 +20,7 @@
 
 export { objectKeys, objectEntries, cleanFormData } from "./object";
 export { avatarColor, avatarInitial } from "./avatar";
-export { sprintf, faviconUrl, slugify, emptyToNull, clampUtf8 } from "./string";
+export { sprintf, faviconUrl, slugify, emptyToNull, clampUtf8, equalsIgnoringCase, matchesSearch } from "./string";
 export {
   getCertificateProvisioningErrorMessage,
   getCustomDomainStatusBadgeLabel,

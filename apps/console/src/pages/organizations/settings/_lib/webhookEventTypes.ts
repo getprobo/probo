@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
+
 export const WEBHOOK_EVENT_TYPES = [
   { value: "THIRD_PARTY_CREATED", label: "third-party:created" },
   { value: "THIRD_PARTY_UPDATED", label: "third-party:updated" },
@@ -65,12 +67,12 @@ export function webhookEventTypeLabel(value: string): string {
 }
 
 export function filterWebhookEventTypes(query: string) {
-  const needle = query.trim().toLowerCase();
+  const needle = query.trim();
   if (needle === "") {
     return WEBHOOK_EVENT_TYPES;
   }
 
   return WEBHOOK_EVENT_TYPES.filter(event =>
-    event.label.includes(needle) || event.value.toLowerCase().includes(needle),
+    matchesSearch(event.label, needle) || matchesSearch(event.value, needle),
   );
 }

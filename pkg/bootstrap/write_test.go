@@ -451,3 +451,37 @@ func TestWriteConfig_UnsupportedFormat(t *testing.T) {
 	err := WriteConfig(cfg, configPath, Format("toml"))
 	require.Error(t, err)
 }
+
+func TestMarshalConfig_MatchesWriteConfig(t *testing.T) {
+	cfg := &probodconfig.FullConfig{
+		Unit: probodconfig.UnitConfig{
+			Metrics: probodconfig.MetricsConfig{Addr: "localhost:9090"},
+		},
+		Probod: probodconfig.Config{
+			BaseURL:       "http://localhost:8080",
+			EncryptionKey: "test-key",
+		},
+	}
+
+	for _, format := range []Format{FormatYAML, FormatJSON} {
+		t.Run(
+			string(format),
+			func(t *testing.T) {
+				marshaled, err := MarshalConfig(cfg, format)
+				require.NoError(t, err)
+
+				path := filepath.Join(t.TempDir(), "probod."+string(format))
+				require.NoError(t, WriteConfig(cfg, path, format))
+
+				written, err := os.ReadFile(path)
+				require.NoError(t, err)
+				assert.Equal(t, written, marshaled)
+			},
+		)
+	}
+}
+
+func TestMarshalConfig_UnsupportedFormat(t *testing.T) {
+	_, err := MarshalConfig(&probodconfig.FullConfig{}, Format("toml"))
+	require.Error(t, err)
+}

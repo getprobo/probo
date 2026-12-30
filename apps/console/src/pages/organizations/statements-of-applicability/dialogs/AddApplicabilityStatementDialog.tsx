@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import {
   Badge,
   Breadcrumb,
@@ -389,12 +390,11 @@ function AddApplicabilityStatementDialogContent({
 
   const filteredControls = useMemo(() => {
     if (!search) return allControls;
-    const lowerSearch = search.toLowerCase();
     return allControls.filter(
       c =>
-        c.name.toLowerCase().includes(lowerSearch)
-        || c.sectionTitle.toLowerCase().includes(lowerSearch)
-        || c.frameworkName.toLowerCase().includes(lowerSearch),
+        matchesSearch(c.name, search)
+        || matchesSearch(c.sectionTitle, search)
+        || matchesSearch(c.frameworkName, search),
     );
   }, [allControls, search]);
 

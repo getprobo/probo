@@ -74,11 +74,13 @@ export function FileNameRows() {
 
 interface ClickableItemRowProps {
   withType?: boolean;
+  withDueDate?: boolean;
   actionLabel?: string;
 }
 
 export function ClickableItemRow({
   withType = false,
+  withDueDate = false,
   actionLabel = 'Open',
 }: ClickableItemRowProps) {
   return (
@@ -91,6 +93,13 @@ export function ClickableItemRow({
               <>
                 {'{{if .Type}}'}
                 <Text className="pe-muted" style={rowSubtitle}>{'{{.Type}}'}</Text>
+                {'{{end}}'}
+              </>
+            )}
+            {withDueDate && (
+              <>
+                {'{{if .DueDate}}'}
+                <Text className="pe-muted" style={rowSubtitle}>{'Due {{.DueDate}}'}</Text>
                 {'{{end}}'}
               </>
             )}

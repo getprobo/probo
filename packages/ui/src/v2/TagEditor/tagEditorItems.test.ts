@@ -111,4 +111,13 @@ describe("tagEditorItems", () => {
       item.kind === "tag" ? item.tag.name : item.name
     ))).toEqual(["Production", "prod"]);
   });
+
+  it("finds a tag in any letter case, whatever the language of the browser", () => {
+    const hr = tag("hr", "İnsan Kaynakları");
+    const scim = tag("scim", "SCIM");
+
+    expect(filterTagEditorItem({ kind: "tag", tag: hr }, "insan")).toBe(true);
+    expect(filterTagEditorItem({ kind: "tag", tag: scim }, "scim")).toBe(true);
+    expect(filterTagEditorItem({ kind: "tag", tag: scim }, "insan")).toBe(false);
+  });
 });
