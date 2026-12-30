@@ -103,11 +103,24 @@ func TestMCP_Asset_CRUD(t *testing.T) {
 	}, &deleteResult)
 	assert.Equal(t, addResult.Asset.ID, deleteResult.DeletedAssetID)
 
-	// Get deleted asset returns sanitized not-found error
-	msg := mc.CallToolExpectToolError("getAsset", map[string]any{
+	// Deleting deactivates the asset: it stays loadable but leaves the list.
+	var deactivatedResult struct {
+		Asset struct {
+			ID     string `json:"id"`
+			Status string `json:"status"`
+		} `json:"asset"`
+	}
+	mc.CallToolInto("getAsset", map[string]any{
 		"id": addResult.Asset.ID,
-	})
-	assert.Equal(t, "resource not found", msg)
+	}, &deactivatedResult)
+	assert.Equal(t, addResult.Asset.ID, deactivatedResult.Asset.ID)
+	assert.Equal(t, "DEACTIVATED", deactivatedResult.Asset.Status)
+
+	listResult.Assets = nil
+	mc.CallToolInto("listAssets", map[string]any{
+		"organization_id": orgID,
+	}, &listResult)
+	assert.Empty(t, listResult.Assets)
 }
 
 func TestMCP_Asset_PermissionDenied(t *testing.T) {

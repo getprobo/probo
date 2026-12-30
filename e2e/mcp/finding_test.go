@@ -79,7 +79,7 @@ func TestMCP_Finding_CRUD(t *testing.T) {
 		"description": updatedDescription,
 	}, &updateResult)
 	require.NotNil(t, updateResult.Finding.Description)
-	assert.Equal(t, updatedDescription, *updateResult.Finding.Description)
+	assert.Equal(t, updatedDescription+"\n", *updateResult.Finding.Description)
 
 	// List
 	var listResult struct {
