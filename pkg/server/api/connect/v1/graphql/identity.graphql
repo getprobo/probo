@@ -3,6 +3,9 @@ type Identity implements Node {
   email: EmailAddr!
   fullName: String!
   emailVerified: Boolean!
+  # Preferred UI locale as a short tag (en, fr, de, …). Null until the viewer
+  # chooses one, or first signs in to a compliance portal.
+  locale: String
   avatar: File @goField(forceResolver: true)
   createdAt: Datetime!
   updatedAt: Datetime!
@@ -66,6 +69,9 @@ extend type Mutation {
   deleteAvatar: DeleteAvatarPayload
     @authentication(required: PRESENT)
     @sessionOnly
+  updateLocale(
+    input: UpdateLocaleInput!
+  ): UpdateLocalePayload @authentication(required: PRESENT) @sessionOnly
 }
 
 input UpdateAvatarInput {
@@ -77,5 +83,14 @@ type UpdateAvatarPayload {
 }
 
 type DeleteAvatarPayload {
+  identity: Identity!
+}
+
+input UpdateLocaleInput {
+  # Short locale tag (en, fr, de, …).
+  locale: String!
+}
+
+type UpdateLocalePayload {
   identity: Identity!
 }

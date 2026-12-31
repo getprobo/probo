@@ -297,6 +297,35 @@ func (r *mutationResolver) DeleteAvatar(ctx context.Context) (*types.DeleteAvata
 	}, nil
 }
 
+// UpdateLocale is the resolver for the updateLocale field.
+func (r *mutationResolver) UpdateLocale(ctx context.Context, input types.UpdateLocaleInput) (*types.UpdateLocalePayload, error) {
+	identity := authn.IdentityFromContext(ctx)
+	if _, err := r.authorize(ctx, identity.ID, iam.ActionIdentityUpdate); err != nil {
+		return nil, err
+	}
+
+	updated, err := r.iam.AccountService.UpdateLocale(
+		ctx,
+		identity.ID,
+		&iam.UpdateLocaleRequest{
+			Locale: input.Locale,
+		},
+	)
+	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot update identity locale", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.UpdateLocalePayload{
+		Identity: types.NewIdentity(updated),
+	}, nil
+}
+
 // Identity returns schema.IdentityResolver implementation.
 func (r *Resolver) Identity() schema.IdentityResolver { return &identityResolver{r} }
 
