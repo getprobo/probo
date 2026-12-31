@@ -8,6 +8,7 @@
     "dev": "n8n-node dev",
     "lint": "n8n-node lint",
     "lint:fix": "n8n-node lint --fix",
+    "test": "npm run build && node --test test/*.test.cjs",
     "release": "npm run build && npm run lint && npm publish --access public",
     "prepublishOnly": "npm run build && npm run lint"
   },

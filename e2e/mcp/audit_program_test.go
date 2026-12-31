@@ -21,6 +21,8 @@
 package mcp_test
 
 import (
+	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -255,6 +257,54 @@ func TestMCP_AuditProgram_PlanNextAudit(t *testing.T) {
 
 	errText := mc.CallToolExpectToolError("planAuditProgramNextAudit", map[string]any{"id": program.ID})
 	assert.Contains(t, errText, "open audit")
+}
+
+func TestMCP_AuditProgram_Calendar(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	programID := factory.NewAuditProgram(owner, factory.CreateFramework(owner)).
+		WithValidity("2026-01-01T00:00:00Z", "2029-01-01T00:00:00Z").
+		Create()
+	viewer := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
+	token := viewer.CreateOAuth2AccessToken("e2e-mcp-calendar", []string{"v1:audit:read"})
+	mc := testutil.NewMCPClientWithAccessToken(t, viewer, token)
+	input := map[string]any{"id": programID}
+
+	// Check the exact response shapes without printing private subscription URLs on failure.
+	var file map[string]string
+	mc.CallToolInto("exportAuditProgramCalendar", input, &file)
+	require.Equal(t, 2, len(file))
+	assert.True(t, strings.HasSuffix(file["filename"], ".ics"))
+	assert.True(t, strings.HasPrefix(file["content"], "BEGIN:VCALENDAR"))
+	assert.True(t, strings.HasSuffix(strings.TrimSpace(file["content"]), "END:VCALENDAR"))
+
+	var feed map[string]string
+	mc.CallToolInto("createAuditProgramCalendarFeed", input, &feed)
+	require.Equal(t, 2, len(feed))
+	u, err := url.Parse(feed["feed_url"])
+	require.True(t, err == nil, "invalid subscription URL")
+	assert.True(t, u.Scheme == "http" || u.Scheme == "https")
+	assert.True(t, u.Host != "" && u.Path != "")
+	u.Scheme = "webcal"
+	assert.True(t, u.String() == feed["webcal_url"], "WebCal URL must identify the same feed")
+}
+
+func TestMCP_AuditProgram_CalendarAuthorization(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	programID := factory.NewAuditProgram(owner, factory.CreateFramework(owner)).Create()
+	employee := testutil.NewClientInOrg(t, testutil.RoleEmployee, owner)
+	employeeMC := testutil.NewMCPClient(t, employee)
+	token := owner.CreateOAuth2AccessToken("e2e-mcp-calendar-restricted", []string{"v1:org:read"})
+	restrictedMC := testutil.NewMCPClientWithAccessToken(t, owner, token)
+
+	for _, tool := range []string{"exportAuditProgramCalendar", "createAuditProgramCalendarFeed"} {
+		input := map[string]any{"id": programID}
+		assert.Equal(t, "permission denied", employeeMC.CallToolExpectToolError(tool, input), tool)
+		assert.Equal(t, "insufficient scope", restrictedMC.CallToolExpectToolError(tool, input), tool)
+	}
 }
 
 func TestMCP_ListAudits_FilterByAuditProgram(t *testing.T) {
