@@ -1,7 +1,8 @@
 # Security Notes
 
 User-facing notes on security-relevant changes to Probo. For the
-vulnerability reporting process, see [SECURITY.md](SECURITY.md).
+vulnerability reporting process, see
+[https://www.probo.com/security](https://www.probo.com/security).
 
 ## Privilege escalation to OWNER via createUser
 

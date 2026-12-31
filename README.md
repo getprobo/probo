@@ -129,7 +129,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development environment walk
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. All commits require a Developer Certificate of Origin (DCO) sign-off (`git commit -s`). No CLA required.
 
-To report a security vulnerability, email [security@probo.com](mailto:security@probo.com) rather than opening a public issue. See [SECURITY.md](SECURITY.md) for the full disclosure policy.
+To report a security vulnerability, follow the disclosure program at [https://www.probo.com/security](https://www.probo.com/security) rather than opening a public issue. [SECURITY.md](SECURITY.md) points to that policy.
 
 ## Community
 
