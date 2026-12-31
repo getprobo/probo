@@ -353,6 +353,8 @@ Manual bearer tokens created from the console are stored in `iam_oauth2_access_t
 | `COMPLIANCE_PORTAL_ACCESS_MANAGER` | Manage visitor and document access requests, and sign policies in the employee portal |
 | `DEVICE_MANAGER` | Console shell access and full ITAM device management |
 
+Only `OWNER` and `ADMIN` can read or export the audit log.
+
 ## New entity IAM wiring
 
 When adding a new entity that needs authorization:

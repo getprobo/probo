@@ -54,30 +54,24 @@ func TestAuditLog_RBAC(t *testing.T) {
 		}
 	`
 
-	t.Run("viewer can list audit log entries", func(t *testing.T) {
-		t.Parallel()
-		viewer := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
+	for _, role := range []testutil.TestRole{
+		testutil.RoleViewer,
+		testutil.RoleEmployee,
+		testutil.RoleAuditor,
+		testutil.RoleCompliancePortalManager,
+		testutil.RoleCompliancePortalAccessManager,
+		testutil.RoleDeviceManager,
+	} {
+		t.Run(string(role)+" cannot list audit log entries", func(t *testing.T) {
+			t.Parallel()
+			client := testutil.NewClientInOrg(t, role, owner)
 
-		var result struct {
-			Node struct {
-				AuditLogEntries struct {
-					Edges []struct {
-						Node struct {
-							ID     string `json:"id"`
-							Action string `json:"action"`
-						} `json:"node"`
-					} `json:"edges"`
-					TotalCount int `json:"totalCount"`
-				} `json:"auditLogEntries"`
-			} `json:"node"`
-		}
-
-		err := viewer.Execute(query, map[string]any{
-			"orgId": viewer.GetOrganizationID().String(),
-		}, &result)
-		require.NoError(t, err)
-		assert.GreaterOrEqual(t, result.Node.AuditLogEntries.TotalCount, 1)
-	})
+			_, err := client.Do(query, map[string]any{
+				"orgId": client.GetOrganizationID().String(),
+			})
+			testutil.RequireForbiddenError(t, err)
+		})
+	}
 
 	t.Run("admin can list audit log entries", func(t *testing.T) {
 		t.Parallel()

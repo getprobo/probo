@@ -361,7 +361,10 @@ var IAMAdminPolicy = policy.NewPolicy(
 ).
 	WithDescription("IAM admin access - can manage members but cannot delete organization or manage SAML/SCIM")
 
-// IAMViewerPolicy defines permissions for organization viewers.
+// IAMViewerPolicy defines permissions for organization viewers. Employees,
+// auditors, and compliance portal managers share it, so it must not grant the
+// audit log: entries expose the email and IP address of every member, and only
+// owners and admins may read them.
 var IAMViewerPolicy = policy.NewPolicy(
 	"iam:viewer",
 	"Organization Viewer",
@@ -392,16 +395,6 @@ var IAMViewerPolicy = policy.NewPolicy(
 	policy.Allow(ActionIdentityGet).
 		WithSID("view-member-identity").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
-
-	// Can view audit log entries (scoped to own organization)
-	policy.Allow(
-		ActionAuditLogEntryGet,
-		ActionAuditLogEntryList,
-	).
-		WithSID("audit-log-entry-viewer-access").
-		When(
-			policy.Equals("principal.organization_id", "resource.organization_id"),
-		),
 ).
 	WithDescription("Read-only IAM access for organization viewers")
 
