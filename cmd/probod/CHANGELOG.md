@@ -4,6 +4,28 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.383.2] - 2026-12-30
+
+### Changed
+
+- Reject cookie banner reports and OAuth client registration requests over
+  1 MiB
+
+### Fixed
+
+- Accept evidence files of up to 50 MB in the upload dialog, matching the
+  server limit
+- Keep the valid items of a cookie banner tracker report when one resource
+  URL is too long, instead of rejecting the whole report
+
+### Security
+
+- Limit audit log access to owners and admins
+- Require `http` or `https` for third party URLs, and clean up existing
+  values
+- Escape link destinations and titles in rendered Markdown
+- Remove query strings and credentials from browser telemetry
+
 ## [0.383.1] - 2026-12-30
 
 ### Added
