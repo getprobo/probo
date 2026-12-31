@@ -257,7 +257,7 @@ func TestMCP_Device_PermissionDenied(t *testing.T) {
 	assert.Contains(t, msg, "permission denied")
 }
 
-func TestMCP_Device_EmployeeCannotIncludePostures(t *testing.T) {
+func TestMCP_Device_EmployeeCanIncludeOwnPosturesOnly(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	ownerMC := testutil.NewMCPClient(t, owner)
@@ -290,8 +290,17 @@ func TestMCP_Device_EmployeeCannotIncludePostures(t *testing.T) {
 	assert.NotNil(t, getResult.Device.LatestPostures)
 	assert.Empty(t, getResult.Device.LatestPostures)
 
-	msg := employeeMC.CallToolExpectToolError("getDevice", map[string]any{
+	employeeMC.CallToolInto("getDevice", map[string]any{
 		"id":               deviceID,
+		"include_postures": true,
+	}, &getResult)
+	assert.True(t, getResult.Device.PosturesIncluded)
+	assert.NotNil(t, getResult.Device.LatestPostures)
+
+	otherDeviceID := createDeviceViaMCP(t, ownerMC, orgID)
+
+	msg := employeeMC.CallToolExpectToolError("getDevice", map[string]any{
+		"id":               otherDeviceID,
 		"include_postures": true,
 	})
 	assert.Contains(t, msg, "permission denied")

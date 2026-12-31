@@ -8,7 +8,6 @@ DOCKER ?=	docker
 GO ?=	go
 GRYPE ?=	grype
 TRIVY ?=	trivy
-MKCERT ?=	mkcert
 MKDIR ?=	mkdir -p
 NODE ?=	node
 NPM ?=	npm
@@ -85,6 +84,8 @@ TEST_FLAGS?=	-race -cover -coverprofile=coverage.out
 # Spot reclaim SIGTERMs the main test job while that package is still running.
 SKIP_AUTOMERGE?=
 E2E_TEST_FLAGS?=
+# Suites run with -p=1 because each starts probod on the same fixed ports.
+E2E_PACKAGES ?= ./e2e/...
 
 E2E_CONFIG ?= $(CURDIR)/e2e/console/testdata/config.yaml
 E2E_COVER_DIR ?= $(CURDIR)/coverage/e2e
@@ -114,7 +115,7 @@ GENERATED= pkg/server/api/connect/v1/schema/schema.go \
 EMBEDDED= apps/console/dist/index.html \
 	apps/compliance-portal/dist/index.html \
 	apps/employee-portal/dist/index.html \
-	@probo/emails
+	packages/emails/dist/.stamp
 
 AUTOMERGE_REFERENCE_DIR=	pkg/automerge/internal/testsupport/reference
 AUTOMERGE_REFERENCE_WASM=	$(AUTOMERGE_REFERENCE_DIR)/reference.wasm
@@ -347,7 +348,7 @@ test-bench: TEST_FLAGS+=-bench=.
 test-bench: test ## Run benchmark tests
 
 .PHONY: test-e2e
-test-e2e: $(PROBOD_BIN) bin/prb ## Run console e2e tests
+test-e2e: $(PROBOD_BIN) bin/prb ## Run all e2e tests
 	$(MAKE) test-e2e-run E2E_BINARY=$(E2E_BINARY)
 
 .PHONY: test-e2e-run
@@ -356,7 +357,14 @@ test-e2e-run:
 	PROBO_E2E_BINARY=$(or $(E2E_BINARY),$(CURDIR)/$(PROBOD_BIN)) \
 	PROBO_E2E_PRB=$(CURDIR)/$(PRB_BIN) \
 	PROBO_E2E_CONFIG=$(E2E_CONFIG) \
-	GOTESTSUM_FORMAT=testname $(GO_BASE) tool gotestsum -- $(E2E_TEST_FLAGS) -count=1 ./e2e/internal/... ./e2e/console/...
+	GOTESTSUM_FORMAT=testname $(GO_BASE) tool gotestsum -- -p=1 $(E2E_TEST_FLAGS) -count=1 $(E2E_PACKAGES)
+
+.PHONY: test-e2e-compile
+test-e2e-compile: CGO_ENABLED=1
+test-e2e-compile:
+	@dir="$$(mktemp -d)" && \
+	trap 'rm -rf "$$dir"' EXIT && \
+	$(GO_BASE) test -c -o "$$dir/" $(E2E_PACKAGES)
 
 .PHONY: bin/probod-coverage
 bin/probod-coverage: CGO_ENABLED=0
@@ -375,7 +383,7 @@ test-e2e-coverage-run:
 	PROBO_E2E_PRB=$(CURDIR)/$(PRB_BIN) \
 	PROBO_E2E_COVERDIR=$(E2E_COVER_DIR) \
 	PROBO_E2E_CONFIG=$(E2E_CONFIG) \
-	GOTESTSUM_FORMAT=testname $(GO_BASE) tool gotestsum -- $(E2E_TEST_FLAGS) -p=1 -count=1 ./e2e/internal/... ./e2e/console/... ./e2e/mcp/...
+	GOTESTSUM_FORMAT=testname $(GO_BASE) tool gotestsum -- -p=1 $(E2E_TEST_FLAGS) -count=1 $(E2E_PACKAGES)
 	$(GO) tool covdata textfmt -i=$(E2E_COVER_DIR) -o=coverage-e2e.out
 	$(GO) tool covdata textfmt -i=$(E2E_COVER_DIR) -pkg=$(E2E_CORE_COVER_PKGS) -o=coverage-e2e-core.out
 	$(GO) tool covdata percent -i=$(E2E_COVER_DIR) > coverage-e2e-packages.txt
@@ -534,9 +542,21 @@ $(PROBO_AGENT_GUI_BIN):
 	$(GO_BUILD) $(PROBO_AGENT_GUI_LDFLAGS) -o $(PROBO_AGENT_GUI_BIN) $(PROBO_AGENT_SRC)
 endif
 
-.PHONY: @probo/emails
-@probo/emails:
-	$(NPM) --workspace $@ run build
+# Directories are included so that deleting a source triggers a rebuild.
+EMAIL_SOURCES = $(shell find packages/emails/src packages/emails/templates packages/emails/scripts) \
+	packages/emails/package.json \
+	packages/emails/tsconfig.json \
+	packages/tsconfig/base.json \
+	package-lock.json
+
+# dist itself is a prerequisite so that deleting an output triggers a rebuild.
+packages/emails/dist/.stamp: $(EMAIL_SOURCES) packages/emails/dist
+	$(RM) -rf $(@D)
+	$(NPM) --workspace @probo/emails run build
+	touch $@
+
+packages/emails/dist:
+	$(MKDIR) $@
 
 RELAY_SCHEMAS = \
 	pkg/server/api/connect/v1/schema.graphql \

@@ -43,8 +43,14 @@ jobs:
       - uses: "runs-on/action@v2.7.1"
         with:
           remote_cache: "go"
+      - name: "Generate official fixtures"
+        id: fixtures
+        background: true
+        run: "make generate-automerge-official-fixtures"
       - uses: "$/.github/actions/setup"
-      - run: "make test-automerge"
+      - name: "Wait for official fixtures"
+        wait: fixtures
+      - run: "make test-automerge -o generate-automerge-official-fixtures"
         env:
           GOTESTSUM_JUNITFILE: "junit-automerge.xml"
           TEST_FLAGS: "-count=1 -race -cover -coverprofile=coverage.out -timeout 45m"

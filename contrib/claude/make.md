@@ -14,7 +14,8 @@ The project uses a `GNUmakefile` at the root. Builds run with `--jobs=$(nproc)` 
 | `make test-verbose`          | Tests with verbose output                                                                              |
 | `make test-short`            | Short tests only                                                                                       |
 | `make test-bench`            | Run benchmarks                                                                                         |
-| `make test-e2e`              | Run console end-to-end tests (requires `bin/probod`)                                                   |
+| `make test-e2e`              | Run all end-to-end tests under `e2e/` (requires `bin/probod`)                                          |
+| `make embed`                 | Create dist placeholders and rebuild email templates when their sources change                         |
 | `make lint`                  | Run Go + JS linters: `vet` + `go-fmt` + `go-fix` + `go-lint` + `lint-js`                              |
 | `make lint-swift`            | Opt-in: lint Swift enroll-ui (`swift-fmt` + `swift-lint`; needs Swift + SwiftLint; CI runs this on Linux) |
 | `make lint-shell`            | Opt-in: lint `SHELL_SCRIPTS` (`shfmt -d` + `shellcheck`; CI runs this)                                 |
@@ -86,6 +87,7 @@ Individual codegen is driven by `go generate`:
 | `GOOS`               | (host)                                    | Cross-compile target OS                    |
 | `TEST_FLAGS`         | `-race -cover -coverprofile=coverage.out` | Extra flags passed to `go test`            |
 | `SKIP_AUTOMERGE`     | (unset)                                   | Set to `1` to omit `./pkg/automerge/...` from `make test` |
+| `E2E_PACKAGES`       | `./e2e/...`                               | E2E packages to run                        |
 | `E2E_TEST_FLAGS`     | (empty)                                   | Extra flags passed to E2E test drivers     |
 | `E2E_CORE_COVER_PKGS` | Core services and API packages            | Package filter for core E2E coverage       |
 | `DOCKER_BUILD_FLAGS` | (empty)                                   | Extra flags for `docker build`             |

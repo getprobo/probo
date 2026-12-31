@@ -34,7 +34,7 @@ func TestCompliancePortal_SubprocessorsFilter(t *testing.T) {
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	compliancePortalID := lookupCompliancePortalID(t, owner)
-	activateCompliancePortal(t, owner, compliancePortalID)
+	trustHost := lookupTrustHost(t, owner, compliancePortalID)
 
 	awsName := factory.SafeName("AWS")
 	awsID := factory.NewThirdParty(owner).WithName(awsName).WithCategory("CLOUD_PROVIDER").Create()
@@ -51,7 +51,7 @@ func TestCompliancePortal_SubprocessorsFilter(t *testing.T) {
 	t.Run("no filter returns every published subprocessor", func(t *testing.T) {
 		t.Parallel()
 
-		result := querySubprocessors(t, owner, compliancePortalID, nil)
+		result := querySubprocessors(t, owner, trustHost, nil)
 		assert.Equal(t, 3, result.CurrentCompliancePortal.Subprocessors.TotalCount)
 		assert.Len(t, result.CurrentCompliancePortal.Subprocessors.Edges, 3)
 	})
@@ -59,7 +59,7 @@ func TestCompliancePortal_SubprocessorsFilter(t *testing.T) {
 	t.Run("category filter narrows to one category", func(t *testing.T) {
 		t.Parallel()
 
-		result := querySubprocessors(t, owner, compliancePortalID, map[string]any{
+		result := querySubprocessors(t, owner, trustHost, map[string]any{
 			"category": "CLOUD_PROVIDER",
 		})
 		require.Equal(t, 1, result.CurrentCompliancePortal.Subprocessors.TotalCount)
@@ -70,7 +70,7 @@ func TestCompliancePortal_SubprocessorsFilter(t *testing.T) {
 	t.Run("country filter matches array membership", func(t *testing.T) {
 		t.Parallel()
 
-		result := querySubprocessors(t, owner, compliancePortalID, map[string]any{
+		result := querySubprocessors(t, owner, trustHost, map[string]any{
 			"country": "IE",
 		})
 		require.Equal(t, 1, result.CurrentCompliancePortal.Subprocessors.TotalCount)
@@ -81,7 +81,7 @@ func TestCompliancePortal_SubprocessorsFilter(t *testing.T) {
 	t.Run("query filter matches name substring", func(t *testing.T) {
 		t.Parallel()
 
-		result := querySubprocessors(t, owner, compliancePortalID, map[string]any{
+		result := querySubprocessors(t, owner, trustHost, map[string]any{
 			"query": slackName,
 		})
 		require.Equal(t, 1, result.CurrentCompliancePortal.Subprocessors.TotalCount)
@@ -92,7 +92,7 @@ func TestCompliancePortal_SubprocessorsFilter(t *testing.T) {
 	t.Run("combined filters intersect", func(t *testing.T) {
 		t.Parallel()
 
-		result := querySubprocessors(t, owner, compliancePortalID, map[string]any{
+		result := querySubprocessors(t, owner, trustHost, map[string]any{
 			"category": "FINANCE",
 			"country":  "US",
 		})
@@ -104,7 +104,7 @@ func TestCompliancePortal_SubprocessorsFilter(t *testing.T) {
 	t.Run("non-matching filter returns empty set", func(t *testing.T) {
 		t.Parallel()
 
-		result := querySubprocessors(t, owner, compliancePortalID, map[string]any{
+		result := querySubprocessors(t, owner, trustHost, map[string]any{
 			"category": "SECURITY",
 		})
 		assert.Equal(t, 0, result.CurrentCompliancePortal.Subprocessors.TotalCount)
@@ -131,7 +131,7 @@ type subprocessorsResult struct {
 func querySubprocessors(
 	t *testing.T,
 	owner *testutil.Client,
-	compliancePortalID string,
+	trustHost string,
 	filter map[string]any,
 ) subprocessorsResult {
 	t.Helper()
@@ -156,7 +156,7 @@ func querySubprocessors(
 
 	var result subprocessorsResult
 
-	err := owner.ExecuteTrust(compliancePortalID, query, map[string]any{"filter": filter}, &result)
+	err := owner.ExecuteTrust(trustHost, query, map[string]any{"filter": filter}, &result)
 	require.NoError(t, err)
 
 	return result

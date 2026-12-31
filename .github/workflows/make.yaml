@@ -68,20 +68,22 @@ jobs:
       - uses: "$/.github/actions/setup"
         with:
           go: "false"
-      - run: "npm --workspace @probo/emails run build"
-      - run: "make relay"
-      - name: "Build console"
-        run: |
-          npm --workspace @probo/console run check
-          NODE_ENV=production npm --workspace @probo/console run build
-      - name: "Build compliance-portal"
-        run: |
-          npm --workspace @probo/compliance-portal run check
-          NODE_ENV=production npm --workspace @probo/compliance-portal run build
-      - name: "Build employee-portal"
-        run: |
-          npm --workspace @probo/employee-portal run check
-          NODE_ENV=production npm --workspace @probo/employee-portal run build
+      - parallel:
+          - run: "npm --workspace @probo/emails run build"
+          - run: "make relay"
+      - parallel:
+          - name: "Build console"
+            run: |
+              npm --workspace @probo/console run check
+              NODE_ENV=production npm --workspace @probo/console run build
+          - name: "Build compliance-portal"
+            run: |
+              npm --workspace @probo/compliance-portal run check
+              NODE_ENV=production npm --workspace @probo/compliance-portal run build
+          - name: "Build employee-portal"
+            run: |
+              npm --workspace @probo/employee-portal run check
+              NODE_ENV=production npm --workspace @probo/employee-portal run build
       - uses: "actions/upload-artifact@v7.0.2"
         with:
           name: "frontend-apps"
@@ -232,43 +234,64 @@ jobs:
       - uses: "runs-on/action@v2.7.1"
         with:
           remote_cache: "go"
-      - uses: "$/.github/actions/setup"
+      - name: "Prepare email templates"
+        id: emails
+        background: true
+        uses: "$/.github/actions/emails"
+      - name: "Set up Go"
+        uses: "$/.github/actions/setup"
+        with:
+          node: "false"
       - name: "Create placeholder dist files"
         run: |
-          mkdir -p apps/console/dist apps/compliance-portal/dist apps/employee-portal/dist
+          mkdir -p apps/console/dist apps/compliance-portal/dist apps/employee-portal/dist packages/emails/dist
           echo dev-server > apps/console/dist/index.html
           echo dev-server > apps/compliance-portal/dist/index.html
           echo dev-server > apps/employee-portal/dist/index.html
-      - run: "npm --workspace @probo/emails run build"
+          echo dev-server > packages/emails/dist/placeholder
       - name: "Generate Go code"
         run: |
           go generate ./pkg/server/api/connect/v1
           go generate ./pkg/server/api/mcp/v1
           go generate ./pkg/server/api/console/v1
           go generate ./pkg/server/api/complianceportal/v1
-      - name: "Build probod group binaries"
-        env:
-          CGO_ENABLED: "0"
+      - name: "Wait for email templates"
+        wait: emails
+      - name: "Install email templates"
         run: |
-          pids=()
-          go build -ldflags "-s -w -X 'main.version=snapshot' -X 'main.env=prod'" \
-            -gcflags="-e" -o bin/probod ./cmd/probod/main.go & pids+=($!)
-          go build -ldflags "-s -w" \
-            -gcflags="-e" -o bin/probod-bootstrap ./cmd/probod-bootstrap/main.go & pids+=($!)
-          go build -ldflags "-s -w -X 'main.version=snapshot'" \
-            -gcflags="-e" -o bin/prb ./cmd/prb/main.go & pids+=($!)
-          for pid in "${pids[@]}"; do wait "$pid"; done
-      - uses: "actions/upload-artifact@v7.0.2"
-        with:
-          name: "probod-ci"
-          path: "bin/probod"
-          retention-days: 1
-      - uses: "actions/upload-artifact@v7.0.2"
-        with:
-          name: "emails-dist"
-          path: "packages/emails/dist/"
-          if-no-files-found: error
-          retention-days: 1
+          rm packages/emails/dist/placeholder
+          cp "$RUNNER_TEMP"/emails/* packages/emails/dist/
+      - parallel:
+          - name: "Build probod"
+            env:
+              CGO_ENABLED: "0"
+            run: |
+              go build -ldflags "-s -w -X 'main.version=snapshot' -X 'main.env=prod'" \
+                -gcflags="-e" -o bin/probod ./cmd/probod/main.go
+          - name: "Build probod-bootstrap"
+            env:
+              CGO_ENABLED: "0"
+            run: |
+              go build -ldflags "-s -w" \
+                -gcflags="-e" -o bin/probod-bootstrap ./cmd/probod-bootstrap/main.go
+          - name: "Build prb"
+            env:
+              CGO_ENABLED: "0"
+            run: |
+              go build -ldflags "-s -w -X 'main.version=snapshot'" \
+                -gcflags="-e" -o bin/prb ./cmd/prb/main.go
+      - parallel:
+          - uses: "actions/upload-artifact@v7.0.2"
+            with:
+              name: "probod-ci"
+              path: "bin/probod"
+              retention-days: 1
+          - uses: "actions/upload-artifact@v7.0.2"
+            with:
+              name: "emails-dist"
+              path: "packages/emails/dist/"
+              if-no-files-found: error
+              retention-days: 1
 
   build-probo-agent:
     name: "build-probo-agent"
@@ -352,14 +375,19 @@ jobs:
             exit 1
           fi
       - name: "Run golangci-lint"
-        run: golangci-lint run ./...
+        id: golangci
+        run: |
+          golangci-lint run --output.text.path=stdout \
+            --output.checkstyle.path="$RUNNER_TEMP/golangci.xml" ./...
+      # Also runs on success so reviewdog deletes comments for fixed findings.
       - name: "Annotate PR with golangci-lint findings"
-        if: failure() && github.event_name == 'pull_request'
+        if: "!cancelled() && github.event_name == 'pull_request' && (steps.golangci.outcome == 'success' || steps.golangci.outcome == 'failure')"
+        continue-on-error: true
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          golangci-lint run --out-format=line-number ./... 2>&1 | \
-            reviewdog -f=golangci-lint -reporter=github-pr-review -filter-mode=nofilter -name="golangci-lint" || true
+          reviewdog -f=checkstyle -reporter=github-pr-review -filter-mode=nofilter \
+            -name="golangci-lint" < "$RUNNER_TEMP/golangci.xml"
 
   lint-js:
     name: "lint-js"
@@ -383,16 +411,30 @@ jobs:
       - name: "Generate Relay artifacts"
         run: make relay
       - name: "Run eslint"
-        run: npm run lint
+        id: eslint
+        env:
+          ESLINT_REVIEWDOG_REPORT: "${{ runner.temp }}/eslint.jsonl"
+        run: |
+          formatter="$PWD/contrib/ci/eslint-reviewdog-formatter.mjs"
+          status=0
+          npm run lint:eslint -- --format "$formatter" || status=1
+          if ! npm -w @probo/n8n-nodes-probo run lint; then
+            status=1
+            # n8n-node lint cannot emit a report, so collect one for reviewdog.
+            (cd packages/n8n-node && ESLINT_REVIEWDOG_REPORT="$RUNNER_TEMP/n8n.jsonl" \
+              npx eslint . --format "$formatter" > /dev/null) || true
+          fi
+          exit "$status"
+      # Also runs on success so reviewdog deletes comments for fixed findings.
       - name: "Annotate PR with eslint findings"
-        if: failure() && github.event_name == 'pull_request'
+        if: "!cancelled() && github.event_name == 'pull_request' && (steps.eslint.outcome == 'success' || steps.eslint.outcome == 'failure')"
+        continue-on-error: true
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for dir in apps/console apps/compliance-portal apps/employee-portal packages/ui packages/eslint-config; do
-            (cd "$dir" && npx eslint . --concurrency 4 --format stylish 2>/dev/null) | \
-              reviewdog -f=eslint -reporter=github-pr-review -filter-mode=nofilter -name="eslint ($dir)" || true
-          done
+          touch "$RUNNER_TEMP/n8n.jsonl"
+          cat "$RUNNER_TEMP/eslint.jsonl" "$RUNNER_TEMP/n8n.jsonl" | \
+            reviewdog -f=rdjsonl -reporter=github-pr-review -filter-mode=nofilter -name="eslint"
 
   test-js:
     name: "test-js"
@@ -444,14 +486,20 @@ jobs:
           sources="$(find cmd/probo-agent/installer/macos/enroll-ui \( -name '*.swift' ! -name '*.generated.swift' ! -path '*/.build/*' \) | sort)"
           swift format lint --configuration .swift-format --strict --parallel $sources
       - name: "Run SwiftLint"
-        run: swiftlint lint --strict --config .swiftlint.yml --cache-path /tmp/swiftlint-cache
+        id: swiftlint
+        shell: bash
+        run: |
+          swiftlint lint --strict --config .swiftlint.yml --cache-path /tmp/swiftlint-cache | \
+            tee "$RUNNER_TEMP/swiftlint.txt"
+      # Also runs on success so reviewdog deletes comments for fixed findings.
       - name: "Annotate PR with SwiftLint findings"
-        if: failure() && github.event_name == 'pull_request'
+        if: "!cancelled() && github.event_name == 'pull_request' && (steps.swiftlint.outcome == 'success' || steps.swiftlint.outcome == 'failure')"
+        continue-on-error: true
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          swiftlint lint --config .swiftlint.yml --cache-path /tmp/swiftlint-cache 2>&1 | \
-            reviewdog -f=swiftlint -reporter=github-pr-review -filter-mode=nofilter -name="swiftlint" || true
+          reviewdog -efm='%f:%l:%c: %t%*[^:]: %m' -efm='%f:%l: %t%*[^:]: %m' \
+            -reporter=github-pr-review -filter-mode=nofilter -name="swiftlint" < "$RUNNER_TEMP/swiftlint.txt"
 
   lint-shell:
     name: "lint-shell"
@@ -504,7 +552,10 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet \
             /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
-      - uses: "$/.github/actions/setup"
+      - name: "Prepare email templates"
+        id: emails
+        background: true
+        uses: "$/.github/actions/emails"
       - name: "Configure Docker image source"
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
@@ -521,16 +572,32 @@ jobs:
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
       - name: "Start test database"
+        id: database
+        background: true
         run: "docker compose up --detach --wait postgres"
+      - name: "Set up Go"
+        uses: "$/.github/actions/setup"
+        with:
+          node: "false"
       - name: "Create placeholder dist files"
         run: |
-          mkdir -p apps/console/dist apps/compliance-portal/dist apps/employee-portal/dist
+          mkdir -p apps/console/dist apps/compliance-portal/dist apps/employee-portal/dist packages/emails/dist
           echo dev-server > apps/console/dist/index.html
           echo dev-server > apps/compliance-portal/dist/index.html
           echo dev-server > apps/employee-portal/dist/index.html
-      - run: "npm --workspace @probo/emails run build"
+          echo dev-server > packages/emails/dist/placeholder
+      - name: "Generate Go code"
+        run: "make generate CGO_ENABLED=1"
+      - name: "Wait for email templates"
+        wait: emails
+      - name: "Install email templates"
+        run: |
+          rm packages/emails/dist/placeholder
+          cp "$RUNNER_TEMP"/emails/* packages/emails/dist/
       # pkg/automerge runs in automerge.yaml. Spot reclaim SIGTERMs this
       # job while that package is still in flight.
+      - name: "Wait for test database"
+        wait: database
       - run: "make test SKIP_AUTOMERGE=1"
         env:
           GOTESTSUM_JUNITFILE: "junit.xml"
@@ -570,19 +637,23 @@ jobs:
       - uses: "runs-on/action@v2.7.1"
         with:
           remote_cache: "go"
-      - uses: "$/.github/actions/setup"
+      - name: "Set up Go"
+        id: go
+        background: true
+        uses: "$/.github/actions/setup"
         with:
           node: "false"
-      - uses: "actions/download-artifact@v8.0.2"
-        with:
-          name: "probod-ci"
-          path: "bin"
-      # emails parses every template in dist at init. build-probod already
-      # produced that output; a placeholder file panics the test binary.
-      - uses: "actions/download-artifact@v8.0.2"
-        with:
-          name: "emails-dist"
-          path: "packages/emails/dist"
+      - parallel:
+          - uses: "actions/download-artifact@v8.0.2"
+            with:
+              name: "probod-ci"
+              path: "bin"
+          # emails parses every template in dist at init. build-probod already
+          # produced that output; a placeholder file panics the test binary.
+          - uses: "actions/download-artifact@v8.0.2"
+            with:
+              name: "emails-dist"
+              path: "packages/emails/dist"
       - name: "Prepare probod"
         run: "chmod +x bin/probod"
       - name: "Configure Docker image source"
@@ -608,10 +679,6 @@ jobs:
           registry: artifact.probo.inc
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
-      - name: "Install mkcert"
-        run: |
-          go install filippo.io/mkcert@latest
-          sudo mkcert -install 2>&1 | grep -v 'no Firefox and/or Chrome/Chromium security databases found' || true
       - name: "Cache Docker images"
         id: docker-cache
         uses: "runs-on/cache@v5.0.7"
@@ -628,14 +695,28 @@ jobs:
           mkdir -p /tmp/docker-images
           docker save $(docker compose config --images) -o /tmp/docker-images/images.tar
       - name: "Start stack"
+        id: stack
+        background: true
         run: "make stack-up"
-      - run: "make stack-ps"
       - name: "Create placeholder dist files"
         run: |
           mkdir -p apps/console/dist apps/compliance-portal/dist apps/employee-portal/dist
           echo ci > apps/console/dist/index.html
           echo ci > apps/compliance-portal/dist/index.html
           echo ci > apps/employee-portal/dist/index.html
+      - name: "Wait for Go"
+        wait: go
+      - name: "Compile e2e tests"
+        run: "make test-e2e-compile"
+      - name: "Wait for stack"
+        wait: stack
+      - run: "make stack-ps"
+      # probod fetches compliance portal CIMD documents over https on port 443.
+      - name: "Expose compliance portal on port 443"
+        run: |
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+          sudo cp compose/step-ca/certs/root_ca.crt /usr/local/share/ca-certificates/step-ca.crt
+          sudo update-ca-certificates
       - name: "Run e2e tests"
         env:
           PROBO_E2E_ARTIFACT_DIR: "${{ github.workspace }}/e2e-artifacts"

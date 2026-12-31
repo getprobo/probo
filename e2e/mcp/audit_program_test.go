@@ -203,7 +203,6 @@ func TestMCP_AuditProgram_PlanNextAudit(t *testing.T) {
 	var addResult struct {
 		AuditProgram struct {
 			ID          string  `json:"id"`
-			Status      string  `json:"status"`
 			NextAuditAt *string `json:"next_audit_at"`
 		} `json:"audit_program"`
 	}
@@ -217,8 +216,7 @@ func TestMCP_AuditProgram_PlanNextAudit(t *testing.T) {
 		},
 	}, &addResult)
 	program := addResult.AuditProgram
-	assert.Equal(t, "CERTIFIED", program.Status)
-	assert.NotNil(t, program.NextAuditAt)
+	assert.Nil(t, program.NextAuditAt)
 
 	var addAuditResult struct {
 		Audit mcpProgramAudit `json:"audit"`

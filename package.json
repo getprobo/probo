@@ -14,7 +14,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "eslint --concurrency 4 apps/console apps/compliance-portal apps/employee-portal apps/vite packages/ui packages/hotkeys packages/relay packages/routes packages/tasks packages/collaboration packages/eslint-config packages/faro eslint.config.mjs packages/automerge-conformance contrib/benchmarks && npm -w @probo/n8n-nodes-probo run lint",
+    "lint": "npm run lint:eslint && npm -w @probo/n8n-nodes-probo run lint",
+    "lint:eslint": "eslint --concurrency 4 apps/console apps/compliance-portal apps/employee-portal apps/vite packages/ui packages/hotkeys packages/relay packages/routes packages/tasks packages/collaboration packages/eslint-config packages/faro eslint.config.mjs packages/automerge-conformance contrib/benchmarks",
     "check": "turbo run check",
     "test": "turbo run test",
     "relay": "relay-compiler"

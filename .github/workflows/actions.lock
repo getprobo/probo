@@ -18,7 +18,10 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'runs-on/action@v2.7.1'
     '.github/workflows/codeql.yml':
+        - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
+        - 'actions/setup-go@v7.0.0'
+        - 'actions/setup-node@v7.1.0'
         - 'github/codeql-action@v4.39.5'
     '.github/workflows/make.yaml':
         - 'actions/cache@v6.1.0'

@@ -85,6 +85,8 @@ func NewService(
 		renewalInterval = time.Hour
 	}
 
+	pollInterval := min(provisionInterval, provisioningPollInterval)
+
 	service.beginChallengeWorker = NewBeginChallengeWorker(
 		pgClient,
 		acmeService,
@@ -92,6 +94,7 @@ func NewService(
 		cfg.CAAIssuerDomain,
 		cfg.ResolverAddr,
 		cfg.ManagedBaseDomain,
+		pollInterval,
 		logger.Named("begin-challenge-worker"),
 		worker.WithInterval(provisionInterval),
 	)
@@ -99,6 +102,7 @@ func NewService(
 		pgClient,
 		acmeService,
 		encryptionKey,
+		pollInterval,
 		logger.Named("poll-order-worker"),
 		worker.WithInterval(provisionInterval),
 	)

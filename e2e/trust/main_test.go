@@ -28,7 +28,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	testutil.Setup()
+	testutil.SetupWithPublicHTTPS()
 
 	code := m.Run()
 

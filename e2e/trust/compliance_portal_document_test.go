@@ -22,7 +22,6 @@ package trust_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -57,8 +56,6 @@ func TestCompliancePortal_DocumentPageLoadsPublishedSnapshot(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	compliancePortalID := lookupCompliancePortalID(t, owner)
 	trustHost := lookupTrustHost(t, owner, compliancePortalID)
-	// Issuance is asynchronous, so a busy provisioner can miss the default 30s wait.
-	testutil.WaitForCompliancePortalHTTPSWithin(t, trustHost, 3*time.Minute)
 
 	publishedTitle := factory.SafeName("Published policy")
 	draftTitle := factory.SafeName("Working draft")
