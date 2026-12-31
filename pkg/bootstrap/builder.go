@@ -22,6 +22,8 @@ package bootstrap
 
 import (
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -68,6 +70,11 @@ func NewBuilder(resolver *Resolver) *Builder {
 func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 	if err := b.validateRequired(); err != nil {
 		return nil, err
+	}
+
+	encryption, err := b.buildEncryption()
+	if err != nil {
+		return nil, fmt.Errorf("cannot build encryption config: %w", err)
 	}
 
 	samlCert, samlKey, err := b.getSAMLCredentials()
@@ -134,6 +141,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		},
 		Probod: probodconfig.Config{
 			BaseURL:       b.resolver.getEnv("PROBOD_BASE_URL"),
+			Encryption:    encryption,
 			EncryptionKey: b.resolver.getEnv("PROBOD_ENCRYPTION_KEY"),
 			ChromeDPAddr:  b.resolver.getEnv("PROBOD_CHROME_DP_ADDR"),
 			Api: probodconfig.APIConfig{
@@ -743,8 +751,36 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		return nil, b.resolver.Err()
 	}
 
+	if err := cfg.Probod.ValidateEncryption(); err != nil {
+		return nil, fmt.Errorf("cannot validate encryption config: %w", err)
+	}
+
 	if err := cfg.Probod.Auth.Cookie.Validate(); err != nil {
 		return nil, fmt.Errorf("cannot validate auth cookie config: %w", err)
+	}
+
+	return cfg, nil
+}
+
+func (b *Builder) buildEncryption() (*probodconfig.EncryptionConfig, error) {
+	raw := b.resolver.getEnv("PROBOD_ENCRYPTION_KEYS")
+	writer := b.resolver.getEnv("PROBOD_ENCRYPTION_WRITE_KEY")
+
+	if err := b.resolver.Err(); err != nil {
+		return nil, fmt.Errorf("cannot resolve encryption settings: %w", err)
+	}
+
+	if raw == "" {
+		if writer != "" {
+			return nil, errors.New("PROBOD_ENCRYPTION_KEYS is required for named encryption settings")
+		}
+
+		return nil, nil
+	}
+
+	cfg := &probodconfig.EncryptionConfig{WriteKey: writer}
+	if err := jsonv2.Unmarshal([]byte(raw), &cfg.Keys, jsonv2.RejectUnknownMembers(true)); err != nil {
+		return nil, errors.New("cannot parse PROBOD_ENCRYPTION_KEYS: expected a JSON map of backend and key descriptors")
 	}
 
 	return cfg, nil
@@ -754,9 +790,20 @@ func (b *Builder) validateRequired() error {
 	var missing []string
 
 	required := []string{
-		"PROBOD_ENCRYPTION_KEY",
 		"PROBOD_AUTH_COOKIE_SECRET",
 		"PROBOD_AUTH_PASSWORD_PEPPER",
+	}
+
+	if b.resolver.lookup("PROBOD_ENCRYPTION_BACKEND") != "" || b.resolver.lookup("PROBOD_KMS_KEY_ARN") != "" {
+		return errors.New("PROBOD_ENCRYPTION_BACKEND and PROBOD_KMS_KEY_ARN are unsupported; use PROBOD_ENCRYPTION_KEYS")
+	}
+
+	if b.resolver.getEnv("PROBOD_ENCRYPTION_KEYS") == "" {
+		if b.resolver.getEnv("PROBOD_ENCRYPTION_KEY") == "" {
+			missing = append(missing, "PROBOD_ENCRYPTION_KEY or PROBOD_ENCRYPTION_KEYS")
+		}
+	} else {
+		required = append(required, "PROBOD_ENCRYPTION_WRITE_KEY")
 	}
 
 	for _, key := range required {

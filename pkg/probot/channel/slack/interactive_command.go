@@ -64,13 +64,13 @@ type (
 
 	InteractiveCommandInbox struct {
 		pg            *pg.Client
-		encryptionKey cipher.EncryptionKey
+		encryptionKey cipher.Backend
 	}
 )
 
 func NewInteractiveCommandInbox(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 ) *InteractiveCommandInbox {
 	return &InteractiveCommandInbox{
 		pg:            pgClient,
@@ -100,26 +100,76 @@ func (p InteractivePayload) ActorSubject() identitybinding.Subject {
 	return IdentitySubject(actorTeamID, p.User.ID)
 }
 
+func validInteractiveInstallation(installation *coredata.SlackbotInstallation, teamID string) bool {
+	return installation != nil &&
+		installation.Status == coredata.SlackbotInstallationStatusActive &&
+		installation.TeamID == teamID &&
+		installation.TenantID.IsValid() &&
+		installation.ID.EntityType() == coredata.SlackbotInstallationEntityType &&
+		installation.ID.TenantID() == installation.TenantID &&
+		installation.OrganizationID.EntityType() == coredata.OrganizationEntityType &&
+		installation.OrganizationID.TenantID() == installation.TenantID
+}
+
 func (i *InteractiveCommandInbox) Enqueue(
 	ctx context.Context,
 	verifiedPayload []byte,
 ) (bool, error) {
-	encryptedPayload, err := cipher.Encrypt(verifiedPayload, i.encryptionKey)
+	payload, err := DecodeInteractivePayload(verifiedPayload)
+	if err != nil {
+		return false, err
+	}
+
+	// Slack Connect actors can belong to another team. Only the workspace
+	// that received the interaction determines the encryption tenant.
+	var installation coredata.SlackbotInstallation
+
+	err = i.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return installation.LoadByTeamID(ctx, conn, coredata.NewNoScope(), payload.Team.ID)
+		},
+	)
+	if err != nil {
+		return false, fmt.Errorf("cannot load Slack interactive installation: %w", err)
+	}
+
+	if !validInteractiveInstallation(&installation, payload.Team.ID) {
+		return false, ErrSlackbotNotInstalled
+	}
+
+	encryptedPayload, err := i.encryptionKey.Encrypt(
+		ctx,
+		installation.TenantID,
+		verifiedPayload,
+	)
 	if err != nil {
 		return false, fmt.Errorf("cannot encrypt Slack interactive payload: %w", err)
 	}
 
 	digest := sha256.Sum256(verifiedPayload)
-	command := coredata.NewSlackbotInteractiveCommand(digest[:], encryptedPayload)
+	scope := coredata.NewScopeFromObjectID(installation.OrganizationID)
+	command := coredata.NewSlackbotInteractiveCommand(scope, installation.OrganizationID, digest[:], encryptedPayload)
 
 	var inserted bool
 
-	err = i.pg.WithConn(
+	// Encryption can call a remote KMS. Lock and recheck the workspace only
+	// after it completes, through the insert or same-owner replay.
+	err = i.pg.WithTx(
 		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			var err error
+		func(ctx context.Context, tx pg.Tx) error {
+			var current coredata.SlackbotInstallation
 
-			inserted, err = command.Insert(ctx, conn)
+			err := current.LoadByOrganizationIDForUpdate(ctx, tx, scope, installation.OrganizationID)
+			if err != nil {
+				return fmt.Errorf("cannot recheck Slack interactive installation: %w", err)
+			}
+
+			if !validInteractiveInstallation(&current, payload.Team.ID) || current.ID != installation.ID {
+				return ErrSlackbotNotInstalled
+			}
+
+			inserted, err = command.Insert(ctx, tx)
 			if err != nil {
 				return fmt.Errorf("cannot insert Slack interactive command: %w", err)
 			}
@@ -128,7 +178,7 @@ func (i *InteractiveCommandInbox) Enqueue(
 				return nil
 			}
 
-			inserted, err = command.ResetDeadLetteredByRequestDigest(ctx, conn, time.Now())
+			inserted, err = command.ResetDeadLetteredByRequestDigest(ctx, tx, time.Now())
 			if err != nil {
 				return fmt.Errorf("cannot reset Slack interactive command: %w", err)
 			}

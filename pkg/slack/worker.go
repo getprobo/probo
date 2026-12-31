@@ -39,7 +39,7 @@ type (
 	sendingHandler struct {
 		pg            *pg.Client
 		logger        *log.Logger
-		encryptionKey cipher.EncryptionKey
+		encryptionKey cipher.Backend
 		staleAfter    time.Duration
 		// slackAPIBaseURL is the SLACK provider registration's
 		// Endpoints.APIBase. The handler loads the very connector row that
@@ -64,7 +64,7 @@ func WithSendingWorkerStaleAfter(d time.Duration) SendingWorkerOption {
 func NewSendingWorker(
 	pgClient *pg.Client,
 	logger *log.Logger,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	slackAPIBaseURL string,
 	handlerOpts []SendingWorkerOption,
 	workerOpts ...worker.Option,

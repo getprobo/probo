@@ -79,7 +79,7 @@ type (
 		pg                              *pg.Client
 		s3                              *s3.Client
 		bucket                          string
-		encryptionKey                   cipher.EncryptionKey
+		encryptionKey                   cipher.Backend
 		baseURL                         string
 		llmClient                       *llm.Client
 		llmConfig                       LLMConfig
@@ -125,7 +125,7 @@ type (
 
 func NewService(
 	ctx context.Context,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	pgClient *pg.Client,
 	s3Client *s3.Client,
 	bucket string,

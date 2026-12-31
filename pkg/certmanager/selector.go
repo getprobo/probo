@@ -31,13 +31,19 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/cipher"
+	"go.probo.inc/probo/pkg/gid"
 )
 
 type (
 	Selector struct {
 		pg            *pg.Client
 		cache         sync.Map
-		encryptionKey cipher.EncryptionKey
+		encryptionKey cipher.Backend
+	}
+
+	cachedCertificate struct {
+		id   gid.GID
+		cert *tls.Certificate
 	}
 
 	// NoSNIError is returned when a TLS client doesn't provide SNI (Server Name Indication)
@@ -55,7 +61,7 @@ func (e *NoSNIError) Error() string {
 
 func NewSelector(
 	pg *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 ) *Selector {
 	return &Selector{
 		pg:            pg,
@@ -71,24 +77,69 @@ func (s *Selector) GetCertificate(hello *tls.ClientHelloInfo) (*tls.Certificate,
 		return nil, &NoSNIError{}
 	}
 
-	if cached, ok := s.cache.Load(domain); ok {
-		if cert, ok := cached.(*tls.Certificate); ok {
-			if beforeRenewalWindow(cert) && s.checkRoutable(domain) == nil {
-				return cert, nil
-			}
-
-			s.cache.Delete(domain)
-		}
+	ctx := hello.Context()
+	if ctx == nil {
+		ctx = context.Background()
 	}
 
-	cert, err := s.loadFromDatabase(domain)
+	var (
+		certificate coredata.Certificate
+		scope       *coredata.Scope
+	)
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			id, err := coredata.RoutableCertificateID(ctx, conn, domain)
+			if err != nil {
+				return err
+			}
+
+			// A hostname may have been reassigned since the last handshake.
+			if cached, ok := s.cache.Load(domain); ok {
+				entry := cached.(cachedCertificate)
+				if entry.id == id && beforeRenewalWindow(entry.cert) {
+					certificate.SSLCertificate = entry.cert
+					return nil
+				}
+
+				s.cache.Delete(domain)
+			}
+
+			scope = coredata.NewScopeFromObjectID(id)
+			if err := certificate.LoadByHostname(ctx, conn, scope, domain); err != nil {
+				return err
+			}
+
+			if certificate.ID != id {
+				return coredata.ErrResourceNotFound
+			}
+
+			return nil
+		},
+	)
 	if err != nil {
+		s.cache.Delete(domain)
 		return nil, fmt.Errorf("cannot load certificate from database for %q: %w", domain, err)
 	}
 
-	s.cache.Store(domain, cert)
+	if certificate.SSLCertificate != nil {
+		return certificate.SSLCertificate, nil
+	}
 
-	return cert, nil
+	if !certificateServable(&certificate) {
+		return nil, ErrCertificateUnavailable
+	}
+
+	// Release the database connection before KMS I/O. Parsed TLS keys live
+	// only in this selector's memory, never in the legacy PostgreSQL cache.
+	if err := certificate.ParseCertificate(ctx, scope, s.encryptionKey); err != nil {
+		return nil, fmt.Errorf("cannot parse certificate: %w", err)
+	}
+
+	s.cache.Store(domain, cachedCertificate{id: certificate.ID, cert: certificate.SSLCertificate})
+
+	return certificate.SSLCertificate, nil
 }
 
 // GetHandshakeCertificate is the tls.Config GetCertificate callback.
@@ -115,119 +166,10 @@ func beforeRenewalWindow(cert *tls.Certificate) bool {
 	return cert.Leaf != nil && time.Until(cert.Leaf.NotAfter) > RenewalWindow
 }
 
-// checkRoutable reports whether domain is still a routable custom domain
-// with an active certificate. It is used to revalidate memory-cache hits so
-// certificates for deleted or de-provisioned domains stop being served
-// without waiting for process restart.
-func (s *Selector) checkRoutable(domain string) error {
-	ctx := context.Background()
-
-	return s.pg.WithConn(
-		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			return requireRoutableDomain(ctx, conn, domain)
-		},
-	)
-}
-
-func (s *Selector) loadFromDatabase(domain string) (*tls.Certificate, error) {
-	ctx := context.Background()
-
-	var cert *tls.Certificate
-
-	err := s.pg.WithConn(
-		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			if err := requireRoutableDomain(ctx, conn, domain); err != nil {
-				return err
-			}
-
-			var cache coredata.CachedCertificate
-			if err := cache.LoadByDomain(ctx, conn, domain); err != nil {
-				if !errors.Is(err, coredata.ErrResourceNotFound) {
-					return fmt.Errorf("cannot load certificate cache: %w", err)
-				}
-
-				if err := s.rebuildCacheEntry(ctx, conn, domain); err != nil {
-					return fmt.Errorf("cannot rebuild cache entry: %w", err)
-				}
-
-				if err := cache.LoadByDomain(ctx, conn, domain); err != nil {
-					return fmt.Errorf("cannot load certificate from cache after rebuild: %w", err)
-				}
-			}
-
-			fullCertPEM := cache.CertificatePEM
-			if cache.CertificateChain != nil {
-				fullCertPEM += "\n" + *cache.CertificateChain
-			}
-
-			tlsCert, err := tls.X509KeyPair([]byte(fullCertPEM), []byte(cache.PrivateKeyPEM))
-			if err != nil {
-				return fmt.Errorf("cannot parse certificate: %w", err)
-			}
-
-			cert = &tlsCert
-
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return cert, nil
-}
-
-func (s *Selector) rebuildCacheEntry(ctx context.Context, conn pg.Querier, domain string) error {
-	if err := requireRoutableDomain(ctx, conn, domain); err != nil {
-		return err
-	}
-
-	var certificate coredata.Certificate
-	if err := certificate.LoadByHostname(ctx, conn, coredata.NewNoScope(), domain); err != nil {
-		return fmt.Errorf("cannot load certificate: %w", err)
-	}
-
-	if !certificateServable(&certificate) {
-		return ErrCertificateUnavailable
-	}
-
-	if err := certificate.ParseCertificate(s.encryptionKey); err != nil {
-		return fmt.Errorf("cannot parse certificate: %w", err)
-	}
-
-	s.cache.Store(domain, certificate.SSLCertificate)
-
-	var cache coredata.CachedCertificate
-	if err := cache.RefreshFromCertificate(ctx, conn, &certificate, s.encryptionKey); err != nil {
-		return fmt.Errorf("cannot insert cache entry: %w", err)
-	}
-
-	return nil
-}
-
 func certificateServable(certificate *coredata.Certificate) bool {
 	if certificate.SSLExpiresAt == nil || !time.Now().Before(*certificate.SSLExpiresAt) {
 		return false
 	}
 
 	return len(certificate.SSLCertificatePEM) > 0 && len(certificate.EncryptedSSLPrivateKey) > 0
-}
-
-func requireRoutableDomain(ctx context.Context, conn pg.Querier, domain string) error {
-	var customDomain coredata.CustomDomain
-	if err := customDomain.LoadByDomain(ctx, conn, coredata.NewNoScope(), domain); err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return err
-		}
-
-		return fmt.Errorf("cannot load custom domain: %w", err)
-	}
-
-	if customDomain.CertificateID == nil {
-		return coredata.ErrResourceNotFound
-	}
-
-	return nil
 }

@@ -22,16 +22,13 @@ package slack
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/log"
-	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/coredata"
-	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/probot/identitybinding"
 )
@@ -231,35 +228,17 @@ func TestService_HandleSlashCommand(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			pgClient := test.PGClient(t)
+			pgClient, orgID, teamID := bindPromptDatabase(t)
 			bindings := &stubBindingGate{bindURL: bindURL}
-			prompts := NewBindPromptService(pgClient, testEncryptionKey(), log.NewLogger())
+			key := bindTestKeyring(t)
 			handler := &Service{
-				bindings:    bindings,
-				bindPrompts: prompts,
-				logger:      log.NewLogger(),
+				bindings:      bindings,
+				bindPrompts:   NewBindPromptService(pgClient, key, log.NewLogger()),
+				installations: newTestInstallationService(t, pgClient, ""),
+				logger:        log.NewLogger(),
 			}
-			teamID := uniqueSlackTeamID(t)
 			userID := "U-" + gid.New(gid.NilTenant, coredata.IdentityEntityType).String()
 			responseURL := "https://hooks.slack.com/commands/" + teamID + "/1/abc"
-
-			t.Cleanup(
-				func() {
-					_ = pgClient.WithConn(
-						context.Background(),
-						func(ctx context.Context, conn pg.Querier) error {
-							_, err := conn.Exec(
-								ctx,
-								`DELETE FROM slackbot_bind_callbacks WHERE team_id = $1 AND user_id = $2`,
-								teamID,
-								userID,
-							)
-
-							return err
-						},
-					)
-				},
-			)
 
 			response := handler.HandleSlashCommand(
 				ctx,
@@ -274,21 +253,24 @@ func TestService_HandleSlashCommand(t *testing.T) {
 
 			assert.Equal(t, SlashResponseTypeEphemeral, response.ResponseType)
 
-			var callback coredata.SlackbotBindCallback
-
-			err := pgClient.WithConn(
+			row := readBindCallback(t, pgClient, teamID, userID)
+			require.NotNil(t, row)
+			assert.True(t, key.IsCurrent(row.ciphertext))
+			_, err := key.DecryptWithContext(ctx, coredata.SlackbotBindCallbackEncryptionContext(teamID, "U-other"), row.ciphertext)
+			require.Error(t, err)
+			_, err = key.DecryptWithContext(ctx, coredata.SlackbotBindCallbackEncryptionContext(uniqueSlackTeamID(t), userID), row.ciphertext)
+			require.Error(t, err)
+			_, err = key.Decrypt(ctx, orgID.TenantID(), row.ciphertext)
+			require.Error(t, err)
+			_, err = key.Decrypt(ctx, gid.NewTenantID(), row.ciphertext)
+			require.Error(t, err)
+			_, err = key.Decrypt(ctx, gid.NilTenant, row.ciphertext)
+			require.Error(t, err)
+			storedURL, err := key.DecryptWithContext(
 				ctx,
-				func(ctx context.Context, conn pg.Querier) error {
-					return callback.LoadByTeamAndUser(ctx, conn, teamID, userID)
-				},
+				coredata.SlackbotBindCallbackEncryptionContext(teamID, userID),
+				row.ciphertext,
 			)
-			if err != nil && !errors.Is(err, coredata.ErrResourceNotFound) {
-				t.Skipf("slackbot_bind_callbacks is unavailable in the test database: %v", err)
-			}
-
-			require.NoError(t, err)
-
-			storedURL, err := cipher.Decrypt(callback.EncryptedResponseURL, testEncryptionKey())
 			require.NoError(t, err)
 			assert.Equal(t, responseURL, string(storedURL))
 		},

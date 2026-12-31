@@ -2,8 +2,15 @@ services:
   probo:
     image: "artifact.probo.inc/probo/probo:latest"
     environment:
+      # Single local key OR named keys. See pkg/encryptionmigration/README.md.
+      PROBOD_ENCRYPTION_KEY:
+      PROBOD_ENCRYPTION_KEYS:
+      PROBOD_ENCRYPTION_WRITE_KEY:
+      # Pass obsolete settings through so a stale .env fails at startup.
+      PROBOD_ENCRYPTION_BACKEND:
+      PROBOD_KMS_KEY_ARN:
+
       # Required secrets (use secure values in production)
-      PROBOD_ENCRYPTION_KEY: ${PROBOD_ENCRYPTION_KEY}
       PROBOD_AUTH_COOKIE_SECRET: ${PROBOD_AUTH_COOKIE_SECRET}
       PROBOD_AUTH_PASSWORD_PEPPER: ${PROBOD_AUTH_PASSWORD_PEPPER}
       PROBOD_TRUST_AUTH_TOKEN_SECRET: ${PROBOD_TRUST_AUTH_TOKEN_SECRET}

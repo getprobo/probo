@@ -35,6 +35,7 @@ type (
 	// the resource it protects; the hostname is globally unique.
 	Certificate struct {
 		ID                     gid.GID           `db:"id"`
+		TenantID               gid.TenantID      `db:"tenant_id"`
 		Hostname               string            `db:"hostname"`
 		HTTPChallengeToken     *string           `db:"http_challenge_token"`
 		HTTPChallengeKeyAuth   *string           `db:"http_challenge_key_auth"`
@@ -56,6 +57,31 @@ type (
 	Certificates []*Certificate
 )
 
+// RoutableCertificateID checks the current TLS route, including on cache hits.
+// Neither the hostname nor a certificate reference alone establishes ownership.
+func RoutableCertificateID(ctx context.Context, conn pg.Querier, hostname string) (gid.GID, error) {
+	const q = `
+SELECT c.id
+FROM custom_domains d
+JOIN certificates c ON c.id = d.certificate_id AND c.hostname = d.domain AND c.tenant_id = d.tenant_id
+JOIN organizations o ON o.id = d.organization_id AND o.tenant_id = d.tenant_id
+WHERE d.domain = @hostname
+`
+
+	var certificateID gid.GID
+
+	err := conn.QueryRow(ctx, q, pgx.StrictNamedArgs{"hostname": hostname}).Scan(&certificateID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return gid.Nil, ErrResourceNotFound
+		}
+
+		return gid.Nil, fmt.Errorf("cannot load certificate route: %w", err)
+	}
+
+	return certificateID, nil
+}
+
 func NewCertificate(
 	tenantID gid.TenantID,
 	hostname string,
@@ -64,6 +90,7 @@ func NewCertificate(
 
 	return &Certificate{
 		ID:        gid.New(tenantID, CertificateEntityType),
+		TenantID:  tenantID,
 		Hostname:  hostname,
 		Status:    CertificateStatusPending,
 		CreatedAt: now,
@@ -71,12 +98,12 @@ func NewCertificate(
 	}
 }
 
-func (c *Certificate) DecryptPrivateKey(encryptionKey cipher.EncryptionKey) ([]byte, error) {
+func (c *Certificate) DecryptPrivateKey(ctx context.Context, scope Scoper, encryptionKey cipher.Backend) ([]byte, error) {
 	if len(c.EncryptedSSLPrivateKey) == 0 {
 		return nil, nil
 	}
 
-	decrypted, err := cipher.Decrypt(c.EncryptedSSLPrivateKey, encryptionKey)
+	decrypted, err := encryptionKey.Decrypt(ctx, scope.GetTenantID(), c.EncryptedSSLPrivateKey)
 	if err != nil {
 		return nil, fmt.Errorf("cannot decrypt SSL private key: %w", err)
 	}
@@ -84,13 +111,18 @@ func (c *Certificate) DecryptPrivateKey(encryptionKey cipher.EncryptionKey) ([]b
 	return decrypted, nil
 }
 
-func (c *Certificate) EncryptPrivateKey(privateKeyPEM []byte, encryptionKey cipher.EncryptionKey) error {
+func (c *Certificate) EncryptPrivateKey(
+	ctx context.Context,
+	scope Scoper,
+	privateKeyPEM []byte,
+	encryptionKey cipher.Backend,
+) error {
 	if len(privateKeyPEM) == 0 {
 		c.EncryptedSSLPrivateKey = nil
 		return nil
 	}
 
-	encrypted, err := cipher.Encrypt(privateKeyPEM, encryptionKey)
+	encrypted, err := encryptionKey.Encrypt(ctx, scope.GetTenantID(), privateKeyPEM)
 	if err != nil {
 		return fmt.Errorf("cannot encrypt SSL private key: %w", err)
 	}
@@ -100,15 +132,16 @@ func (c *Certificate) EncryptPrivateKey(privateKeyPEM []byte, encryptionKey ciph
 	return nil
 }
 
-func (c *Certificate) ParseCertificate(encryptionKey cipher.EncryptionKey) error {
+func (c *Certificate) ParseCertificate(ctx context.Context, scope Scoper, encryptionKey cipher.Backend) error {
 	if len(c.SSLCertificatePEM) == 0 {
 		return fmt.Errorf("no certificate PEM data")
 	}
 
-	privateKeyPEM, err := c.DecryptPrivateKey(encryptionKey)
+	privateKeyPEM, err := c.DecryptPrivateKey(ctx, scope, encryptionKey)
 	if err != nil {
 		return fmt.Errorf("cannot decrypt private key: %w", err)
 	}
+	defer clear(privateKeyPEM)
 
 	if len(privateKeyPEM) == 0 {
 		return fmt.Errorf("no private key data")
@@ -138,6 +171,7 @@ func (c *Certificate) LoadByID(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -171,7 +205,7 @@ LIMIT 1
 		return fmt.Errorf("cannot query certificate: %w", err)
 	}
 
-	certificate, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
+	cert, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
@@ -180,7 +214,11 @@ LIMIT 1
 		return fmt.Errorf("cannot collect certificate: %w", err)
 	}
 
-	*c = certificate
+	if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+		return fmt.Errorf("invalid certificate tenant")
+	}
+
+	*c = cert
 
 	return nil
 }
@@ -194,6 +232,7 @@ func (c *Certificate) LoadByIDForUpdateSkipLocked(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -228,7 +267,7 @@ FOR UPDATE SKIP LOCKED
 		return fmt.Errorf("cannot query certificate for update: %w", err)
 	}
 
-	certificate, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
+	cert, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
@@ -237,7 +276,11 @@ FOR UPDATE SKIP LOCKED
 		return fmt.Errorf("cannot collect certificate: %w", err)
 	}
 
-	*c = certificate
+	if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+		return fmt.Errorf("invalid certificate tenant")
+	}
+
+	*c = cert
 
 	return nil
 }
@@ -254,6 +297,7 @@ func (c *Certificate) LoadByIDForUpdate(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -288,7 +332,7 @@ FOR UPDATE
 		return fmt.Errorf("cannot query certificate for update: %w", err)
 	}
 
-	certificate, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
+	cert, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
@@ -297,7 +341,11 @@ FOR UPDATE
 		return fmt.Errorf("cannot collect certificate: %w", err)
 	}
 
-	*c = certificate
+	if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+		return fmt.Errorf("invalid certificate tenant")
+	}
+
+	*c = cert
 
 	return nil
 }
@@ -311,6 +359,7 @@ func (c *Certificate) LoadByHostname(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -344,7 +393,7 @@ LIMIT 1
 		return fmt.Errorf("cannot query certificate: %w", err)
 	}
 
-	certificate, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
+	cert, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
@@ -353,7 +402,11 @@ LIMIT 1
 		return fmt.Errorf("cannot collect certificate: %w", err)
 	}
 
-	*c = certificate
+	if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+		return fmt.Errorf("invalid certificate tenant")
+	}
+
+	*c = cert
 
 	return nil
 }
@@ -367,6 +420,7 @@ func (c *Certificate) LoadByHTTPChallengeToken(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -400,12 +454,16 @@ LIMIT 1
 		return fmt.Errorf("cannot query certificate: %w", err)
 	}
 
-	certificate, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
+	cert, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
 	if err != nil {
 		return fmt.Errorf("cannot collect certificate: %w", err)
 	}
 
-	*c = certificate
+	if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+		return fmt.Errorf("invalid certificate tenant")
+	}
+
+	*c = cert
 
 	return nil
 }
@@ -419,6 +477,7 @@ func (certificates *Certificates) LoadByIDs(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -456,6 +515,12 @@ WHERE
 		return fmt.Errorf("cannot collect certificates: %w", err)
 	}
 
+	for _, cert := range result {
+		if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+			return fmt.Errorf("invalid certificate tenant")
+		}
+	}
+
 	*certificates = result
 
 	return nil
@@ -466,6 +531,8 @@ func (c *Certificate) Insert(
 	conn pg.Tx,
 	scope Scoper,
 ) error {
+	tenantID := scope.GetTenantID()
+
 	var encryptedKey []byte
 	if len(c.EncryptedSSLPrivateKey) > 0 {
 		encryptedKey = c.EncryptedSSLPrivateKey
@@ -513,7 +580,7 @@ INSERT INTO certificates (
 
 	args := pgx.NamedArgs{
 		"id":                        c.ID,
-		"tenant_id":                 scope.GetTenantID(),
+		"tenant_id":                 tenantID,
 		"hostname":                  c.Hostname,
 		"http_challenge_token":      c.HTTPChallengeToken,
 		"http_challenge_key_auth":   c.HTTPChallengeKeyAuth,
@@ -542,6 +609,7 @@ INSERT INTO certificates (
 		return fmt.Errorf("cannot insert certificate: %w", err)
 	}
 
+	c.TenantID = tenantID
 	c.EncryptedSSLPrivateKey = encryptedKey
 
 	return nil
@@ -645,6 +713,7 @@ func (certificates *Certificates) ListForRenewal(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -688,6 +757,12 @@ ORDER BY
 		return fmt.Errorf("cannot collect certificates: %w", err)
 	}
 
+	for _, cert := range result {
+		if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+			return fmt.Errorf("invalid certificate tenant")
+		}
+	}
+
 	*certificates = result
 
 	return nil
@@ -701,6 +776,7 @@ func (certificates *Certificates) ListWithPendingHTTPChallenges(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -744,63 +820,10 @@ WHERE
 		return fmt.Errorf("cannot collect certificates: %w", err)
 	}
 
-	*certificates = result
-
-	return nil
-}
-
-// LoadActiveReferenced loads active certificates that are still referenced by
-// at least one custom domain. Certificates left behind after a domain is
-// deleted must not be warmed into the TLS cache or served by SNI alone.
-func (certificates *Certificates) LoadActiveReferenced(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-) error {
-	q := `
-SELECT
-	id,
-	hostname,
-	http_challenge_token,
-	http_challenge_key_auth,
-	http_challenge_url,
-	http_order_url,
-	ssl_certificate,
-	encrypted_ssl_private_key,
-	ssl_certificate_chain,
-	status,
-	ssl_expires_at,
-	ssl_retry_count,
-	ssl_last_attempt_at,
-	provisioning_error,
-	created_at,
-	updated_at
-FROM
-	certificates
-WHERE
-	%s
-	AND status = @status
-	AND ssl_certificate IS NOT NULL
-	AND EXISTS (
-		SELECT 1
-		FROM custom_domains
-		WHERE custom_domains.certificate_id = certificates.id
-	)
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.NamedArgs{"status": string(CertificateStatusActive)}
-	maps.Copy(args, scope.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query active referenced certificates: %w", err)
-	}
-
-	result, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Certificate])
-	if err != nil {
-		return fmt.Errorf("cannot collect certificates: %w", err)
+	for _, cert := range result {
+		if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+			return fmt.Errorf("invalid certificate tenant")
+		}
 	}
 
 	*certificates = result
@@ -823,6 +846,7 @@ func (certificates *Certificates) ListStaleProvisioning(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -876,6 +900,12 @@ WHERE
 		return fmt.Errorf("cannot collect stale provisioning certificates: %w", err)
 	}
 
+	for _, cert := range result {
+		if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+			return fmt.Errorf("invalid certificate tenant")
+		}
+	}
+
 	*certificates = result
 
 	return nil
@@ -893,6 +923,7 @@ func (c *Certificate) LoadNextForBeginChallengeForUpdateSkipLocked(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -938,7 +969,7 @@ FOR UPDATE SKIP LOCKED
 		return fmt.Errorf("cannot query certificate begin-challenge queue: %w", err)
 	}
 
-	certificate, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
+	cert, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
@@ -947,7 +978,11 @@ FOR UPDATE SKIP LOCKED
 		return fmt.Errorf("cannot collect certificate: %w", err)
 	}
 
-	*c = certificate
+	if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+		return fmt.Errorf("invalid certificate tenant")
+	}
+
+	*c = cert
 
 	return nil
 }
@@ -969,6 +1004,7 @@ func (c *Certificate) LoadNextForPollOrderForUpdateSkipLocked(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -1019,7 +1055,7 @@ FOR UPDATE SKIP LOCKED
 		return fmt.Errorf("cannot query certificate poll-order queue: %w", err)
 	}
 
-	certificate, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
+	cert, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
@@ -1028,7 +1064,11 @@ FOR UPDATE SKIP LOCKED
 		return fmt.Errorf("cannot collect certificate: %w", err)
 	}
 
-	*c = certificate
+	if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+		return fmt.Errorf("invalid certificate tenant")
+	}
+
+	*c = cert
 
 	return nil
 }
@@ -1041,6 +1081,7 @@ func (c *Certificate) LoadNextForRenewalForUpdateSkipLocked(
 	q := `
 SELECT
 	id,
+	tenant_id,
 	hostname,
 	http_challenge_token,
 	http_challenge_key_auth,
@@ -1079,7 +1120,7 @@ FOR UPDATE SKIP LOCKED
 		return fmt.Errorf("cannot query certificate renewal queue: %w", err)
 	}
 
-	certificate, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
+	cert, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Certificate])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
@@ -1088,7 +1129,11 @@ FOR UPDATE SKIP LOCKED
 		return fmt.Errorf("cannot collect certificate: %w", err)
 	}
 
-	*c = certificate
+	if !cert.TenantID.IsValid() || cert.TenantID != cert.ID.TenantID() {
+		return fmt.Errorf("invalid certificate tenant")
+	}
+
+	*c = cert
 
 	return nil
 }

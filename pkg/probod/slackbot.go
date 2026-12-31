@@ -92,7 +92,7 @@ func (impl *Implm) buildSlackbot(
 
 func (impl *Implm) buildSlackbotInstallationService(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	endpoints provider.Endpoints,
 	l *log.Logger,
 ) *slackchannel.InstallationService {

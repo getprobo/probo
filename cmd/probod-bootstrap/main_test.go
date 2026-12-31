@@ -98,7 +98,7 @@ func TestRun_ExecPipesConfigAndLeavesNoFile(t *testing.T) {
 
 	probod, ok := loaded["probod"].(map[string]any)
 	require.True(t, ok)
-	assert.Equal(t, "test-encryption-key-32-bytes-long", probod["encryption-key"])
+	assert.Equal(t, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", probod["encryption-key"])
 
 	auth, ok := probod["auth"].(map[string]any)
 	require.True(t, ok)
@@ -199,7 +199,7 @@ func requiredCLIEnv(t *testing.T) []string {
 	env := bootstrap.FilterEnviron(os.Environ())
 	env = append(
 		env,
-		"PROBOD_ENCRYPTION_KEY=test-encryption-key-32-bytes-long",
+		"PROBOD_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 		"PROBOD_AUTH_COOKIE_SECRET=test-cookie-secret-32-bytes-long!",
 		"PROBOD_AUTH_PASSWORD_PEPPER=test-password-pepper-32-bytes-lo",
 		"PROBOD_OAUTH2_SERVER_SIGNING_KEY="+key,

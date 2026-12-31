@@ -36,8 +36,71 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
 )
+
+func newWebhookTask() webhookTask {
+	tenantID := gid.NewTenantID()
+	orgID := gid.New(tenantID, coredata.OrganizationEntityType)
+	subID := gid.New(tenantID, coredata.WebhookSubscriptionEntityType)
+	dataID := gid.New(tenantID, coredata.WebhookDataEntityType)
+
+	return webhookTask{
+		event: coredata.WebhookEvent{
+			ID:                    gid.New(tenantID, coredata.WebhookEventEntityType),
+			WebhookDataID:         dataID,
+			WebhookSubscriptionID: subID,
+		},
+		webhookData:  coredata.WebhookData{ID: dataID, OrganizationID: orgID},
+		subscription: coredata.WebhookSubscription{ID: subID, OrganizationID: orgID},
+	}
+}
+
+func TestGetSigningSecret_ChecksOwnerBeforeCacheHit(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	ring, err := cipher.NewKeyring(map[string]cipher.Backend{"v1": cipher.EncryptionKey{1}}, "v1")
+	require.NoError(t, err)
+
+	h := webhookHandler{encryptionKey: ring}
+	task := newWebhookTask()
+	scope := coredata.NewScopeFromObjectID(task.event.ID)
+	want, err := task.subscription.GenerateSigningSecret(ctx, scope, ring)
+	require.NoError(t, err)
+
+	got, err := h.getSigningSecret(ctx, &task)
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+
+	foreign := newWebhookTask()
+	foreign.subscription.EncryptedSigningSecret = task.subscription.EncryptedSigningSecret
+	_, err = h.getSigningSecret(ctx, &foreign)
+	assert.Error(t, err)
+
+	wrongOrg := task
+	wrongOrg.webhookData.OrganizationID = gid.New(scope.GetTenantID(), coredata.OrganizationEntityType)
+	_, err = h.getSigningSecret(ctx, &wrongOrg)
+	assert.Error(t, err)
+
+	task.subscription.EncryptedSigningSecret[0] ^= 1
+	_, err = h.getSigningSecret(ctx, &task)
+	assert.Error(t, err)
+}
+
+func TestDeliver_RetriesSigningSecretDecryptionFailure(t *testing.T) {
+	t.Parallel()
+
+	h := webhookHandler{encryptionKey: cipher.EncryptionKey{}}
+	task := newWebhookTask()
+	task.subscription.EncryptedSigningSecret = []byte("unreadable")
+
+	_, err := h.deliver(t.Context(), &task)
+	require.NotNil(t, err)
+	assert.True(t, err.transient)
+	assert.Equal(t, "cannot decrypt webhook signing secret", err.Error())
+}
 
 func TestDoHTTPCall_SendsStableDeliveryIdentityAndSignature(t *testing.T) {
 	t.Parallel()

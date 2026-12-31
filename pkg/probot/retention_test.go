@@ -41,7 +41,22 @@ func TestRetentionHandlerDeletesExpiredCompletedRecords(t *testing.T) {
 	pgClient := test.PGClient(t)
 	now := time.Now().UTC().Round(time.Microsecond)
 	event := coredata.NewSlackbotEvent("retention-event-"+now.Format(time.RFC3339Nano), []byte(`{}`))
-	command := coredata.NewSlackbotInteractiveCommand([]byte(event.EventID), []byte("encrypted"))
+	tenant := gid.NewTenantID()
+	org := coredata.Organization{
+		ID:        gid.New(tenant, coredata.OrganizationEntityType),
+		TenantID:  tenant,
+		Name:      event.EventID,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	command := coredata.NewSlackbotInteractiveCommand(
+		coredata.NewScopeFromObjectID(org.ID),
+		org.ID,
+		[]byte(event.EventID),
+		[]byte("encrypted"),
+	)
+	command.ProcessedAt = new(now.Add(-2 * time.Hour))
+	command.UpdatedAt = *command.ProcessedAt
 	processed := coredata.SlackbotProcessedEvent{
 		EventID:   event.EventID,
 		CreatedAt: now.Add(-2 * time.Hour),
@@ -67,18 +82,11 @@ func TestRetentionHandlerDeletesExpiredCompletedRecords(t *testing.T) {
 					return err
 				}
 
+				if err := org.Insert(ctx, tx); err != nil {
+					return err
+				}
+
 				if _, err := command.Insert(ctx, tx); err != nil {
-					return err
-				}
-
-				if err := command.ClaimNextForUpdateSkipLocked(ctx, tx, now); err != nil {
-					return err
-				}
-
-				command.ProcessedAt = new(now.Add(-2 * time.Hour))
-
-				command.UpdatedAt = now.Add(-2 * time.Hour)
-				if err := command.UpdateProcessingState(ctx, tx); err != nil {
 					return err
 				}
 
@@ -87,6 +95,16 @@ func TestRetentionHandlerDeletesExpiredCompletedRecords(t *testing.T) {
 				return err
 			},
 		),
+	)
+	t.Cleanup(
+		func() {
+			_ = pgClient.WithTx(
+				context.Background(),
+				func(ctx context.Context, tx pg.Tx) error {
+					return org.Delete(ctx, tx, org.ID)
+				},
+			)
+		},
 	)
 
 	h := &retentionHandler{

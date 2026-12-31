@@ -176,7 +176,7 @@ func (s WebhookSubscriptionService) Create(
 			}
 
 			wc = &coredata.WebhookSubscription{
-				ID:             gid.New(organization.ID.TenantID(), coredata.WebhookSubscriptionEntityType),
+				ID:             gid.New(scope.GetTenantID(), coredata.WebhookSubscriptionEntityType),
 				OrganizationID: organization.ID,
 				EndpointURL:    req.EndpointURL,
 				SelectedEvents: req.SelectedEvents,
@@ -184,7 +184,7 @@ func (s WebhookSubscriptionService) Create(
 				UpdatedAt:      now,
 			}
 
-			if _, err := wc.GenerateSigningSecret(s.svc.encryptionKey); err != nil {
+			if _, err := wc.GenerateSigningSecret(ctx, scope, s.svc.encryptionKey); err != nil {
 				return fmt.Errorf("cannot generate signing secret: %w", err)
 			}
 
@@ -263,7 +263,7 @@ func (s WebhookSubscriptionService) GetSigningSecret(
 		return "", err
 	}
 
-	return wc.DecryptSigningSecret(s.svc.encryptionKey)
+	return wc.DecryptSigningSecret(ctx, scope, s.svc.encryptionKey)
 }
 
 func (s WebhookSubscriptionService) ListEventsForSubscriptionID(

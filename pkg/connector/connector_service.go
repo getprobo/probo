@@ -207,7 +207,7 @@ var ErrInstallStateAlreadyUsed = errors.New("connector install state already use
 type (
 	Service struct {
 		pg                *pg.Client
-		encryptionKey     cipher.EncryptionKey
+		encryptionKey     cipher.Backend
 		providerRegistry  *provider.Registry
 		connectorRegistry *connectorprotocol.Registry
 		federation        *identityfederation.Issuer

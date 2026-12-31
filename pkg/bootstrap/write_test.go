@@ -415,7 +415,8 @@ func TestWriteConfig_JSON(t *testing.T) {
 	probod, ok := tree["probod"].(map[string]any)
 	require.True(t, ok)
 	assert.Equal(t, "http://localhost:8080", probod["base-url"])
-	assert.Equal(t, "", probod["encryption-key"])
+	assert.NotContains(t, probod, "encryption-key")
+	assert.NotContains(t, probod, "encryption")
 
 	var loaded probodconfig.FullConfig
 

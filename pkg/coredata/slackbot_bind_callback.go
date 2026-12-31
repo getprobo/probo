@@ -31,7 +31,7 @@ import (
 )
 
 // SlackbotBindCallback stores an encrypted Slack response_url for bind
-// confirmation. Rows are keyed by Slack team/user, not tenant.
+// confirmation. Rows are keyed and encrypted by Slack team/user, not tenant.
 type SlackbotBindCallback struct {
 	TeamID               string    `db:"team_id"`
 	UserID               string    `db:"user_id"`
@@ -40,7 +40,28 @@ type SlackbotBindCallback struct {
 	CreatedAt            time.Time `db:"created_at"`
 }
 
+// SlackbotBindCallbackEncryptionContext returns the encryption context binding
+// a Slack bind callback response_url to its (team_id, user_id) owner.
+func SlackbotBindCallbackEncryptionContext(teamID, userID string) map[string]string {
+	return map[string]string{
+		"slack_team": teamID,
+		"slack_user": userID,
+	}
+}
+
+func (c *SlackbotBindCallback) validateKey() error {
+	if c.TeamID == "" || c.UserID == "" {
+		return errors.New("invalid Slack bind callback key")
+	}
+
+	return nil
+}
+
 func (c *SlackbotBindCallback) Upsert(ctx context.Context, conn pg.Querier) error {
+	if err := c.validateKey(); err != nil {
+		return err
+	}
+
 	q := `
 INSERT INTO slackbot_bind_callbacks (
 	team_id,
@@ -86,6 +107,10 @@ func (c *SlackbotBindCallback) LoadByTeamAndUser(
 	teamID string,
 	userID string,
 ) error {
+	if teamID == "" || userID == "" {
+		return ErrResourceNotFound
+	}
+
 	q := `
 SELECT
 	team_id,
@@ -127,29 +152,38 @@ WHERE team_id = @team_id
 	return nil
 }
 
-func DeleteSlackbotBindCallback(
-	ctx context.Context,
-	conn pg.Querier,
-	teamID string,
-	userID string,
-) error {
-	_, err := conn.Exec(
-		ctx,
-		`
+// Consume succeeds once, and only if neither a newer prompt nor a ciphertext
+// migration replaced the snapshot while it was being decrypted.
+func (c *SlackbotBindCallback) Consume(ctx context.Context, conn pg.Querier) (bool, error) {
+	if err := c.validateKey(); err != nil {
+		return false, err
+	}
+
+	q := `
 DELETE FROM slackbot_bind_callbacks
 WHERE team_id = @team_id
 	AND user_id = @user_id
-`,
+	AND encrypted_response_url = @encrypted_response_url
+	AND expires_at = @expires_at
+	AND created_at = @created_at
+`
+
+	tag, err := conn.Exec(
+		ctx,
+		q,
 		pgx.StrictNamedArgs{
-			"team_id": teamID,
-			"user_id": userID,
+			"team_id":                c.TeamID,
+			"user_id":                c.UserID,
+			"encrypted_response_url": c.EncryptedResponseURL,
+			"expires_at":             c.ExpiresAt,
+			"created_at":             c.CreatedAt,
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("cannot delete Slackbot bind callback: %w", err)
+		return false, fmt.Errorf("cannot consume Slackbot bind callback: %w", err)
 	}
 
-	return nil
+	return tag.RowsAffected() == 1, nil
 }
 
 func DeleteSlackbotBindCallbacksByTeamID(
