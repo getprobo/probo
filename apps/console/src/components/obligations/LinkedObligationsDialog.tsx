@@ -21,6 +21,7 @@
 import {
   getObligationStatusLabel,
   getObligationStatusVariant,
+  matchesSearch,
 } from "@probo/helpers";
 import {
   Badge,
@@ -143,13 +144,10 @@ function LinkedObligationsDialogContent(props: Omit<Props, "children">) {
   }, [props.linkedObligations]);
 
   const filteredObligations = useMemo(() => {
-    return obligations.filter(
-      obligation =>
-        obligation.area?.toLowerCase().includes(search.toLowerCase())
-        || obligation.source?.toLowerCase().includes(search.toLowerCase())
-        || obligation.owner?.fullName
-          ?.toLowerCase()
-          .includes(search.toLowerCase()),
+    return obligations.filter(obligation =>
+      [obligation.area, obligation.source, obligation.owner?.fullName].some(
+        text => text != null && matchesSearch(text, search),
+      ),
     );
   }, [obligations, search]);
 

@@ -1,0 +1,101 @@
+{
+  "auditPrograms": {
+    "list": {
+      "title": "Denetim programları",
+      "description": "Sertifika döngüleri. Bir program tek bir çerçeveyi kapsar ve her döngünün denetimlerini bir araya getirir.",
+      "empty": "Henüz program yok.",
+      "columns": {
+        "name": "Ad",
+        "framework": "Çerçeve",
+        "validity": "Sertifika geçerlilik süresi",
+        "nextAudit": "Sonraki denetim",
+        "audits": "Denetimler"
+      },
+      "actions": {
+        "create": "Program ekle",
+        "delete": "Sil"
+      },
+      "loadMore": "Daha fazla yükle"
+    },
+    "create": {
+      "breadcrumb": {
+        "programs": "Denetim programları",
+        "new": "Yeni program"
+      },
+      "fields": {
+        "name": "Ad",
+        "namePlaceholder": "ISO 27001 sertifikasyonu",
+        "framework": "Çerçeve",
+        "frameworkPlaceholder": "Bir çerçeve seçin",
+        "validFrom": "Geçerlilik başlangıcı",
+        "validUntil": "Geçerlilik bitişi"
+      },
+      "validation": {
+        "nameRequired": "Ad gereklidir",
+        "frameworkRequired": "Çerçeve gereklidir"
+      },
+      "actions": {
+        "create": "Oluştur",
+        "retry": "Yeniden dene"
+      },
+      "loading": "Yükleniyor..."
+    },
+    "details": {
+      "back": "Programlara dön",
+      "fields": {
+        "name": "Ad",
+        "framework": "Çerçeve",
+        "validFrom": "Geçerlilik başlangıcı",
+        "validUntil": "Geçerlilik bitişi"
+      },
+      "actions": {
+        "addToCalendar": "Takvime ekle",
+        "update": "Güncelle",
+        "updating": "Güncelleniyor...",
+        "delete": "Sil"
+      },
+      "audits": {
+        "title": "Denetimler",
+        "empty": "Bu programa bağlı denetim yok.",
+        "loadMore": "Daha fazla yükle",
+        "actions": {
+          "add": "Denetim ekle"
+        },
+        "columns": {
+          "name": "Ad",
+          "role": "Rol",
+          "state": "Durum",
+          "auditPeriod": "Denetim dönemi",
+          "validity": "Geçerlilik dönemi"
+        }
+      }
+    },
+    "period": {
+      "from": "Başlangıç: {{date}}",
+      "until": "Bitiş: {{date}}",
+      "notSet": "Belirlenmedi"
+    },
+    "states": {
+      "to_book": "Planlanacak",
+      "audit_booked": "Denetim planlandı",
+      "not_started": "Başlamadı",
+      "in_progress": "Devam ediyor",
+      "completed": "Tamamlandı",
+      "rejected": "Reddedildi",
+      "outdated": "Güncel değil"
+    },
+    "untitled": "Başlıksız",
+    "messages": {
+      "created": "Program oluşturuldu",
+      "updated": "Program güncellendi",
+      "deleted": "Program silindi"
+    },
+    "errors": {
+      "create": "Program oluşturulamadı",
+      "update": "Program güncellenemedi",
+      "delete": "Program silinemedi",
+      "exportCalendar": "Takvim dışa aktarılamadı"
+    },
+    "deleteConfirmation": "\"{{name}}\" programı kalıcı olarak silinecek. Denetimleri korunur ve programla bağlantıları kaldırılır."
+  }
+}

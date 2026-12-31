@@ -126,7 +126,7 @@ describe("asset kind catalogs", () => {
   const localesDir = join(dirname(fileURLToPath(import.meta.url)), "../_locales");
 
   it("names every discovered kind in each locale", () => {
-    const leaves = ["en-US", "fr-FR", "nl-NL"].map(locale => ({
+    const leaves = ["en-US", "fr-FR", "nl-NL", "tr-TR"].map(locale => ({
       locale,
       labels: unsuffixedKindLeaves(readCatalog(join(localesDir, `${locale}.json`))),
     }));
@@ -263,7 +263,7 @@ describe("asset kind catalogs", () => {
   });
 
   it("names a plural label for every discovered kind in each locale", () => {
-    for (const locale of ["en-US", "fr-FR", "nl-NL"]) {
+    for (const locale of ["en-US", "fr-FR", "nl-NL", "tr-TR"]) {
       const catalog = readCatalog(join(localesDir, `${locale}.json`));
       const labels = kindLeaves(catalog);
       expect(record(record(catalog)?.regions)?.kindPlurals, locale).toBeUndefined();

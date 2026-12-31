@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
+
 // Same bound as pkg/tag nameMaxLength. Go's MaxLen counts UTF-8 bytes.
 export const TAG_NAME_MAX_LENGTH = 100;
 
@@ -122,12 +124,7 @@ export function filterTagEditorItem(item: TagEditorItem, query: string): boolean
     return true;
   }
 
-  const needle = query.trim().toLocaleLowerCase();
-  if (needle === "") {
-    return true;
-  }
-
-  return item.tag.name.toLocaleLowerCase().includes(needle);
+  return matchesSearch(item.tag.name, query.trim());
 }
 
 export function selectedTagItems(value: readonly TagEditorTag[]): TagEditorItem[] {

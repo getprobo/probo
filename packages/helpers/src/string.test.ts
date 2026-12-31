@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 import { describe, it, expect } from "vitest";
-import { clampUtf8, emptyToNull, sprintf } from "./string";
+import { clampUtf8, emptyToNull, equalsIgnoringCase, matchesSearch, sprintf } from "./string";
 
 describe("strings", () => {
     it("should format a string", () => {
@@ -41,5 +41,31 @@ describe("strings", () => {
         expect(emptyToNull("")).toBeNull();
         expect(emptyToNull("   ")).toBeNull();
         expect(emptyToNull("chrome")).toBe("chrome");
+    });
+
+    it("should match a search in any letter case", () => {
+        expect(matchesSearch("Internal Controls", "internal")).toBe(true);
+        expect(matchesSearch("SCIM", "scim")).toBe(true);
+        expect(matchesSearch("Internal Controls", "risk")).toBe(false);
+    });
+
+    it("should match the Turkish capitals İ and I when typed in lower case", () => {
+        expect(matchesSearch("İspanya", "isp")).toBe(true);
+        expect(matchesSearch("Irak", "ırak")).toBe(true);
+    });
+
+    it("should treat a name in another letter case as the same name", () => {
+        expect(equalsIgnoringCase("Access Control", "access control")).toBe(true);
+        expect(equalsIgnoringCase("İş Sürekliliği", "iş sürekliliği")).toBe(true);
+    });
+
+    it("should ignore the dot of an İ but not of other letters", () => {
+        // Both written as two characters, the letter and a combining dot.
+        expect(equalsIgnoringCase("I\u0307ş", "iş")).toBe(true);
+        expect(equalsIgnoringCase("Z\u0307", "z")).toBe(false);
+    });
+
+    it("should tell apart Turkish words that differ in ı and i", () => {
+        expect(equalsIgnoringCase("Sınır", "sinir")).toBe(false);
     });
 });

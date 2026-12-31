@@ -1,0 +1,9 @@
+{
+  "title": "Belgeler",
+  "breadcrumb": "Belgeler",
+  "shared": {
+    "heading": "Sizinle paylaşılanlar",
+    "empty": "Henüz paylaşılan belge yok.",
+    "view": "{{title}} belgesini görüntüle"
+  }
+}

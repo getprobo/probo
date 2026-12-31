@@ -72,6 +72,7 @@ type (
 	EmailNotificationConfig  = probodconfig.EmailNotificationConfig
 	WeeklyNotificationConfig = probodconfig.WeeklyNotificationConfig
 	TaskRecurrenceConfig     = probodconfig.TaskRecurrenceConfig
+	TaskDueConfig            = probodconfig.TaskDueConfig
 	AuditLogRetentionConfig  = probodconfig.AuditLogRetentionConfig
 	OIDCProviderConfig       = probodconfig.OIDCProviderConfig
 	PgConfig                 = probodconfig.PgConfig

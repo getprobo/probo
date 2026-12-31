@@ -1,15 +1,15 @@
 {
-  "title": "Alt İşleyiciler",
+  "title": "Alt Veri İşleyenler",
   "filters": {
     "allCategories": "Tüm kategoriler",
     "allRegions": "Tüm bölgeler",
     "searchPlaceholder": "Ara..."
   },
   "empty": {
-    "title": "Listelenmiş alt işleyici yok.",
-    "description": "Bu Uyumluluk Portalı henüz herhangi bir alt işleyici yayınlamadı.",
-    "filteredTitle": "Filtrelerinizle eşleşen alt işleyici yok.",
-    "filteredDescription": "Mevcut alt işleyicileri görmek için aramanızı veya filtrelerinizi ayarlayın.",
+    "title": "Listelenmiş alt veri işleyen yok.",
+    "description": "Bu Uyumluluk Portalı henüz herhangi bir alt veri işleyen yayınlamadı.",
+    "filteredTitle": "Filtrelerinizle eşleşen alt veri işleyen yok.",
+    "filteredDescription": "Mevcut alt veri işleyenleri görmek için aramanızı veya filtrelerinizi ayarlayın.",
     "clearFilters": "Filtreleri temizle"
   },
   "regions": {

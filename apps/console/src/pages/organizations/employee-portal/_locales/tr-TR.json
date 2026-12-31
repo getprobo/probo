@@ -1,0 +1,83 @@
+{
+  "employeePortalPage": {
+    "title": "Çalışan Portalı",
+    "description": "Bu kuruluşun çalışan portalı için marka ve özellikler."
+  },
+  "missing": {
+    "title": "Çalışan portalı kullanılamıyor",
+    "description": "Bu kuruluşun henüz bir çalışan portalı yok."
+  },
+  "branding": {
+    "title": "Marka",
+    "description": "Çalışan portalında gösterilen logolar.",
+    "fields": {
+      "logo": "Logo",
+      "darkLogo": "Karanlık mod logosu",
+      "placeholder": "Sürükleyin veya tıklayın",
+      "acceptedFiles": "JPEG, PNG, SVG veya WebP. En fazla 5 MB."
+    },
+    "actions": {
+      "removeLogo": "Logoyu kaldır",
+      "removeDarkLogo": "Karanlık mod logosunu kaldır"
+    },
+    "messages": {
+      "updated": "Marka ayarları güncellendi"
+    },
+    "errors": {
+      "update": "Marka ayarları güncellenemedi",
+      "invalidFileType": {
+        "title": "Desteklenmeyen dosya türü",
+        "description": "JPEG, PNG, SVG veya WebP biçiminde bir görsel yükleyin."
+      },
+      "fileTooLarge": {
+        "title": "Dosya çok büyük",
+        "description": "5 MB'tan küçük bir görsel yükleyin."
+      },
+      "tooManyFiles": {
+        "title": "Çok fazla dosya",
+        "description": "Her seferinde bir görsel yükleyin."
+      }
+    }
+  },
+  "capabilities": {
+    "title": "Ayarlar",
+    "deviceAgent": {
+      "title": "Cihaz aracısı",
+      "description": "Çalışanların çalışan portalından cihaz kaydetmesine izin verin."
+    },
+    "messages": {
+      "updated": "Ayarlar güncellendi"
+    },
+    "errors": {
+      "update": "Ayarlar güncellenemedi"
+    }
+  },
+  "documentsPage": {
+    "title": "Belgeler",
+    "description": "Çalışanların hangi yayınlanmış belgeleri okuyabileceğini seçin.",
+    "empty": "Henüz yayınlanmış belge yok.",
+    "search": {
+      "placeholder": "Başlığa göre ara",
+      "label": "Belge ara",
+      "empty": "Aramanızla eşleşen belge yok."
+    },
+    "actions": {
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "share": "{{title}} belgesini paylaş"
+    },
+    "confirm": {
+      "title": "Bu belgenin paylaşımı durdurulsun mu?",
+      "description": "Çalışanlar bu belgeyi artık çalışan portalında göremez.",
+      "confirm": "Paylaşımı durdur"
+    },
+    "messages": {
+      "shared": "Belge paylaşıldı",
+      "removed": "Belge kaldırıldı"
+    },
+    "errors": {
+      "share": "Belge paylaşılamadı",
+      "remove": "Belge kaldırılamadı"
+    }
+  }
+}

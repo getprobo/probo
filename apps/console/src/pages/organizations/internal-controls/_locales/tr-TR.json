@@ -1,0 +1,69 @@
+{
+  "list": {
+    "title": "İç kontroller",
+    "description": "İç kontroller, bir sahibi olan, belirli aralıklarla çalışan, kanıt üreten ve birçok çerçeve gereksinimini aynı anda karşılayan önlemlerdir.",
+    "page": "Sayfa {{page}}",
+    "actions": {
+      "new": "Yeni iç kontrol",
+      "import": "İçe aktar",
+      "menu": "İç kontrol işlemleri",
+      "edit": "Düzenle",
+      "delete": "Sil",
+      "cancel": "İptal",
+      "clearFilters": "Filtreleri temizle",
+      "previous": "Önceki",
+      "next": "Sonraki"
+    },
+    "views": {
+      "label": "İç kontrol görünümleri",
+      "all": "Tümü",
+      "attention": "Dikkat gerektiriyor"
+    },
+    "filters": {
+      "search": "Ada veya koda göre ara",
+      "allStatuses": "Tüm durumlar",
+      "allCategories": "Tüm kategoriler",
+      "allOwners": "Tüm sahipler",
+      "selectedCount": "{{count}} seçildi"
+    },
+    "columns": {
+      "code": "Kod",
+      "control": "Kontrol",
+      "status": "Durum",
+      "owner": "Sahip",
+      "nextDue": "Sonraki son tarih"
+    },
+    "statuses": {
+      "not_implemented": "Uygulanmadı",
+      "in_progress": "Devam ediyor",
+      "implemented": "Uygulandı",
+      "operating": "İşler durumda"
+    },
+    "values": {
+      "unassigned": "Atanmamış",
+      "none": "Yok",
+      "noCode": "Yok"
+    },
+    "due": {
+      "evidence": "Kanıt · {{date}}",
+      "test": "Test · {{date}}",
+      "evidenceOverdue": "Kanıt · {{date}} · Gecikti",
+      "testOverdue": "Test · {{date}} · Gecikti"
+    },
+    "empty": {
+      "title": "Henüz iç kontrol yok",
+      "description": "Başlamak için ilk iç kontrolünüzü oluşturun.",
+      "filteredTitle": "Eşleşen kontrol yok",
+      "filteredDescription": "Farklı bir arama deneyin veya filtreleri temizleyin."
+    },
+    "messages": {
+      "deleted": "İç kontrol silindi",
+      "imported": "İç kontroller içe aktarıldı"
+    },
+    "errors": {
+      "delete": "İç kontrol silinemedi",
+      "import": "İç kontroller içe aktarılamadı"
+    },
+    "deleteConfirmation": "\"{{name}}\" iç kontrolü kalıcı olarak silinecek. Bu işlem geri alınamaz."
+  }
+}

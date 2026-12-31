@@ -1,0 +1,185 @@
+{
+  "list": {
+    "title": "Bulgular",
+    "description": "Kuruluşunuzun bulgularını yönetin.",
+    "page": "Sayfa {{page}}",
+    "columns": {
+      "reference": "Referans",
+      "title": "Başlık",
+      "kind": "Tür",
+      "status": "Durum",
+      "priority": "Öncelik",
+      "owner": "Sahip",
+      "due": "Son tarih"
+    },
+    "filters": {
+      "allKinds": "Tüm türler",
+      "allStatuses": "Tüm durumlar",
+      "allPriorities": "Tüm öncelikler",
+      "allOwners": "Tüm sahipler",
+      "allAudits": "Tüm denetimler",
+      "loadMoreAudits": "Daha fazla yükle"
+    },
+    "kinds": {
+      "minor_nonconformity": "Minör uygunsuzluk",
+      "major_nonconformity": "Majör uygunsuzluk",
+      "observation": "Gözlem",
+      "exception": "İstisna"
+    },
+    "statuses": {
+      "open": "Açık",
+      "in_progress": "Devam ediyor",
+      "closed": "Kapalı",
+      "risk_accepted": "Risk kabul edildi",
+      "mitigated": "Risk azaltıldı",
+      "false_positive": "Yanlış pozitif"
+    },
+    "priorities": {
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek"
+    },
+    "values": {
+      "unassigned": "Atanmamış",
+      "noDueDate": "Son tarih yok"
+    },
+    "actions": {
+      "new": "Bulgu ekle",
+      "delete": "Sil",
+      "menu": "Bulgu işlemleri",
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "document": "Belge",
+      "publish": "Yayınla",
+      "clearFilters": "Filtreleri temizle",
+      "cancel": "İptal"
+    },
+    "empty": {
+      "title": "Henüz bulgu yok",
+      "description": "Başlamak için ilk bulgunuzu oluşturun.",
+      "filteredTitle": "Eşleşen bulgu yok",
+      "filteredDescription": "Tüm bulguları görmek için filtreleri temizleyin."
+    },
+    "messages": {
+      "deleted": "Bulgu silindi",
+      "created": "Bulgu oluşturuldu"
+    },
+    "errors": {
+      "delete": "Bulgu silinemedi",
+      "create": "Bulgu oluşturulamadı"
+    },
+    "deleteConfirmation": "{{referenceId}} kalıcı olarak silinecek. Bu işlem geri alınamaz."
+  },
+  "details": {
+    "back": "Bulgular",
+    "notFound": "Bulgu bulunamadı",
+    "properties": "Özellikler",
+    "fields": {
+      "title": "Başlık",
+      "description": "Açıklama",
+      "noDescription": "Açıklama yok",
+      "kind": "Tür",
+      "status": "Durum",
+      "priority": "Öncelik",
+      "owner": "Sahip",
+      "acceptedRisk": "Kabul edilen risk",
+      "dateIdentified": "Tespit tarihi",
+      "dueDate": "Son tarih",
+      "source": "Kaynak",
+      "rootCause": "Kök neden",
+      "correctiveAction": "Düzeltici faaliyet",
+      "effectivenessCheck": "Etkinlik kontrolü"
+    },
+    "placeholders": {
+      "description": "Açıklama ekle…",
+      "owner": "Sahip belirle",
+      "dateIdentified": "Tespit tarihini belirle",
+      "dueDate": "Son tarih belirle",
+      "risk": "Kabul edilen riski belirle"
+    },
+    "tasks": {
+      "title": "Görevler",
+      "empty": "Bağlantılı görev yok",
+      "search": "Görev bağla",
+      "emptySearch": "Görev bulunamadı",
+      "loadError": "Görevler yüklenemedi",
+      "loadMore": "Daha fazla yükle",
+      "unlink": "Görevin bağlantısını kaldır",
+      "linkError": "Görev bağlanamadı",
+      "unlinkError": "Görevin bağlantısı kaldırılamadı"
+    },
+    "plans": {
+      "title": "Aksiyon planları",
+      "hint": "Planlar bu bulguyu ele alır. İlerlemesini takip etmek için bir plana görev bağlayın.",
+      "empty": "Aksiyon planı yok",
+      "newTitle": "Yeni plan başlığı",
+      "add": "Ekle",
+      "delete": "Planı sil",
+      "deleteConfirmation": "\"{{title}}\" planı kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+      "cancel": "İptal",
+      "due": "Son tarih: {{date}}",
+      "tasks": "Görevler",
+      "noTasks": "Bağlantılı görev yok",
+      "progress": "İlerleme",
+      "progressSummary": "{{done}} / {{total}} tamamlandı",
+      "progressEmpty": "Takip edilecek görev yok",
+      "unlinkTask": "Görevin bağlantısını kaldır",
+      "loadMore": "Daha fazla yükle",
+      "createError": "Aksiyon planı oluşturulamadı",
+      "deleteError": "Aksiyon planı silinemedi",
+      "linkError": "Görev bağlanamadı",
+      "updateTaskTypeError": "Görev türü güncellenemedi",
+      "unlinkError": "Görevin bağlantısı kaldırılamadı",
+      "task": "Görev",
+      "linkTask": "Görev bağla",
+      "linkTaskSubmit": "Bağla",
+      "taskType": "Görev türü",
+      "taskTypes": {
+        "correctiveAction": "Düzeltici faaliyet",
+        "effectivenessCheck": "Etkinlik kontrolü"
+      },
+      "publish": "Belgeyi yayınla",
+      "viewDocument": "Belgeyi görüntüle",
+      "publishDialog": {
+        "title": "Aksiyon Planını Yayınla",
+        "published": "Aksiyon planı başarıyla yayınlandı.",
+        "error": "Aksiyon planı yayınlanamadı"
+      }
+    },
+    "audits": {
+      "title": "Bağlantılı denetimler",
+      "empty": "Bağlantılı denetim yok",
+      "search": "Denetim bağla",
+      "emptySearch": "Denetim bulunamadı",
+      "loadError": "Denetimler yüklenemedi",
+      "loadMore": "Daha fazla yükle",
+      "unlink": "Denetimin bağlantısını kaldır",
+      "reference": "Denetim referansı",
+      "referencePlaceholder": "Referans",
+      "link": "Bağla",
+      "cancel": "İptal",
+      "untitled": "Başlıksız denetim",
+      "linkError": "Denetim bağlanamadı",
+      "unlinkError": "Denetimin bağlantısı kaldırılamadı"
+    },
+    "risks": {
+      "empty": "Risk bulunamadı",
+      "loadError": "Riskler yüklenemedi",
+      "loadMore": "Daha fazla yükle"
+    },
+    "errors": {
+      "description": "Açıklama yüklenemedi",
+      "update": "Bulgu güncellenemedi",
+      "riskRequired": "Kabul edilen riski seçin"
+    }
+  },
+  "create": {
+    "title": "Yeni bulgu",
+    "placeholders": {
+      "title": "Bulgu başlığı"
+    },
+    "actions": {
+      "create": "Bulgu oluştur"
+    }
+  }
+}

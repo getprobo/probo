@@ -30,6 +30,10 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
+// A due date moved further away than this resolves the due notification. A
+// shorter move keeps it pending, because the task is still about to be due.
+const taskDuePostponedAfter = 48 * time.Hour
+
 func Resolve(
 	ctx context.Context,
 	tx pg.Tx,
@@ -55,8 +59,8 @@ func Resolve(
 	return nil
 }
 
-// ResolveLinkedTaskNotifications marks every pending assignment notification
-// for the task resolved. Mention notifications stay pending.
+// ResolveLinkedTaskNotifications marks every pending assignment and due
+// notification for the task resolved. Mention notifications stay pending.
 func ResolveLinkedTaskNotifications(
 	ctx context.Context,
 	tx pg.Tx,
@@ -72,12 +76,13 @@ func ResolveLinkedTaskNotifications(
 		taskID,
 		[]coredata.NotificationType{
 			coredata.NotificationTypeTaskAssigned,
+			coredata.NotificationTypeTaskDue,
 		},
 	)
 }
 
-// ResolveDeletedTaskNotifications marks every pending assignment and mention
-// notification for a deleted task resolved.
+// ResolveDeletedTaskNotifications marks every pending assignment, mention,
+// and due notification for a deleted task resolved.
 func ResolveDeletedTaskNotifications(
 	ctx context.Context,
 	tx pg.Tx,
@@ -94,8 +99,64 @@ func ResolveDeletedTaskNotifications(
 		[]coredata.NotificationType{
 			coredata.NotificationTypeTaskAssigned,
 			coredata.NotificationTypeTaskMentioned,
+			coredata.NotificationTypeTaskDue,
 		},
 	)
+}
+
+// ResolveChangedTaskDueNotifications resolves the due notifications that a
+// task update made obsolete: the due date was removed, it was postponed to more
+// than two days after now, or the task left its assignee.
+func ResolveChangedTaskDueNotifications(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	previous *coredata.Task,
+	current *coredata.Task,
+	now time.Time,
+) error {
+	if previous.Deadline == nil || previous.AssignedToID == nil {
+		return nil
+	}
+
+	if TaskDuePostponed(previous.Deadline, current.Deadline, now) {
+		return resolveTaskNotificationTypes(
+			ctx,
+			tx,
+			scope,
+			current.OrganizationID,
+			current.ID,
+			[]coredata.NotificationType{coredata.NotificationTypeTaskDue},
+		)
+	}
+
+	if current.AssignedToID != nil && *current.AssignedToID == *previous.AssignedToID {
+		return nil
+	}
+
+	return Resolve(
+		ctx,
+		tx,
+		scope,
+		current.OrganizationID,
+		*previous.AssignedToID,
+		coredata.NotificationTypeTaskDue,
+		current.ID,
+	)
+}
+
+// TaskDuePostponed reports whether the due date was removed or moved later, to
+// more than two days after now.
+func TaskDuePostponed(previous *time.Time, current *time.Time, now time.Time) bool {
+	if previous == nil {
+		return false
+	}
+
+	if current == nil {
+		return true
+	}
+
+	return current.After(*previous) && current.After(now.Add(taskDuePostponedAfter))
 }
 
 func resolveTaskNotificationTypes(

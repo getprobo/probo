@@ -22,7 +22,6 @@ package attachment
 
 import (
 	"fmt"
-	"strings"
 
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/prosemirror/markdown"
@@ -70,21 +69,8 @@ func (imageMarkdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) erro
 		w.WriteEscaped(*attrs.Alt)
 	}
 
-	w.WriteString("](")
-	w.WriteString(imageMarkdownSrc(attrs))
-
-	if attrs.Title != nil {
-		w.WriteString(` "`)
-		w.WriteString(strings.ReplaceAll(*attrs.Title, `"`, `\"`))
-
-		if err := w.WriteByte('"'); err != nil {
-			return fmt.Errorf("cannot write image title: %w", err)
-		}
-	}
-
-	if err := w.WriteByte(')'); err != nil {
-		return fmt.Errorf("cannot write image link: %w", err)
-	}
+	w.WriteString("]")
+	w.WriteLinkTarget(imageMarkdownSrc(attrs), attrs.Title)
 
 	return nil
 }
@@ -109,12 +95,8 @@ func (fileMarkdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) error
 	}
 
 	w.WriteLinkText(attrs.FileName)
-	w.WriteString("](")
-	w.WriteString(MarkdownHref(attrs.FileID))
-
-	if err := w.WriteByte(')'); err != nil {
-		return fmt.Errorf("cannot write file link end: %w", err)
-	}
+	w.WriteString("]")
+	w.WriteLinkTarget(MarkdownHref(attrs.FileID), nil)
 
 	return nil
 }

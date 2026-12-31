@@ -1,0 +1,9 @@
+{
+  "back": "Dokument",
+  "title": "Sekretessavtal",
+  "subtitle": "{{name}} kräver att du signerar ett sekretessavtal innan du får åtkomst till efterlevnadsdokument.",
+  "sign": "Signera",
+  "tryAgain": "Försök igen",
+  "sealing": "Förseglar din signatur…",
+  "failedDescription": "Det uppstod ett problem vid behandlingen av din signatur. Försök igen."
+}

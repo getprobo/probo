@@ -82,7 +82,7 @@ func (req VetRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(req.ID, "id", validator.Required(), validator.GID(coredata.ThirdPartyEntityType))
-	v.Check(req.WebsiteURL, "website_url", validator.Required(), validator.SafeText(vettingWebsiteURLMaxLength))
+	v.Check(req.WebsiteURL, "website_url", validator.Required(), validator.SafeText(vettingWebsiteURLMaxLength), validator.URL())
 	v.Check(req.Procedure, "procedure", validator.SafeText(vettingProcedureMaxLength))
 
 	return v.Error()

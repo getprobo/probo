@@ -31,6 +31,7 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/validator"
 )
 
 // nameSuffixPattern matches a trailing " (path)" suffix on a stored third party
@@ -681,6 +682,12 @@ func saveParamsFromInfo(info ThirdPartyInfo) saveThirdPartyInfoToolParams {
 	}
 }
 
+// isHTTPURL reports whether a value extracted by the agent is safe to store as
+// a link. The agent reads untrusted pages, so its URLs are not trusted either.
+func isHTTPURL(value string) bool {
+	return value != "" && validator.URL()(value) == nil
+}
+
 func applySaveParams(
 	thirdParty *coredata.ThirdParty,
 	websiteURL string,
@@ -693,7 +700,9 @@ func applySaveParams(
 		thirdParty.Name = qualifyThirdPartyName(p.Name, nameSuffixPath)
 	}
 
-	thirdParty.WebsiteURL = &websiteURL
+	if isHTTPURL(websiteURL) {
+		thirdParty.WebsiteURL = &websiteURL
+	}
 
 	if p.Category != "" {
 		if category, err := parseThirdPartyCategory(p.Category); err == nil {
@@ -713,39 +722,39 @@ func applySaveParams(
 		thirdParty.LegalName = &p.LegalName
 	}
 
-	if p.PrivacyPolicyURL != "" {
+	if isHTTPURL(p.PrivacyPolicyURL) {
 		thirdParty.PrivacyPolicyURL = &p.PrivacyPolicyURL
 	}
 
-	if p.ServiceLevelAgreementURL != "" {
+	if isHTTPURL(p.ServiceLevelAgreementURL) {
 		thirdParty.ServiceLevelAgreementURL = &p.ServiceLevelAgreementURL
 	}
 
-	if p.DataProcessingAgreementURL != "" {
+	if isHTTPURL(p.DataProcessingAgreementURL) {
 		thirdParty.DataProcessingAgreementURL = &p.DataProcessingAgreementURL
 	}
 
-	if p.BusinessAssociateAgreementURL != "" {
+	if isHTTPURL(p.BusinessAssociateAgreementURL) {
 		thirdParty.BusinessAssociateAgreementURL = &p.BusinessAssociateAgreementURL
 	}
 
-	if p.SubprocessorsListURL != "" {
+	if isHTTPURL(p.SubprocessorsListURL) {
 		thirdParty.SubprocessorsListURL = &p.SubprocessorsListURL
 	}
 
-	if p.SecurityPageURL != "" {
+	if isHTTPURL(p.SecurityPageURL) {
 		thirdParty.SecurityPageURL = &p.SecurityPageURL
 	}
 
-	if p.TrustPageURL != "" {
+	if isHTTPURL(p.TrustPageURL) {
 		thirdParty.TrustPageURL = &p.TrustPageURL
 	}
 
-	if p.TermsOfServiceURL != "" {
+	if isHTTPURL(p.TermsOfServiceURL) {
 		thirdParty.TermsOfServiceURL = &p.TermsOfServiceURL
 	}
 
-	if p.StatusPageURL != "" {
+	if isHTTPURL(p.StatusPageURL) {
 		thirdParty.StatusPageURL = &p.StatusPageURL
 	}
 
@@ -813,7 +822,7 @@ func linkSubThirdParty(
 		}
 	}
 
-	if p.WebsiteURL != "" {
+	if isHTTPURL(p.WebsiteURL) {
 		child.WebsiteURL = &p.WebsiteURL
 	}
 

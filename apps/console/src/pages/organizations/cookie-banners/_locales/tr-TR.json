@@ -1,0 +1,471 @@
+{
+  "bannerTranslationSection": {
+    "title": "Banner",
+    "policyLinkHelp": "Politika bağlantıları eklemek için {{cookie_policy_link}} ve {{privacy_policy_link}} kullanın."
+  },
+  "panelTranslationSection": {
+    "title": "Tercihler paneli",
+    "necessaryCategoryHelp": "Zorunlu çerezler kategorisinin adını eklemek için {{necessary_category}} kullanın.",
+    "accessibilityLabels": "Erişilebilirlik etiketleri",
+    "categoryNames": "Kategori adları",
+    "translatedName": "Çevrilmiş ad",
+    "translatedDescription": "Çevrilmiş açıklama"
+  },
+  "placeholderTranslationSection": {
+    "title": "Yer tutucu",
+    "description": "Ziyaretçi rıza verene kadar engellenen içeriğin yerinde gösterilir.",
+    "categoryHelp": "İçerik kategorisini eklemek için {{category}} kullanın."
+  },
+  "translationEditor": {
+    "messages": {
+      "successTitle": "Başarılı",
+      "saved": "Çeviri kaydedildi"
+    },
+    "errors": {
+      "title": "Hata",
+      "save": "Çeviri kaydedilemedi"
+    },
+    "exampleCategory": "Analitik",
+    "actions": {
+      "saving": "Kaydediliyor...",
+      "save": "Çevirileri kaydet"
+    },
+    "labels": {
+      "bannerTitle": "Banner başlığı",
+      "bannerDescription": "Banner açıklaması",
+      "acceptAllButton": "Tümünü kabul et düğmesi",
+      "rejectAllButton": "Tümünü reddet düğmesi",
+      "customizeButton": "Özelleştir düğmesi",
+      "cookiePolicyLinkText": "Çerez politikası bağlantı metni",
+      "privacyPolicyLinkText": "Gizlilik politikası bağlantı metni",
+      "panelTitle": "Panel başlığı",
+      "panelDescription": "Panel açıklaması",
+      "saveButton": "Kaydet düğmesi",
+      "ariaClose": "Kapat (ARIA)",
+      "ariaShowDetails": "Ayrıntıları göster (ARIA)",
+      "ariaHideDetails": "Ayrıntıları gizle (ARIA)",
+      "ariaCookieSettings": "Çerez ayarları (ARIA)",
+      "placeholderText": "Yer tutucu metni",
+      "placeholderButton": "Yer tutucu düğmesi"
+    }
+  },
+  "translationsPage": {
+    "title": "Çeviriler",
+    "description": "Her dil için banner, tercihler paneli ve yer tutucu metinlerini düzenleyin.",
+    "language": "Dil",
+    "necessaryFallback": "Zorunlu",
+    "languageDefault": "{{language}} (varsayılan)",
+    "defaultLanguageDescription": "Bu, varsayılan dildir. Ziyaretçinin dili mevcut olmadığında bu çeviriler gösterilir."
+  },
+  "trackerAttribution": {
+    "firstParty": "Birinci taraf",
+    "thirdParty": "Üçüncü taraf",
+    "visitorSoftware": "Ziyaretçi yazılımı",
+    "undetermined": "Belirlenemedi"
+  },
+  "trackerPatternRow": {
+    "messages": { "trackerDeleted": "İzleyici silindi", "cookieMoved": "Çerez taşındı" },
+    "errors": { "deleteTracker": "İzleyici silinemedi", "moveCookie": "Çerez taşınamadı", "updateCookie": "Çerez güncellenemedi" },
+    "deleteConfirmation": "\"{{name}}\" öğesini silmek istediğinizden emin misiniz?",
+    "dialogs": { "deleteTitle": "İzleyiciyi sil" },
+    "actions": { "include": "Dahil et", "exclude": "Hariç tut", "delete": "Sil", "cancel": "İptal", "more": "Diğer işlemler", "description": "Açıklamayı göster", "sourceBanner": "Kaynak banner'ı göster" },
+    "types": { "cookie": "Çerez", "cookieShort": "Ç", "localStorage": "localStorage", "localStorageShort": "LS", "sessionStorage": "sessionStorage", "sessionStorageShort": "SS", "indexedDb": "IndexedDB", "indexedDbShort": "IDB", "cacheStorage": "Önbellek depolaması", "cacheStorageShort": "CS" },
+    "sources": { "script": "Betik", "preExisting": "Mevcut", "http": "HTTP", "extension": "Uzantı" },
+    "sourceVia": "{{origin}} üzerinden",
+    "duration": { "session": "Oturum", "persistent": "Kalıcı" }
+  },
+  "trackerProperties": {
+    "messages": { "moved": "Çerez taşındı", "updated": "İzleyici güncellendi", "copiedTitle": "Kopyalandı", "idCopied": "Ortak izleyici kimliği panoya kopyalandı" },
+    "errors": { "title": "Hata", "move": "Çerez taşınamadı", "update": "İzleyici güncellenemedi", "copy": "Ortak izleyici kimliği kopyalanamadı" },
+    "properties": { "attribution": "Ait olduğu taraf", "sourceId": "Kaynak", "category": "Kategori", "maxAge": "Azami süre", "maxAgeUnit": "Birim", "description": "Açıklama", "descriptionPlaceholder": "Açıklama" },
+    "actions": { "back": "İzleyiciler", "copyId": "Ortak izleyici kimliğini kopyala" },
+    "attribution": {
+      "firstParty": "Bu bir birinci taraf izleyicisi.",
+      "visitorSoftware": "Bu izleyici, ziyaretçinin yazılımı tarafından ayarlanıyor.",
+      "thirdParty": "Bu, {{name}} adlı üçüncü tarafa ait bir izleyici.",
+      "thirdPartyUnnamed": "Bu bir üçüncü taraf izleyicisi.",
+      "undetermined": "Bu izleyicinin ait olduğu taraf belirlenemedi."
+    },
+    "manual": "Manuel"
+  },
+  "detectedTrackersSection": {
+    "title": "Tespitler",
+    "columns": { "identifier": "Tanımlayıcı", "domain": "Alan adı", "initiatorUrl": "Başlatıcı URL'si", "maxAge": "Azami süre (saniye)", "source": "Kaynak", "seenBy": "Tespit eden", "firstSeen": "İlk görülme" },
+    "empty": "Bu izleyici için henüz tespit yok.",
+    "sort": { "initiatorUrl": "Başlatıcı URL'sine göre sırala", "firstSeen": "İlk görülmeye göre sırala" },
+    "actions": { "showMore": "Daha fazla göster" },
+    "promotedNote": "Bu tespitler bu banner'a aittir. {{source}} kaynağı {{origin}} üzerinde gözlemlendi.",
+    "summary_one": "{{count}} tespit",
+    "summary_other": "{{count}} tespit"
+  },
+  "moveToCategorySelect": { "empty": "Kategori yok" },
+  "observers": { "sdk": "Ziyaretçiler", "scanner": "Tarama" },
+  "detectedTrackerRow": {
+    "hostOnly": "Tek ana makine",
+    "duration": { "second_one": "{{count}} saniye", "second_other": "{{count}} saniye" },
+    "details": {
+      "label": "Çerez ayrıntıları",
+      "httpOnly": "HttpOnly",
+      "secure": "Secure",
+      "sameSite": "SameSite",
+      "sameSiteStrict": "Strict",
+      "sameSiteLax": "Lax",
+      "sameSiteNone": "None",
+      "partitioned": "Partitioned",
+      "setBy": "Ayarlayan",
+      "valueSize": "Değer boyutu",
+      "yes": "Evet",
+      "no": "Hayır",
+      "bytes_one": "{{count}} bayt",
+      "bytes_other": "{{count}} bayt"
+    }
+  },
+  "trackersPage": {
+    "title": "İzleyiciler",
+    "description": "Bu banner'ın tespit ettiği izleyiciler ve her birinin ait olduğu kategori.",
+    "filters": { "search": "Ada veya açıklamaya göre ara...", "allThirdParties": "Üçüncü taraflar", "allCategories": "Tüm kategoriler", "allObservers": "Tüm gözlemciler", "source": "Kaynak", "type": "Tür", "category": "Kategori", "thirdParty": "Üçüncü taraf", "observedBy": "Tespit eden", "selectedCount": "{{count}} seçildi" },
+    "types": { "all": "Tüm türler", "cookie": "Çerez", "localStorage": "localStorage", "sessionStorage": "sessionStorage", "indexedDb": "IndexedDB", "cacheStorage": "Önbellek depolaması" },
+    "sources": { "all": "Tüm kaynaklar", "script": "Betik", "preExisting": "Mevcut", "http": "HTTP", "extension": "Uzantı" },
+    "columns": { "name": "Ad", "attribution": "Ait olduğu taraf", "source": "Kaynak", "seenBy": "Tespit eden", "category": "Kategori", "hits": "Görülmeler", "hitsHint": "Son 30 gündeki görülmeler" },
+    "sort": { "name": "Ada göre sırala", "source": "Kaynağa göre sırala" },
+    "actions": { "previous": "Önceki", "next": "Sonraki", "new": "Yeni izleyici" },
+    "views": { "categorised": "Kategorili", "uncategorised": "Kategorisiz", "sdk": "Ziyaretçilerden", "scan": "Taramadan", "all": "Tüm izleyiciler", "ariaLabel": "İzleyici listesi görünümü" },
+    "empty": { "title": "İzleyici yok", "description": "Henüz izleyici tespit edilmedi. Tespit edildiğinde burada görünecek.", "categorised": "Banner'da gösterilen kategorili izleyici yok.", "uncategorised": "Kategorisiz izleyici yok.", "sdk": "Ziyaretçiler henüz izleyici bildirmedi.", "scan": "Taramalarda henüz izleyici bulunmadı." },
+    "emptyFiltered": "Eşleşen izleyici yok"
+  },
+  "installPage": {
+    "title": "Kurulum",
+    "description": "Banner'ın yüklenebilmesi ve rızayı kaydedebilmesi için bu kod parçasını sitenize ekleyin."
+  },
+  "settingsPage": {
+    "title": "Ayarlar",
+    "description": "Bu çerez banner'ının ayarları ve kategorileri."
+  },
+  "bannerLifecycleSection": {
+    "title": "Banner Durumu",
+    "description": "Ziyaretçilere göstermek için banner'ı etkinleştirin, yayından kaldırmak için devre dışı bırakın."
+  },
+  "codeSnippets": {
+    "messages": { "copiedTitle": "Kopyalandı", "copied": "Kod panoya kopyalandı" },
+    "errors": { "title": "Hata", "copy": "Panoya kopyalanamadı" },
+    "actions": { "copy": "Kopyala" },
+    "documentation": "ES modülü veya headless entegrasyon mu arıyorsunuz? <link>Ayrıntılı entegrasyon kılavuzları için belgelerimize bakın.</link>",
+    "tcfNote": "Bu banner, IAB TCF betiğini kullanır. Tedarikçilerin SDK yüklenmeden önce sıraya girebilmesi için kod parçasını sayfanın mümkün olduğunca üst kısmına yerleştirin."
+  },
+  "bannerSettingsForm": {
+    "title": "Ayarlar",
+    "messages": { "successTitle": "Başarılı", "updated": "Banner ayarları güncellendi" },
+    "errors": { "title": "Hata", "update": "Güncellenemedi", "publisherCountryCode": "AA veya bir ISO 3166-1 alpha-2 ülke kodu olmalıdır" },
+    "fields": {
+      "name": "Ad",
+      "origin": "Köken URL'si",
+      "cookiePolicyUrl": "Çerez politikası URL'si",
+      "privacyPolicyUrl": "Gizlilik politikası URL'si",
+      "consentExpiryDays": "Rıza geçerlilik süresi (gün)",
+      "defaultLanguage": "Varsayılan dil",
+      "publisherCountryCode": "Yayıncı ülkesi",
+      "publisherCountryCodeHelp": "IAB TCF kapsamında yerleşik olunan ülke (ISO 3166-1 alpha-2). Belirtilmemişse AA kullanın.",
+      "forceOptIn": "Açık rızayı (opt-in) zorunlu tut",
+      "forceOptInHelp": "Vazgeçme (opt-out) ve bilgilendirme esasına dayalı bölgeler dahil, açık rıza banner'ını tüm ziyaretçilere göster.",
+      "resourceReportingEnabled": "Kaynak raporlama",
+      "resourceReportingEnabledHelp": "Etkinleştirildiğinde banner SDK'sı üçüncü taraf betikleri, iframe'leri ve diğer kaynakları tespit edip raporlar."
+    },
+    "languages": { "english": "İngilizce", "french": "Fransızca", "german": "Almanca", "spanish": "İspanyolca", "dutch": "Felemenkçe" },
+    "actions": { "saving": "Kaydediliyor...", "save": "Kaydet" }
+  },
+  "trackerResourceRow": {
+    "messages": { "deleted": "Kaynak silindi", "moved": "Kaynak taşındı" },
+    "errors": { "delete": "Kaynak silinemedi", "move": "Kaynak taşınamadı", "update": "Kaynak güncellenemedi" },
+    "deleteConfirmation": "\"{{name}}\" öğesini silmek istediğinizden emin misiniz?",
+    "dialogs": { "deleteTitle": "Kaynağı sil" },
+    "actions": { "include": "Dahil et", "exclude": "Hariç tut", "delete": "Sil", "cancel": "İptal", "more": "Diğer işlemler" },
+    "types": { "script": "Betik", "iframe": "Iframe", "image": "Görsel", "stylesheet": "Stil sayfası", "font": "Yazı tipi", "beacon": "Beacon", "fetch": "Fetch", "media": "Medya", "serviceWorker": "Service worker" }
+  },
+  "resourcesPage": {
+    "title": "Kaynaklar",
+    "description": "Bu banner'ın tespit ettiği betikler, iframe'ler ve diğer kaynaklar.",
+    "filters": { "search": "Köken veya yola göre ara...", "type": "Tür" },
+    "types": { "all": "Tüm türler", "script": "Betik", "iframe": "Iframe", "image": "Görsel", "stylesheet": "Stil sayfası", "font": "Yazı tipi", "beacon": "Beacon", "fetch": "Fetch", "media": "Medya", "serviceWorker": "Service worker" },
+    "columns": { "type": "Tür", "origin": "Köken", "path": "Yol", "category": "Kategori" },
+    "sort": { "origin": "Kökene göre sırala" },
+    "actions": { "previous": "Önceki", "next": "Sonraki" },
+    "empty": { "title": "Kategorisiz kaynak yok", "description": "Tespit edilen tüm kaynaklar kategorilere ayrıldı. Yeni kaynaklar tespit edildiğinde burada görünecek." },
+    "emptyFiltered": "Eşleşen kaynak yok"
+  },
+  "scansPage": {
+    "title": "Taramalar",
+    "description": "Bu banner için sıraya alınan taramalar. Aynı anda yalnızca bir tarama aktif olabilir.",
+    "filters": { "state": "Durum" },
+    "states": { "any": "Tüm durumlar", "pending": "Sırada", "running": "Çalışıyor", "paused": "Duraklatıldı", "completed": "Tamamlandı", "failed": "Başarısız" },
+    "columns": { "requested": "Talep edildi", "state": "Durum", "started": "Başlangıç", "finished": "Bitiş", "pages": "Sayfalar", "cookies": "Çerezler", "storage": "Depolama", "resources": "Kaynaklar" },
+    "sort": { "requested": "Talep tarihine göre sırala" },
+    "badges": { "truncated": "Yarıda kesildi", "truncatedHint": "Bu tarama erken durdu. Bir tarama en fazla {{count}} sayfayı ziyaret eder; süre dolduğunda veya yeterli sayıda öğe kaydedildiğinde de durur. Sayfalar, örneklem yine de siteyi kapsayacak şekilde özenle seçilir." },
+    "actions": { "scan": "Tara", "previous": "Önceki", "next": "Sonraki" },
+    "empty": { "title": "Tarama yok", "description": "Siteyi taramak ve izleyicileri tespit etmek için bir tarama başlatın." },
+    "emptyFiltered": "Eşleşen tarama yok",
+    "messages": { "requested": "Tarama sıraya alındı" },
+    "errors": { "request": "Tarama başlatılamadı" }
+  },
+  "scanPage": {
+    "actions": { "back": "Taramalar" },
+    "counts": { "ariaLabel": "Tarama sonuçları", "pages": "Sayfalar", "cookies": "Çerezler", "storage": "Depolama", "resources": "Kaynaklar" },
+    "timeline": { "title": "Yaşam döngüsü", "queued": "Sırada", "started": "Başlangıç", "finished": "Bitiş", "totalElapsed": "Toplam geçen süre", "queueTime": "Sırada bekleme süresi", "runningTime": "Çalışma süresi" },
+    "findings": { "truncated": "Bu tarama erken durdu. Bir tarama en fazla {{count}} sayfayı ziyaret eder; süre dolduğunda veya yeterli sayıda öğe kaydedildiğinde de durur. Sayfalar, örneklem yine de siteyi kapsayacak şekilde özenle seçilir.", "page": "Sayfa", "scanned": "Tarandı", "showMore": "Daha fazla göster", "pagesEmpty": "Kaydedilmiş sayfa yok", "pagesNoCheckpoint": "Henüz kaydedilmiş sayfa yok", "pagesFilteredEmpty": "Eşleşen sayfa yok", "pagesFilter": { "ariaLabel": "Sayfalar", "all": "Tümü", "scanned": "Tarandı", "notScanned": "Taranmadı" }, "cookiesEmpty": "Kaydedilmiş çerez yok", "storageEmpty": "Kaydedilmiş depolama yok", "resourcesEmpty": "Kaydedilmiş kaynak yok" },
+    "checkpoint": {
+      "title": "Son kontrol noktası",
+      "elapsed": "Geçen süre",
+      "elapsedValue": "{{seconds}} sn",
+      "pagesScanned": "Taranan sayfalar",
+      "visited": "Ziyaret edilen sayfalar",
+      "queue": "Sırada kalanlar",
+      "hosts": "Kapsanan ana makineler",
+      "truncated": "Yarıda kesildi",
+      "yes": "Evet",
+      "no": "Hayır",
+      "empty": "Yok"
+    },
+    "failure": {
+      "unknown": "Tarama başarısız oldu.",
+      "unreachable": "Siteye ulaşılamadı.",
+      "blocked": "Site taramayı engelledi.",
+      "noPagesLoaded": "Hiçbir sayfa yüklenmedi.",
+      "interrupted": "Tarama kesintiye uğradı.",
+      "internal": "Tarama, dahili bir hata nedeniyle başarısız oldu.",
+      "bannerNotInstalled": "Banner siteye kurulmamış.",
+      "differentBanner": "Sitede farklı bir banner çalışıyor."
+    }
+  },
+  "categoryList": {
+    "title": "Kategoriler",
+    "description": "Kategorilerin banner'da görünme sırasını belirleyin. Adını, kısa adını (slug) ve rıza eşlemelerini değiştirmek için bir kategoriyi düzenleyin.",
+    "actions": { "add": "Kategori ekle" },
+    "empty": { "title": "Kategori yok", "description": "Banner'daki rıza seçeneklerini gruplamak için bir kategori ekleyin." }
+  },
+  "categoryListItem": {
+    "required": "Zorunlu",
+    "actions": { "moveUp": "Yukarı taşı", "moveDown": "Aşağı taşı", "edit": "Kategoriyi düzenle", "delete": "Kategoriyi sil" },
+    "errors": { "reorder": "Kategori yeniden sıralanamadı" }
+  },
+  "categoryDrawer": {
+    "title": "Kategoriyi düzenle",
+    "description": "Bu kategorinin adı, kısa adı (slug) ve rıza eşlemeleri.",
+    "fields": { "name": "Ad", "slug": "Kısa ad (slug)", "slugHelp": "data-cookie-consent özniteliğinin değeri olarak kullanılır", "description": "Açıklama" },
+    "googleConsentMode": { "title": "Google Consent Mode", "description": "Bu kategorinin denetlediği Google Consent Mode sinyallerini seçin." },
+    "tcfPurposes": { "title": "TCF amaçları", "description": "TCF açıkken bu kategoriye yalnızca seçilen her amaç için rıza verilmişse veya meşru menfaat geçerliyse izin verilir." },
+    "posthog": { "title": "PostHog", "description": "PostHog izleme rızasını bu kategoriye göre yönetin.", "checkbox": "PostHog izlemesini aç/kapat" },
+    "messages": { "updated": "Kategori güncellendi" },
+    "errors": { "update": "Kategori güncellenemedi" },
+    "actions": { "save": "Kaydet", "cancel": "İptal", "close": "Kapat" }
+  },
+  "categoryCreateDialog": {
+    "title": "Kategori ekle",
+    "fields": { "name": "Ad", "slug": "Kısa ad (slug)", "slugHelp": "data-cookie-consent özniteliğinin değeri olarak kullanılır", "description": "Açıklama" },
+    "messages": { "created": "Kategori oluşturuldu" },
+    "errors": { "create": "Kategori oluşturulamadı" },
+    "actions": { "create": "Oluştur", "cancel": "İptal" }
+  },
+  "deleteCategoryDialog": {
+    "title": "Kategoriyi sil",
+    "description": "\"{{name}}\" kategorisi silinsin mi? Bu kategorideki izleyiciler Kategorisiz bölümüne taşınır.",
+    "messages": { "deleted": "Kategori silindi" },
+    "errors": { "delete": "Kategori silinemedi" },
+    "actions": { "delete": "Sil", "cancel": "İptal" }
+  },
+  "themeSection": {
+    "title": "Tema",
+    "description": "Bu denetimler yalnızca bir temayı önizler ve bir CSS kod parçası oluşturur. Stilleri banner'a kaydetmez. Kod parçasını sitenize kendiniz ekleyin.",
+    "defaultSnippet": "/* Varsayılan tema kullanılıyor, değişiklik gerekmiyor */",
+    "messages": { "copiedTitle": "Kopyalandı", "copied": "CSS kod parçası panoya kopyalandı" },
+    "errors": { "title": "Hata", "copy": "CSS kod parçası kopyalanamadı" },
+    "actions": { "reset": "Varsayılanlara sıfırla", "copy": "Kod parçasını kopyala" },
+    "variables": { "bg": "Arka plan", "text": "Metin", "textsecondary": "İkincil metin", "border": "Kenarlık", "accent": "Vurgu", "accenttext": "Vurgu metni", "radius": "Kenarlık yuvarlaklığı", "btnradius": "Düğme yuvarlaklığı", "fontsize": "Yazı tipi boyutu", "fontfamily": "Yazı tipi ailesi", "shadow": "Gölge" },
+    "banner": { "title": "Çerez tercihleri", "description": "Deneyiminizi iyileştirmek ve site trafiğini analiz etmek için çerezler kullanıyoruz. <policy>Gizlilik politikası</policy>", "acceptAll": "Tümünü kabul et", "rejectAll": "Tümünü reddet", "customize": "Özelleştir", "privacyBy": "Gizlilik çözümü:" }
+  },
+  "consentRecordsPage": {
+    "title": "Kayıt Günlüğü",
+    "description": "Ziyaretçilerin bu banner'da yaptığı rıza tercihleri.",
+    "filters": { "all": "Tüm sürümler", "allActions": "Tüm işlemler", "bannerVersion": "Banner sürümü", "seeMore": "Daha fazla gör" },
+    "actions": { "acceptAll": "Tümünü kabul et", "rejectAll": "Tümünü reddet", "customize": "Özelleştir", "gpc": "GPC", "acknowledge": "Bilgilendirmeyi onayla", "previous": "Önceki", "next": "Sonraki" },
+    "columns": { "action": "İşlem", "bannerVersion": "Sürüm", "origin": "Köken", "regulation": "Mevzuat", "location": "Konum", "date": "Tarih" },
+    "sort": { "date": "Tarihe göre sırala" },
+    "empty": { "title": "Rıza kaydı yok", "description": "Ziyaretçiler çerez banner'ınızla etkileşime geçtiğinde rıza kayıtları burada görünecek." },
+    "emptyFiltered": "Eşleşen rıza kaydı yok"
+  },
+  "consentRecordPage": {
+    "title": "Rıza kaydı",
+    "description": "Bu ziyaretçinin rıza tercihinin ayrıntıları.",
+    "cards": {
+      "action": "İşlem",
+      "request": "İstek",
+      "tcf": "TCF",
+      "categories": "Kategoriler",
+      "location": "Konum"
+    },
+    "properties": {
+      "visitorId": "Ziyaretçi kimliği",
+      "action": "İşlem",
+      "bannerVersion": "Sürüm",
+      "origin": "Köken",
+      "ipAddress": "IP adresi",
+      "userAgent": "Kullanıcı aracısı",
+      "sdkVersion": "SDK sürümü",
+      "regulation": "Mevzuat",
+      "date": "Tarih"
+    },
+    "tcf": {
+      "created": "Oluşturulma tarihi",
+      "lastUpdated": "Son güncelleme",
+      "cmp": "CMP kimliği / sürümü",
+      "cmpValue": "{{id}} / {{version}}",
+      "tcfPolicyVersion": "TCF politika sürümü",
+      "gvlVersion": "GVL sürümü",
+      "language": "Dil",
+      "purposes": "Amaç kimlikleri",
+      "vendorConsentCount": "Tedarikçi rızaları",
+      "decodeError": "Bu TC dizesinin kodu çözülemedi."
+    },
+    "unknownLocation": "Bilinmeyen konum",
+    "messages": { "copiedTitle": "Kopyalandı" },
+    "errors": { "copyTitle": "Hata", "copy": "Panoya kopyalanamadı" },
+    "actions": { "copy": "Kopyala: {{label}}", "accept_all": "Tümünü kabul et", "reject_all": "Tümünü reddet", "customize": "Özelleştir", "gpc": "GPC", "acknowledge": "Bilgilendirmeyi onayla" },
+    "consent": { "accepted": "Kabul edildi", "rejected": "Reddedildi" }
+  },
+  "configLayout": {
+    "callout": {
+      "version": "v{{version}}",
+      "deactivated": "Bu banner devre dışı ve ziyaretçilere gösterilmiyor.",
+      "deactivatedDraft": "Bu banner devre dışı ve ziyaretçilere gösterilmiyor. Bu sürümde yayınlanmamış değişiklikler var.",
+      "draft": "Bu sürümde yayınlanmamış değişiklikler var.",
+      "published": "Bu sürüm yayınlandı ve kullanımda.",
+      "unpublished": "Bu banner henüz yayınlanmadı."
+    },
+    "messages": { "copiedTitle": "Kopyalandı", "activated": "Banner etkinleştirildi", "deactivated": "Banner devre dışı bırakıldı", "published": "Sürüm yayınlandı", "policyRequested": "Çerez politikası güncellenecek.", "idCopied": "Banner kimliği panoya kopyalandı", "deleted": "Çerez banner'ı başarıyla silindi" },
+    "errors": { "title": "Hata", "activate": "Etkinleştirilemedi", "deactivate": "Devre dışı bırakılamadı", "publish": "Yayınlanamadı", "regeneratePolicy": "Çerez politikası güncellenemedi", "delete": "Çerez banner'ı silinemedi", "copy": "Banner kimliği kopyalanamadı" },
+    "deleteConfirmation": "\"{{name}}\" çerez banner'ı kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "dialogs": { "deleteTitle": "Çerez banner'ını sil", "publishPolicyTitle": "Değişiklikleri yayınla", "publishPolicyDescription": "Yayınladığınızda bu sürüm ziyaretçilere gösterilmeye başlar. Çerez politikası bu sürümdeki izleyicilere göre güncellensin mi?" },
+    "status": { "active": "Aktif", "inactive": "Pasif" },
+    "actions": { "publish": "Değişiklikleri yayınla", "publishOnly": "Yalnızca yayınla", "publishAndUpdatePolicy": "Yayınla ve politikayı güncelle", "updatePolicy": "Çerez politikasını güncelle", "activate": "Etkinleştir", "deactivate": "Devre dışı bırak", "delete": "Sil", "cancel": "İptal", "copyId": "Banner kimliğini kopyala" }
+  },
+  "overview": {
+    "title": "Genel Bakış",
+    "description": "Son 30 gündeki sayfa yüklemeleri.",
+    "chart": {
+      "title": "Sayfa yüklemeleri",
+      "total": "Toplam",
+      "empty": {
+        "title": "Henüz sayfa yüklemesi yok",
+        "description": "Son 30 güne ait ziyaretler burada görünecek."
+      }
+    }
+  },
+  "trackerHits": {
+    "chart": "Görülmeler",
+    "empty": {
+      "title": "Henüz görülme yok",
+      "description": "Son 30 güne ait görülmeler burada yer alacak."
+    }
+  },
+  "trackerDiscovery": {
+    "families": {
+      "chrome": "Chrome",
+      "edge": "Edge",
+      "firefox": "Firefox",
+      "safari": "Safari",
+      "other": "Diğer"
+    }
+  },
+  "cookieBannersIndex": {
+    "empty": {
+      "title": "Çerez banner'ı yok",
+      "description": "Bu çalışma alanında henüz çerez banner'ı yok."
+    }
+  },
+  "newCookieBannerPage": {
+    "pageTitle": "Yeni çerez banner'ı",
+    "title": "Çerez banner'ı oluştur",
+    "description": "Köken URL'si ve rıza yapılandırmasıyla yeni bir çerez rızası banner'ı kurun.",
+    "messages": { "successTitle": "Başarılı", "created": "Çerez banner'ı başarıyla oluşturuldu" },
+    "errors": { "title": "Hata", "create": "Çerez banner'ı oluşturulamadı" },
+    "fields": {
+      "name": "Ad", "namePlaceholder": "Web sitem",
+      "origin": "Köken URL'si", "originPlaceholder": "https://example.com",
+      "cookiePolicyUrl": "Çerez politikası URL'si", "cookiePolicyUrlPlaceholder": "https://example.com/cookies",
+      "privacyPolicyUrl": "Gizlilik politikası URL'si", "privacyPolicyUrlPlaceholder": "https://example.com/privacy",
+      "consentExpiryDays": "Rıza geçerlilik süresi (gün)"
+    },
+    "actions": { "creating": "Oluşturuluyor...", "create": "Banner oluştur" }
+  },
+  "newTrackerPatternPage": {
+    "pageTitle": "Yeni izleyici",
+    "title": "İzleyici oluştur",
+    "description": "Bir izleyici deseni ekleyin ve bu banner'daki bir kategoriye atayın.",
+    "messages": { "created": "İzleyici oluşturuldu" },
+    "errors": {
+      "title": "Hata",
+      "create": "İzleyici oluşturulamadı",
+      "patternStars": "Bir desen en fazla bir * içerebilir.",
+      "category": "Bir kategori seçin",
+      "maxAge": "Sıfırdan büyük, geçerli bir süre girin."
+    },
+    "fields": {
+      "pattern": "Desen",
+      "patternPlaceholder": "_ga*",
+      "patternHelp": "Tek bir *, bulunduğu konumdaki herhangi bir metinle eşleşir.",
+      "trackerType": "Tür",
+      "category": "Kategori",
+      "categoryPlaceholder": "Bir kategori seçin",
+      "description": "Açıklama",
+      "descriptionPlaceholder": "Açıklama"
+    },
+    "actions": { "create": "İzleyici oluştur", "cancel": "İptal" }
+  },
+  "tcfPage": {
+    "title": "TCF tedarikçileri",
+    "description": "Bu banner'ın IAB Global Vendor List'teki hangi tedarikçileri açıklayacağını seçin.",
+    "searchPlaceholder": "Tedarikçi ara",
+    "stats": {
+      "vendors": "Tedarikçiler",
+      "catalog": "Katalog",
+      "draft": "taslak",
+      "live": "yayında",
+      "gvl": "GVL",
+      "tcfPolicy": "TCF politikası",
+      "empty": "—",
+      "version": "v{{version}}",
+      "catalogTotal_one": "{{count}} tedarikçi",
+      "catalogTotal_other": "{{count}} tedarikçi",
+      "unpublishedAdded_one": "{{count}} tedarikçi eklenecek",
+      "unpublishedAdded_other": "{{count}} tedarikçi eklenecek",
+      "unpublishedRemoved_one": "{{count}} tedarikçi kaldırılacak",
+      "unpublishedRemoved_other": "{{count}} tedarikçi kaldırılacak",
+      "unpublishedChanged": "{{added}} eklenecek, {{removed}} kaldırılacak",
+      "unpublishedNever": "Henüz yayınlanmadı"
+    },
+    "emptyCatalog": "Henüz GVL tedarikçisi içe aktarılmadı. Kataloğu doldurmak için gvl-import komutunu çalıştırın.",
+    "emptyFiltered": "Eşleşen tedarikçi yok",
+    "emptyFilteredDescription": "Farklı bir ad, IAB tedarikçi kimliği veya üyelik filtresi deneyin.",
+    "filter": {
+      "label": "Tedarikçi üyeliği",
+      "all": "Tüm tedarikçiler",
+      "on": "Bu banner'da olanlar",
+      "off": "Bu banner'da olmayanlar"
+    },
+    "previous": "Önceki",
+    "next": "Sonraki",
+    "noUpdatePermission": "TCF tedarikçilerini değiştirme izniniz yok.",
+    "iabVendorId": "IAB {{id}}",
+    "policy": "Gizlilik politikası",
+    "notFound": "Sayfa bulunamadı",
+    "actions": {
+      "clearSearch": "Filtreleri temizle",
+      "add": "Ekle",
+      "remove": "Kaldır",
+      "addVendor": "{{name}} tedarikçisini bu banner'a ekle",
+      "removeVendor": "{{name}} tedarikçisini bu banner'dan kaldır"
+    },
+    "errors": {
+      "add": "Tedarikçi eklenemedi",
+      "remove": "Tedarikçi kaldırılamadı"
+    }
+  }
+}

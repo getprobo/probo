@@ -20,6 +20,7 @@
 
 import {
   certifications,
+  matchesSearch,
   objectEntries,
 } from "@probo/helpers";
 import { usePageTitle } from "@probo/hooks";
@@ -437,7 +438,7 @@ function CertificationInput({
   const [search, setSearch] = useState("");
   const isCustom = !certifications.includes(search.trim());
   const filteredCertifications = certifications.filter(c =>
-    c.toLowerCase().includes(search.toLowerCase()),
+    matchesSearch(c, search),
   );
 
   return (

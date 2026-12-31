@@ -67,12 +67,8 @@ func (markdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) error {
 	}
 
 	w.WriteLinkText(attrs.Label)
-	w.WriteString("](")
-	w.WriteString(probohref.URL(id))
-
-	if err := w.WriteByte(')'); err != nil {
-		return fmt.Errorf("cannot write mention node: %w", err)
-	}
+	w.WriteString("]")
+	w.WriteLinkTarget(probohref.URL(id), nil)
 
 	return nil
 }

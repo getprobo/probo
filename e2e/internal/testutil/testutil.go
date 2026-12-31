@@ -30,8 +30,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"syscall"
+	"testing"
 	"time"
 
 	"go.gearno.de/kit/log"
@@ -43,6 +45,9 @@ import (
 var (
 	testEnv   *TestEnv
 	setupOnce sync.Once
+
+	// Read once so tests can compare the clock with the day probod was given.
+	weeklyDigestWeekday = time.Now().UTC().Weekday()
 
 	// Every probod started by this test binary shares one database and so one
 	// certificate queue. A row claimed by one process is polled by another,
@@ -288,6 +293,18 @@ func GetBaseURL() string {
 	return testEnv.BaseURL
 }
 
+// RequireWeeklyDigestDay skips the test when the UTC day the weekly digest is
+// configured for is over, or ends within margin. The digest would otherwise not
+// be sent until next week.
+func RequireWeeklyDigestDay(t testing.TB, margin time.Duration) {
+	t.Helper()
+
+	now := time.Now().UTC()
+	if now.Weekday() != weeklyDigestWeekday || now.Add(margin).Weekday() != weeklyDigestWeekday {
+		t.Skipf("weekly digest day %s is over or about to end", weeklyDigestWeekday)
+	}
+}
+
 func GetMailpitBaseURL() string {
 	if testEnv == nil {
 		return "http://localhost:8025"
@@ -434,6 +451,13 @@ func generateConfig(opts configOptions) (string, error) {
 		// Clone due recurring tasks promptly so e2e does not wait on the
 		// 5 minute default.
 		"PROBOD_TASK_RECURRENCE_INTERVAL": "1",
+
+		// Notify due tasks and send notification emails promptly. The digest
+		// is due all day today, so a weekly preference sends on the next scan.
+		"PROBOD_TASK_DUE_INTERVAL":           "1",
+		"PROBOD_NOTIFICATION_EMAIL_INTERVAL": "1",
+		"PROBOD_NOTIFICATION_WEEKLY_WEEKDAY": strconv.Itoa(int(weeklyDigestWeekday)),
+		"PROBOD_NOTIFICATION_WEEKLY_HOUR":    "0",
 
 		// LLM.
 		"PROBOD_OPENAI_API_KEY": "thisisnotasecret",

@@ -6,6 +6,9 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ### Added
 
+- `-cfg-stdin` reads the same YAML/JSON configuration document as `-cfg-file`
+  from standard input, so `probod-bootstrap exec` can start `probod` without
+  writing secrets to disk
 - `DEVICE_MANAGER` membership role, with console shell access and the same
   ITAM permissions as an admin, so owners can delegate device management
   without granting the rest of the console

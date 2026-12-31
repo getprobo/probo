@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
+
 import { connectorProviderMatchesSearch } from "#/pages/organizations/settings/integrations/_lib/connectorProviderLabel";
 
 // A connector-name match lists every account. An account-name match lists only
@@ -44,7 +46,7 @@ export function listedConnectorAccounts<TAccount extends { name: string }>(
   }
 
   const matching = accounts.filter(account =>
-    account.name.toLowerCase().includes(normalizedSearch),
+    matchesSearch(account.name, normalizedSearch),
   );
   return matching.length > 0 ? matching : null;
 }

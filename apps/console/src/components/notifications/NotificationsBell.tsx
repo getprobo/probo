@@ -54,6 +54,7 @@ const notificationTypes = [
   "DOCUMENT_APPROVAL_REQUESTED",
   "TASK_ASSIGNED",
   "TASK_MENTIONED",
+  "TASK_DUE",
 ] as const;
 
 const PAGE_SIZE = 10;
@@ -496,5 +497,7 @@ function notificationMessage(
       return t("notifications.taskAssigned", { title: notification.title });
     case "TASK_MENTIONED":
       return t("notifications.taskMentioned", { title: notification.title });
+    case "TASK_DUE":
+      return t("notifications.taskDue", { title: notification.title });
   }
 }

@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import { taskMatchesDeadline, type TaskPriority, type TaskState, taskStates } from "@probo/tasks";
 import { ConnectionHandler } from "react-relay";
 import type { Environment, RecordSourceSelectorProxy } from "relay-runtime";
@@ -155,7 +156,7 @@ function matchesOrganizationListFilter(
   }
   if (filter.query != null && filter.query !== "") {
     const name = membership.name ?? "";
-    if (!name.toLowerCase().includes(filter.query.toLowerCase())) {
+    if (!matchesSearch(name, filter.query)) {
       return false;
     }
   }

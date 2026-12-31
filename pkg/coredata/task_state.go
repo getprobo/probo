@@ -21,12 +21,15 @@
 package coredata
 
 import (
+	"database/sql/driver"
 	"encoding"
 	"fmt"
+	"strings"
 )
 
 type (
-	TaskState string
+	TaskState       string
+	TaskStateValues []TaskState
 )
 
 const (
@@ -42,6 +45,7 @@ var (
 	_ fmt.Stringer             = TaskState("")
 	_ encoding.TextMarshaler   = TaskState("")
 	_ encoding.TextUnmarshaler = (*TaskState)(nil)
+	_ driver.Valuer            = TaskStateValues(nil)
 )
 
 func TaskStates() []TaskState {
@@ -53,6 +57,18 @@ func TaskStates() []TaskState {
 		TaskStateCanceled,
 		TaskStateDuplicate,
 	}
+}
+
+func OpenTaskStates() TaskStateValues {
+	var states TaskStateValues
+
+	for _, state := range TaskStates() {
+		if !state.IsClosed() {
+			states = append(states, state)
+		}
+	}
+
+	return states
 }
 
 func (v TaskState) IsClosed() bool {
@@ -96,4 +112,25 @@ func (v *TaskState) UnmarshalText(text []byte) error {
 	*v = val
 
 	return nil
+}
+
+func (states TaskStateValues) Value() (driver.Value, error) {
+	if len(states) == 0 {
+		return nil, nil
+	}
+
+	var result strings.Builder
+	result.WriteString("{")
+
+	for i, state := range states {
+		if i > 0 {
+			result.WriteString(",")
+		}
+
+		fmt.Fprintf(&result, "%q", state.String())
+	}
+
+	result.WriteString("}")
+
+	return result.String(), nil
 }

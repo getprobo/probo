@@ -1,0 +1,173 @@
+{
+  "changes": {
+    "title": "Erişim değişiklikleri",
+    "description": "Bağlı kaynaklarınızdaki envanter değişikliklerinin sürekli güncellenen akışı.",
+    "empty": "Henüz erişim değişikliği yok",
+    "emptyDescription": "Bağlı kaynaklar yeni, güncellenen veya kaldırılan erişim izinlerini senkronize ettikçe değişiklikler otomatik olarak görünür.",
+    "emptyFiltered": "Bu filtrelerle eşleşen değişiklik yok",
+    "emptyFilteredDescription": "Daha fazla envanter değişikliği görmek için filtrelerinizi değiştirmeyi veya temizlemeyi deneyin.",
+    "openGrant": "{{name}} için erişim iznini aç",
+    "columns": {
+      "changeType": "Değişiklik",
+      "principal": "Erişim sahibi",
+      "resource": "Hedef kaynak",
+      "entitlement": "Yetki",
+      "source": "Kaynak",
+      "effectiveAt": "Gerçekleşme"
+    },
+    "changeTypes": {
+      "APPEARED": "Ortaya çıktı",
+      "DISAPPEARED": "Kayboldu",
+      "ATTRIBUTE_CHANGED": "Öznitelik değişti"
+    },
+    "filters": {
+      "label": "Erişim değişikliklerini filtrele",
+      "source": "Kaynak",
+      "allSources": "Tüm kaynaklar",
+      "changeType": "Değişiklik türü",
+      "allChangeTypes": "Tüm türler",
+      "observedAfter": "Başlangıç tarihi",
+      "observedBefore": "Bitiş tarihi"
+    },
+    "actions": {
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "clearFilters": "Filtreleri temizle",
+      "loadMoreSources": "Daha fazla kaynak yükle",
+      "manageSources": "Kaynakları yönet",
+      "viewGrants": "Güncel erişim"
+    },
+    "values": {
+      "unknown": "Bilinmiyor"
+    },
+    "errors": {
+      "loadSources": "Daha fazla kaynak yüklenemedi"
+    },
+    "error": {
+      "title": "Erişim değişiklikleri yüklenemedi",
+      "description": "Değişiklik akışı yüklenirken bir sorun oluştu. Tekrar deneyin.",
+      "retry": "Tekrar dene"
+    }
+  },
+  "grants": {
+    "title": "Güncel erişim",
+    "description": "Bağlı kaynaklarınızdan senkronize edilen mevcut erişim izinleri.",
+    "empty": "Henüz erişim izni yok",
+    "emptyDescription": "Araçlarınızda kimin neye erişebildiğini sürekli senkronize etmek için bir erişim incelemesi kaynağı bağlayın.",
+    "emptyWithSourcesDescription": "Bağlı kaynaklarınız henüz hiçbir erişim iznini senkronize etmedi. Yukarıdan bir senkronizasyon başlatın veya kaynaklarınızı yönetin.",
+    "emptyFiltered": "Bu filtrelerle eşleşen erişim izni yok",
+    "emptyFilteredDescription": "Eşleşen erişim izinlerini görmek için filtrelerinizi değiştirmeyi veya temizlemeyi deneyin.",
+    "columns": {
+      "principal": "Erişim sahibi",
+      "resource": "Hedef kaynak",
+      "entitlement": "Yetki",
+      "source": "Kaynak",
+      "presence": "Mevcudiyet",
+      "lastSeen": "Son görülme"
+    },
+    "presence": {
+      "present": "Mevcut",
+      "disappeared": "Kayboldu"
+    },
+    "filters": {
+      "label": "Güncel erişimi filtrele",
+      "source": "Kaynak",
+      "allSources": "Tüm kaynaklar",
+      "presence": "Mevcudiyet",
+      "allPresence": "Tümü"
+    },
+    "actions": {
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "clearFilters": "Filtreleri temizle",
+      "loadMoreSources": "Daha fazla kaynak yükle",
+      "connectSource": "Kaynak bağla",
+      "manageSources": "Kaynakları yönet",
+      "viewChanges": "Erişim değişiklikleri"
+    },
+    "values": {
+      "unknown": "Bilinmiyor"
+    },
+    "error": {
+      "title": "Güncel erişim yüklenemedi",
+      "description": "Erişim izinleri yüklenirken bir sorun oluştu. Tekrar deneyin.",
+      "retry": "Tekrar dene"
+    },
+    "sync": {
+      "title": "Senkronizasyon durumu",
+      "summary_one": "{{count}} bağlı kaynak",
+      "summary_other": "{{count}} bağlı kaynak",
+      "summaryPartial": "{{loaded}} / {{total}} bağlı kaynak gösteriliyor",
+      "summaryLoaded": "{{count}} bağlı kaynak gösteriliyor",
+      "failingBadge_one": "{{count}} başarısız",
+      "failingBadge_other": "{{count}} başarısız",
+      "syncingBadge_one": "{{count}} senkronize ediliyor",
+      "syncingBadge_other": "{{count}} senkronize ediliyor",
+      "failureCallout_one": "{{count}} kaynağın son senkronizasyonu başarısız oldu. Bu kaynaktan gelen erişim izinleri güncel olmayabilir.",
+      "failureCallout_other": "{{count}} kaynağın son senkronizasyonu başarısız oldu. Bu kaynaklardan gelen erişim izinleri güncel olmayabilir.",
+      "action": "Şimdi senkronize et",
+      "started": "Senkronizasyon başladı",
+      "never": "Hiç senkronize edilmedi",
+      "lastSuccess": "Son senkronizasyon: {{time}}",
+      "next": "Sonraki senkronizasyon: {{time}}",
+      "failures_one": "Art arda {{count}} senkronizasyon başarısız oldu",
+      "failures_other": "Art arda {{count}} senkronizasyon başarısız oldu",
+      "latest": "Son çalıştırma: {{status}}",
+      "statuses": {
+        "queued": "Sırada",
+        "running": "Çalışıyor",
+        "success": "Başarılı",
+        "failed": "Başarısız"
+      },
+      "errors": {
+        "sync": "Senkronizasyon başlatılamadı",
+        "loadSources": "Daha fazla kaynak yüklenemedi"
+      }
+    }
+  },
+  "grantDetail": {
+    "back": "Güncel erişim",
+    "open": "{{name}} için erişim iznini aç",
+    "notFound": "Erişim izni bulunamadı",
+    "disappearedCallout": "Bu erişim izni son senkronizasyonda görülmedi ve kayboldu olarak işaretlendi.",
+    "viewDisappearedChanges": "Kaybolma değişikliklerini görüntüle",
+    "properties": {
+      "title": "Ayrıntılar"
+    },
+    "fields": {
+      "principal": "Erişim sahibi",
+      "resource": "Hedef kaynak",
+      "entitlement": "Yetki",
+      "source": "Kaynak",
+      "presence": "Mevcudiyet",
+      "missingSyncs": "Görülmediği senkronizasyonlar",
+      "missingSyncsHelp": "Bu erişim izninin sağlayıcıda bulunmadığı, art arda tamamlanmış senkronizasyonların sayısı.",
+      "firstSeen": "İlk görülme",
+      "lastSeen": "Son görülme",
+      "providerChanged": "Sağlayıcıdaki değişiklik"
+    },
+    "values": {
+      "empty": "—"
+    },
+    "changelog": {
+      "title": "Değişiklik günlüğü ({{count}})",
+      "description": "Bu erişim izninde gözlemlenen değişiklikler, en yeniden en eskiye.",
+      "empty": "Henüz kaydedilmiş değişiklik yok",
+      "emptyDescription": "Bu erişim iznine ilişkin gelecekteki ortaya çıkma, öznitelik değişikliği veya kaybolma olayları burada görünecek.",
+      "before": "Önce",
+      "after": "Sonra",
+      "observedAt": "Gözlemlenme: {{value}}",
+      "providerOccurredAt": "Sağlayıcı olayı: {{value}}"
+    },
+    "changeTypes": {
+      "APPEARED": "Ortaya çıktı",
+      "DISAPPEARED": "Kayboldu",
+      "ATTRIBUTE_CHANGED": "Öznitelik değişti"
+    },
+    "error": {
+      "title": "Erişim izni yüklenemedi",
+      "description": "Bu erişim izni yüklenirken bir sorun oluştu. Tekrar deneyin.",
+      "retry": "Tekrar dene"
+    }
+  }
+}

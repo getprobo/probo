@@ -20,6 +20,7 @@
 
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import { HeaderBand } from "#/components/HeaderBand/HeaderBand";
 
@@ -41,13 +42,14 @@ export interface PageHeaderProps {
 // Page header for the Compliance Portal nav pages: a size-7 title in the shared white
 // band, with an optional count, inline actions, and a toolbar slot below.
 export function PageHeader({ title, count, actions, children, flushBottomSpace }: PageHeaderProps) {
+  const { i18n } = useTranslation();
   const { content, titleRow, count: countSlot } = pageHeader();
 
   return (
     <HeaderBand flushBottomSpace={flushBottomSpace}>
       <div className={content()}>
         <div className={titleRow()}>
-          <Heading level={1} size={7} weight="medium" highContrast>
+          <Heading key={i18n.dir()} level={1} size={7} weight="medium" highContrast>
             {title}
             {count != null && <span className={countSlot()}>{` (${count})`}</span>}
           </Heading>

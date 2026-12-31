@@ -36,6 +36,10 @@ enum NotificationType
         @goEnum(
             value: "go.probo.inc/probo/pkg/coredata.NotificationTypeTaskMentioned"
         )
+    TASK_DUE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.NotificationTypeTaskDue"
+        )
 }
 
 enum NotificationStatus
