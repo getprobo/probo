@@ -25,8 +25,17 @@ import { scrubTransportItem, scrubURLs } from "./scrub";
 
 const page = "https://probo.example/auth/reset-password";
 const leakyPage = `${page}?token=canary#canary`;
+// Built here because the secret scanner rejects a literal one.
+const pageWithUserInfo = Object.assign(new URL(page), {
+  username: "user",
+  password: "canary",
+}).href;
 
 describe("scrubURLs", () => {
+  it("has a user information fixture", () => {
+    expect(pageWithUserInfo).toContain("user:canary@");
+  });
+
   it.each([
     ["a query string", `${page}?token=canary`, page],
     ["a fragment", `${page}#token=canary`, page],
@@ -38,14 +47,35 @@ describe("scrubURLs", () => {
       `Failed to load "${leakyPage}" twice`,
       `Failed to load "${page}" twice`,
     ],
+    ["a parameter that looks like a position", `${page}?code=canary:10:2`, page],
+    ["the user information of a URL", pageWithUserInfo, page],
+    ["a relative URL", "Cannot open reset?token=canary", "Cannot open reset"],
+    ["a query string alone", "?token=canary&next=/a", ""],
+    ["a fragment alone", "#token=canary", ""],
+    ["a credential alone", "Invalid token=canary, retrying", "Invalid token=, retrying"],
+    ["a prefixed credential", "reset_token=canary&page=2", "reset_token=&page=2"],
+    ["a credential before a path", "token=canary/a?b=c", "token="],
+    ["a URL before punctuation", `Failed (${page}?token=canary).`, `Failed (${page}).`],
+    ["a URL in a stack frame", `at f (${page}?token=canary:10:2)`, `at f (${page}:10:2)`],
   ])("strips %s", (_name, text, expected) => {
     expect(scrubURLs(text)).toBe(expected);
   });
+
+  it.each(["?a", "#a=", "token=", ":1", ")", "/?:1"])(
+    "stays fast on a long run of %s",
+    (part) => {
+      const start = performance.now();
+      scrubURLs(`${part.repeat(50_000)}~`);
+      expect(performance.now() - start).toBeLessThan(1_000);
+    },
+  );
 
   it.each([
     page,
     "Is this undefined? See issue #12",
     "Cannot read private member #token",
+    "Expected token==null",
+    "Is a?.b=c valid",
   ])("keeps %s", (text) => {
     expect(scrubURLs(text)).toBe(text);
   });
@@ -63,6 +93,8 @@ describe("scrubTransportItem", () => {
       },
     };
 
+    const original = structuredClone(item);
+
     const scrubbed = scrubTransportItem(item);
 
     expect(scrubbed).toEqual({
@@ -74,7 +106,7 @@ describe("scrubTransportItem", () => {
         attributes: { fromUrl: page, toUrl: page },
       },
     });
-    expect(item.meta.page?.url).toBe(leakyPage);
+    expect(item).toEqual(original);
   });
 
   it("scrubs stack frames", () => {

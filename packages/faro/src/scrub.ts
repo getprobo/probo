@@ -31,16 +31,55 @@ export function scrubTransportItem(item: TransportItem): TransportItem {
   };
 }
 
-// Drops the query string and fragment of each absolute or rooted URL in a
-// text. Matching whole words keeps this linear on long messages.
+// The repetitions below are bounded where they could backtrack, so that a long
+// message cannot make them slow.
+
+// A query string or fragment that holds parameters, with or without a path.
+const parameters = /[?#]\w[^=?#]{0,63}=/;
+
+// The stack frame position and the punctuation that follow a URL in a text.
+const trailer = /(?::\d{1,7}){0,2}[)\]}'`,.;:!]{0,8}$/;
+
+// A credential outside of a URL, such as "token=abc".
+const credential = /((?:token|secret|password|api_?key)=)(?!=)[^&,;)\]}'`]+/gi;
+
+// Drops the query string and fragment of each URL in a text, and the value of
+// each credential parameter. A text that is only a URL is parsed. In any other
+// text the URLs have to be found first, and matching whole words keeps that
+// linear on long messages.
 export function scrubURLs(text: string): string {
-  return text.replaceAll(/[^\s"<>]+/g, (word) => {
-    const end = word.search(/[?#]/);
-    if (end === -1 || !word.slice(0, end).includes("/")) {
-      return word;
-    }
-    return word.slice(0, end);
+  return scrubURL(text) ?? text.replaceAll(/[^\s"<>]+/g, (word) => {
+    return dropParameters(word).replaceAll(credential, "$1");
   });
+}
+
+// Returns null when the text is not an absolute http or https URL.
+function scrubURL(text: string): string | null {
+  if (!/^https?:\/\/[^\s"<>]+$/i.test(text)) {
+    return null;
+  }
+  try {
+    const url = new URL(text);
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function dropParameters(word: string): string {
+  let end = word.search(/[?#]/);
+  // Without a slash, "?" and "#" are often plain text, as in "issue #12".
+  if (!word.slice(0, Math.max(end, 0)).includes("/")) {
+    end = word.search(parameters);
+  }
+  if (end === -1) {
+    return word;
+  }
+  return word.slice(0, end) + (trailer.exec(word.slice(end + 1))?.[0] ?? "");
 }
 
 // Copies instead of mutating: Faro shares meta between items and compares
