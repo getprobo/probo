@@ -29,7 +29,8 @@ import (
 
 // LinkHref returns a value safe to store on a link and to emit in an HTML href
 // attribute. URLs with disallowed schemes (for example javascript: or data:)
-// are replaced with "#".
+// are replaced with "#", and characters that are not legal in a URL are
+// percent-encoded.
 func LinkHref(href string) string {
 	href = strings.TrimSpace(href)
 	if href == "" {
@@ -37,7 +38,7 @@ func LinkHref(href string) string {
 	}
 
 	if href[0] == '#' {
-		return href
+		return encode(href)
 	}
 
 	if strings.HasPrefix(href, "/") {
@@ -45,18 +46,18 @@ func LinkHref(href string) string {
 			return "#"
 		}
 
-		return href
+		return encode(href)
 	}
 
 	u, err := url.Parse(href)
-	if err != nil {
+	if err != nil || !legalHost(u.Host) {
 		return "#"
 	}
 
 	if u.Scheme != "" {
 		switch strings.ToLower(u.Scheme) {
 		case "http", "https", "mailto", "tel":
-			return href
+			return encode(href)
 		default:
 			return "#"
 		}
@@ -66,12 +67,13 @@ func LinkHref(href string) string {
 		return "#"
 	}
 
-	return href
+	return encode(href)
 }
 
 // ImageSrc returns a value safe to use in an HTML img src attribute.
 // http, https, same-origin paths, and base64 image data URLs are kept.
-// javascript: and other schemes become an empty string.
+// javascript: and other schemes become an empty string. Characters that are not
+// legal in a URL are percent-encoded.
 func ImageSrc(src string) string {
 	src = strings.TrimSpace(src)
 	if src == "" {
@@ -83,21 +85,21 @@ func ImageSrc(src string) string {
 			return ""
 		}
 
-		return src
+		return encode(src)
 	}
 
 	u, err := url.Parse(src)
-	if err != nil {
+	if err != nil || !legalHost(u.Host) {
 		return ""
 	}
 
 	if u.Scheme != "" {
 		switch strings.ToLower(u.Scheme) {
 		case "http", "https":
-			return src
+			return encode(src)
 		case "data":
 			if imageDataURL(src) {
-				return src
+				return encode(src)
 			}
 
 			return ""
@@ -110,7 +112,7 @@ func ImageSrc(src string) string {
 		return ""
 	}
 
-	return src
+	return encode(src)
 }
 
 // PersistedImageSrc is the src stored in a document. Data URLs are dropped so
