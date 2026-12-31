@@ -6,6 +6,10 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ### Added
 
+- `s3.presignEndpoint` sets `PROBOD_AWS_PRESIGN_ENDPOINT`. Presigned
+  download URLs (private files, document and framework exports) are
+  signed against it, so browsers can reach them while object reads and
+  writes stay on `s3.endpoint` or the bundled SeaweedFS service
 - `probo.taskDue.interval` sets `PROBOD_TASK_DUE_INTERVAL`, the seconds
   between scans for tasks due within 24 hours. The default is 3600
 

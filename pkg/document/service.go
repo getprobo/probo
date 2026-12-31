@@ -3527,7 +3527,7 @@ func (s *Service) GenerateDocumentExportDownloadURL(
 	ctx context.Context, scope coredata.Scoper,
 	file *coredata.File,
 ) (string, error) {
-	presignClient := s3.NewPresignClient(s.s3)
+	presignClient := s.fileManager.PresignClient()
 
 	presignedReq, err := presignClient.PresignGetObject(
 		ctx,

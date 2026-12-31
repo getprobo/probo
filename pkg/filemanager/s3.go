@@ -303,7 +303,7 @@ func (s *Service) GeneratePresignedURL(
 	file *coredata.File,
 	expiresIn time.Duration,
 ) (string, error) {
-	presignClient := s3.NewPresignClient(s.s3Client)
+	presignClient := s.PresignClient()
 
 	contentDisposition := attachmentContentDisposition(file.FileName)
 

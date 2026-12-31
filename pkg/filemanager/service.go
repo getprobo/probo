@@ -27,12 +27,26 @@ import (
 	"go.probo.inc/probo/pkg/baseurl"
 )
 
-type Service struct {
-	pg       *pg.Client
-	baseURL  *baseurl.BaseURL
-	s3Client *awss3.Client
-	bucket   string
-	logger   *log.Logger
+type (
+	Service struct {
+		pg              *pg.Client
+		baseURL         *baseurl.BaseURL
+		s3Client        *awss3.Client
+		presignS3Client *awss3.Client
+		bucket          string
+		logger          *log.Logger
+	}
+
+	Option func(*Service)
+)
+
+// WithPresignS3Client signs browser-facing download URLs with c instead of
+// the client used for object operations. Use it when the S3 endpoint the
+// server talks to is not reachable from browsers.
+func WithPresignS3Client(c *awss3.Client) Option {
+	return func(s *Service) {
+		s.presignS3Client = c
+	}
 }
 
 // NewService returns a file manager. New files go to bucket; existing files are
@@ -43,12 +57,25 @@ func NewService(
 	s3Client *awss3.Client,
 	bucket string,
 	logger *log.Logger,
+	opts ...Option,
 ) *Service {
-	return &Service{
-		pg:       pgClient,
-		baseURL:  baseURL,
-		s3Client: s3Client,
-		bucket:   bucket,
-		logger:   logger,
+	s := &Service{
+		pg:              pgClient,
+		baseURL:         baseURL,
+		s3Client:        s3Client,
+		presignS3Client: s3Client,
+		bucket:          bucket,
+		logger:          logger,
 	}
+
+	for _, opt := range opts {
+		opt(s)
+	}
+
+	return s
+}
+
+// PresignClient returns the client that signs browser-facing download URLs.
+func (s *Service) PresignClient() *awss3.PresignClient {
+	return awss3.NewPresignClient(s.presignS3Client)
 }
