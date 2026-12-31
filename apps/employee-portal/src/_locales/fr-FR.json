@@ -97,6 +97,10 @@
       "change": "Changer la photo de profil"
     }
   },
+  "locale": {
+    "label": "Langue",
+    "updateFailed": "Impossible de mettre à jour la langue"
+  },
   "organizationsPage": {
     "title": "Vos organisations",
     "searchPlaceholder": "Rechercher des organisations",

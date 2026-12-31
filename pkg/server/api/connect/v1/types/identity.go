@@ -28,6 +28,7 @@ func NewIdentity(identity *coredata.Identity) *Identity {
 		Email:         identity.EmailAddress,
 		FullName:      identity.FullName,
 		EmailVerified: identity.EmailAddressVerified,
+		Locale:        identity.Locale,
 		CreatedAt:     identity.CreatedAt,
 		UpdatedAt:     identity.UpdatedAt,
 	}

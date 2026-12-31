@@ -1278,6 +1278,10 @@
     "errors": { "update": "Profil fotoğrafı güncellenemedi", "remove": "Profil fotoğrafı kaldırılamadı", "invalidFile": "5 MB'tan küçük bir JPEG veya PNG kullanın." },
     "actions": { "upload": "Fotoğraf yükle", "replace": "Fotoğrafı değiştir", "remove": "Fotoğrafı kaldır", "close": "Kapat", "change": "Profil fotoğrafını değiştir" }
   },
+  "locale": {
+    "label": "Dil",
+    "updateFailed": "Dil güncellenemedi"
+  },
   "newOAuthTokenPage": {
     "pageTitle": "Yeni OAuth belirteci",
     "breadcrumb": "Yeni Belirteç",

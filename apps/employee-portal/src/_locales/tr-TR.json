@@ -95,6 +95,10 @@
       "change": "Profil fotoğrafını değiştir"
     }
   },
+  "locale": {
+    "label": "Dil",
+    "updateFailed": "Dil güncellenemedi"
+  },
   "organizationsPage": {
     "title": "Kuruluşlarınız",
     "searchPlaceholder": "Kuruluş ara",

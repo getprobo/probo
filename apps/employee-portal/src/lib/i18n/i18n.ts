@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { readStoredLocale } from "@probo/i18n";
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 
@@ -29,11 +30,17 @@ import { resolveLanguage, SUPPORTED_LANGUAGES } from "./resolveLanguage";
 // react-i18next's hooks read from, so no I18nextProvider is required.
 const i18n = createInstance();
 
+function syncDocumentLanguage(language: string) {
+  document.documentElement.lang = language;
+}
+
+i18n.on("languageChanged", syncDocumentLanguage);
+
 void i18n
   .use(globBackend)
   .use(initReactI18next)
   .init({
-    lng: resolveLanguage(),
+    lng: resolveLanguage(readStoredLocale()),
     fallbackLng: "en-US",
     supportedLngs: SUPPORTED_LANGUAGES,
     load: "currentOnly",
@@ -42,6 +49,9 @@ void i18n
     ns: [DEFAULT_NAMESPACE],
     interpolation: { escapeValue: false },
     react: { useSuspense: true },
+  })
+  .then(() => {
+    syncDocumentLanguage(i18n.language);
   });
 
 export { i18n };

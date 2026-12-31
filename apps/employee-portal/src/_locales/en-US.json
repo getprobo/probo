@@ -96,6 +96,10 @@
       "change": "Change profile photo"
     }
   },
+  "locale": {
+    "label": "Language",
+    "updateFailed": "Couldn't update language"
+  },
   "organizationsPage": {
     "title": "Your organizations",
     "searchPlaceholder": "Search organizations",
