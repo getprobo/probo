@@ -30,6 +30,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 
 const viewerLocaleFragment = graphql`
   fragment useViewerLocale_identity on Identity {
+    id
     locale
   }
 `;
@@ -51,7 +52,7 @@ const updateLocaleMutation = graphql`
 // change could then start before the first is saved.
 export function useViewerLocale(identityKey: useViewerLocale_identity$key) {
   const { t, i18n } = useTranslation();
-  const locale = useFragment(viewerLocaleFragment, identityKey).locale ?? null;
+  const { id, locale = null } = useFragment(viewerLocaleFragment, identityKey);
   const [updateLocale, isUpdating] = useMutation<useViewerLocaleUpdateMutation>(
     updateLocaleMutation,
     { errorToast: t("locale.updateFailed") },
@@ -67,8 +68,12 @@ export function useViewerLocale(identityKey: useViewerLocale_identity$key) {
   }, [i18n, locale]);
 
   function changeLanguage(language: string) {
+    const newLocale = languageToLocale(language);
+
     void updateLocale({
-      variables: { input: { locale: languageToLocale(language) } },
+      variables: { input: { locale: newLocale } },
+      // The page changes at once, and goes back if the save fails.
+      optimisticResponse: { updateLocale: { identity: { id, locale: newLocale } } },
     }).catch(() => {
       // errorToast already handles user-facing feedback.
     });
