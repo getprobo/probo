@@ -58,7 +58,7 @@ type Service struct {
 	apiBaseURL       *baseurl.BaseURL
 	compliancePortal *management.Service
 	bucket           string
-	encryptionKey    cipher.EncryptionKey
+	encryptionKey    cipher.Backend
 	logger           *log.Logger
 }
 
@@ -69,7 +69,7 @@ func NewService(
 	apiBaseURL *baseurl.BaseURL,
 	compliancePortal *management.Service,
 	bucket string,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	logger *log.Logger,
 ) *Service {
 	return &Service{

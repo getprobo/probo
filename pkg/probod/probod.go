@@ -2324,7 +2324,7 @@ func (impl *Implm) runCompliancePortalServer(
 	pgClient *pg.Client,
 	trustRouter http.Handler,
 	visitorService *visitor.Service,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 ) error {
 	tracer := tp.Tracer("go.probo.inc/probo/pkg/probod")
 
@@ -2430,12 +2430,6 @@ func (impl *Implm) runCompliancePortalServer(
 	}
 
 	certSelector := certmanager.NewSelector(pgClient, encryptionKey)
-
-	warmer := certmanager.NewCacheStore(pgClient, encryptionKey, l)
-	if err := warmer.WarmCache(ctx); err != nil {
-		span.RecordError(err)
-		l.ErrorCtx(ctx, "cannot warm certificate cache", log.Error(err))
-	}
 
 	httpACMEHandler := certmanager.NewACMEChallengeHandler(
 		pgClient,

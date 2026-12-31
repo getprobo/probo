@@ -18,12 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package slack_test
+package slack
 
 import (
 	"context"
 	"crypto/sha256"
-	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -31,29 +30,154 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/pg"
-	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
-	slackchannel "go.probo.inc/probo/pkg/probot/channel/slack"
 )
+
+type interactiveEncryptionHook struct {
+	cipher.Backend
+	beforeEncrypt func()
+}
+
+func (k interactiveEncryptionHook) Encrypt(ctx context.Context, tenantID gid.TenantID, raw []byte) ([]byte, error) {
+	k.beforeEncrypt()
+
+	return k.Backend.Encrypt(ctx, tenantID, raw)
+}
+
+func TestInteractiveCommandInbox_EncryptsForWorkspaceNotActor(t *testing.T) {
+	t.Parallel()
+
+	client, _, org := newQueueTestOrganization(t)
+	teamID := uniqueSlackTeamID(t)
+	insertActiveInstallation(t, client, org, teamID, "B1")
+	payload := interactivePayload(teamID)
+	digest := sha256.Sum256(payload)
+	ring, err := cipher.NewKeyring(map[string]cipher.Backend{"v1": testEncryptionKey()}, "v1")
+	require.NoError(t, err)
+
+	inbox := NewInteractiveCommandInbox(client, ring)
+	inserted, err := inbox.Enqueue(t.Context(), payload)
+	require.NoError(t, err)
+	assert.True(t, inserted)
+	duplicate, err := inbox.Enqueue(t.Context(), payload)
+	require.NoError(t, err)
+	assert.False(t, duplicate)
+
+	command := loadInteractiveCommand(t, client, digest[:])
+	assert.Equal(t, &org, command.OrganizationID)
+	assert.Equal(t, new(org.TenantID()), command.TenantID)
+	assert.Equal(t, org.TenantID(), command.ID.TenantID())
+	assert.Equal(t, coredata.SlackbotInteractiveCommandEntityType, command.ID.EntityType())
+	plain, err := ring.Decrypt(t.Context(), org.TenantID(), command.EncryptedPayload)
+	require.NoError(t, err)
+	assert.Equal(t, payload, plain)
+
+	_, err = ring.Decrypt(t.Context(), gid.NewTenantID(), command.EncryptedPayload)
+	assert.Error(t, err)
+}
+
+func TestInteractiveCommandInbox_RejectsUnavailableInstallationBeforeEncryption(t *testing.T) {
+	t.Parallel()
+
+	client, _, org := newQueueTestOrganization(t)
+	teamID := uniqueSlackTeamID(t)
+	payload := interactivePayload(teamID)
+	inbox := NewInteractiveCommandInbox(client, nil)
+	inserted, err := inbox.Enqueue(t.Context(), payload)
+	require.Error(t, err)
+	assert.False(t, inserted)
+
+	insertActiveInstallation(t, client, org, teamID, "B1")
+
+	for _, status := range []coredata.SlackbotInstallationStatus{
+		coredata.SlackbotInstallationStatusDisabled, coredata.SlackbotInstallationStatusActive,
+	} {
+		tenant := org.TenantID()
+		if status == coredata.SlackbotInstallationStatusActive {
+			tenant = gid.NewTenantID()
+		}
+
+		require.NoError(
+			t,
+			client.WithConn(
+				t.Context(),
+				func(ctx context.Context, conn pg.Querier) error {
+					_, err := conn.Exec(ctx, `UPDATE slackbot_installations SET status = $1, tenant_id = $2 WHERE team_id = $3`, status, tenant, teamID)
+					return err
+				},
+			),
+		)
+		inserted, err = inbox.Enqueue(t.Context(), payload)
+		require.Error(t, err)
+		assert.False(t, inserted)
+	}
+}
+
+func TestInteractiveCommandInbox_RechecksInstallationAfterEncryption(t *testing.T) {
+	t.Parallel()
+
+	client, _, org := newQueueTestOrganization(t)
+	teamID := uniqueSlackTeamID(t)
+	insertActiveInstallation(t, client, org, teamID, "B1")
+
+	key := interactiveEncryptionHook{
+		Backend: testEncryptionKey(),
+		beforeEncrypt: func() {
+			insertActiveInstallation(t, client, org, uniqueSlackTeamID(t), "B2")
+		},
+	}
+	inbox := NewInteractiveCommandInbox(client, key)
+	inserted, err := inbox.Enqueue(t.Context(), interactivePayload(teamID))
+	require.Error(t, err)
+	assert.False(t, inserted)
+}
+
+func TestInteractiveCommandInbox_DoesNotRequeueForNewOwner(t *testing.T) {
+	t.Parallel()
+
+	client, _, org := newQueueTestOrganization(t)
+	_, _, other := newQueueTestOrganizationInTenant(t, org.TenantID())
+	teamID := uniqueSlackTeamID(t)
+	insertActiveInstallation(t, client, org, teamID, "B1")
+	payload := interactivePayload(teamID)
+	digest := sha256.Sum256(payload)
+	inbox := NewInteractiveCommandInbox(client, testEncryptionKey())
+	inserted, err := inbox.Enqueue(t.Context(), payload)
+	require.NoError(t, err)
+	require.True(t, inserted)
+	require.NoError(
+		t,
+		client.WithConn(
+			t.Context(),
+			func(ctx context.Context, conn pg.Querier) error {
+				_, err := conn.Exec(ctx, `UPDATE slackbot_interactive_commands SET dead_lettered_at = NOW() WHERE request_digest = $1`, digest[:])
+				return err
+			},
+		),
+	)
+	insertActiveInstallation(t, client, org, uniqueSlackTeamID(t), "B1")
+	insertActiveInstallation(t, client, other, teamID, "B2")
+	requeued, err := inbox.Enqueue(t.Context(), payload)
+	require.NoError(t, err)
+	assert.False(t, requeued)
+	command := loadInteractiveCommand(t, client, digest[:])
+	assert.Equal(t, &org, command.OrganizationID)
+	assert.NotNil(t, command.DeadLetteredAt)
+}
 
 func TestInteractiveCommandInbox_RequeuesDeadLetteredDigest(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
 
-	client := test.PGClient(t)
-	if !interactiveCommandsAvailable(t, client) {
-		t.Skip("slackbot_interactive_commands is unavailable in the test database")
-	}
-
-	key := cipher.EncryptionKey{1, 2, 3}
-	inbox := slackchannel.NewInteractiveCommandInbox(client, key)
-	payload := uniqueInteractivePayload(t)
+	client, _, org := newQueueTestOrganization(t)
+	teamID := uniqueSlackTeamID(t)
+	insertActiveInstallation(t, client, org, teamID, "B1")
+	inbox := NewInteractiveCommandInbox(client, testEncryptionKey())
+	payload := interactivePayload(teamID)
 	digest := sha256.Sum256(payload)
-
-	t.Cleanup(func() { deleteInteractiveCommand(t, client, digest[:]) })
 
 	inserted, err := inbox.Enqueue(ctx, payload)
 	require.NoError(t, err)
@@ -99,17 +223,12 @@ func TestInteractiveCommandInbox_DoesNotResetProcessedDigest(t *testing.T) {
 
 	ctx := context.Background()
 
-	client := test.PGClient(t)
-	if !interactiveCommandsAvailable(t, client) {
-		t.Skip("slackbot_interactive_commands is unavailable in the test database")
-	}
-
-	key := cipher.EncryptionKey{1, 2, 3}
-	inbox := slackchannel.NewInteractiveCommandInbox(client, key)
-	payload := uniqueInteractivePayload(t)
+	client, _, org := newQueueTestOrganization(t)
+	teamID := uniqueSlackTeamID(t)
+	insertActiveInstallation(t, client, org, teamID, "B1")
+	inbox := NewInteractiveCommandInbox(client, testEncryptionKey())
+	payload := interactivePayload(teamID)
 	digest := sha256.Sum256(payload)
-
-	t.Cleanup(func() { deleteInteractiveCommand(t, client, digest[:]) })
 
 	inserted, err := inbox.Enqueue(ctx, payload)
 	require.NoError(t, err)
@@ -148,14 +267,8 @@ func TestInteractiveCommandInbox_DoesNotResetProcessedDigest(t *testing.T) {
 	assert.Nil(t, command.DeadLetteredAt)
 }
 
-func uniqueInteractivePayload(t *testing.T) []byte {
-	t.Helper()
-
-	return fmt.Appendf(
-		nil,
-		`{"team":{"id":"T-%s"},"user":{"id":"U1"}}`,
-		gid.New(gid.NilTenant, coredata.SlackbotInteractiveCommandEntityType),
-	)
+func interactivePayload(teamID string) []byte {
+	return fmt.Appendf(nil, `{"team":{"id":%q},"user":{"id":"U1","team_id":"T-actor"}}`, teamID)
 }
 
 func loadInteractiveCommand(
@@ -178,36 +291,4 @@ func loadInteractiveCommand(
 	)
 
 	return command
-}
-
-func deleteInteractiveCommand(t *testing.T, client *pg.Client, digest []byte) {
-	t.Helper()
-
-	_ = client.WithConn(
-		context.Background(),
-		func(ctx context.Context, conn pg.Querier) error {
-			_, err := conn.Exec(
-				ctx,
-				`DELETE FROM slackbot_interactive_commands WHERE request_digest = $1`,
-				digest,
-			)
-
-			return err
-		},
-	)
-}
-
-func interactiveCommandsAvailable(t *testing.T, client *pg.Client) bool {
-	t.Helper()
-
-	err := client.WithConn(
-		context.Background(),
-		func(ctx context.Context, conn pg.Querier) error {
-			var command coredata.SlackbotInteractiveCommand
-
-			return command.LoadByRequestDigest(ctx, conn, []byte("missing"))
-		},
-	)
-
-	return err == nil || errors.Is(err, coredata.ErrResourceNotFound)
 }

@@ -66,7 +66,7 @@ type (
 
 	InstallationService struct {
 		pg            *pg.Client
-		encryptionKey cipher.EncryptionKey
+		encryptionKey cipher.Backend
 		cfg           InstallationConfig
 		httpClient    *http.Client
 		logger        *log.Logger
@@ -126,7 +126,7 @@ func (s *InstallationService) SigningSecret() string {
 
 func NewInstallationService(
 	pgClient *pg.Client,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	cfg InstallationConfig,
 	logger *log.Logger,
 ) *InstallationService {

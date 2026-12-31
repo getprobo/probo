@@ -50,7 +50,7 @@ type (
 	WebhookSubscriptions []*WebhookSubscription
 )
 
-func (w *WebhookSubscription) GenerateSigningSecret(encryptionKey cipher.EncryptionKey) (string, error) {
+func (w *WebhookSubscription) GenerateSigningSecret(ctx context.Context, scope Scoper, encryptionKey cipher.Backend) (string, error) {
 	hexSecret, err := rand.HexString(32)
 	if err != nil {
 		return "", fmt.Errorf("cannot generate signing secret: %w", err)
@@ -58,7 +58,7 @@ func (w *WebhookSubscription) GenerateSigningSecret(encryptionKey cipher.Encrypt
 
 	signingSecret := "whsec_" + hexSecret
 
-	encrypted, err := cipher.Encrypt([]byte(signingSecret), encryptionKey)
+	encrypted, err := encryptionKey.Encrypt(ctx, scope.GetTenantID(), []byte(signingSecret))
 	if err != nil {
 		return "", fmt.Errorf("cannot encrypt signing secret: %w", err)
 	}
@@ -68,15 +68,16 @@ func (w *WebhookSubscription) GenerateSigningSecret(encryptionKey cipher.Encrypt
 	return signingSecret, nil
 }
 
-func (w *WebhookSubscription) DecryptSigningSecret(encryptionKey cipher.EncryptionKey) (string, error) {
+func (w *WebhookSubscription) DecryptSigningSecret(ctx context.Context, scope Scoper, encryptionKey cipher.Backend) (string, error) {
 	if len(w.EncryptedSigningSecret) == 0 {
 		return "", fmt.Errorf("no encrypted signing secret")
 	}
 
-	plaintext, err := cipher.Decrypt(w.EncryptedSigningSecret, encryptionKey)
+	plaintext, err := encryptionKey.Decrypt(ctx, scope.GetTenantID(), w.EncryptedSigningSecret)
 	if err != nil {
 		return "", fmt.Errorf("cannot decrypt signing secret: %w", err)
 	}
+	defer clear(plaintext)
 
 	return string(plaintext), nil
 }
@@ -136,6 +137,27 @@ func (w *WebhookSubscription) LoadByID(
 	scope Scoper,
 	webhookSubscriptionID gid.GID,
 ) error {
+	return w.loadByID(ctx, conn, scope, webhookSubscriptionID, nil)
+}
+
+// LoadForEvent also verifies the owner of the globally claimed event. Its GID
+// alone cannot establish which tenant's signing secret to use.
+func (w *WebhookSubscription) LoadForEvent(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	event *WebhookEvent,
+) error {
+	return w.loadByID(ctx, conn, scope, event.WebhookSubscriptionID, &event.ID)
+}
+
+func (w *WebhookSubscription) loadByID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	webhookSubscriptionID gid.GID,
+	eventID *gid.GID,
+) error {
 	q := `
 SELECT
     id,
@@ -150,12 +172,26 @@ FROM
 WHERE
     %s
     AND id = @webhook_subscription_id
+    AND EXISTS (
+        SELECT 1 FROM organizations o
+        WHERE o.id = webhook_subscriptions.organization_id
+          AND o.tenant_id = webhook_subscriptions.tenant_id
+    )
+    AND (@event_id::text IS NULL OR EXISTS (
+        SELECT 1 FROM webhook_events e
+        WHERE e.id = @event_id
+          AND e.tenant_id = webhook_subscriptions.tenant_id
+          AND e.webhook_subscription_id = webhook_subscriptions.id
+    ))
 LIMIT 1;
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	args := pgx.StrictNamedArgs{"webhook_subscription_id": webhookSubscriptionID}
+	args := pgx.StrictNamedArgs{
+		"webhook_subscription_id": webhookSubscriptionID,
+		"event_id":                eventID,
+	}
 	maps.Copy(args, scope.SQLArguments())
 
 	rows, err := conn.Query(ctx, q, args)

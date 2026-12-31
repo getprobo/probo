@@ -51,7 +51,7 @@ type (
 		pg             *pg.Client
 		logger         *log.Logger
 		httpClient     *http.Client
-		encryptionKey  cipher.EncryptionKey
+		encryptionKey  cipher.Backend
 		host           string
 		cache          sync.Map
 		cacheMu        sync.Mutex
@@ -78,7 +78,7 @@ type (
 		RetryBase      time.Duration
 		RetryMax       time.Duration
 		MaxConcurrency int
-		EncryptionKey  cipher.EncryptionKey
+		EncryptionKey  cipher.Backend
 		Host           string
 	}
 
@@ -90,6 +90,7 @@ type (
 
 	webhookDeliveryError struct {
 		message    string
+		cause      error
 		transient  bool
 		retryAfter *time.Duration
 	}
@@ -111,6 +112,10 @@ var (
 
 func (e *webhookDeliveryError) Error() string {
 	return e.message
+}
+
+func (e *webhookDeliveryError) Unwrap() error {
+	return e.cause
 }
 
 func NewWebhookWorker(
@@ -205,7 +210,7 @@ func (h *webhookHandler) Claim(ctx context.Context) (webhookTask, error) {
 				return fmt.Errorf("cannot load webhook data: %w", err)
 			}
 
-			if err := task.subscription.LoadByID(ctx, tx, scope, task.event.WebhookSubscriptionID); err != nil {
+			if err := task.subscription.LoadForEvent(ctx, tx, scope, &task.event); err != nil {
 				return fmt.Errorf("cannot load webhook subscription: %w", err)
 			}
 
@@ -361,12 +366,13 @@ func (h *webhookHandler) deliver(
 	ctx context.Context,
 	task *webhookTask,
 ) (json.RawMessage, *webhookDeliveryError) {
-	signingSecret, err := h.getSigningSecret(
-		task.subscription.ID.String(),
-		task.subscription.EncryptedSigningSecret,
-	)
+	signingSecret, err := h.getSigningSecret(ctx, task)
 	if err != nil {
-		return nil, &webhookDeliveryError{message: "cannot decrypt webhook signing secret"}
+		return nil, &webhookDeliveryError{
+			message:   "cannot decrypt webhook signing secret",
+			cause:     err,
+			transient: true,
+		}
 	}
 
 	return h.doHTTPCall(
@@ -416,34 +422,35 @@ func (h *webhookHandler) refreshSecretCache() {
 		return
 	}
 
-	h.cache = sync.Map{}
+	h.cache.Clear()
 	h.cacheCreatedAt = h.now()
 }
 
-func (h *webhookHandler) getSigningSecret(
-	webhookSubscriptionID string,
-	encryptedSigningSecret []byte,
-) (string, error) {
-	h.cacheMu.Lock()
-	defer h.cacheMu.Unlock()
+func (h *webhookHandler) getSigningSecret(ctx context.Context, task *webhookTask) (string, error) {
+	sub := &task.subscription
+	if task.event.WebhookSubscriptionID != sub.ID || task.event.WebhookDataID != task.webhookData.ID ||
+		task.webhookData.OrganizationID != sub.OrganizationID {
+		return "", fmt.Errorf("inconsistent webhook delivery ownership")
+	}
 
-	if cached, ok := h.cache.Load(webhookSubscriptionID); ok {
+	scope := coredata.NewScopeFromObjectID(task.event.ID)
+
+	if cached, ok := h.cache.Load(sub.ID); ok {
 		entry := cached.(*cachedSecret)
-		if bytes.Equal(entry.encryptedSecret, encryptedSigningSecret) {
+		if bytes.Equal(entry.encryptedSecret, sub.EncryptedSigningSecret) {
 			return entry.plaintext, nil
 		}
 	}
 
-	plaintext, err := cipher.Decrypt(encryptedSigningSecret, h.encryptionKey)
+	signingSecret, err := sub.DecryptSigningSecret(ctx, scope, h.encryptionKey)
 	if err != nil {
-		return "", fmt.Errorf("cannot decrypt signing secret: %w", err)
+		return "", err
 	}
 
-	signingSecret := string(plaintext)
 	h.cache.Store(
-		webhookSubscriptionID,
+		sub.ID,
 		&cachedSecret{
-			encryptedSecret: encryptedSigningSecret,
+			encryptedSecret: bytes.Clone(sub.EncryptedSigningSecret),
 			plaintext:       signingSecret,
 		},
 	)

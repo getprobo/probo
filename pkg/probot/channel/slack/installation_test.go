@@ -353,57 +353,10 @@ func TestInstallationUninstall_RemovesIdentityBindings(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	pgClient := test.PGClient(t)
-	tenantID := gid.NewTenantID()
-	scope := coredata.NewScope(tenantID, gid.Nil)
-	organization := coredata.Organization{
-		ID:        gid.New(tenantID, coredata.OrganizationEntityType),
-		TenantID:  tenantID,
-		Name:      "Slack uninstall binding test",
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
-	}
-	teamID := fmt.Sprintf("T-uninst-%s", organization.ID)
-	otherTeamID := fmt.Sprintf("T-keep-%s", organization.ID)
-	encryptionKey := cipher.EncryptionKey{1, 2, 3}
-
-	require.NoError(
-		t,
-		pgClient.WithTx(
-			ctx,
-			func(ctx context.Context, tx pg.Tx) error {
-				if err := organization.Insert(ctx, tx); err != nil {
-					return err
-				}
-
-				installation := coredata.NewSlackbotInstallation(
-					scope,
-					organization.ID,
-				)
-				installation.TeamID = teamID
-				installation.BotUserID = "B-bot"
-				installation.Status = coredata.SlackbotInstallationStatusDisabled
-				installation.Scopes = []string{"chat:write"}
-				_, err := installation.Upsert(
-					ctx,
-					tx,
-					scope,
-					encryptionKey,
-					coredata.SlackbotInstallationCredentials{AccessToken: "x"},
-				)
-
-				return err
-			},
-		),
-	)
-	t.Cleanup(func() {
-		_ = pgClient.WithTx(
-			context.Background(),
-			func(ctx context.Context, tx pg.Tx) error {
-				return organization.Delete(ctx, tx, organization.ID)
-			},
-		)
-	})
+	pgClient, organizationID, teamID := bindPromptDatabase(t)
+	_, otherOrganizationID, otherTeamID := bindPromptDatabase(t)
+	scope := coredata.NewScopeFromObjectID(organizationID)
+	encryptionKey := testEncryptionKey()
 
 	baseURL, err := baseurl.Parse("https://console.example.com")
 	require.NoError(t, err)
@@ -422,7 +375,7 @@ func TestInstallationUninstall_RemovesIdentityBindings(t *testing.T) {
 		ExternalTenantID: otherTeamID,
 		ExternalUserID:   "U-keep",
 	}
-	token := issueUninstallBindToken(t, ctx, bindings, subject, organization.ID)
+	token := issueUninstallBindToken(t, ctx, bindings, subject, organizationID)
 	_, err = bindings.Confirm(ctx, identityID, token)
 	require.NoError(t, err)
 
@@ -435,14 +388,14 @@ func TestInstallationUninstall_RemovesIdentityBindings(t *testing.T) {
 			ExternalTenantID: teamID,
 			ExternalUserID:   "U-pending",
 		},
-		organization.ID,
+		organizationID,
 	)
 	otherToken := issueUninstallBindToken(
 		t,
 		ctx,
 		bindings,
 		otherSubject,
-		organization.ID,
+		otherOrganizationID,
 	)
 	otherBinding, err := bindings.Confirm(ctx, otherIdentityID, otherToken)
 	require.NoError(t, err)
@@ -473,9 +426,10 @@ func TestInstallationUninstall_RemovesIdentityBindings(t *testing.T) {
 		InstallationConfig{},
 		log.NewLogger(),
 	)
-	require.NoError(t, service.Uninstall(ctx, scope, organization.ID))
+	require.NoError(t, service.DisableByTeamID(ctx, teamID, nil, []string{"UBOT"}))
+	require.NoError(t, service.Uninstall(ctx, scope, organizationID))
 
-	_, err = service.GetByOrganizationID(ctx, scope, organization.ID)
+	_, err = service.GetByOrganizationID(ctx, scope, organizationID)
 	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
 
 	_, err = bindings.Lookup(ctx, subject)
@@ -489,28 +443,8 @@ func TestInstallationUninstall_RemovesIdentityBindings(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, otherBinding.ID, loaded.ID)
 
-	var removed coredata.SlackbotBindCallback
-
-	err = pgClient.WithConn(
-		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			return removed.LoadByTeamAndUser(ctx, conn, teamID, "U-uninst")
-		},
-	)
-	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
-
-	var kept coredata.SlackbotBindCallback
-
-	require.NoError(
-		t,
-		pgClient.WithConn(
-			ctx,
-			func(ctx context.Context, conn pg.Querier) error {
-				return kept.LoadByTeamAndUser(ctx, conn, otherTeamID, "U-keep")
-			},
-		),
-	)
-	assert.Equal(t, otherTeamID, kept.TeamID)
+	assert.Nil(t, readBindCallback(t, pgClient, teamID, "U-uninst"))
+	assert.NotNil(t, readBindCallback(t, pgClient, otherTeamID, "U-keep"))
 }
 
 func TestInstallationUninstall_IgnoresReplacedInstallation(t *testing.T) {

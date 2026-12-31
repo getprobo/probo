@@ -87,7 +87,7 @@ type (
 	pollOrderHandler struct {
 		provisionCore
 
-		encryptionKey cipher.EncryptionKey
+		encryptionKey cipher.Backend
 	}
 
 	provisioningOutcome struct {
@@ -138,7 +138,7 @@ func NewBeginChallengeWorker(
 func NewPollOrderWorker(
 	pgClient *pg.Client,
 	acmeService *ACMEService,
-	encryptionKey cipher.EncryptionKey,
+	encryptionKey cipher.Backend,
 	logger *log.Logger,
 	opts ...worker.Option,
 ) *worker.Worker[coredata.Certificate] {
@@ -177,7 +177,7 @@ func (h *beginChallengeHandler) Claim(ctx context.Context) (coredata.Certificate
 			now := time.Now()
 			certificate.SSLLastAttemptAt = &now
 
-			if err := certificate.Update(ctx, tx, coredata.NewNoScope()); err != nil {
+			if err := certificate.Update(ctx, tx, coredata.NewScopeFromObjectID(certificate.ID)); err != nil {
 				return fmt.Errorf("cannot stamp certificate claim: %w", err)
 			}
 
@@ -304,8 +304,10 @@ func (h *beginChallengeHandler) persistChallenge(
 		func(ctx context.Context, tx pg.Tx) error {
 			persisted = false
 
+			scope := coredata.NewScopeFromObjectID(certificate.ID)
+
 			row := &coredata.Certificate{}
-			if err := row.LoadByIDForUpdate(ctx, tx, coredata.NewNoScope(), certificate.ID); err != nil {
+			if err := row.LoadByIDForUpdate(ctx, tx, scope, certificate.ID); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					return nil
 				}
@@ -325,7 +327,7 @@ func (h *beginChallengeHandler) persistChallenge(
 			row.Status = coredata.CertificateStatusProvisioning
 			row.ProvisioningError = nil
 
-			if err := row.Update(ctx, tx, coredata.NewNoScope()); err != nil {
+			if err := row.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot update certificate with challenge: %w", err)
 			}
 
@@ -424,7 +426,7 @@ func (h *pollOrderHandler) Claim(ctx context.Context) (coredata.Certificate, err
 			now := time.Now()
 			certificate.SSLLastAttemptAt = &now
 
-			if err := certificate.Update(ctx, tx, coredata.NewNoScope()); err != nil {
+			if err := certificate.Update(ctx, tx, coredata.NewScopeFromObjectID(certificate.ID)); err != nil {
 				return fmt.Errorf("cannot stamp certificate claim: %w", err)
 			}
 
@@ -558,8 +560,10 @@ func (h *pollOrderHandler) abandonRecoveredValidOrder(
 	return h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			scope := coredata.NewScopeFromObjectID(certificate.ID)
+
 			row := &coredata.Certificate{}
-			if err := row.LoadByIDForUpdate(ctx, tx, coredata.NewNoScope(), certificate.ID); err != nil {
+			if err := row.LoadByIDForUpdate(ctx, tx, scope, certificate.ID); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					return nil
 				}
@@ -578,7 +582,7 @@ func (h *pollOrderHandler) abandonRecoveredValidOrder(
 			row.ProvisioningError = nil
 			row.Status = coredata.CertificateStatusPending
 
-			if err := row.Update(ctx, tx, coredata.NewNoScope()); err != nil {
+			if err := row.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot reset certificate after abandoning valid order: %w", err)
 			}
 
@@ -627,8 +631,10 @@ func (h *pollOrderHandler) issueCertificate(
 	return h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			scope := coredata.NewScopeFromObjectID(certificate.ID)
+
 			row := &coredata.Certificate{}
-			if err := row.LoadByIDForUpdate(ctx, tx, coredata.NewNoScope(), certificate.ID); err != nil {
+			if err := row.LoadByIDForUpdate(ctx, tx, scope, certificate.ID); err != nil {
 				return fmt.Errorf("cannot load certificate %q: %w", certificate.ID, err)
 			}
 
@@ -643,7 +649,7 @@ func (h *pollOrderHandler) issueCertificate(
 			row.ProvisioningError = nil
 			row.SSLCertificatePEM = cert.CertPEM
 
-			if err := row.EncryptPrivateKey(cert.KeyPEM, h.encryptionKey); err != nil {
+			if err := row.EncryptPrivateKey(ctx, scope, cert.KeyPEM, h.encryptionKey); err != nil {
 				return fmt.Errorf("cannot encrypt private key: %w", err)
 			}
 
@@ -658,27 +664,8 @@ func (h *pollOrderHandler) issueCertificate(
 			row.HTTPChallengeURL = nil
 			row.HTTPOrderURL = nil
 
-			if err := row.Update(ctx, tx, coredata.NewNoScope()); err != nil {
+			if err := row.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot update certificate: %w", err)
-			}
-
-			cache := &coredata.CachedCertificate{
-				Domain:           row.Hostname,
-				CertificatePEM:   string(cert.CertPEM),
-				PrivateKeyPEM:    string(cert.KeyPEM),
-				CertificateChain: &chainStr,
-				ExpiresAt:        cert.ExpiresAt,
-				CachedAt:         time.Now(),
-				CertificateID:    row.ID,
-			}
-
-			if err := cache.Upsert(ctx, tx); err != nil {
-				h.logger.ErrorCtx(
-					ctx,
-					"cannot update certificate cache",
-					log.String("hostname", row.Hostname),
-					log.Error(err),
-				)
 			}
 
 			return nil
@@ -696,8 +683,10 @@ func (h *provisionCore) scheduleNextPoll(ctx context.Context, certificateID gid.
 	return h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			scope := coredata.NewScopeFromObjectID(certificateID)
+
 			row := &coredata.Certificate{}
-			if err := row.LoadByIDForUpdate(ctx, tx, coredata.NewNoScope(), certificateID); err != nil {
+			if err := row.LoadByIDForUpdate(ctx, tx, scope, certificateID); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					return nil
 				}
@@ -712,7 +701,7 @@ func (h *provisionCore) scheduleNextPoll(ctx context.Context, certificateID gid.
 			attemptAt := nextPollAttemptAt(time.Now())
 			row.SSLLastAttemptAt = &attemptAt
 
-			if err := row.Update(ctx, tx, coredata.NewNoScope()); err != nil {
+			if err := row.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot schedule certificate poll: %w", err)
 			}
 
@@ -734,8 +723,10 @@ func (h *provisionCore) persistFailure(
 	return h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			scope := coredata.NewScopeFromObjectID(certificateID)
+
 			row := &coredata.Certificate{}
-			if err := row.LoadByIDForUpdateSkipLocked(ctx, tx, coredata.NewNoScope(), certificateID); err != nil {
+			if err := row.LoadByIDForUpdateSkipLocked(ctx, tx, scope, certificateID); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					return nil
 				}
@@ -766,7 +757,7 @@ func (h *provisionCore) persistFailure(
 				row.HTTPOrderURL = nil
 			}
 
-			if err := row.Update(ctx, tx, coredata.NewNoScope()); err != nil {
+			if err := row.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot update certificate with provisioning error: %w", err)
 			}
 
@@ -985,8 +976,10 @@ func (h *pollOrderHandler) resetStaleCertificate(
 	tx pg.Tx,
 	certificate *coredata.Certificate,
 ) error {
+	scope := coredata.NewScopeFromObjectID(certificate.ID)
+
 	fullCertificate := &coredata.Certificate{}
-	if err := fullCertificate.LoadByIDForUpdateSkipLocked(ctx, tx, coredata.NewNoScope(), certificate.ID); err != nil {
+	if err := fullCertificate.LoadByIDForUpdateSkipLocked(ctx, tx, scope, certificate.ID); err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil
 		}
@@ -1023,7 +1016,7 @@ func (h *pollOrderHandler) resetStaleCertificate(
 		fullCertificate.SSLLastAttemptAt = nil
 	}
 
-	if err := fullCertificate.Update(ctx, tx, coredata.NewNoScope()); err != nil {
+	if err := fullCertificate.Update(ctx, tx, scope); err != nil {
 		return fmt.Errorf("cannot update stale certificate: %w", err)
 	}
 

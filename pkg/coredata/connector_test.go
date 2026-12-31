@@ -35,6 +35,70 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
+func TestConnector_ConnectionBoundToTenant(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := test.PGClient(t)
+	scope, org := seedConnectorOrg(t, ctx, db)
+	otherScope := coredata.NewScope(gid.NewTenantID(), gid.Nil)
+	ring, err := cipher.NewKeyring(map[string]cipher.Backend{"v2": cipher.EncryptionKey{1}}, "v2")
+	require.NoError(t, err)
+
+	now := time.Now()
+	c := coredata.Connector{
+		ID:             gid.New(scope.GetTenantID(), coredata.ConnectorEntityType),
+		OrganizationID: org,
+		Provider:       coredata.ConnectorProviderAsana,
+		Protocol:       coredata.ConnectorProtocolOAuth2,
+		Connection:     &connectorprotocol.OAuth2Connection{AccessToken: "token"},
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+
+	require.NoError(t, db.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		if err := c.Insert(ctx, tx, scope, ring); err != nil {
+			return err
+		}
+
+		var loaded coredata.Connector
+		if err := loaded.LoadByID(ctx, tx, scope, c.ID, ring); err != nil {
+			return err
+		}
+
+		assert.Equal(t, c.Connection, loaded.Connection)
+
+		// A different connector in this tenant can receive the ciphertext.
+		loaded.ID = gid.New(scope.GetTenantID(), coredata.ConnectorEntityType)
+		loaded.Connection = nil
+
+		if err := loaded.DecryptConnection(ctx, scope, ring); err != nil {
+			return err
+		}
+
+		assert.Equal(t, c.Connection, loaded.Connection)
+
+		loaded.ID = gid.New(otherScope.GetTenantID(), coredata.ConnectorEntityType)
+		loaded.OrganizationID = gid.New(otherScope.GetTenantID(), coredata.OrganizationEntityType)
+		loaded.Connection = nil
+		assert.Error(t, loaded.DecryptConnection(ctx, otherScope, ring))
+		assert.Nil(t, loaded.Connection)
+
+		_, err := tx.Exec(ctx, `UPDATE connectors SET tenant_id = $1 WHERE id = $2`, otherScope.GetTenantID(), c.ID)
+		if err != nil {
+			return err
+		}
+
+		var invalid coredata.Connector
+		assert.ErrorIs(t, invalid.LoadByID(ctx, tx, scope, c.ID, ring), coredata.ErrResourceNotFound)
+		assert.Error(t, invalid.LoadByID(ctx, tx, otherScope, c.ID, ring))
+		assert.ErrorIs(t, c.Update(ctx, tx, scope, ring), coredata.ErrResourceNotFound)
+		assert.ErrorIs(t, c.UpdateConnection(ctx, tx, scope, ring), coredata.ErrResourceNotFound)
+
+		return c.Delete(ctx, tx, otherScope)
+	}))
+}
+
 func TestConnector_UpdateConnection(t *testing.T) {
 	t.Parallel()
 

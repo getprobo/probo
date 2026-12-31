@@ -68,7 +68,7 @@ type (
 	ServiceConfig struct {
 		TracerProvider    trace.TracerProvider
 		Registerer        prometheus.Registerer
-		EncryptionKey     cipher.EncryptionKey
+		EncryptionKey     cipher.Backend
 		ConnectorRegistry *connectorprotocol.Registry
 		BridgeRunner      BridgeRunnerConfig
 		FileManager       *filemanager.Service

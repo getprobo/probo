@@ -22,6 +22,7 @@ package slack
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"testing"
 	"time"
@@ -65,11 +66,11 @@ type (
 	}
 )
 
-func (f fakeInteractiveInstallationResolver) ClientByTeamID(
+func (f fakeInteractiveInstallationResolver) GetByTeamID(
 	context.Context,
 	string,
-) (*Client, *coredata.SlackbotInstallation, error) {
-	return nil, f.installation, f.err
+) (*coredata.SlackbotInstallation, error) {
+	return f.installation, f.err
 }
 
 func (f fakeInteractiveBindingGate) Lookup(
@@ -139,6 +140,101 @@ func (r *recordingActionCapability) HandleAction(
 	return probot.ActionResult{Message: "ok"}, nil
 }
 
+func TestDispatch_RetriesDecryptionFailure(t *testing.T) {
+	t.Parallel()
+
+	command, _ := encryptedInteractiveCommand(t)
+	h := interactiveCommandHandler{encryptionKey: cipher.EncryptionKey{4}}
+
+	err := h.dispatch(t.Context(), &command)
+	require.ErrorContains(t, err, "cannot decrypt command payload")
+	assert.False(t, isPermanent(err))
+}
+
+func TestDispatch_RejectsInvalidScopeBeforeDecryption(t *testing.T) {
+	t.Parallel()
+
+	valid, _ := encryptedInteractiveCommand(t)
+
+	tenant := *valid.TenantID
+	for _, mutate := range []func(*coredata.SlackbotInteractiveCommand){
+		func(c *coredata.SlackbotInteractiveCommand) { c.TenantID = nil },
+		func(c *coredata.SlackbotInteractiveCommand) { c.OrganizationID = nil },
+		func(c *coredata.SlackbotInteractiveCommand) { c.TenantID = new(gid.NilTenant) },
+		func(c *coredata.SlackbotInteractiveCommand) { c.TenantID = new(gid.NewTenantID()) },
+		func(c *coredata.SlackbotInteractiveCommand) {
+			c.ID = gid.New(gid.NewTenantID(), coredata.SlackbotInteractiveCommandEntityType)
+		},
+		func(c *coredata.SlackbotInteractiveCommand) {
+			c.ID = gid.New(gid.NilTenant, coredata.SlackbotInstallationEntityType)
+		},
+		func(c *coredata.SlackbotInteractiveCommand) {
+			c.OrganizationID = new(gid.New(tenant, coredata.IdentityEntityType))
+		},
+		func(c *coredata.SlackbotInteractiveCommand) {
+			c.ID = gid.New(gid.NilTenant, coredata.SlackbotInteractiveCommandEntityType)
+			c.OrganizationID = new(gid.New(gid.NewTenantID(), coredata.OrganizationEntityType))
+		},
+	} {
+		command := valid
+		mutate(&command)
+
+		h := interactiveCommandHandler{}
+		err := h.dispatch(t.Context(), &command)
+		require.Error(t, err)
+		assert.True(t, isPermanent(err))
+	}
+}
+
+func TestDispatch_RejectsDigestMismatch(t *testing.T) {
+	t.Parallel()
+
+	command, key := encryptedInteractiveCommand(t)
+	command.RequestDigest[0] ^= 1
+	h := interactiveCommandHandler{encryptionKey: key}
+	err := h.dispatch(t.Context(), &command)
+	require.ErrorContains(t, err, "digest")
+	assert.True(t, isPermanent(err))
+}
+
+func TestDispatch_RejectsChangedInstallation(t *testing.T) {
+	t.Parallel()
+
+	command, key := encryptedInteractiveCommand(t)
+
+	original := *command.OrganizationID
+	for _, mutate := range []func(*coredata.SlackbotInstallation){
+		func(i *coredata.SlackbotInstallation) { i.TeamID = "T-other" },
+		func(i *coredata.SlackbotInstallation) { i.Status = coredata.SlackbotInstallationStatusDisabled },
+		func(i *coredata.SlackbotInstallation) { i.TenantID = gid.NewTenantID() },
+		func(i *coredata.SlackbotInstallation) {
+			i.OrganizationID = gid.New(i.TenantID, coredata.OrganizationEntityType)
+		},
+		func(i *coredata.SlackbotInstallation) {
+			i.ID = gid.New(gid.NewTenantID(), coredata.SlackbotInstallationEntityType)
+		},
+		func(i *coredata.SlackbotInstallation) { i.ID = gid.New(i.TenantID, coredata.IdentityEntityType) },
+	} {
+		installation := interactiveInstallation(original)
+		mutate(installation)
+
+		replies := &recordingReplyPoster{}
+		h := interactiveCommandHandler{
+			encryptionKey: key,
+			installations: fakeInteractiveInstallationResolver{installation: installation},
+			bindings:      fakeInteractiveBindingGate{err: coredata.ErrResourceNotFound},
+			messages:      fakeInteractiveMessageResolver{},
+			capabilities:  probot.NewCapabilityRegistry(),
+			replies:       replies,
+		}
+		err := h.dispatch(t.Context(), &command)
+		require.ErrorContains(t, err, "installation")
+		assert.True(t, isPermanent(err))
+		assert.Equal(t, &original, command.OrganizationID)
+		assert.Empty(t, replies.url)
+	}
+}
+
 func TestInteractiveCommandOutcomeRetriesThenDeadLetters(t *testing.T) {
 	t.Parallel()
 
@@ -161,16 +257,13 @@ func TestInteractiveCommandOutcomeRetriesThenDeadLetters(t *testing.T) {
 func TestInteractiveCommandDeadLettersRevokedBinding(t *testing.T) {
 	t.Parallel()
 
-	tenantID := gid.NewTenantID()
-	organizationID := gid.New(tenantID, coredata.OrganizationEntityType)
 	command, key := encryptedInteractiveCommand(t)
+	organizationID := *command.OrganizationID
 	replies := &recordingReplyPoster{}
 	h := &interactiveCommandHandler{
 		encryptionKey: key,
 		installations: fakeInteractiveInstallationResolver{
-			installation: &coredata.SlackbotInstallation{
-				OrganizationID: organizationID,
-			},
+			installation: interactiveInstallation(organizationID),
 		},
 		bindings:     fakeInteractiveBindingGate{err: coredata.ErrResourceNotFound},
 		messages:     fakeInteractiveMessageResolver{},
@@ -190,9 +283,9 @@ func TestInteractiveCommandDeadLettersRevokedBinding(t *testing.T) {
 func TestInteractiveCommandDeadLettersAuthorizationError(t *testing.T) {
 	t.Parallel()
 
-	tenantID := gid.NewTenantID()
-	organizationID := gid.New(tenantID, coredata.OrganizationEntityType)
 	command, key := encryptedInteractiveCommand(t)
+	organizationID := *command.OrganizationID
+	tenantID := organizationID.TenantID()
 	registry := probot.NewCapabilityRegistry()
 	require.NoError(t, registry.Register(forbiddenActionCapability{}))
 
@@ -200,9 +293,7 @@ func TestInteractiveCommandDeadLettersAuthorizationError(t *testing.T) {
 	h := &interactiveCommandHandler{
 		encryptionKey: key,
 		installations: fakeInteractiveInstallationResolver{
-			installation: &coredata.SlackbotInstallation{
-				OrganizationID: organizationID,
-			},
+			installation: interactiveInstallation(organizationID),
 		},
 		bindings: fakeInteractiveBindingGate{
 			binding: &identitybinding.Binding{
@@ -234,22 +325,30 @@ func TestInteractiveCommandDeadLettersAuthorizationError(t *testing.T) {
 func TestInteractiveCommandDispatchesApproveAllWithoutValue(t *testing.T) {
 	t.Parallel()
 
-	tenantID := gid.NewTenantID()
-	organizationID := gid.New(tenantID, coredata.OrganizationEntityType)
-	command, key := encryptedInteractiveCommandWithPayload(
-		t,
-		`{"team":{"id":"T123"},"user":{"id":"U123"},"response_url":"https://hooks.slack.com/actions/T123/1/abc","container":{"channel_id":"C123","message_ts":"123.456"},"actions":[{"action_id":"compliance_access.approve_all","action_ts":"123.789"}]}`,
+	const raw = `{"team":{"id":"T123"},"user":{"id":"U123"},"response_url":"https://hooks.slack.com/actions/T123/1/abc","container":{"channel_id":"C123","message_ts":"123.456"},"actions":[{"action_id":"compliance_access.approve_all","action_ts":"123.789"}]}`
+
+	command, key := encryptedInteractiveCommandWithPayload(t, raw)
+	organizationID := *command.OrganizationID
+	tenantID := organizationID.TenantID()
+	ring, err := cipher.NewKeyring(map[string]cipher.Backend{"v1": key}, "v1")
+	require.NoError(t, err)
+
+	legacy := command.EncryptedPayload
+	command.EncryptedPayload, err = ring.Encrypt(
+		t.Context(),
+		tenantID,
+		[]byte(raw),
 	)
+	require.NoError(t, err)
+
 	recorder := &recordingActionCapability{}
 	registry := probot.NewCapabilityRegistry()
 	require.NoError(t, registry.Register(recorder))
 
 	h := &interactiveCommandHandler{
-		encryptionKey: key,
+		encryptionKey: ring,
 		installations: fakeInteractiveInstallationResolver{
-			installation: &coredata.SlackbotInstallation{
-				OrganizationID: organizationID,
-			},
+			installation: interactiveInstallation(organizationID),
 		},
 		bindings: fakeInteractiveBindingGate{
 			binding: &identitybinding.Binding{
@@ -273,6 +372,20 @@ func TestInteractiveCommandDispatchesApproveAllWithoutValue(t *testing.T) {
 	require.Len(t, recorder.actions, 1)
 	assert.Equal(t, "compliance_access.approve_all", recorder.actions[0].ID)
 	assert.Empty(t, recorder.actions[0].Value)
+
+	// Older workers assigned the organization after creating an unscoped GID.
+	command.ID = gid.New(gid.NilTenant, coredata.SlackbotInteractiveCommandEntityType)
+	command.EncryptedPayload = legacy
+	require.NoError(t, h.dispatch(t.Context(), &command))
+	require.Len(t, recorder.actions, 2)
+	assert.Equal(t, recorder.actions[0], recorder.actions[1])
+}
+
+func interactiveInstallation(org gid.GID) *coredata.SlackbotInstallation {
+	installation := coredata.NewSlackbotInstallation(coredata.NewScopeFromObjectID(org), org)
+	installation.TeamID = "T123"
+
+	return installation
 }
 
 func encryptedInteractiveCommand(
@@ -292,12 +405,12 @@ func encryptedInteractiveCommandWithPayload(
 ) (coredata.SlackbotInteractiveCommand, cipher.EncryptionKey) {
 	t.Helper()
 
-	key := cipher.EncryptionKey{1, 2, 3}
+	org := gid.New(gid.NewTenantID(), coredata.OrganizationEntityType)
+	key := testEncryptionKey()
 	encrypted, err := cipher.Encrypt([]byte(raw), key)
 	require.NoError(t, err)
 
-	return coredata.SlackbotInteractiveCommand{
-		EncryptedPayload: encrypted,
-		RequestDigest:    []byte("digest"),
-	}, key
+	digest := sha256.Sum256([]byte(raw))
+
+	return *coredata.NewSlackbotInteractiveCommand(coredata.NewScopeFromObjectID(org), org, digest[:], encrypted), key
 }

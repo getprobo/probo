@@ -51,12 +51,15 @@ func TestSlackInteractiveAcknowledgesAfterDurableInsert(t *testing.T) {
 
 	inbox := newInteractiveInbox(t)
 	rawPayload := uniqueInteractivePayload(t)
+	org := installInteractiveWorkspace(t, rawPayload)
 	response := performSlackAction(t, inbox, boundInteractiveSlackbot(t), rawPayload)
 
 	assert.Equal(t, http.StatusOK, response.Code)
 	assert.JSONEq(t, `{"success":true}`, response.Body.String())
 
 	command := loadInteractiveCommand(t, inbox, rawPayload)
+	assert.Equal(t, &org, command.OrganizationID)
+	assert.Equal(t, new(org.TenantID()), command.TenantID)
 	assert.Nil(t, command.ProcessedAt)
 	assert.Nil(t, command.DeadLetteredAt)
 }
@@ -66,6 +69,7 @@ func TestSlackInteractiveAcknowledgesDuplicate(t *testing.T) {
 
 	inbox := newInteractiveInbox(t)
 	rawPayload := uniqueInteractivePayload(t)
+	installInteractiveWorkspace(t, rawPayload)
 	slackbot := boundInteractiveSlackbot(t)
 	first := performSlackAction(t, inbox, slackbot, rawPayload)
 	second := performSlackAction(t, inbox, slackbot, rawPayload)
@@ -73,6 +77,16 @@ func TestSlackInteractiveAcknowledgesDuplicate(t *testing.T) {
 	assert.Equal(t, http.StatusOK, first.Code)
 	assert.Equal(t, http.StatusOK, second.Code)
 	assert.JSONEq(t, `{"success":true}`, second.Body.String())
+}
+
+func TestSlackInteractiveRejectsMissingInstallation(t *testing.T) {
+	t.Parallel()
+
+	inbox := newInteractiveInbox(t)
+	rawPayload := uniqueInteractivePayload(t)
+	response := performSlackAction(t, inbox, boundInteractiveSlackbot(t), rawPayload)
+	assert.Equal(t, http.StatusServiceUnavailable, response.Code)
+	assertNoInteractiveCommand(t, rawPayload)
 }
 
 func TestSlackInteractiveRejectsNilSlackbot(t *testing.T) {
@@ -229,6 +243,7 @@ func TestSlackInteractiveEnqueuesBoundActor(t *testing.T) {
 
 	inbox := newInteractiveInbox(t)
 	rawPayload := uniqueInteractivePayload(t)
+	installInteractiveWorkspace(t, rawPayload)
 	slackbot := boundInteractiveSlackbot(t)
 	response := performSlackAction(t, inbox, slackbot, rawPayload)
 
@@ -392,6 +407,61 @@ func newInteractiveInbox(t *testing.T) *slackchannel.InteractiveCommandInbox {
 		client,
 		cipher.EncryptionKey{1, 2, 3},
 	)
+}
+
+func installInteractiveWorkspace(t *testing.T, rawPayload string) gid.GID {
+	t.Helper()
+
+	payload, err := slackchannel.DecodeInteractivePayload([]byte(rawPayload))
+	require.NoError(t, err)
+	client := test.PGClient(t)
+	tenant := gid.NewTenantID()
+	scope := coredata.NewScope(tenant, gid.Nil)
+	org := coredata.Organization{
+		ID:        gid.New(tenant, coredata.OrganizationEntityType),
+		TenantID:  tenant,
+		Name:      payload.Team.ID,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+	installation := coredata.NewSlackbotInstallation(scope, org.ID)
+	installation.TeamID = payload.Team.ID
+	installation.BotUserID = "B1"
+	installation.Scopes = []string{"chat:write"}
+
+	require.NoError(
+		t,
+		client.WithTx(
+			t.Context(),
+			func(ctx context.Context, tx pg.Tx) error {
+				if err := org.Insert(ctx, tx); err != nil {
+					return err
+				}
+
+				_, err := installation.Upsert(
+					ctx,
+					tx,
+					scope,
+					cipher.EncryptionKey{1, 2, 3},
+					coredata.SlackbotInstallationCredentials{AccessToken: "test"},
+				)
+
+				return err
+			},
+		),
+	)
+	t.Cleanup(
+		func() {
+			_ = client.WithTx(
+				context.Background(),
+				func(ctx context.Context, tx pg.Tx) error {
+					return org.Delete(ctx, tx, org.ID)
+				},
+			)
+		},
+	)
+
+	return org.ID
 }
 
 func uniqueInteractivePayload(t *testing.T) string {

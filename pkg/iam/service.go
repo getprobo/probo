@@ -97,7 +97,7 @@ type (
 		BaseURL                        *baseurl.BaseURL
 		CompliancePortalBaseDomain     string
 		CertManager                    *certmanager.Service
-		EncryptionKey                  cipher.EncryptionKey
+		EncryptionKey                  cipher.Backend
 		Certificate                    *x509.Certificate
 		PrivateKey                     *rsa.PrivateKey
 		Logger                         *log.Logger
@@ -144,7 +144,7 @@ func NewService(
 		return nil, fmt.Errorf("base URL is required")
 	}
 
-	if len(cfg.EncryptionKey) == 0 {
+	if cfg.EncryptionKey == nil {
 		return nil, fmt.Errorf("encryption key is required")
 	}
 
