@@ -18,6 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { languageToLocale } from "@probo/i18n";
+
+import { hasCatalog } from "./backend";
+
 export const SUPPORTED_LANGUAGES = [
   "en-US",
   "fr-FR",
@@ -36,6 +40,9 @@ export const SUPPORTED_LANGUAGES = [
 ] as const;
 
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+
+// The supported languages the app has texts in; the others show English.
+export const TRANSLATED_LANGUAGES = SUPPORTED_LANGUAGES.filter(hasCatalog);
 
 // Maps a two-letter language prefix (lowercased) to its canonical supported
 // tag, e.g. any "de*" browser tag resolves to "de-DE".
@@ -76,9 +83,13 @@ export function matchNavigatorLanguage(): SupportedLanguage | null {
   return null;
 }
 
-// Like matchNavigatorLanguage, but falls back to en-US when nothing matches.
+// The viewer's Identity.locale wins when the app has texts in it. Otherwise like
+// matchNavigatorLanguage, but falls back to en-US when nothing matches.
 // Resolving to a canonical supported tag here means i18next is never asked to
 // load an unsupported locale; fallbackLng only has to cover missing keys.
-export function resolveLanguage(): SupportedLanguage {
-  return matchNavigatorLanguage() ?? "en-US";
+export function resolveLanguage(locale: string | null): SupportedLanguage {
+  const chosen = TRANSLATED_LANGUAGES
+    .find(language => languageToLocale(language) === locale);
+
+  return chosen ?? matchNavigatorLanguage() ?? "en-US";
 }

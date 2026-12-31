@@ -46,6 +46,8 @@ import type { TopBarUserMenu_profile$key } from "#/__generated__/iam/TopBarUserM
 import type { TopBarUserMenuSignOutMutation } from "#/__generated__/iam/TopBarUserMenuSignOutMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 import { IdentityAvatarDialog } from "#/pages/iam/_components/IdentityAvatarDialog";
+import { LanguageMenu } from "#/pages/iam/_components/LanguageMenu";
+import { useViewerLocale } from "#/pages/iam/_lib/useViewerLocale";
 
 import { topBarUserMenuTrigger } from "./variants";
 
@@ -60,6 +62,7 @@ const topBarUserMenuIdentityFragment = graphql`
       action: "iam:oauth2-access-token:list"
     )
     ...IdentityAvatarDialog_identity
+    ...useViewerLocale_identity
   }
 `;
 
@@ -91,6 +94,7 @@ export function TopBarUserMenu({
 
   const identity = useFragment(topBarUserMenuIdentityFragment, identityKey);
   const { canListOAuth2AccessTokens, email, fullName, avatar } = identity;
+  useViewerLocale(identity);
   const profile = useFragment(topBarUserMenuProfileFragment, profileKey);
   const [signOut, isSigningOut] = useMutation<TopBarUserMenuSignOutMutation>(
     signOutMutation,
@@ -170,6 +174,7 @@ export function TopBarUserMenu({
               ? t("userMenu.switchToLightMode")
               : t("userMenu.switchToDarkMode")}
           </DropdownItem>
+          <LanguageMenu />
           <DropdownItem iconStart={<QuestionIcon />} render={<a href="mailto:support@probo.com" />}>
             {t("userMenu.help")}
           </DropdownItem>

@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { readStoredLocale } from "@probo/i18n";
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 
@@ -39,7 +40,7 @@ void i18n
   .use(globBackend)
   .use(initReactI18next)
   .init({
-    lng: resolveLanguage(),
+    lng: resolveLanguage(readStoredLocale()),
     fallbackLng: "en-US",
     supportedLngs: SUPPORTED_LANGUAGES,
     load: "currentOnly",

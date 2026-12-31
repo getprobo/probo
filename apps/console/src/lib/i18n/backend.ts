@@ -64,6 +64,12 @@ function catalogKey(namespace: string, language: string): string {
 
 const lookup = buildLookup();
 
+// Whether the app is translated into a language. Without an app-wide catalog,
+// it shows English.
+export function hasCatalog(language: string): boolean {
+  return lookup.has(catalogKey(DEFAULT_NAMESPACE, language));
+}
+
 // Custom i18next backend that resolves a (language, namespace) pair to its lazy
 // JSON chunk. A missing catalog resolves to an empty resource so i18next falls
 // through to fallbackLng rather than treating it as a hard load error.

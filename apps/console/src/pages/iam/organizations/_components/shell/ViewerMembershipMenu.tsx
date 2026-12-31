@@ -44,6 +44,8 @@ import type { ViewerMembershipMenu_organization$key } from "#/__generated__/iam/
 import type { ViewerMembershipMenuSignOutMutation } from "#/__generated__/iam/ViewerMembershipMenuSignOutMutation.graphql";
 import { employeePortalHref } from "#/lib/employeePortalHref";
 import { IdentityAvatarDialog } from "#/pages/iam/_components/IdentityAvatarDialog";
+import { LanguageMenu } from "#/pages/iam/_components/LanguageMenu";
+import { useViewerLocale } from "#/pages/iam/_lib/useViewerLocale";
 
 import { navRail } from "./variants";
 
@@ -70,6 +72,7 @@ const viewerMembershipMenuFragment = graphql`
           action: "iam:oauth2-access-token:list"
         )
         ...IdentityAvatarDialog_identity
+        ...useViewerLocale_identity
       }
     }
   }
@@ -103,6 +106,7 @@ export function ViewerMembershipMenu({ organizationKey }: ViewerMembershipMenuPr
     "cannot list employee portals",
   )?.edges[0]?.node.id ?? null;
   const { canListOAuth2AccessTokens, email, avatar } = identity;
+  useViewerLocale(identity);
   const [signOut, isSigningOut] = useMutation<ViewerMembershipMenuSignOutMutation>(signOutMutation);
   const [avatarOpen, setAvatarOpen] = useState(false);
 
@@ -195,6 +199,7 @@ export function ViewerMembershipMenu({ organizationKey }: ViewerMembershipMenuPr
               {t("viewerMembershipDropdown.actions.employeePortal")}
             </DropdownItem>
           )}
+          <LanguageMenu />
           <DropdownSeparator />
           <DropdownItem
             color="error"

@@ -46,6 +46,8 @@ import type { ViewerDropdownFragment$key } from "#/__generated__/iam/ViewerDropd
 import type { ViewerDropdownSignOutMutation } from "#/__generated__/iam/ViewerDropdownSignOutMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 import { IdentityAvatarDialog } from "#/pages/iam/_components/IdentityAvatarDialog";
+import { LanguageMenu } from "#/pages/iam/_components/LanguageMenu";
+import { useViewerLocale } from "#/pages/iam/_lib/useViewerLocale";
 
 import { topBarUserMenuTrigger } from "./TopBar/variants";
 
@@ -58,6 +60,7 @@ export const fragment = graphql`
       downloadUrl
     }
     ...IdentityAvatarDialog_identity
+    ...useViewerLocale_identity
   }
 `;
 
@@ -79,6 +82,7 @@ export function ViewerDropdown({ identityKey }: ViewerDropdownProps) {
 
   const identity = useFragment<ViewerDropdownFragment$key>(fragment, identityKey);
   const { canListOAuth2AccessTokens, email, fullName, avatar } = identity;
+  useViewerLocale(identity);
   const [signOut, isSigningOut] = useMutation<ViewerDropdownSignOutMutation>(
     signOutMutation,
     { errorToast: t("viewerDropdown.errors.cannotSignOut") },
@@ -156,6 +160,7 @@ export function ViewerDropdown({ identityKey }: ViewerDropdownProps) {
               ? t("nav.switchToLightMode")
               : t("nav.switchToDarkMode")}
           </DropdownItem>
+          <LanguageMenu />
           <DropdownItem iconStart={<QuestionIcon />} render={<a href="mailto:support@probo.com" />}>
             {t("viewerDropdown.actions.help")}
           </DropdownItem>

@@ -96,6 +96,10 @@
       "change": "Profielfoto wijzigen"
     }
   },
+  "locale": {
+    "label": "Taal",
+    "updateFailed": "Taal bijwerken mislukt"
+  },
   "organizationsPage": {
     "title": "Uw organisaties",
     "searchPlaceholder": "Organisaties zoeken",
