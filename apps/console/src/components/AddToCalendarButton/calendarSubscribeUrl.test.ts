@@ -23,8 +23,8 @@ import { describe, expect, it } from "vitest";
 import { buildCalendarSubscribeUrl } from "./calendarSubscribeUrl";
 
 const feed = {
-  feedUrl: "https://console.getprobo.com/api/console/v1/audit-programs/calendar.ics?token=tok.sig",
-  webcalUrl: "webcal://console.getprobo.com/api/console/v1/audit-programs/calendar.ics?token=tok.sig",
+  feedUrl: "https://console.getprobo.com/api/calendar/v1/audit-programs/AQIDBAUGBwgAmQAAAZuV92pgEhmrze__/calendar.ics?token=token",
+  webcalUrl: "webcal://console.getprobo.com/api/calendar/v1/audit-programs/AQIDBAUGBwgAmQAAAZuV92pgEhmrze__/calendar.ics?token=token",
 };
 
 describe("buildCalendarSubscribeUrl", () => {

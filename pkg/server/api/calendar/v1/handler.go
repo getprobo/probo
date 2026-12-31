@@ -18,51 +18,50 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package console_v1
+package calendar_v1
 
 import (
 	"errors"
 	"fmt"
 	"net/http"
 
+	"github.com/go-chi/chi/v5"
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/probo"
-	"go.probo.inc/probo/pkg/statelesstoken"
+	"go.probo.inc/probo/pkg/server/jsonx"
 )
+
+func NewMux(logger *log.Logger, auditPrograms *probo.AuditProgramService) *chi.Mux {
+	r := chi.NewMux()
+	r.Get("/audit-programs/{auditProgramID}/calendar.ics", handleAuditProgramCalendarFeed(logger, auditPrograms))
+
+	return r
+}
 
 func handleAuditProgramCalendarFeed(
 	logger *log.Logger,
-	proboSvc *probo.Service,
+	auditPrograms *probo.AuditProgramService,
 ) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 
-		token := r.URL.Query().Get("token")
-		if token == "" {
-			http.Error(w, "missing token", http.StatusUnauthorized)
+		auditProgramID, err := gid.ParseGID(chi.URLParam(r, "auditProgramID"))
+		if err != nil || auditProgramID.EntityType() != coredata.AuditProgramEntityType {
+			jsonx.RenderNotFound(w, coredata.ErrResourceNotFound)
 			return
 		}
 
-		ics, filename, err := proboSvc.AuditPrograms.ExportCalendarICSByToken(ctx, token)
+		ics, filename, err := auditPrograms.ExportCalendarForSubscription(ctx, auditProgramID, r.URL.Query().Get("token"))
 		if err != nil {
-			if _, ok := errors.AsType[*statelesstoken.ErrInvalidToken](err); ok {
-				http.Error(w, "invalid token", http.StatusUnauthorized)
-				return
-			}
-
-			if _, ok := errors.AsType[*statelesstoken.ErrExpiredToken](err); ok {
-				http.Error(w, "expired token", http.StatusUnauthorized)
-				return
-			}
-
-			if errors.Is(err, coredata.ErrResourceNotFound) {
-				http.Error(w, "audit program not found", http.StatusNotFound)
+			if errors.Is(err, probo.ErrInvalidCalendarFeedToken) || errors.Is(err, coredata.ErrResourceNotFound) {
+				jsonx.RenderNotFound(w, coredata.ErrResourceNotFound)
 				return
 			}
 
 			logger.ErrorCtx(ctx, "cannot serve audit program calendar feed", log.Error(err))
-			http.Error(w, "internal server error", http.StatusInternalServerError)
+			jsonx.RenderInternalServerError(w)
 
 			return
 		}

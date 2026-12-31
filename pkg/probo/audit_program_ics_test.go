@@ -21,16 +21,150 @@
 package probo
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"fmt"
+	"net/url"
+	"path"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/baseurl"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
+
+func TestExportCalendarForSubscription_HashOnly(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := test.PGClient(t)
+	s := AuditProgramService{svc: &Service{pg: db, baseURL: "https://console.example.com"}}
+	tenant := gid.NewTenantID()
+	scope := coredata.NewScope(tenant, gid.Nil)
+	now := time.Now()
+	org := coredata.Organization{
+		ID:        gid.New(tenant, coredata.OrganizationEntityType),
+		TenantID:  tenant,
+		Name:      "Feed test",
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+	framework := coredata.Framework{
+		ID:             gid.New(tenant, coredata.FrameworkEntityType),
+		OrganizationID: org.ID,
+		ReferenceID:    "feed",
+		Name:           "Framework",
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	program := coredata.AuditProgram{
+		ID:             gid.New(tenant, coredata.AuditProgramEntityType),
+		OrganizationID: org.ID,
+		FrameworkID:    framework.ID,
+		Name:           "First",
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	other := program
+	other.ID = gid.New(tenant, coredata.AuditProgramEntityType)
+	other.Name = "Second"
+
+	err := db.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := org.Insert(ctx, tx); err != nil {
+				return fmt.Errorf("cannot insert organization: %w", err)
+			}
+
+			if err := framework.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert framework: %w", err)
+			}
+
+			if err := program.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert first audit program: %w", err)
+			}
+
+			if err := other.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert second audit program: %w", err)
+			}
+
+			return nil
+		},
+	)
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		assert.NoError(t, db.WithTx(context.Background(), func(ctx context.Context, tx pg.Tx) error {
+			return org.Delete(ctx, tx, org.ID)
+		}))
+	})
+
+	_, err = s.CreateCalendarFeed(ctx, coredata.NewScope(gid.NewTenantID(), gid.Nil), program.ID)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
+	assert.ErrorContains(t, err, "cannot store calendar feed")
+
+	export, err := s.CreateCalendarFeed(ctx, scope, program.ID)
+	require.NoError(t, err)
+	feed, err := url.Parse(export.FeedURL)
+	require.True(t, err == nil, "invalid calendar URL")
+	assert.Equal(t, path.Join("/api/calendar/v1/audit-programs", program.ID.String(), "calendar.ics"), feed.Path)
+
+	token := feed.Query().Get("token")
+	raw, err := base64.RawURLEncoding.Strict().DecodeString(token)
+	require.NoError(t, err)
+	require.True(t, len(raw) == 32)
+
+	digest := sha256.Sum256(raw)
+
+	var (
+		columns []string
+		size    int
+	)
+
+	require.NoError(t, db.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return conn.QueryRow(ctx, `SELECT ARRAY(SELECT jsonb_object_keys(to_jsonb(f)) ORDER BY 1), octet_length(token_hash)
+			FROM audit_program_calendar_feeds f
+			WHERE token_hash = $1::bytea AND audit_program_id = $2 AND created_at IS NOT NULL`, digest[:], program.ID).
+			Scan(&columns, &size)
+	}))
+	assert.Equal(t, []string{"audit_program_id", "created_at", "token_hash"}, columns)
+	assert.Equal(t, sha256.Size, size)
+
+	// Re-encoding the stored digest as a URL token must not grant access.
+	_, _, err = s.ExportCalendarForSubscription(ctx, program.ID, base64.RawURLEncoding.EncodeToString(digest[:]))
+	require.ErrorIs(t, err, ErrInvalidCalendarFeedToken)
+
+	second, err := s.CreateCalendarFeed(ctx, scope, other.ID)
+	require.NoError(t, err)
+	secondFeed, err := url.Parse(second.FeedURL)
+	require.True(t, err == nil, "invalid calendar URL")
+
+	_, _, err = s.ExportCalendarForSubscription(ctx, other.ID, token)
+	require.ErrorIs(t, err, ErrInvalidCalendarFeedToken)
+
+	_, filename, err := s.ExportCalendarForSubscription(ctx, program.ID, token)
+	require.NoError(t, err)
+	assert.Equal(t, "first.ics", filename)
+
+	require.NoError(t, db.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		_, err := tx.Exec(ctx, `DELETE FROM audit_program_calendar_feeds WHERE token_hash = $1`, digest[:])
+		return err
+	}))
+
+	_, _, err = s.ExportCalendarForSubscription(ctx, program.ID, token)
+	require.ErrorIs(t, err, ErrInvalidCalendarFeedToken)
+
+	_, filename, err = s.ExportCalendarForSubscription(ctx, other.ID, secondFeed.Query().Get("token"))
+	require.NoError(t, err)
+	assert.Equal(t, "second.ics", filename)
+}
 
 func TestBuildAuditProgramICS(t *testing.T) {
 	t.Parallel()
@@ -170,9 +304,10 @@ func TestFormatAuditProgramCalendarFeedURLs(t *testing.T) {
 	baseURL, err := baseurl.Parse("https://console.getprobo.com")
 	require.NoError(t, err)
 
-	feedURL, webcalURL, err := FormatAuditProgramCalendarFeedURLs(baseURL, "tok.sig")
+	programID := gid.MustParseGID("AQIDBAUGBwgAmQAAAZuV92pgEhmrze__")
+	feedURL, webcalURL, err := FormatAuditProgramCalendarFeedURLs(baseURL, programID, "token")
 	require.NoError(t, err)
 
-	assert.Equal(t, "https://console.getprobo.com/api/console/v1/audit-programs/calendar.ics?token=tok.sig", feedURL)
-	assert.Equal(t, "webcal://console.getprobo.com/api/console/v1/audit-programs/calendar.ics?token=tok.sig", webcalURL)
+	assert.Equal(t, "https://console.getprobo.com/api/calendar/v1/audit-programs/AQIDBAUGBwgAmQAAAZuV92pgEhmrze__/calendar.ics?token=token", feedURL)
+	assert.Equal(t, "webcal://console.getprobo.com/api/calendar/v1/audit-programs/AQIDBAUGBwgAmQAAAZuV92pgEhmrze__/calendar.ics?token=token", webcalURL)
 }

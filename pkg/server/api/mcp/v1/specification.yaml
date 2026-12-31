@@ -7897,8 +7897,6 @@ components:
       required:
         - filename
         - content
-        - feed_url
-        - webcal_url
       properties:
         filename:
           type: string
@@ -7906,6 +7904,22 @@ components:
         content:
           type: string
           description: RFC 5545 iCalendar (.ics) content
+
+    CreateAuditProgramCalendarFeedInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+
+    CreateAuditProgramCalendarFeedOutput:
+      type: object
+      required:
+        - feed_url
+        - webcal_url
+      properties:
         feed_url:
           type: string
           description: HTTPS subscription feed URL for the live .ics calendar
@@ -23832,6 +23846,18 @@ tools:
       $ref: "#/components/schemas/ExportAuditProgramCalendarInput"
     outputSchema:
       $ref: "#/components/schemas/ExportAuditProgramCalendarOutput"
+  - name: createAuditProgramCalendarFeed
+    title: Create Audit Program Calendar Feed
+    description: Create a new private subscription to the audit program calendar. Anyone with either URL can read the live schedule.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/CreateAuditProgramCalendarFeedInput"
+    outputSchema:
+      $ref: "#/components/schemas/CreateAuditProgramCalendarFeedOutput"
   - name: deleteAuditProgram
     title: Delete Audit Program
     description: Delete an audit program. Its audits are kept and unlinked

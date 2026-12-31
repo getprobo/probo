@@ -273,7 +273,7 @@ func (r *mutationResolver) ExportAuditProgramCalendar(ctx context.Context, input
 		return nil, err
 	}
 
-	exported, err := r.probo.AuditPrograms.ExportCalendar(ctx, scope, input.AuditProgramID)
+	ics, filename, err := r.probo.AuditPrograms.ExportCalendarICS(ctx, scope, input.AuditProgramID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFoundf(ctx, "audit program %q not found", input.AuditProgramID)
@@ -285,10 +285,26 @@ func (r *mutationResolver) ExportAuditProgramCalendar(ctx context.Context, input
 	}
 
 	return &types.ExportAuditProgramCalendarPayload{
-		Data:      fmt.Sprintf("data:text/calendar;charset=utf-8;base64,%s", base64.StdEncoding.EncodeToString(exported.ICS)),
-		Filename:  exported.Filename,
-		FeedURL:   exported.FeedURL,
-		WebcalURL: exported.WebcalURL,
+		Data:     fmt.Sprintf("data:text/calendar;charset=utf-8;base64,%s", base64.StdEncoding.EncodeToString(ics)),
+		Filename: filename,
+	}, nil
+}
+
+// CreateAuditProgramCalendarFeed is the resolver for the createAuditProgramCalendarFeed field.
+func (r *mutationResolver) CreateAuditProgramCalendarFeed(ctx context.Context, input types.CreateAuditProgramCalendarFeedInput) (*types.CreateAuditProgramCalendarFeedPayload, error) {
+	scope, err := r.authorize(ctx, input.AuditProgramID, probo.ActionAuditProgramGet)
+	if err != nil {
+		return nil, err
+	}
+
+	feed, err := r.probo.AuditPrograms.CreateCalendarFeed(ctx, scope, input.AuditProgramID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot create audit program calendar feed", err)
+	}
+
+	return &types.CreateAuditProgramCalendarFeedPayload{
+		FeedURL:   feed.FeedURL,
+		WebcalURL: feed.WebcalURL,
 	}, nil
 }
 
