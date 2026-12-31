@@ -4,6 +4,8 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.383.1] - 2026-12-30
+
 ### Added
 
 - `-cfg-stdin` reads the same YAML/JSON configuration document as `-cfg-file`
@@ -12,6 +14,12 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - `DEVICE_MANAGER` membership role, with console shell access and the same
   ITAM permissions as an admin, so owners can delegate device management
   without granting the rest of the console
+
+### Security
+
+- Sanitize HTML in rendered Markdown and Mermaid diagrams, and reject GraphQL
+  multipart requests submitted by an HTML form, fixing a privilege escalation
+  to Owner (GHSA-wq22-qpwg-qj4m)
 
 ## [0.383.0] - 2026-12-29
 
