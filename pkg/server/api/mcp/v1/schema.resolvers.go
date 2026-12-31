@@ -13393,16 +13393,31 @@ func (r *Resolver) ExportAuditProgramCalendarTool(ctx context.Context, req *mcp.
 		return nil, types.ExportAuditProgramCalendarOutput{}, err
 	}
 
-	exported, err := r.proboSvc.AuditPrograms.ExportCalendar(ctx, scope, input.ID)
+	ics, filename, err := r.proboSvc.AuditPrograms.ExportCalendarICS(ctx, scope, input.ID)
 	if err != nil {
-		return nil, types.ExportAuditProgramCalendarOutput{}, fmt.Errorf("cannot export audit program calendar: %w", err)
+		return nil, types.ExportAuditProgramCalendarOutput{}, mcpx.MapError(ctx, r.logger, "cannot export audit program calendar", err)
 	}
 
 	return nil, types.ExportAuditProgramCalendarOutput{
-		Filename:  exported.Filename,
-		Content:   string(exported.ICS),
-		FeedURL:   exported.FeedURL,
-		WebcalURL: exported.WebcalURL,
+		Filename: filename,
+		Content:  string(ics),
+	}, nil
+}
+
+func (r *Resolver) CreateAuditProgramCalendarFeedTool(ctx context.Context, req *mcp.CallToolRequest, input *types.CreateAuditProgramCalendarFeedInput) (*mcp.CallToolResult, types.CreateAuditProgramCalendarFeedOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionAuditProgramGet)
+	if err != nil {
+		return nil, types.CreateAuditProgramCalendarFeedOutput{}, err
+	}
+
+	feed, err := r.proboSvc.AuditPrograms.CreateCalendarFeed(ctx, scope, input.ID)
+	if err != nil {
+		return nil, types.CreateAuditProgramCalendarFeedOutput{}, mcpx.MapError(ctx, r.logger, "cannot create audit program calendar feed", err)
+	}
+
+	return nil, types.CreateAuditProgramCalendarFeedOutput{
+		FeedURL:   feed.FeedURL,
+		WebcalURL: feed.WebcalURL,
 	}, nil
 }
 

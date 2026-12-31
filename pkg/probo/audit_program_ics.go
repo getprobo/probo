@@ -22,10 +22,13 @@ package probo
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
-	"encoding/hex"
+	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/url"
+	"path"
 	"strings"
 	"time"
 
@@ -35,96 +38,118 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/ical"
 	"go.probo.inc/probo/pkg/page"
-	"go.probo.inc/probo/pkg/statelesstoken"
 )
 
-const (
-	auditProgramCalendarFeedTokenType = "audit_program_calendar_feed"
-	auditProgramCalendarFeedTokenTTL  = 5 * 365 * 24 * time.Hour
+const auditProgramCalendarFeedTokenSize = 32
+
+var (
+	ErrInvalidCalendarFeedToken = errors.New("invalid calendar feed token")
 )
 
-type (
-	auditProgramCalendarFeedTokenData struct {
-		AuditProgramID gid.GID `json:"audit_program_id"`
-	}
-
-	AuditProgramCalendarExport struct {
-		ICS       []byte
-		Filename  string
-		FeedURL   string
-		WebcalURL string
-	}
-)
-
-func (s *AuditProgramService) calendarFeedSecret() string {
-	sum := sha256.Sum256(append([]byte("audit-program-calendar-feed:"), s.svc.encryptionKey[:]...))
-	return hex.EncodeToString(sum[:])
+type AuditProgramCalendarFeed struct {
+	FeedURL   string
+	WebcalURL string
 }
 
-func (s *AuditProgramService) ExportCalendar(
+func (s *AuditProgramService) CreateCalendarFeed(
 	ctx context.Context,
 	scope coredata.Scoper,
 	auditProgramID gid.GID,
-) (*AuditProgramCalendarExport, error) {
-	ics, filename, err := s.ExportCalendarICS(ctx, scope, auditProgramID)
-	if err != nil {
-		return nil, err
-	}
-
-	token, err := statelesstoken.NewToken(
-		s.calendarFeedSecret(),
-		auditProgramCalendarFeedTokenType,
-		auditProgramCalendarFeedTokenTTL,
-		auditProgramCalendarFeedTokenData{
-			AuditProgramID: auditProgramID,
-		},
-	)
-	if err != nil {
-		return nil, fmt.Errorf("cannot create calendar feed token: %w", err)
-	}
-
+) (*AuditProgramCalendarFeed, error) {
 	baseURL, err := baseurl.Parse(s.svc.baseURL)
 	if err != nil {
 		return nil, fmt.Errorf("cannot parse base URL: %w", err)
 	}
 
-	feedURL, webcalURL, err := FormatAuditProgramCalendarFeedURLs(baseURL, token)
+	token := make([]byte, auditProgramCalendarFeedTokenSize)
+
+	rand.Read(token)
+	defer clear(token)
+
+	feedURL, webcalURL, err := FormatAuditProgramCalendarFeedURLs(
+		baseURL,
+		auditProgramID,
+		base64.RawURLEncoding.EncodeToString(token),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("cannot format calendar feed URLs: %w", err)
 	}
 
-	return &AuditProgramCalendarExport{
-		ICS:       ics,
-		Filename:  filename,
+	feed := coredata.AuditProgramCalendarFeed{
+		TokenHash:      sha256.Sum256(token),
+		AuditProgramID: auditProgramID,
+		CreatedAt:      time.Now(),
+	}
+
+	err = s.svc.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			return feed.Insert(ctx, tx, scope)
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot store calendar feed: %w", err)
+	}
+
+	return &AuditProgramCalendarFeed{
 		FeedURL:   feedURL,
 		WebcalURL: webcalURL,
 	}, nil
 }
 
-func (s *AuditProgramService) ExportCalendarICSByToken(
+func (s *AuditProgramService) ExportCalendarForSubscription(
 	ctx context.Context,
+	auditProgramID gid.GID,
 	token string,
 ) ([]byte, string, error) {
-	payload, err := statelesstoken.ValidateToken[auditProgramCalendarFeedTokenData](
-		s.calendarFeedSecret(),
-		auditProgramCalendarFeedTokenType,
-		token,
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("cannot validate calendar feed token: %w", err)
+	if len(token) != base64.RawURLEncoding.EncodedLen(auditProgramCalendarFeedTokenSize) {
+		return nil, "", ErrInvalidCalendarFeedToken
 	}
 
-	scope := coredata.NewScopeFromObjectID(payload.Data.AuditProgramID)
+	raw, err := base64.RawURLEncoding.Strict().DecodeString(token)
+	if err != nil || len(raw) != auditProgramCalendarFeedTokenSize {
+		return nil, "", ErrInvalidCalendarFeedToken
+	}
 
-	return s.ExportCalendarICS(ctx, scope, payload.Data.AuditProgramID)
+	defer clear(raw)
+
+	var feed coredata.AuditProgramCalendarFeed
+
+	err = s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return feed.LoadByTokenHash(ctx, conn, sha256.Sum256(raw))
+		},
+	)
+	if errors.Is(err, coredata.ErrResourceNotFound) {
+		return nil, "", ErrInvalidCalendarFeedToken
+	}
+
+	if err != nil {
+		return nil, "", fmt.Errorf("cannot load calendar feed: %w", err)
+	}
+
+	if feed.AuditProgramID != auditProgramID {
+		return nil, "", ErrInvalidCalendarFeedToken
+	}
+
+	scope := coredata.NewScopeFromObjectID(feed.AuditProgramID)
+
+	ics, filename, err := s.ExportCalendarICS(ctx, scope, feed.AuditProgramID)
+	if err != nil {
+		return nil, "", fmt.Errorf("cannot export calendar for subscription: %w", err)
+	}
+
+	return ics, filename, nil
 }
 
 func FormatAuditProgramCalendarFeedURLs(
 	baseURL *baseurl.BaseURL,
+	auditProgramID gid.GID,
 	token string,
 ) (string, string, error) {
 	feedURL, err := baseURL.
-		AppendPath("/api/console/v1/audit-programs/calendar.ics").
+		AppendPath(path.Join("/api/calendar/v1/audit-programs", url.PathEscape(auditProgramID.String()), "calendar.ics")).
 		WithQuery("token", token).
 		String()
 	if err != nil {

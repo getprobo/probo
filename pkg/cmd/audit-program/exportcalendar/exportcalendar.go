@@ -31,25 +31,38 @@ import (
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 )
 
-const exportCalendarMutation = `
+const (
+	exportCalendarMutation = `
 mutation AuditProgramExportCalendar($input: ExportAuditProgramCalendarInput!) {
   exportAuditProgramCalendar(input: $input) {
     data
     filename
-    feedUrl
+  }
+}
+`
+	createCalendarFeedMutation = `
+mutation AuditProgramCreateCalendarFeed($input: CreateAuditProgramCalendarFeedInput!) {
+  createAuditProgramCalendarFeed(input: $input) {
     webcalUrl
   }
 }
 `
+)
 
-type exportCalendarResponse struct {
-	ExportAuditProgramCalendar struct {
-		Data      string `json:"data"`
-		Filename  string `json:"filename"`
-		FeedURL   string `json:"feedUrl"`
-		WebcalURL string `json:"webcalUrl"`
-	} `json:"exportAuditProgramCalendar"`
-}
+type (
+	exportCalendarResponse struct {
+		ExportAuditProgramCalendar struct {
+			Data     string `json:"data"`
+			Filename string `json:"filename"`
+		} `json:"exportAuditProgramCalendar"`
+	}
+
+	createCalendarFeedResponse struct {
+		CreateAuditProgramCalendarFeed struct {
+			WebcalURL string `json:"webcalUrl"`
+		} `json:"createAuditProgramCalendarFeed"`
+	}
+)
 
 func NewCmdExportCalendar(f *cmdutil.Factory) *cobra.Command {
 	var (
@@ -72,39 +85,59 @@ func NewCmdExportCalendar(f *cmdutil.Factory) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, _, err := f.GraphQLClient(cmdutil.ConsoleEndpoint)
 			if err != nil {
-				return err
+				return fmt.Errorf("cannot create GraphQL client: %w", err)
 			}
 
-			data, err := client.Do(
-				exportCalendarMutation,
-				map[string]any{
-					"input": map[string]any{
-						"auditProgramId": args[0],
-					},
+			variables := map[string]any{
+				"input": map[string]any{
+					"auditProgramId": args[0],
 				},
-			)
+			}
+
+			if flagURL {
+				data, err := client.Do(createCalendarFeedMutation, variables)
+				if err != nil {
+					return fmt.Errorf("cannot create calendar feed: %w", err)
+				}
+
+				var resp createCalendarFeedResponse
+				if err := json.Unmarshal(data, &resp); err != nil {
+					return fmt.Errorf("cannot parse calendar feed response: %w", err)
+				}
+
+				if _, err := fmt.Fprintln(f.IOStreams.Out, resp.CreateAuditProgramCalendarFeed.WebcalURL); err != nil {
+					return fmt.Errorf("cannot write calendar feed URL to stdout: %w", err)
+				}
+
+				return nil
+			}
+
+			data, err := client.Do(exportCalendarMutation, variables)
 			if err != nil {
-				return err
+				return fmt.Errorf("cannot request calendar export: %w", err)
 			}
 
 			var resp exportCalendarResponse
 			if err := json.Unmarshal(data, &resp); err != nil {
-				return fmt.Errorf("cannot parse response: %w", err)
+				return fmt.Errorf("cannot parse calendar export response: %w", err)
 			}
 
-			if flagURL {
-				_, _ = fmt.Fprintln(f.IOStreams.Out, resp.ExportAuditProgramCalendar.WebcalURL)
-				return nil
+			_, encoded, ok := strings.Cut(resp.ExportAuditProgramCalendar.Data, ",")
+			if !ok {
+				return fmt.Errorf("cannot parse calendar data URI: missing separator")
 			}
 
-			ics, err := decodeCalendarDataURI(resp.ExportAuditProgramCalendar.Data)
+			ics, err := base64.StdEncoding.DecodeString(encoded)
 			if err != nil {
 				return fmt.Errorf("cannot decode calendar data: %w", err)
 			}
 
 			if flagOutput == "" || flagOutput == cmdutil.SaveToStdout {
-				_, err = f.IOStreams.Out.Write(ics)
-				return err
+				if _, err := f.IOStreams.Out.Write(ics); err != nil {
+					return fmt.Errorf("cannot write calendar to stdout: %w", err)
+				}
+
+				return nil
 			}
 
 			path, _, err := cmdutil.SaveFile(
@@ -117,7 +150,9 @@ func NewCmdExportCalendar(f *cmdutil.Factory) *cobra.Command {
 				return fmt.Errorf("cannot write calendar file: %w", err)
 			}
 
-			_, _ = fmt.Fprintf(f.IOStreams.Out, "Exported calendar to %s\n", path)
+			if _, err := fmt.Fprintf(f.IOStreams.Out, "Exported calendar to %s\n", path); err != nil {
+				return fmt.Errorf("cannot write calendar export confirmation: %w", err)
+			}
 
 			return nil
 		},
@@ -127,13 +162,4 @@ func NewCmdExportCalendar(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().BoolVar(&flagURL, "url", false, "Print the live WebCal subscription URL instead of the .ics file")
 
 	return cmd
-}
-
-func decodeCalendarDataURI(dataURI string) ([]byte, error) {
-	_, encoded, ok := strings.Cut(dataURI, ",")
-	if !ok {
-		return nil, fmt.Errorf("invalid data URI")
-	}
-
-	return base64.StdEncoding.DecodeString(encoded)
 }

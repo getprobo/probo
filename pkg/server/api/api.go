@@ -64,6 +64,7 @@ import (
 	"go.probo.inc/probo/pkg/securecookie"
 	agent_v1 "go.probo.inc/probo/pkg/server/api/agent/v1"
 	asana_v1 "go.probo.inc/probo/pkg/server/api/asana/v1"
+	calendar_v1 "go.probo.inc/probo/pkg/server/api/calendar/v1"
 	collaboration_v1 "go.probo.inc/probo/pkg/server/api/collaboration/v1"
 	connect_v1 "go.probo.inc/probo/pkg/server/api/connect/v1"
 	console_v1 "go.probo.inc/probo/pkg/server/api/console/v1"
@@ -147,6 +148,7 @@ type (
 		consoleHandler       http.Handler
 		collaborationHandler http.Handler
 		cookieBannerHandler  http.Handler
+		calendarHandler      http.Handler
 		filesHandler         http.Handler
 		mcpHandler           http.Handler
 		slackHandler         http.Handler
@@ -359,6 +361,10 @@ func NewServer(cfg Config) (*Server, error) {
 			cfg.CookieBanner,
 			cfg.Geoloc,
 		),
+		calendarHandler: calendar_v1.NewMux(
+			cfg.Logger.Named("calendar.v1"),
+			cfg.Probo.AuditPrograms,
+		),
 		filesHandler: files_v1.NewMux(
 			cfg.Logger.Named("files.v1"),
 			cfg.File,
@@ -482,6 +488,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		r.Mount("/console/v1", http.StripPrefix("/console/v1", s.consoleHandler))
 		r.Mount("/collaboration/v1", http.StripPrefix("/collaboration/v1", s.collaborationHandler))
 		r.Mount("/connect/v1", http.StripPrefix("/connect/v1", s.connectHandler))
+		r.Mount("/calendar/v1", http.StripPrefix("/calendar/v1", s.calendarHandler))
 		r.Mount("/files/v1", http.StripPrefix("/files/v1", s.filesHandler))
 		r.Mount("/mcp/v1", http.StripPrefix("/mcp/v1", s.mcpHandler))
 		r.Mount("/slack/v1", http.StripPrefix("/slack/v1", s.slackHandler))

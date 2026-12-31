@@ -77,6 +77,9 @@ extend type Mutation {
     exportAuditProgramCalendar(
         input: ExportAuditProgramCalendarInput!
     ): ExportAuditProgramCalendarPayload!
+    createAuditProgramCalendarFeed(
+        input: CreateAuditProgramCalendarFeedInput!
+    ): CreateAuditProgramCalendarFeedPayload!
 }
 
 input CreateAuditProgramInput {
@@ -125,6 +128,13 @@ input ExportAuditProgramCalendarInput {
 type ExportAuditProgramCalendarPayload {
     data: String!
     filename: String!
+}
+
+input CreateAuditProgramCalendarFeedInput {
+    auditProgramId: ID!
+}
+
+type CreateAuditProgramCalendarFeedPayload {
     feedUrl: String!
     webcalUrl: String!
 }

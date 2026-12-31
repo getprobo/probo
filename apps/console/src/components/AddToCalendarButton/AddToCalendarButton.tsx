@@ -24,7 +24,6 @@ import {
   DownloadSimpleIcon,
   LinkSimpleIcon,
 } from "@phosphor-icons/react";
-import { downloadFile } from "@probo/helpers";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
 import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
@@ -39,21 +38,21 @@ import { useTranslation } from "react-i18next";
 
 import { buildCalendarSubscribeUrl, type CalendarProvider } from "./calendarSubscribeUrl";
 
-export interface CalendarExportPayload {
-  data: string;
-  filename: string;
+export interface CalendarFeed {
   feedUrl: string;
   webcalUrl: string;
 }
 
 export interface AddToCalendarButtonProps {
-  onFetchCalendar: () => Promise<CalendarExportPayload>;
+  onFetchFeed: () => Promise<CalendarFeed>;
+  onDownload: () => Promise<void>;
   disabled?: boolean;
   align?: "start" | "center" | "end";
 }
 
 export function AddToCalendarButton({
-  onFetchCalendar,
+  onFetchFeed,
+  onDownload,
   disabled = false,
   align = "end",
 }: AddToCalendarButtonProps) {
@@ -62,15 +61,14 @@ export function AddToCalendarButton({
   const [isPending, setIsPending] = useState(false);
   const isDisabled = disabled || isPending;
 
-  const runAction = useCallback(async (action: (calendar: CalendarExportPayload) => Promise<void> | void) => {
+  const runAction = useCallback(async (action: () => Promise<void>) => {
     setIsPending(true);
     try {
-      const calendar = await onFetchCalendar();
-      await action(calendar);
+      await action();
     } finally {
       setIsPending(false);
     }
-  }, [onFetchCalendar]);
+  }, []);
 
   const handleOpenProvider = useCallback((provider: CalendarProvider) => {
     const popup = provider === "apple" ? null : window.open("", "_blank");
@@ -78,8 +76,9 @@ export function AddToCalendarButton({
       popup.opener = null;
     }
 
-    void runAction((calendar) => {
-      const url = buildCalendarSubscribeUrl(provider, calendar);
+    void runAction(async () => {
+      const feed = await onFetchFeed();
+      const url = buildCalendarSubscribeUrl(provider, feed);
 
       if (provider === "apple") {
         window.location.href = url;
@@ -95,16 +94,14 @@ export function AddToCalendarButton({
     }).catch(() => {
       popup?.close();
     });
-  }, [runAction]);
+  }, [runAction, onFetchFeed]);
 
   const handleDownloadIcal = useCallback(() => {
-    void runAction((calendar) => {
-      downloadFile(calendar.data, calendar.filename);
-    }).catch(() => {});
-  }, [runAction]);
+    void runAction(onDownload).catch(() => {});
+  }, [runAction, onDownload]);
 
   const handleCopyFeedUrl = useCallback(() => {
-    void runAction(async (calendar) => {
+    void runAction(async () => {
       const showCopyError = () => {
         toast.add({
           title: t("common.error"),
@@ -118,8 +115,9 @@ export function AddToCalendarButton({
         return;
       }
 
+      const feed = await onFetchFeed();
       try {
-        await navigator.clipboard.writeText(calendar.webcalUrl);
+        await navigator.clipboard.writeText(feed.webcalUrl);
         toast.add({
           title: t("addToCalendarButton.feedCopied"),
           type: "success",
@@ -128,7 +126,7 @@ export function AddToCalendarButton({
         showCopyError();
       }
     }).catch(() => {});
-  }, [runAction, toast, t]);
+  }, [runAction, onFetchFeed, toast, t]);
 
   return (
     <Dropdown>

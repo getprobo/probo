@@ -19,10 +19,23 @@
 // SOFTWARE.
 
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { graphql } from "react-relay";
 
+import type { AddAuditProgramToCalendarButtonMutation } from "#/__generated__/core/AddAuditProgramToCalendarButtonMutation.graphql";
 import { AddToCalendarButton } from "#/components/AddToCalendarButton/AddToCalendarButton";
+import { useMutation } from "#/lib/relay/useMutation";
 
 import { useAuditProgramCalendarExport } from "../_lib/useAuditProgramCalendarExport";
+
+const createCalendarFeedMutation = graphql`
+  mutation AddAuditProgramToCalendarButtonMutation($input: CreateAuditProgramCalendarFeedInput!) {
+    createAuditProgramCalendarFeed(input: $input) {
+      feedUrl
+      webcalUrl
+    }
+  }
+`;
 
 interface AddAuditProgramToCalendarButtonProps {
   auditProgramId: string;
@@ -31,17 +44,32 @@ interface AddAuditProgramToCalendarButtonProps {
 export function AddAuditProgramToCalendarButton({
   auditProgramId,
 }: AddAuditProgramToCalendarButtonProps) {
-  const { fetchCalendar, isExporting } = useAuditProgramCalendarExport();
+  const { t } = useTranslation("organizations/audits/programs");
+  const { exportCalendar, isExporting } = useAuditProgramCalendarExport();
+  const [createCalendarFeed, isCreatingFeed] = useMutation<AddAuditProgramToCalendarButtonMutation>(
+    createCalendarFeedMutation,
+  );
 
-  const handleFetchCalendar = useCallback(
-    () => fetchCalendar(auditProgramId),
-    [fetchCalendar, auditProgramId],
+  const handleFetchFeed = useCallback(async () => {
+    const response = await createCalendarFeed({
+      variables: { input: { auditProgramId } },
+    }, {
+      errorToast: t("auditPrograms.errors.exportCalendar"),
+    });
+
+    return response.createAuditProgramCalendarFeed;
+  }, [createCalendarFeed, auditProgramId, t]);
+
+  const handleDownload = useCallback(
+    () => exportCalendar(auditProgramId),
+    [exportCalendar, auditProgramId],
   );
 
   return (
     <AddToCalendarButton
-      onFetchCalendar={handleFetchCalendar}
-      disabled={isExporting}
+      onFetchFeed={handleFetchFeed}
+      onDownload={handleDownload}
+      disabled={isExporting || isCreatingFeed}
     />
   );
 }

@@ -20,6 +20,7 @@
 
 import type { INodeProperties } from 'n8n-workflow';
 import * as createOp from './create.operation';
+import * as createCalendarFeedOp from './createCalendarFeed.operation';
 import * as updateOp from './update.operation';
 import * as deleteOp from './delete.operation';
 import * as getOp from './get.operation';
@@ -44,6 +45,12 @@ export const description: INodeProperties[] = [
 				value: 'create',
 				description: 'Create a new audit program',
 				action: 'Create an audit program',
+			},
+			{
+				name: 'Create Calendar Feed',
+				value: 'createCalendarFeed',
+				description: 'Create private subscription URLs for an audit program calendar',
+				action: 'Create an audit program calendar feed',
 			},
 			{
 				name: 'Delete',
@@ -85,6 +92,7 @@ export const description: INodeProperties[] = [
 		default: 'create',
 	},
 	...createOp.description,
+	...createCalendarFeedOp.description,
 	...updateOp.description,
 	...deleteOp.description,
 	...getOp.description,
@@ -93,4 +101,13 @@ export const description: INodeProperties[] = [
 	...exportCalendarOp.description,
 ];
 
-export { createOp as create, updateOp as update, deleteOp as delete, getOp as get, getAllOp as getAll, planNextAuditOp as planNextAudit, exportCalendarOp as exportCalendar };
+export {
+	createOp as create,
+	createCalendarFeedOp as createCalendarFeed,
+	updateOp as update,
+	deleteOp as delete,
+	getOp as get,
+	getAllOp as getAll,
+	planNextAuditOp as planNextAudit,
+	exportCalendarOp as exportCalendar,
+};

@@ -31,20 +31,18 @@ const exportAuditProgramCalendarMutation = graphql`
     exportAuditProgramCalendar(input: $input) {
       data
       filename
-      feedUrl
-      webcalUrl
     }
   }
 `;
 
 export function useAuditProgramCalendarExport() {
   const { t } = useTranslation("organizations/audits/programs");
-  const [commit, isExporting] = useMutation<useAuditProgramCalendarExportMutation>(
+  const [exportAuditProgramCalendar, isExporting] = useMutation<useAuditProgramCalendarExportMutation>(
     exportAuditProgramCalendarMutation,
   );
 
-  const fetchCalendar = useCallback(async (auditProgramId: string) => {
-    const response = await commit({
+  const exportCalendar = useCallback(async (auditProgramId: string) => {
+    const response = await exportAuditProgramCalendar({
       variables: {
         input: { auditProgramId },
       },
@@ -52,14 +50,9 @@ export function useAuditProgramCalendarExport() {
       errorToast: t("auditPrograms.errors.exportCalendar"),
     });
 
-    return response.exportAuditProgramCalendar;
-  }, [commit, t]);
-
-  const exportCalendar = useCallback(async (auditProgramId: string) => {
-    const calendar = await fetchCalendar(auditProgramId);
-
+    const calendar = response.exportAuditProgramCalendar;
     downloadFile(calendar.data, calendar.filename);
-  }, [fetchCalendar]);
+  }, [exportAuditProgramCalendar, t]);
 
-  return { fetchCalendar, exportCalendar, isExporting };
+  return { exportCalendar, isExporting };
 }

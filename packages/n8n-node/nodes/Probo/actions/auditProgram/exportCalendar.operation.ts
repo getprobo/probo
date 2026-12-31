@@ -49,8 +49,6 @@ export async function execute(
 			exportAuditProgramCalendar(input: $input) {
 				data
 				filename
-				feedUrl
-				webcalUrl
 			}
 		}
 	`;
@@ -59,26 +57,13 @@ export async function execute(
 		input: { auditProgramId },
 	});
 
-	const { exportAuditProgramCalendar } = (
-		responseData as {
-			data: {
-				exportAuditProgramCalendar: {
-					data: string;
-					filename: string;
-					feedUrl: string;
-					webcalUrl: string;
-				};
-			};
-		}
-	).data;
-
-	const commaIdx = exportAuditProgramCalendar.data.indexOf(',');
-	const icsBase64 =
-		commaIdx >= 0
-			? exportAuditProgramCalendar.data.slice(commaIdx + 1)
-			: exportAuditProgramCalendar.data;
-
-	const fileName = exportAuditProgramCalendar.filename || `${auditProgramId}.ics`;
+	const { exportAuditProgramCalendar } = responseData.data as {
+		exportAuditProgramCalendar: { data: string; filename: string };
+	};
+	const { data, filename } = exportAuditProgramCalendar;
+	const commaIdx = data.indexOf(',');
+	const icsBase64 = commaIdx >= 0 ? data.slice(commaIdx + 1) : data;
+	const fileName = filename || `${auditProgramId}.ics`;
 	const binary = await this.helpers.prepareBinaryData(
 		Buffer.from(icsBase64, 'base64'),
 		fileName,
@@ -86,12 +71,7 @@ export async function execute(
 	);
 
 	return {
-		json: {
-			auditProgramId,
-			filename: fileName,
-			feedUrl: exportAuditProgramCalendar.feedUrl,
-			webcalUrl: exportAuditProgramCalendar.webcalUrl,
-		},
+		json: { auditProgramId, filename: fileName },
 		binary: { data: binary },
 		pairedItem: { item: itemIndex },
 	};
