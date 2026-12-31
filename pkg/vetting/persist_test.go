@@ -328,3 +328,28 @@ func TestMapVettingRiskLevels(t *testing.T) {
 		mapVettingBusinessImpact(ThirdPartyInfo{OverallRiskRating: "High"}),
 	)
 }
+
+func TestApplySaveParams_SkipsUnsafeURLs(t *testing.T) {
+	t.Parallel()
+
+	thirdParty := &coredata.ThirdParty{
+		WebsiteURL:   new("https://example.com"),
+		TrustPageURL: new("https://example.com/trust"),
+	}
+
+	applySaveParams(
+		thirdParty,
+		"javascript:alert(1)",
+		saveThirdPartyInfoToolParams{
+			PrivacyPolicyURL: "https://example.com/privacy",
+			TrustPageURL:     "javascript:alert(1)",
+			StatusPageURL:    "data:text/plain,hello",
+		},
+		nil,
+	)
+
+	assert.Equal(t, new("https://example.com"), thirdParty.WebsiteURL)
+	assert.Equal(t, new("https://example.com/privacy"), thirdParty.PrivacyPolicyURL)
+	assert.Equal(t, new("https://example.com/trust"), thirdParty.TrustPageURL)
+	assert.Nil(t, thirdParty.StatusPageURL)
+}

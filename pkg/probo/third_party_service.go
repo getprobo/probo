@@ -116,17 +116,17 @@ func (cvr *CreateThirdPartyRequest) Validate() error {
 	v.Check(cvr.Description, "description", validator.SafeText(ContentMaxLength))
 	v.Check(cvr.HeadquarterAddress, "headquarter_address", validator.SafeText(ContentMaxLength))
 	v.Check(cvr.LegalName, "cvr.LegalName", validator.SafeTextNoNewLine(TitleMaxLength))
-	v.Check(cvr.WebsiteURL, "website_url", validator.SafeText(2048))
+	v.Check(cvr.WebsiteURL, "website_url", validator.SafeText(2048), validator.URL())
 	v.Check(cvr.Category, "category", validator.OneOfSlice(coredata.ThirdPartyCategories()))
-	v.Check(cvr.PrivacyPolicyURL, "privacy_policy_url", validator.SafeText(2048))
-	v.Check(cvr.ServiceLevelAgreementURL, "service_level_agreement_url", validator.SafeText(2048))
-	v.Check(cvr.DataProcessingAgreementURL, "data_processing_agreement_url", validator.SafeText(2048))
-	v.Check(cvr.BusinessAssociateAgreementURL, "business_associate_agreement_url", validator.SafeText(2048))
-	v.Check(cvr.SubprocessorsListURL, "subprocessors_list_url", validator.SafeText(2048))
-	v.Check(cvr.SecurityPageURL, "security_page_url", validator.SafeText(2048))
-	v.Check(cvr.TrustPageURL, "trust_page_url", validator.SafeText(2048))
-	v.Check(cvr.TermsOfServiceURL, "terms_of_service_url", validator.SafeText(2048))
-	v.Check(cvr.StatusPageURL, "status_page_url", validator.SafeText(2048))
+	v.Check(cvr.PrivacyPolicyURL, "privacy_policy_url", validator.SafeText(2048), validator.URL())
+	v.Check(cvr.ServiceLevelAgreementURL, "service_level_agreement_url", validator.SafeText(2048), validator.URL())
+	v.Check(cvr.DataProcessingAgreementURL, "data_processing_agreement_url", validator.SafeText(2048), validator.URL())
+	v.Check(cvr.BusinessAssociateAgreementURL, "business_associate_agreement_url", validator.SafeText(2048), validator.URL())
+	v.Check(cvr.SubprocessorsListURL, "subprocessors_list_url", validator.SafeText(2048), validator.URL())
+	v.Check(cvr.SecurityPageURL, "security_page_url", validator.SafeText(2048), validator.URL())
+	v.Check(cvr.TrustPageURL, "trust_page_url", validator.SafeText(2048), validator.URL())
+	v.Check(cvr.TermsOfServiceURL, "terms_of_service_url", validator.SafeText(2048), validator.URL())
+	v.Check(cvr.StatusPageURL, "status_page_url", validator.SafeText(2048), validator.URL())
 	v.Check(len(cvr.AdministratorIDs), "administrator_ids", validator.Max(100))
 	v.Check(cvr.AdministratorIDs, "administrator_ids", validator.NoDuplicates())
 	v.CheckEach(cvr.AdministratorIDs, "administrator_ids", func(_ int, item any) {
@@ -144,17 +144,17 @@ func (uvr *UpdateThirdPartyRequest) Validate() error {
 	v.Check(uvr.Description, "description", validator.SafeText(ContentMaxLength))
 	v.Check(uvr.HeadquarterAddress, "headquarter_address", validator.SafeText(ContentMaxLength))
 	v.Check(uvr.LegalName, "uvr.LegalName", validator.SafeTextNoNewLine(TitleMaxLength))
-	v.Check(uvr.WebsiteURL, "website_url", validator.SafeText(2048))
+	v.Check(uvr.WebsiteURL, "website_url", validator.SafeText(2048), validator.URL())
 	v.Check(uvr.Category, "category", validator.OneOfSlice(coredata.ThirdPartyCategories()))
-	v.Check(uvr.PrivacyPolicyURL, "privacy_policy_url", validator.SafeText(2048))
-	v.Check(uvr.ServiceLevelAgreementURL, "service_level_agreement_url", validator.SafeText(2048))
-	v.Check(uvr.DataProcessingAgreementURL, "data_processing_agreement_url", validator.SafeText(2048))
-	v.Check(uvr.BusinessAssociateAgreementURL, "business_associate_agreement_url", validator.SafeText(2048))
-	v.Check(uvr.SubprocessorsListURL, "subprocessors_list_url", validator.SafeText(2048))
-	v.Check(uvr.SecurityPageURL, "security_page_url", validator.SafeText(2048))
-	v.Check(uvr.TrustPageURL, "trust_page_url", validator.SafeText(2048))
-	v.Check(uvr.TermsOfServiceURL, "terms_of_service_url", validator.SafeText(2048))
-	v.Check(uvr.StatusPageURL, "status_page_url", validator.SafeText(2048))
+	v.Check(uvr.PrivacyPolicyURL, "privacy_policy_url", validator.SafeText(2048), validator.URL())
+	v.Check(uvr.ServiceLevelAgreementURL, "service_level_agreement_url", validator.SafeText(2048), validator.URL())
+	v.Check(uvr.DataProcessingAgreementURL, "data_processing_agreement_url", validator.SafeText(2048), validator.URL())
+	v.Check(uvr.BusinessAssociateAgreementURL, "business_associate_agreement_url", validator.SafeText(2048), validator.URL())
+	v.Check(uvr.SubprocessorsListURL, "subprocessors_list_url", validator.SafeText(2048), validator.URL())
+	v.Check(uvr.SecurityPageURL, "security_page_url", validator.SafeText(2048), validator.URL())
+	v.Check(uvr.TrustPageURL, "trust_page_url", validator.SafeText(2048), validator.URL())
+	v.Check(uvr.TermsOfServiceURL, "terms_of_service_url", validator.SafeText(2048), validator.URL())
+	v.Check(uvr.StatusPageURL, "status_page_url", validator.SafeText(2048), validator.URL())
 
 	if uvr.AdministratorIDs != nil {
 		v.Check(len(*uvr.AdministratorIDs), "administrator_ids", validator.Max(100))
@@ -792,18 +792,18 @@ func (s ThirdPartyService) ImportFromCommon(
 					Category:                      commonParty.Category,
 					HeadquarterAddress:            commonParty.HeadquarterAddress,
 					LegalName:                     commonParty.LegalName,
-					WebsiteURL:                    commonParty.WebsiteURL,
-					PrivacyPolicyURL:              commonParty.PrivacyPolicyURL,
-					ServiceLevelAgreementURL:      commonParty.ServiceLevelAgreementURL,
-					DataProcessingAgreementURL:    commonParty.DataProcessingAgreementURL,
-					BusinessAssociateAgreementURL: commonParty.BusinessAssociateAgreementURL,
-					SubprocessorsListURL:          commonParty.SubprocessorsListURL,
+					WebsiteURL:                    httpURLOrNil(commonParty.WebsiteURL),
+					PrivacyPolicyURL:              httpURLOrNil(commonParty.PrivacyPolicyURL),
+					ServiceLevelAgreementURL:      httpURLOrNil(commonParty.ServiceLevelAgreementURL),
+					DataProcessingAgreementURL:    httpURLOrNil(commonParty.DataProcessingAgreementURL),
+					BusinessAssociateAgreementURL: httpURLOrNil(commonParty.BusinessAssociateAgreementURL),
+					SubprocessorsListURL:          httpURLOrNil(commonParty.SubprocessorsListURL),
 					Certifications:                certifications,
 					Countries:                     coredata.CountryCodes{},
-					StatusPageURL:                 commonParty.StatusPageURL,
-					TermsOfServiceURL:             commonParty.TermsOfServiceURL,
-					SecurityPageURL:               commonParty.SecurityPageURL,
-					TrustPageURL:                  commonParty.TrustPageURL,
+					StatusPageURL:                 httpURLOrNil(commonParty.StatusPageURL),
+					TermsOfServiceURL:             httpURLOrNil(commonParty.TermsOfServiceURL),
+					SecurityPageURL:               httpURLOrNil(commonParty.SecurityPageURL),
+					TrustPageURL:                  httpURLOrNil(commonParty.TrustPageURL),
 					Level:                         1,
 					CreatedAt:                     now,
 					UpdatedAt:                     now,
@@ -848,6 +848,20 @@ func (s ThirdPartyService) ImportFromCommon(
 	}
 
 	return thirdParty, created, nil
+}
+
+// httpURLOrNil drops a catalog URL that the third party validation would reject.
+// Catalog entries are enriched from public pages, so their URLs are not trusted.
+func httpURLOrNil(value *string) *string {
+	if value == nil || *value == "" {
+		return nil
+	}
+
+	if validator.SafeText(2048)(*value) != nil || validator.URL()(*value) != nil {
+		return nil
+	}
+
+	return value
 }
 
 func (s ThirdPartyService) CountForAssetID(
