@@ -77,7 +77,7 @@ func TestAuthorizeRelatedErrors_Error(t *testing.T) {
 		{
 			name: "mixed organization batch",
 			err:  iam.NewMixedOrganizationBatchError(action, mixedOrgIDs),
-			want: fmt.Sprintf("cannot authorize batch action %s across organization ids %q", action, mixedOrgIDs),
+			want: fmt.Sprintf("cannot authorize batch action %s across multiple organizations", action),
 		},
 		{
 			name: "batch unsupported resource type",

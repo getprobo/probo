@@ -1339,7 +1339,7 @@ func TestDeviceBulkMutation_MixedOrganizations(t *testing.T) {
 					},
 				)
 				testutil.RequireErrorCode(t, err, "INVALID")
-				assert.Contains(t, err.Error(), "resources must belong to the same organization")
+				assert.Contains(t, err.Error(), "across multiple organizations")
 				assert.NotContains(t, err.Error(), otherOwner.GetOrganizationID().String())
 			},
 		)

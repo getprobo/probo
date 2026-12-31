@@ -374,6 +374,28 @@ func TestMCP_Device_DownloadEvidence(t *testing.T) {
 	assert.Contains(t, msg, "permission denied")
 }
 
+func TestMCP_Device_MixedOrganizations(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	mc := testutil.NewMCPClient(t, owner)
+	deviceID := createDeviceViaMCP(t, mc, owner.GetOrganizationID().String())
+
+	otherOwner := testutil.NewClient(t, testutil.RoleOwner)
+	otherMC := testutil.NewMCPClient(t, otherOwner)
+	otherDeviceID := createDeviceViaMCP(t, otherMC, otherOwner.GetOrganizationID().String())
+
+	for _, tool := range []string{"revokeDevices", "deleteDevices", "downloadDeviceEvidence"} {
+		msg := mc.CallToolExpectToolError(
+			tool,
+			map[string]any{
+				"device_ids": []string{deviceID, otherDeviceID},
+			},
+		)
+		assert.Equal(t, "mixed-organization batch", msg)
+	}
+}
+
 func TestMCP_Device_RevokeAndDeleteMany(t *testing.T) {
 	t.Parallel()
 

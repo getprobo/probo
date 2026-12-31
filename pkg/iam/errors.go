@@ -270,12 +270,10 @@ func NewMixedOrganizationBatchError(action Action, organizationIDs []string) err
 	return &ErrMixedOrganizationBatch{Action: action, OrganizationIDs: organizationIDs}
 }
 
+// Error leaves out OrganizationIDs: APIs return this message to callers, who
+// may not be members of every organization in the batch.
 func (e ErrMixedOrganizationBatch) Error() string {
-	return fmt.Sprintf(
-		"cannot authorize batch action %s across organization ids %q",
-		e.Action,
-		e.OrganizationIDs,
-	)
+	return fmt.Sprintf("cannot authorize batch action %s across multiple organizations", e.Action)
 }
 
 type ErrMixedEntityTypeBatch struct {
