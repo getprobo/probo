@@ -21,18 +21,111 @@
 package cipher
 
 import (
+	"bytes"
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+
+	"go.probo.inc/probo/pkg/gid"
 )
 
 type (
+	// Backend authenticates the expected tenant ID or explicit encryption
+	// context for named ciphertexts. The application owns plaintext
+	// serialization.
+	Backend interface {
+		Encrypt(ctx context.Context, tenantID gid.TenantID, plaintext []byte) ([]byte, error)
+		Decrypt(ctx context.Context, tenantID gid.TenantID, ciphertext []byte) ([]byte, error)
+		EncryptWithContext(ctx context.Context, encryptionContext map[string]string, plaintext []byte) ([]byte, error)
+		DecryptWithContext(ctx context.Context, encryptionContext map[string]string, ciphertext []byte) ([]byte, error)
+	}
+
 	EncryptionKey [32]byte
 )
+
+var (
+	errMissingTenant            = errors.New("missing encryption tenant")
+	errInvalidEncryptionContext = errors.New("invalid encryption context")
+)
+
+func validateEncryptionContext(encryptionContext map[string]string) error {
+	if len(encryptionContext) == 0 {
+		return errInvalidEncryptionContext
+	}
+
+	for key, value := range encryptionContext {
+		if key == "" || value == "" {
+			return errInvalidEncryptionContext
+		}
+
+		switch key {
+		case "tenant", "purpose", "header", "chunk", "keyring", "probe":
+			return errInvalidEncryptionContext
+		}
+	}
+
+	return nil
+}
+
+var (
+	_ Backend = EncryptionKey{}
+	_ Backend = (*KMS)(nil)
+	_ Backend = (*Keyring)(nil)
+)
+
+func (k EncryptionKey) Encrypt(_ context.Context, tenantID gid.TenantID, data []byte) ([]byte, error) {
+	if !tenantID.IsValid() {
+		return nil, errMissingTenant
+	}
+
+	// Only the single-key compatibility writer emits released, unbound AES.
+	return Encrypt(data, k)
+}
+
+func (k EncryptionKey) Decrypt(ctx context.Context, tenantID gid.TenantID, data []byte) ([]byte, error) {
+	if !tenantID.IsValid() {
+		return nil, errMissingTenant
+	}
+
+	// Upgraded replicas still configured with PROBOD_ENCRYPTION_KEY write
+	// the old format, but must read named v1 writes during reader rollout.
+	if bytes.HasPrefix(data, []byte(keyringMagic)) {
+		reader := Keyring{keys: map[keyringHeader]Backend{originalLocalHeader: k}}
+		return reader.Decrypt(ctx, tenantID, data)
+	}
+
+	return Decrypt(data, k)
+}
+
+func (k EncryptionKey) EncryptWithContext(_ context.Context, encryptionContext map[string]string, data []byte) ([]byte, error) {
+	if err := validateEncryptionContext(encryptionContext); err != nil {
+		return nil, err
+	}
+
+	// Only the single-key compatibility writer emits released, unbound AES.
+	return Encrypt(data, k)
+}
+
+func (k EncryptionKey) DecryptWithContext(ctx context.Context, encryptionContext map[string]string, data []byte) ([]byte, error) {
+	if err := validateEncryptionContext(encryptionContext); err != nil {
+		return nil, err
+	}
+
+	// Upgraded replicas still configured with PROBOD_ENCRYPTION_KEY write
+	// the old format, but must read named v1 writes during reader rollout.
+	if bytes.HasPrefix(data, []byte(keyringMagic)) {
+		reader := Keyring{keys: map[keyringHeader]Backend{originalLocalHeader: k}}
+		return reader.DecryptWithContext(ctx, encryptionContext, data)
+	}
+
+	return Decrypt(data, k)
+}
 
 func (k EncryptionKey) Bytes() []byte {
 	return k[:]
@@ -67,6 +160,10 @@ func (k EncryptionKey) MarshalJSON() ([]byte, error) {
 }
 
 func Encrypt(data []byte, key EncryptionKey) ([]byte, error) {
+	return encrypt(data, key, nil)
+}
+
+func encrypt(data []byte, key EncryptionKey, aad []byte) ([]byte, error) {
 	block, err := aes.NewCipher(key.Bytes())
 	if err != nil {
 		return nil, err
@@ -82,12 +179,16 @@ func Encrypt(data []byte, key EncryptionKey) ([]byte, error) {
 		return nil, err
 	}
 
-	ciphertext := aesgcm.Seal(nonce, nonce, data, nil)
+	ciphertext := aesgcm.Seal(nonce, nonce, data, aad)
 
 	return ciphertext, nil
 }
 
 func Decrypt(data []byte, key EncryptionKey) ([]byte, error) {
+	return decrypt(data, key, nil)
+}
+
+func decrypt(data []byte, key EncryptionKey, aad []byte) ([]byte, error) {
 	block, err := aes.NewCipher(key.Bytes())
 	if err != nil {
 		return nil, err
@@ -104,7 +205,7 @@ func Decrypt(data []byte, key EncryptionKey) ([]byte, error) {
 
 	nonce, ciphertext := data[:12], data[12:]
 
-	plaintext, err := aesgcm.Open(nil, nonce, ciphertext, nil)
+	plaintext, err := aesgcm.Open(nil, nonce, ciphertext, aad)
 	if err != nil {
 		return nil, fmt.Errorf("cannot decrypt: %w", err)
 	}
