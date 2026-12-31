@@ -26,14 +26,15 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.probo.inc/probo/pkg/cookiebanner"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/server/jsonx"
 )
 
 func TestHandlePostConsent_BoundsRequestBody(t *testing.T) {
@@ -42,10 +43,10 @@ func TestHandlePostConsent_BoundsRequestBody(t *testing.T) {
 	bannerID := gid.New(gid.NewTenantID(), coredata.CookieBannerEntityType).String()
 	h := &Handler{}
 
-	t.Run("rejects a body over 64 KiB", func(t *testing.T) {
+	t.Run("rejects a body over the limit", func(t *testing.T) {
 		t.Parallel()
 
-		req := consentRequest(t, bannerID, bytes.Repeat([]byte("x"), cookiebanner.MaxConsentRequestBytes+1))
+		req := bannerRequest(t, bannerID, bytes.Repeat([]byte("x"), jsonx.MaxBodyBytes+1))
 		rec := httptest.NewRecorder()
 
 		h.handlePostConsent(rec, req)
@@ -56,7 +57,7 @@ func TestHandlePostConsent_BoundsRequestBody(t *testing.T) {
 	t.Run("rejects a body that is not JSON", func(t *testing.T) {
 		t.Parallel()
 
-		req := consentRequest(t, bannerID, []byte("not-json"))
+		req := bannerRequest(t, bannerID, []byte("not-json"))
 		rec := httptest.NewRecorder()
 
 		h.handlePostConsent(rec, req)
@@ -65,7 +66,42 @@ func TestHandlePostConsent_BoundsRequestBody(t *testing.T) {
 	})
 }
 
-func consentRequest(t *testing.T, bannerID string, body []byte) *http.Request {
+func TestReportHandlers_BoundRequestBody(t *testing.T) {
+	t.Parallel()
+
+	bannerID := gid.New(gid.NewTenantID(), coredata.CookieBannerEntityType).String()
+	h := &Handler{}
+
+	handlers := map[string]http.HandlerFunc{
+		"report":           h.handleReportDetectedTrackers,
+		"detected cookies": h.handleReportDetectedCookies,
+	}
+
+	for name, handle := range handlers {
+		t.Run(name+" rejects a body over the limit", func(t *testing.T) {
+			t.Parallel()
+
+			body := `{"padding":"` + strings.Repeat("x", jsonx.MaxBodyBytes) + `"}`
+			rec := httptest.NewRecorder()
+
+			handle(rec, bannerRequest(t, bannerID, []byte(body)))
+
+			assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
+		})
+
+		t.Run(name+" rejects a body that is not JSON", func(t *testing.T) {
+			t.Parallel()
+
+			rec := httptest.NewRecorder()
+
+			handle(rec, bannerRequest(t, bannerID, []byte("not-json")))
+
+			assert.Equal(t, http.StatusBadRequest, rec.Code)
+		})
+	}
+}
+
+func bannerRequest(t *testing.T, bannerID string, body []byte) *http.Request {
 	t.Helper()
 
 	req := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader(body))

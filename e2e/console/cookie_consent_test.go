@@ -32,7 +32,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/e2e/internal/factory"
 	"go.probo.inc/probo/e2e/internal/testutil"
-	"go.probo.inc/probo/pkg/cookiebanner"
+	"go.probo.inc/probo/pkg/server/jsonx"
 )
 
 func TestCookieConsent_BoundsRecordSize(t *testing.T) {
@@ -41,7 +41,7 @@ func TestCookieConsent_BoundsRecordSize(t *testing.T) {
 	fixture := setupPublishedCookieBanner(t)
 	owner := fixture.Owner
 
-	oversized := bytes.Repeat([]byte("x"), cookiebanner.MaxConsentRequestBytes+1)
+	oversized := bytes.Repeat([]byte("x"), jsonx.MaxBodyBytes+1)
 	oversizedResp := doCookieBannerHTTP(
 		t,
 		owner,

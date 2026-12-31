@@ -45,7 +45,6 @@ import (
 const (
 	MaxTrackerIdentifierLength = 255
 	MaxTCStringLength          = 16 * 1024
-	MaxConsentRequestBytes     = 64 * 1024
 	MaxConsentDataBytes        = 8 * 1024
 	MaxConsentDataKeys         = 32
 	MaxConsentDataKeyBytes     = 100
