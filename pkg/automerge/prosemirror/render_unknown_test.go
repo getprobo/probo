@@ -44,7 +44,7 @@ func assertCanonicalRenderable(t *testing.T, content string) {
 	_, err = richtext.DocumentMarkdown.Render(node)
 	require.NoError(t, err)
 
-	_, err = richtext.DocumentHTML.Render(node)
+	_, err = richtext.DocumentHTML("").Render(node)
 	require.NoError(t, err)
 }
 

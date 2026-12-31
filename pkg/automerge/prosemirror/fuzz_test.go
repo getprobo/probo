@@ -125,7 +125,7 @@ func FuzzRender(f *testing.F) {
 				t.Fatalf("rendered document is not valid Markdown %q: %v", content, err)
 			}
 
-			if _, err := richtext.DocumentHTML.Render(node); err != nil {
+			if _, err := richtext.DocumentHTML("").Render(node); err != nil {
 				t.Fatalf("rendered document is not valid HTML %q: %v", content, err)
 			}
 		},

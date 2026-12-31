@@ -43,11 +43,11 @@ func TestTaskMention_Comment(t *testing.T) {
 		content := mentionContent(t, member.GetProfileID().String(), "Member")
 		commentID := createTaskCommentWithContent(t, owner, taskID, content)
 
-		require.Equal(t, 1, taskMentionNotificationCount(t, member, taskID))
+		require.Equal(t, 1, testutil.TaskMentionNotificationCount(t, member, taskID))
 
 		updateTaskCommentContent(t, owner, commentID, mentionContent(t, member.GetProfileID().String(), "Member"))
 
-		assert.Equal(t, 1, taskMentionNotificationCount(t, member, taskID))
+		assert.Equal(t, 1, testutil.TaskMentionNotificationCount(t, member, taskID))
 	})
 
 	t.Run("edit adding a mention notifies the new member", func(t *testing.T) {
@@ -58,11 +58,11 @@ func TestTaskMention_Comment(t *testing.T) {
 		taskID := factory.NewTaskWithoutInternalControl(owner).WithName("Mention edit task").Create()
 
 		commentID := createTaskCommentWithContent(t, owner, taskID, factory.ProseMirrorPlainText("No mention yet"))
-		require.Equal(t, 0, taskMentionNotificationCount(t, member, taskID))
+		require.Equal(t, 0, testutil.TaskMentionNotificationCount(t, member, taskID))
 
 		updateTaskCommentContent(t, owner, commentID, mentionContent(t, member.GetProfileID().String(), "Member"))
 
-		assert.Equal(t, 1, taskMentionNotificationCount(t, member, taskID))
+		assert.Equal(t, 1, testutil.TaskMentionNotificationCount(t, member, taskID))
 	})
 
 	t.Run("self mention does not notify", func(t *testing.T) {
@@ -73,7 +73,7 @@ func TestTaskMention_Comment(t *testing.T) {
 
 		createTaskCommentWithContent(t, owner, taskID, mentionContent(t, owner.GetProfileID().String(), "Owner"))
 
-		assert.Equal(t, 0, taskMentionNotificationCount(t, owner, taskID))
+		assert.Equal(t, 0, testutil.TaskMentionNotificationCount(t, owner, taskID))
 	})
 
 	t.Run("self mention added on edit does not notify", func(t *testing.T) {
@@ -86,7 +86,7 @@ func TestTaskMention_Comment(t *testing.T) {
 
 		updateTaskCommentContent(t, owner, commentID, mentionContent(t, owner.GetProfileID().String(), "Owner"))
 
-		assert.Equal(t, 0, taskMentionNotificationCount(t, owner, taskID))
+		assert.Equal(t, 0, testutil.TaskMentionNotificationCount(t, owner, taskID))
 	})
 
 	t.Run("member of another organization is ignored", func(t *testing.T) {
@@ -98,7 +98,7 @@ func TestTaskMention_Comment(t *testing.T) {
 
 		createTaskCommentWithContent(t, owner, taskID, mentionContent(t, outsider.GetProfileID().String(), "Outsider"))
 
-		assert.Equal(t, 0, taskMentionNotificationCount(t, outsider, taskID))
+		assert.Equal(t, 0, testutil.TaskMentionNotificationCount(t, outsider, taskID))
 	})
 }
 
@@ -121,8 +121,8 @@ func TestTaskMention_EmployeeComment(t *testing.T) {
 		mentionContent(t, colleague.GetProfileID().String(), "Colleague"),
 	)
 
-	assert.Equal(t, 1, taskMentionNotificationCount(t, colleague, taskID))
-	assert.Equal(t, 0, taskMentionNotificationCount(t, employee, taskID))
+	assert.Equal(t, 1, testutil.TaskMentionNotificationCount(t, colleague, taskID))
+	assert.Equal(t, 0, testutil.TaskMentionNotificationCount(t, employee, taskID))
 }
 
 func TestTaskMention_Description(t *testing.T) {
@@ -136,7 +136,7 @@ func TestTaskMention_Description(t *testing.T) {
 	updateTaskDescription(t, owner, taskID, content)
 	updateTaskDescription(t, owner, taskID, content)
 
-	assert.Equal(t, 1, taskMentionNotificationCount(t, member, taskID))
+	assert.Equal(t, 1, testutil.TaskMentionNotificationCount(t, member, taskID))
 }
 
 func mentionableProfileIDs(t *testing.T, client *testutil.Client, organizationID string, query string) []string {
@@ -300,53 +300,4 @@ func updateTaskDescription(t *testing.T, client *testutil.Client, taskID string,
 		},
 	}, nil)
 	require.NoError(t, err)
-}
-
-func taskMentionNotificationCount(t *testing.T, client *testutil.Client, taskID string) int {
-	t.Helper()
-
-	const query = `
-		query($organizationId: ID!) {
-			viewer {
-				notifications(
-					organizationId: $organizationId
-					filter: { types: [TASK_MENTIONED] }
-					first: 20
-				) {
-					edges {
-						node {
-							subjectId
-						}
-					}
-				}
-			}
-		}
-	`
-
-	var result struct {
-		Viewer struct {
-			Notifications struct {
-				Edges []struct {
-					Node struct {
-						SubjectID string `json:"subjectId"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"notifications"`
-		} `json:"viewer"`
-	}
-
-	err := client.Execute(query, map[string]any{
-		"organizationId": client.GetOrganizationID().String(),
-	}, &result)
-	require.NoError(t, err)
-
-	count := 0
-
-	for _, edge := range result.Viewer.Notifications.Edges {
-		if edge.Node.SubjectID == taskID {
-			count++
-		}
-	}
-
-	return count
 }

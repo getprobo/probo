@@ -181,7 +181,7 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&flagName, "name", "", "Risk analysis name")
-	cmd.Flags().StringVar(&flagDescription, "description", "", "Risk analysis description as markdown or ProseMirror JSON. Images and links to /api/files/v1/{id} are kept")
+	cmd.Flags().StringVar(&flagDescription, "description", "", "Risk analysis description as markdown or ProseMirror JSON. Images and links to probo://{id} are kept. Mention a membership profile with @[Full Name](probo://profile_id). Use prb user list to look up profile IDs")
 	cmd.Flags().StringVar(&flagPeriodStart, "period-start", "", "Period start date (e.g. 2026-01-01)")
 	cmd.Flags().StringVar(&flagPeriodEnd, "period-end", "", "Period end date (e.g. 2026-12-31)")
 	cmd.Flags().StringVar(&flagScoreLevels, "score-levels", "", "Score levels as LEVEL=minimum, for example LOW=1,MEDIUM=6,HIGH=13")

@@ -27,6 +27,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/prosemirror/html"
@@ -134,7 +135,7 @@ func TestSanitizeDocumentJSON_Mention(t *testing.T) {
 func TestRenderMention(t *testing.T) {
 	t.Parallel()
 
-	profileID := gid.New(gid.TenantID{}, 3).String()
+	profileID := gid.New(gid.TenantID{}, coredata.MembershipProfileEntityType).String()
 
 	node, err := prosemirror.Parse(mentionDoc(mentionNode(profileID, "Jane <Doe>")))
 	require.NoError(t, err)
@@ -156,7 +157,7 @@ func TestRenderMention(t *testing.T) {
 
 		got, err := mentionMarkdown.Render(node)
 		require.NoError(t, err)
-		assert.Contains(t, got, "Hi @Jane")
+		assert.Equal(t, "Hi @[Jane \\<Doe>](probo://"+profileID+")\n", got)
 	})
 }
 
@@ -188,27 +189,70 @@ func TestRenderHTML_Mention(t *testing.T) {
 func TestRenderMarkdown_Mention(t *testing.T) {
 	t.Parallel()
 
-	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hi "},{"type":"mention","attrs":{"id":"profile_01HQZX","label":"Jane Doe"}}]}]}`
+	profileID := gid.New(gid.TenantID{}, coredata.MembershipProfileEntityType).String()
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hi "},{"type":"mention","attrs":{"id":"` + profileID + `","label":"Jane Doe"}}]}]}`
 
 	var n prosemirror.Node
 	require.NoError(t, json.Unmarshal([]byte(raw), &n))
 
 	got, err := mentionMarkdown.Render(n)
 	require.NoError(t, err)
-	assert.Equal(t, "Hi @Jane Doe\n", got)
+	assert.Equal(t, "Hi @[Jane Doe](probo://"+profileID+")\n", got)
 }
 
 func TestRenderMarkdown_MentionEscapesLabel(t *testing.T) {
 	t.Parallel()
 
-	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"profile_01HQZX","label":"*Jane* [Doe]"}}]}]}`
+	profileID := gid.New(gid.TenantID{}, coredata.MembershipProfileEntityType).String()
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"` + profileID + `","label":"*Jane* [Doe]"}}]}]}`
 
 	var n prosemirror.Node
 	require.NoError(t, json.Unmarshal([]byte(raw), &n))
 
 	got, err := mentionMarkdown.Render(n)
 	require.NoError(t, err)
-	assert.Equal(t, `@\*Jane\* \[Doe\]`+"\n", got)
+	assert.Equal(t, `@[\*Jane\* \[Doe\]](probo://`+profileID+")\n", got)
+}
+
+func TestRenderMarkdown_InvalidMentionIDOmitsHref(t *testing.T) {
+	t.Parallel()
+
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"profile_01HQZX","label":"Jane Doe"}}]}]}`
+
+	var n prosemirror.Node
+	require.NoError(t, json.Unmarshal([]byte(raw), &n))
+
+	got, err := mentionMarkdown.Render(n)
+	require.NoError(t, err)
+	assert.Equal(t, "@Jane Doe\n", got)
+}
+
+func TestRenderMarkdown_NonProfileMentionOmitsHref(t *testing.T) {
+	t.Parallel()
+
+	taskID := gid.New(gid.TenantID{}, coredata.TaskEntityType).String()
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"` + taskID + `","label":"Jane Doe"}}]}]}`
+
+	var n prosemirror.Node
+	require.NoError(t, json.Unmarshal([]byte(raw), &n))
+
+	got, err := mentionMarkdown.Render(n)
+	require.NoError(t, err)
+	assert.Equal(t, "@Jane Doe\n", got)
+}
+
+func TestRenderMarkdown_MentionLabelStartingWithAt(t *testing.T) {
+	t.Parallel()
+
+	profileID := gid.New(gid.TenantID{}, coredata.MembershipProfileEntityType).String()
+	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"mention","attrs":{"id":"` + profileID + `","label":"@Jane"}}]}]}`
+
+	var n prosemirror.Node
+	require.NoError(t, json.Unmarshal([]byte(raw), &n))
+
+	got, err := mentionMarkdown.Render(n)
+	require.NoError(t, err)
+	assert.Equal(t, "[@@Jane](probo://"+profileID+")\n", got)
 }
 
 func TestProfileIDs(t *testing.T) {

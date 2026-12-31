@@ -25,6 +25,8 @@ package urlsafe
 import (
 	"net/url"
 	"strings"
+
+	"go.probo.inc/probo/pkg/probohref"
 )
 
 // LinkHref returns a value safe to store on a link and to emit in an HTML href
@@ -58,6 +60,12 @@ func LinkHref(href string) string {
 		switch strings.ToLower(u.Scheme) {
 		case "http", "https", "mailto", "tel":
 			return encode(href)
+		case "probo":
+			if _, ok := probohref.Parse(href); ok {
+				return encode(href)
+			}
+
+			return "#"
 		default:
 			return "#"
 		}

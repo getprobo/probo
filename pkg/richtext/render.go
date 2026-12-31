@@ -21,6 +21,8 @@
 package richtext
 
 import (
+	"sync"
+
 	"go.probo.inc/probo/pkg/prosemirror/html"
 	"go.probo.inc/probo/pkg/prosemirror/markdown"
 	"go.probo.inc/probo/pkg/richtext/attachment"
@@ -28,17 +30,18 @@ import (
 )
 
 var (
-	// DocumentHTML renders DocumentSchema nodes to HTML.
-	DocumentHTML = html.NewRenderer(
+	documentHTMLCache sync.Map
+
+	documentMarkdownHTML = html.NewRenderer(
 		DocumentSchema,
-		append(html.Nodes(), append(attachment.HTMLNodes(), mention.HTMLNodes()...)...),
+		append(html.Nodes(), append(attachment.MarkdownHTMLNodes(), mention.HTMLNodes()...)...),
 		html.Marks(),
 	)
 
 	// DocumentMarkdown renders DocumentSchema nodes to Markdown.
 	DocumentMarkdown = markdown.NewRenderer(
 		DocumentSchema,
-		DocumentHTML,
+		documentMarkdownHTML,
 		append(markdown.Nodes(), append(attachment.MarkdownNodes(), mention.MarkdownNodes()...)...),
 		markdown.Marks(),
 	)
@@ -58,3 +61,24 @@ var (
 		markdown.Marks(),
 	)
 )
+
+// DocumentHTML renders DocumentSchema nodes to HTML. File and image URLs are
+// absolute when baseURL is set.
+func DocumentHTML(baseURL string) *html.Renderer {
+	if cached, ok := documentHTMLCache.Load(baseURL); ok {
+		return cached.(*html.Renderer)
+	}
+
+	renderer := newDocumentHTML(baseURL)
+	cached, _ := documentHTMLCache.LoadOrStore(baseURL, renderer)
+
+	return cached.(*html.Renderer)
+}
+
+func newDocumentHTML(baseURL string) *html.Renderer {
+	return html.NewRenderer(
+		DocumentSchema,
+		append(html.Nodes(), append(attachment.HTMLNodes(baseURL), mention.HTMLNodes()...)...),
+		html.Marks(),
+	)
+}

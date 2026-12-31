@@ -27,21 +27,31 @@ import (
 	"go.probo.inc/probo/pkg/prosemirror/html"
 )
 
-type imageHTMLRenderer struct{}
+type imageHTMLRenderer struct {
+	baseURL  string
+	markdown bool
+}
 
 // HTMLImage returns the HTML renderer for image nodes.
-func HTMLImage() html.NodeRenderer { return imageHTMLRenderer{} }
+func HTMLImage(baseURL string) html.NodeRenderer {
+	return imageHTMLRenderer{baseURL: baseURL}
+}
 
-func (imageHTMLRenderer) Node() prosemirror.NodeType { return prosemirror.NodeImage }
+func (r imageHTMLRenderer) Node() prosemirror.NodeType { return prosemirror.NodeImage }
 
-func (imageHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
+func (r imageHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
 	attrs, err := n.ImageAttrs()
 	if err != nil {
 		return fmt.Errorf("cannot render image node: %w", err)
 	}
 
+	src := imageHTMLSrc(r.baseURL, attrs)
+	if r.markdown {
+		src = imageMarkdownSrc(attrs)
+	}
+
 	w.WriteString("<img")
-	w.WriteAttr("src", imageSrc(attrs))
+	w.WriteAttr("src", src)
 
 	if attrs.Alt != nil {
 		w.WriteAttr("alt", *attrs.Alt)
@@ -62,21 +72,31 @@ func (imageHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
 	return nil
 }
 
-type fileHTMLRenderer struct{}
+type fileHTMLRenderer struct {
+	baseURL  string
+	markdown bool
+}
 
 // HTMLFile returns the HTML renderer for file nodes.
-func HTMLFile() html.NodeRenderer { return fileHTMLRenderer{} }
+func HTMLFile(baseURL string) html.NodeRenderer {
+	return fileHTMLRenderer{baseURL: baseURL}
+}
 
-func (fileHTMLRenderer) Node() prosemirror.NodeType { return prosemirror.NodeFile }
+func (r fileHTMLRenderer) Node() prosemirror.NodeType { return prosemirror.NodeFile }
 
-func (fileHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
+func (r fileHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
 	attrs, err := n.FileAttrs()
 	if err != nil {
 		return fmt.Errorf("cannot render file node: %w", err)
 	}
 
+	href := HTMLURL(r.baseURL, attrs.FileID)
+	if r.markdown {
+		href = MarkdownHref(attrs.FileID)
+	}
+
 	w.WriteString("<a")
-	w.WriteAttr("href", Path(attrs.FileID))
+	w.WriteAttr("href", href)
 	w.WriteAttr("class", "document-file")
 
 	if err := w.WriteByte('>'); err != nil {
@@ -90,6 +110,15 @@ func (fileHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
 }
 
 // HTMLNodes returns HTML renderers for image and file nodes.
-func HTMLNodes() []html.NodeRenderer {
-	return []html.NodeRenderer{HTMLImage(), HTMLFile()}
+func HTMLNodes(baseURL string) []html.NodeRenderer {
+	return []html.NodeRenderer{HTMLImage(baseURL), HTMLFile(baseURL)}
+}
+
+// MarkdownHTMLNodes returns HTML renderers that emit probo:// hrefs for
+// markdown table cells that cannot be written as inline markdown.
+func MarkdownHTMLNodes() []html.NodeRenderer {
+	return []html.NodeRenderer{
+		imageHTMLRenderer{markdown: true},
+		fileHTMLRenderer{markdown: true},
+	}
 }

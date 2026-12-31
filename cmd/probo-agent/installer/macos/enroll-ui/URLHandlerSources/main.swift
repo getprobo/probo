@@ -48,7 +48,22 @@ private final class URLHandlerApp: NSObject, NSApplicationDelegate {
         didReceiveURL = true
         idleTimer?.invalidate()
         idleTimer = nil
+
+        if isNonEnrollmentProboURL(rawURL) {
+            NSLog("probo-agent url-handler: ignoring non-enrollment URL")
+            NSApp.terminate(nil)
+            return
+        }
+
         runEnrollment(for: rawURL)
+    }
+
+    private func isNonEnrollmentProboURL(_ rawURL: String) -> Bool {
+        guard let url = URL(string: rawURL), url.scheme?.lowercased() == "probo" else {
+            return false
+        }
+
+        return url.host?.lowercased() != "enroll"
     }
 
     private func runEnrollment(for rawURL: String) {

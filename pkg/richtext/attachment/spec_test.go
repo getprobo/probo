@@ -39,7 +39,7 @@ var (
 		schema,
 		append(
 			[]pmhtml.NodeRenderer{pmhtml.Doc(), pmhtml.Paragraph(), pmhtml.Text()},
-			HTMLNodes()...,
+			HTMLNodes("https://app.example")...,
 		),
 		pmhtml.Marks(),
 	)
@@ -295,6 +295,20 @@ func TestRenderHTML_Image(t *testing.T) {
 	assert.Equal(t, `<img src="https://example.com/img.png" alt="A photo" title="My image">`, got)
 }
 
+func TestRenderHTML_ImageFileID(t *testing.T) {
+	t.Parallel()
+
+	fileID := gid.New(gid.TenantID{}, 25).String()
+	raw := fmt.Sprintf(`{"type":"image","attrs":{"fileId":"%s","alt":"diagram"}}`, fileID)
+
+	var n prosemirror.Node
+	require.NoError(t, json.Unmarshal([]byte(raw), &n))
+
+	got, err := schemaHTML.Render(n)
+	require.NoError(t, err)
+	assert.Equal(t, `<img src="https://app.example/api/files/v1/`+fileID+`" alt="diagram">`, got)
+}
+
 func TestRenderHTML_File(t *testing.T) {
 	t.Parallel()
 
@@ -305,7 +319,7 @@ func TestRenderHTML_File(t *testing.T) {
 
 	got, err := schemaHTML.Render(n)
 	require.NoError(t, err)
-	assert.Equal(t, `<a href="/api/files/v1/file-1" class="document-file">policy.pdf</a>`, got)
+	assert.Equal(t, `<a href="https://app.example/api/files/v1/file-1" class="document-file">policy.pdf</a>`, got)
 }
 
 func TestRenderHTML_ImageWidth(t *testing.T) {
@@ -453,12 +467,16 @@ func TestRenderMarkdown_ImageSanitizesDangerousSrc(t *testing.T) {
 func TestRenderMarkdown_FileEscapesAmpersand(t *testing.T) {
 	t.Parallel()
 
-	raw := `{"type":"file","attrs":{"fileId":"file-1","fileName":"report &amp;.pdf","mimeType":"application/pdf","size":12}}`
+	fileID := gid.New(gid.TenantID{}, 25).String()
+	raw := fmt.Sprintf(
+		`{"type":"file","attrs":{"fileId":"%s","fileName":"report &amp;.pdf","mimeType":"application/pdf","size":12}}`,
+		fileID,
+	)
 
 	var n prosemirror.Node
 	require.NoError(t, json.Unmarshal([]byte(raw), &n))
 
 	got, err := schemaMarkdown.Render(n)
 	require.NoError(t, err)
-	assert.Equal(t, "[report \\&amp;.pdf](/api/files/v1/file-1)\n", got)
+	assert.Equal(t, "[report \\&amp;.pdf](probo://"+fileID+")\n", got)
 }

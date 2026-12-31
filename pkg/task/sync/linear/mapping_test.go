@@ -262,7 +262,7 @@ func TestContentToMarkdown_SizedImageUsesMarkdown(t *testing.T) {
 
 	markdown, err := ContentToMarkdown(content)
 	require.NoError(t, err)
-	assert.Equal(t, "![probo-logo-only.svg]("+attachment.Path(fileID.String())+")\n", markdown)
+	assert.Equal(t, "![probo-logo-only.svg]("+attachment.MarkdownHref(fileID.String())+")\n", markdown)
 	assert.NotContains(t, markdown, "<img")
 }
 
@@ -270,18 +270,25 @@ func TestMarkdownToContent_RestoresUploadedFilesBothWays(t *testing.T) {
 	t.Parallel()
 
 	fileID := gid.New(gid.TenantID{}, 25).String()
+	href := attachment.MarkdownHref(fileID)
 	path := attachment.Path(fileID)
-	markdown := "![diagram](" + path + ")\n\n[policy.pdf](" + path + ")"
+	markdown := "![diagram](" + href + ")\n\n[policy.pdf](" + href + ")"
 
 	content, err := MarkdownToContent(markdown)
 	require.NoError(t, err)
 	assert.Contains(t, content, `"type":"file"`)
 	assert.Equal(t, fileID, imageFileID(t, content))
 
+	legacy, err := MarkdownToContent("![diagram](" + path + ")\n\n[policy.pdf](" + path + ")")
+	require.NoError(t, err)
+	assert.Contains(t, legacy, `"type":"file"`)
+	assert.Equal(t, fileID, imageFileID(t, legacy))
+	assert.Equal(t, fileID, fileNodeID(t, legacy))
+
 	rendered, err := ContentToMarkdown(content)
 	require.NoError(t, err)
-	assert.Contains(t, rendered, "![diagram]("+path+")")
-	assert.Contains(t, rendered, "[policy.pdf]("+path+")")
+	assert.Contains(t, rendered, "![diagram]("+href+")")
+	assert.Contains(t, rendered, "[policy.pdf]("+href+")")
 
 	again, err := MarkdownToContent(rendered)
 	require.NoError(t, err)
@@ -325,6 +332,43 @@ func imageFileID(t *testing.T, content string) string {
 	require.NotNil(t, attrs.FileID)
 
 	return *attrs.FileID
+}
+
+func fileNodeID(t *testing.T, content string) string {
+	t.Helper()
+
+	doc, err := prosemirror.Parse(content)
+	require.NoError(t, err)
+
+	var fileID string
+
+	found := false
+
+	var walk func(prosemirror.Node)
+
+	walk = func(node prosemirror.Node) {
+		if found {
+			return
+		}
+
+		if node.Type == prosemirror.NodeFile {
+			attrs, attrErr := node.FileAttrs()
+			require.NoError(t, attrErr)
+
+			fileID = attrs.FileID
+			found = true
+
+			return
+		}
+
+		for _, child := range node.Content {
+			walk(child)
+		}
+	}
+	walk(doc)
+	require.True(t, found)
+
+	return fileID
 }
 
 func TestMarkdownToContent_KeepsTaskLists(t *testing.T) {

@@ -28,6 +28,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/prosemirror"
 )
 
@@ -273,6 +274,8 @@ func TestRenderMarkdown_LinkWithTitle(t *testing.T) {
 func TestRenderMarkdown_LinkSanitizesDangerousHrefs(t *testing.T) {
 	t.Parallel()
 
+	fileHref := `probo://` + gid.New(gid.TenantID{}, 51).String()
+
 	for _, tc := range []struct {
 		name     string
 		href     string
@@ -284,6 +287,8 @@ func TestRenderMarkdown_LinkSanitizesDangerousHrefs(t *testing.T) {
 		{name: "empty href", href: ``, wantHref: `#`},
 		{name: "https preserved", href: `https://example.com/x`, wantHref: `https://example.com/x`},
 		{name: "mailto", href: `mailto:user@example.com`, wantHref: `mailto:user@example.com`},
+		{name: "probo", href: fileHref, wantHref: fileHref},
+		{name: "probo enroll", href: `probo://enroll?token=secret`, wantHref: `#`},
 	} {
 		t.Run(
 			tc.name,

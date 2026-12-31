@@ -109,8 +109,10 @@ func BenchmarkRenderHTML(b *testing.B) {
 				b.ReportAllocs()
 				b.SetBytes(int64(len(fixture.raw)))
 
+				renderer := richtext.DocumentHTML("")
+
 				for b.Loop() {
-					if _, err := richtext.DocumentHTML.Render(node); err != nil {
+					if _, err := renderer.Render(node); err != nil {
 						b.Fatal(err)
 					}
 				}

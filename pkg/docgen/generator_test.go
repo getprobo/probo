@@ -212,7 +212,7 @@ func TestRenderHTML_FileLink(t *testing.T) {
 
 	html := string(result)
 	assert.Contains(t, html, `<base href="http://localhost:8080">`)
-	assert.Contains(t, html, `<a href="/api/files/v1/file-1" class="document-file">policy.pdf</a>`)
+	assert.Contains(t, html, `<a href="http://localhost:8080/api/files/v1/file-1" class="document-file">policy.pdf</a>`)
 
 	escaped, err := RenderHTML(DocumentData{
 		Title:   "Files",
@@ -224,7 +224,7 @@ func TestRenderHTML_FileLink(t *testing.T) {
 	require.NoError(t, err)
 
 	escapedHTML := string(escaped)
-	assert.Contains(t, escapedHTML, `<a href="/api/files/v1/file-1" class="document-file">&lt;script&gt;alert(1).pdf</a>`)
+	assert.Contains(t, escapedHTML, `<a href="http://localhost:8080/api/files/v1/file-1" class="document-file">&lt;script&gt;alert(1).pdf</a>`)
 	assert.NotContains(t, escapedHTML, "<script>alert(1).pdf")
 }
 
@@ -271,18 +271,18 @@ func TestTemplateFunctions(t *testing.T) {
 	t.Run("ProseMirrorJSONToHTML", func(t *testing.T) {
 		result := ProseMirrorJSONToHTML(json.RawMessage(
 			[]byte(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"plain "},{"type":"text","marks":[{"type":"bold"}],"text":"bold"}]}]}`),
-		))
+		), "")
 		assert.Contains(t, string(result), "<strong>bold</strong>")
 
 		result = ProseMirrorJSONToHTML(json.RawMessage(
 			[]byte(`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"simple text"}]}]}`),
-		))
+		), "")
 		assert.Contains(t, string(result), "<p>simple text</p>")
 
-		result = ProseMirrorJSONToHTML(json.RawMessage([]byte("**not** json")))
+		result = ProseMirrorJSONToHTML(json.RawMessage([]byte("**not** json")), "")
 		assert.Contains(t, string(result), "<p>**not** json</p>")
 
-		result = ProseMirrorJSONToHTML(nil)
+		result = ProseMirrorJSONToHTML(nil, "")
 		assert.Equal(t, template.HTML(""), result)
 	})
 }

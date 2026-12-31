@@ -49,7 +49,7 @@ func proseMirrorJSONToMarkdown(pmJSON string) (string, error) {
 }
 
 // richTextToMarkdown converts stored ProseMirror JSON to markdown.
-// Used by task and other MCP surfaces that still expose markdown.
+// Used by MCP surfaces that still expose markdown.
 func richTextToMarkdown(s string) (string, error) {
 	return proseMirrorJSONToMarkdown(s)
 }
