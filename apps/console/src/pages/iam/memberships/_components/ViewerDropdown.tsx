@@ -82,7 +82,7 @@ export function ViewerDropdown({ identityKey }: ViewerDropdownProps) {
 
   const identity = useFragment<ViewerDropdownFragment$key>(fragment, identityKey);
   const { canListOAuth2AccessTokens, email, fullName, avatar } = identity;
-  useViewerLocale(identity);
+  const [changeLanguage, isChangingLanguage] = useViewerLocale(identity);
   const [signOut, isSigningOut] = useMutation<ViewerDropdownSignOutMutation>(
     signOutMutation,
     { errorToast: t("viewerDropdown.errors.cannotSignOut") },
@@ -160,7 +160,7 @@ export function ViewerDropdown({ identityKey }: ViewerDropdownProps) {
               ? t("nav.switchToLightMode")
               : t("nav.switchToDarkMode")}
           </DropdownItem>
-          <LanguageMenu />
+          <LanguageMenu onLanguageChange={changeLanguage} disabled={isChangingLanguage} />
           <DropdownItem iconStart={<QuestionIcon />} render={<a href="mailto:support@probo.com" />}>
             {t("viewerDropdown.actions.help")}
           </DropdownItem>

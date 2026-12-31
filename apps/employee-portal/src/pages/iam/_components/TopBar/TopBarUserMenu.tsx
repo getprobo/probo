@@ -94,7 +94,7 @@ export function TopBarUserMenu({
 
   const identity = useFragment(topBarUserMenuIdentityFragment, identityKey);
   const { canListOAuth2AccessTokens, email, fullName, avatar } = identity;
-  useViewerLocale(identity);
+  const [changeLanguage, isChangingLanguage] = useViewerLocale(identity);
   const profile = useFragment(topBarUserMenuProfileFragment, profileKey);
   const [signOut, isSigningOut] = useMutation<TopBarUserMenuSignOutMutation>(
     signOutMutation,
@@ -174,7 +174,7 @@ export function TopBarUserMenu({
               ? t("userMenu.switchToLightMode")
               : t("userMenu.switchToDarkMode")}
           </DropdownItem>
-          <LanguageMenu />
+          <LanguageMenu onLanguageChange={changeLanguage} disabled={isChangingLanguage} />
           <DropdownItem iconStart={<QuestionIcon />} render={<a href="mailto:support@probo.com" />}>
             {t("userMenu.help")}
           </DropdownItem>

@@ -19,45 +19,24 @@
 // SOFTWARE.
 
 import { GlobeIcon } from "@phosphor-icons/react";
-import { languageName, languageToLocale } from "@probo/i18n";
+import { languageName } from "@probo/i18n";
 import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
 import { DropdownRadioGroup } from "@probo/ui/src/v2/Dropdown/DropdownRadioGroup";
 import { DropdownRadioItem } from "@probo/ui/src/v2/Dropdown/DropdownRadioItem";
 import { DropdownSubmenu } from "@probo/ui/src/v2/Dropdown/DropdownSubmenu";
 import { DropdownSubmenuTrigger } from "@probo/ui/src/v2/Dropdown/DropdownSubmenuTrigger";
 import { useTranslation } from "react-i18next";
-import { graphql } from "react-relay";
 
-import type { LanguageMenuUpdateLocaleMutation } from "#/__generated__/iam/LanguageMenuUpdateLocaleMutation.graphql";
 import { TRANSLATED_LANGUAGES } from "#/lib/i18n/resolveLanguage";
-import { useMutation } from "#/lib/relay/useMutation";
 
-const updateLocaleMutation = graphql`
-  mutation LanguageMenuUpdateLocaleMutation($input: UpdateLocaleInput!) {
-    updateLocale(input: $input) {
-      identity {
-        id
-        locale
-      }
-    }
-  }
-`;
+interface LanguageMenuProps {
+  onLanguageChange: (language: string) => void;
+  disabled: boolean;
+}
 
-// Stores the language the viewer picks. useViewerLocale then shows the app in it.
-export function LanguageMenu() {
+// The languages the app has texts in. useViewerLocale stores the one picked.
+export function LanguageMenu({ onLanguageChange, disabled }: LanguageMenuProps) {
   const { t, i18n } = useTranslation();
-  const [updateLocale] = useMutation<LanguageMenuUpdateLocaleMutation>(
-    updateLocaleMutation,
-    { errorToast: t("locale.updateFailed") },
-  );
-
-  function handleLanguageChange(language: string) {
-    void updateLocale({
-      variables: { input: { locale: languageToLocale(language) } },
-    }).catch(() => {
-      // errorToast already handles user-facing feedback.
-    });
-  }
 
   return (
     <DropdownSubmenu>
@@ -67,7 +46,8 @@ export function LanguageMenu() {
       <DropdownPopup side="right" align="start">
         <DropdownRadioGroup
           value={i18n.resolvedLanguage}
-          onValueChange={handleLanguageChange}
+          onValueChange={onLanguageChange}
+          disabled={disabled}
         >
           {TRANSLATED_LANGUAGES.map(language => (
             <DropdownRadioItem key={language} value={language} closeOnClick>

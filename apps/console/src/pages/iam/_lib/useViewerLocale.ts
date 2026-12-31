@@ -18,13 +18,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { storeLocale } from "@probo/i18n";
+import { languageToLocale, storeLocale } from "@probo/i18n";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import type { useViewerLocale_identity$key } from "#/__generated__/iam/useViewerLocale_identity.graphql";
+import type { useViewerLocaleUpdateMutation } from "#/__generated__/iam/useViewerLocaleUpdateMutation.graphql";
 import { resolveLanguage } from "#/lib/i18n/resolveLanguage";
+import { useMutation } from "#/lib/relay/useMutation";
 
 const viewerLocaleFragment = graphql`
   fragment useViewerLocale_identity on Identity {
@@ -32,11 +34,28 @@ const viewerLocaleFragment = graphql`
   }
 `;
 
+const updateLocaleMutation = graphql`
+  mutation useViewerLocaleUpdateMutation($input: UpdateLocaleInput!) {
+    updateLocale(input: $input) {
+      identity {
+        id
+        locale
+      }
+    }
+  }
+`;
+
 // Shows the app in the viewer's language, and keeps their locale for the next
-// page load.
-export function useViewerLocale(identityKey: useViewerLocale_identity$key): void {
-  const { i18n } = useTranslation();
+// page load. Returns how to change it, and whether a change is being saved.
+// Call it outside the menu's popup, which unmounts when it closes: a second
+// change could then start before the first is saved.
+export function useViewerLocale(identityKey: useViewerLocale_identity$key) {
+  const { t, i18n } = useTranslation();
   const locale = useFragment(viewerLocaleFragment, identityKey).locale ?? null;
+  const [updateLocale, isUpdating] = useMutation<useViewerLocaleUpdateMutation>(
+    updateLocaleMutation,
+    { errorToast: t("locale.updateFailed") },
+  );
 
   useEffect(() => {
     storeLocale(locale);
@@ -46,4 +65,14 @@ export function useViewerLocale(identityKey: useViewerLocale_identity$key): void
       void i18n.changeLanguage(language);
     }
   }, [i18n, locale]);
+
+  function changeLanguage(language: string) {
+    void updateLocale({
+      variables: { input: { locale: languageToLocale(language) } },
+    }).catch(() => {
+      // errorToast already handles user-facing feedback.
+    });
+  }
+
+  return [changeLanguage, isUpdating] as const;
 }

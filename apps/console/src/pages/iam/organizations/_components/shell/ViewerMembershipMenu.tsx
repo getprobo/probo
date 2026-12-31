@@ -106,7 +106,7 @@ export function ViewerMembershipMenu({ organizationKey }: ViewerMembershipMenuPr
     "cannot list employee portals",
   )?.edges[0]?.node.id ?? null;
   const { canListOAuth2AccessTokens, email, avatar } = identity;
-  useViewerLocale(identity);
+  const [changeLanguage, isChangingLanguage] = useViewerLocale(identity);
   const [signOut, isSigningOut] = useMutation<ViewerMembershipMenuSignOutMutation>(signOutMutation);
   const [avatarOpen, setAvatarOpen] = useState(false);
 
@@ -199,7 +199,7 @@ export function ViewerMembershipMenu({ organizationKey }: ViewerMembershipMenuPr
               {t("viewerMembershipDropdown.actions.employeePortal")}
             </DropdownItem>
           )}
-          <LanguageMenu />
+          <LanguageMenu onLanguageChange={changeLanguage} disabled={isChangingLanguage} />
           <DropdownSeparator />
           <DropdownItem
             color="error"
