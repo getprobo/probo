@@ -31,31 +31,38 @@ export function scrubTransportItem(item: TransportItem): TransportItem {
   };
 }
 
-// The repetitions below are bounded where they could backtrack, so that a long
-// message cannot make them slow.
+// When a text is ambiguous, these patterns remove too much rather than too
+// little. None of them can backtrack over a long message.
 
 // A query string or fragment that holds parameters, with or without a path.
-const parameters = /[?#]\w[^=?#]{0,63}=/;
+const parameters = /[?#][^=?#]*=/;
 
 // The stack frame position and the punctuation that follow a URL in a text.
-const trailer = /(?::\d{1,7}){0,2}[)\]}'`,.;:!]{0,8}$/;
+const trailer = /(?::\d{1,7}){0,2}[)\]}'`>,.;:!]{0,8}$/;
 
-// A credential outside of a URL, such as "token=abc".
-const credential = /((?:token|secret|password|api_?key)=)(?!=)[^&,;)\]}'`]+/gi;
+// A quoted credential, such as 'token="a b"'. The value ends at a quote escaped
+// like the opening one, or at the end of a truncated text.
+const quotedCredential = /((?:token|secret|password|api_?key)=)(\\*)(["'])(?:(?!\2\3)(?:\\+["']?|[^\\]))*(?:\2\3)?/gi;
+
+// Any other credential, such as "token=abc", without the punctuation after it.
+const credential = /((?:token|secret|password|api_?key)=)(?!=)([^\s&]+)/gi;
+const punctuation = /[)\]}'"`>,.;:!]{0,8}$/;
 
 // Drops the query string and fragment of each URL in a text, and the value of
 // each credential parameter. A text that is only a URL is parsed. In any other
 // text the URLs have to be found first, and matching whole words keeps that
 // linear on long messages.
 export function scrubURLs(text: string): string {
-  return scrubURL(text) ?? text.replaceAll(/[^\s"<>]+/g, (word) => {
-    return dropParameters(word).replaceAll(credential, "$1");
-  });
+  return scrubURL(text) ?? text
+    .replaceAll(quotedCredential, "$1")
+    .replaceAll(/[^\s"]+/g, dropParameters)
+    .replaceAll(credential, (_match, name: string, value: string) =>
+      name + (punctuation.exec(value)?.[0] ?? ""));
 }
 
 // Returns null when the text is not an absolute http or https URL.
 function scrubURL(text: string): string | null {
-  if (!/^https?:\/\/[^\s"<>]+$/i.test(text)) {
+  if (!/^https?:\/\/[^\s"]+$/i.test(text)) {
     return null;
   }
   try {

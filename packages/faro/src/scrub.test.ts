@@ -54,6 +54,21 @@ describe("scrubURLs", () => {
     ["a fragment alone", "#token=canary", ""],
     ["a credential alone", "Invalid token=canary, retrying", "Invalid token=, retrying"],
     ["a prefixed credential", "reset_token=canary&page=2", "reset_token=&page=2"],
+    ["a double-quoted credential", "Invalid token=\"canary canary\", retrying", "Invalid token=, retrying"],
+    ["a single-quoted credential", "Invalid token='canary canary', retrying", "Invalid token=, retrying"],
+    ["an escaped quoted credential", "{\"a\":\"token=\\\"canary\\\" b\"}", "{\"a\":\"token= b\"}"],
+    ["a truncated quoted credential", "token=\"canary canary", "token="],
+    ["a quoted credential in a URL", "/a?token=\"canary canary\"", "/a"],
+    ["an escaped quote in a quoted credential", "token=\"a\\\" canary\", retrying", "token=, retrying"],
+    ["an escaped quote in an escaped credential", "token=\\\"a\\\\\\\" canary\\\", retrying", "token=, retrying"],
+    ["the other quote in a quoted credential", "token=\"it's canary\", retrying", "token=, retrying"],
+    ["punctuation in a credential", "password=a,b;c)d<canary, retrying", "password=, retrying"],
+    ["an angle bracket in a query string", "See <reset?token=a<canary>, retrying", "See <reset>, retrying"],
+    ["a leading dot", "?.redirect=canary", ""],
+    ["an empty parameter name", "?=canary", ""],
+    ["a leading separator", "?&redirect=https://canary.example", ""],
+    ["an encoded parameter name", "?%74oken=canary", ""],
+    ["a long parameter name", `?${"a".repeat(100)}=canary`, ""],
     ["a credential before a path", "token=canary/a?b=c", "token="],
     ["a URL before punctuation", `Failed (${page}?token=canary).`, `Failed (${page}).`],
     ["a URL in a stack frame", `at f (${page}?token=canary:10:2)`, `at f (${page}:10:2)`],
@@ -61,7 +76,7 @@ describe("scrubURLs", () => {
     expect(scrubURLs(text)).toBe(expected);
   });
 
-  it.each(["?a", "#a=", "token=", ":1", ")", "/?:1"])(
+  it.each(["?a", "#a=", "?&", "?", "token=", "token=\"", "token='", "token=\\", ":1", ")", "/?:1"])(
     "stays fast on a long run of %s",
     (part) => {
       const start = performance.now();
@@ -75,7 +90,6 @@ describe("scrubURLs", () => {
     "Is this undefined? See issue #12",
     "Cannot read private member #token",
     "Expected token==null",
-    "Is a?.b=c valid",
   ])("keeps %s", (text) => {
     expect(scrubURLs(text)).toBe(text);
   });
