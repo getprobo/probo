@@ -38,7 +38,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.gearno.de/kit/log"
-	mcpgenmcp "go.probo.inc/mcpgen/mcp"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/hash"
 	"go.probo.inc/probo/pkg/filemanager"
@@ -54,20 +53,14 @@ import (
 )
 
 const (
-	uploadFileTransferToolName = "uploadFileTransfer"
-	mcpFilesMaxInlineBytes     = 1 << 20
-	mcpFilesUploadTTL          = 30 * time.Minute
-	maxFileIDLength            = 128
+	mcpFilesMaxInlineBytes = 1 << 20
+	mcpFilesUploadTTL      = 30 * time.Minute
+	maxFileIDLength        = 128
 )
 
 var fileTransferValidator = filevalidation.NewAttachmentValidator()
 
 type (
-	uploadFileTransferArgs struct {
-		OrganizationID gid.GID            `json:"organization_id"`
-		File           mcpfiles.FileInput `json:"file"`
-	}
-
 	// fileTransferRequest is a validated tool call without its inline data.
 	// A retry after an out-of-band upload must carry the same values.
 	fileTransferRequest struct {
@@ -80,53 +73,10 @@ type (
 	}
 )
 
-func registerFileTransferTool(srv *mcp.Server, r *Resolver, recoverFunc mcpgenmcp.RecoverFunc) {
-	mcp.AddTool(
-		srv,
-		&mcp.Tool{
-			Name:        uploadFileTransferToolName,
-			Title:       "Upload File Transfer",
-			Description: "Upload a file to an organization using the io.modelcontextprotocol/files extension.",
-			InputSchema: map[string]any{
-				"type": "object",
-				"properties": map[string]any{
-					"organization_id": map[string]any{
-						"type":        "string",
-						"description": "The ID of the organization to upload the file to.",
-					},
-					"file": mcpfiles.FileInputJSONSchema(nil, fileTransferValidator.MaxFileSize),
-				},
-				"required": []string{"organization_id", "file"},
-			},
-			OutputSchema: types.UploadFileToolOutputSchema,
-			Annotations: &mcp.ToolAnnotations{
-				Title:           "Upload File Transfer",
-				ReadOnlyHint:    false,
-				DestructiveHint: new(false),
-				IdempotentHint:  false,
-				OpenWorldHint:   new(false),
-			},
-		},
-		func(
-			ctx context.Context,
-			req *mcp.CallToolRequest,
-			input *uploadFileTransferArgs,
-		) (result *mcp.CallToolResult, output types.UploadFileOutput, err error) {
-			defer func() {
-				if r := recover(); r != nil {
-					err = recoverFunc(ctx, r)
-				}
-			}()
-
-			return r.uploadFileTransfer(ctx, req, input)
-		},
-	)
-}
-
 func (r *Resolver) uploadFileTransfer(
 	ctx context.Context,
 	req *mcp.CallToolRequest,
-	input *uploadFileTransferArgs,
+	input *types.UploadFileTransferInput,
 ) (*mcp.CallToolResult, types.UploadFileOutput, error) {
 	identity := authn.IdentityFromContext(ctx)
 
@@ -295,7 +245,7 @@ func (r *Resolver) receiveFileUpload(w http.ResponseWriter, req *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func newFileTransferRequest(args uploadFileTransferArgs) (fileTransferRequest, error) {
+func newFileTransferRequest(args types.UploadFileTransferInput) (fileTransferRequest, error) {
 	fileID := strings.TrimSpace(args.File.ID)
 	if fileID == "" || utf8.RuneCountInString(fileID) > maxFileIDLength {
 		return fileTransferRequest{}, fmt.Errorf("file.id is required and must be 1 to %d characters", maxFileIDLength)

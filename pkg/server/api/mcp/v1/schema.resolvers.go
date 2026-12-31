@@ -14816,3 +14816,8 @@ func (r *Resolver) UploadCompliancePortalReferenceLogoTool(
 		CompliancePortalReference: types.NewCompliancePortalReference(updatedReference),
 	}, nil
 }
+
+func (r *Resolver) UploadFileTransferTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UploadFileTransferInput) (*mcp.CallToolResult, types.UploadFileTransferOutput, error) {
+	res, out, err := r.uploadFileTransfer(ctx, req, input)
+	return res, types.UploadFileTransferOutput(out), err
+}

@@ -32,16 +32,18 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/log"
+	mcpgenmcp "go.probo.inc/mcpgen/mcp"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/hash"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
+	"go.probo.inc/probo/pkg/server/api/mcp/v1/server"
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 )
 
-func validFileTransferArgs() uploadFileTransferArgs {
-	return uploadFileTransferArgs{
+func validFileTransferArgs() types.UploadFileTransferInput {
+	return types.UploadFileTransferInput{
 		OrganizationID: gid.New(gid.NewTenantID(), coredata.OrganizationEntityType),
 		File: mcpfiles.FileInput{
 			ID:       "file-1",
@@ -100,18 +102,18 @@ func TestNewFileTransferRequest(t *testing.T) {
 
 	rejected := []struct {
 		name   string
-		mutate func(*uploadFileTransferArgs)
+		mutate func(*types.UploadFileTransferInput)
 		want   string
 	}{
-		{"empty file id", func(a *uploadFileTransferArgs) { a.File.ID = " " }, "file.id is required"},
-		{"long file id", func(a *uploadFileTransferArgs) { a.File.ID = strings.Repeat("a", maxFileIDLength+1) }, "file.id is required"},
-		{"long file name", func(a *uploadFileTransferArgs) { a.File.Name = strings.Repeat("a", 2000) + ".pdf" }, "file.name must be at most"},
-		{"negative size", func(a *uploadFileTransferArgs) { a.File.Size = -1 }, "must not be negative"},
-		{"empty file", func(a *uploadFileTransferArgs) { a.File.Size = 0 }, "can't be empty"},
-		{"oversized file", func(a *uploadFileTransferArgs) { a.File.Size = 1 << 40 }, "exceeds maximum"},
-		{"unsupported type", func(a *uploadFileTransferArgs) { a.File.Name = "run.exe" }, "not allowed"},
-		{"unknown digest algorithm", func(a *uploadFileTransferArgs) { a.File.Digest.Algorithm = "md5" }, "unsupported digest algorithm"},
-		{"malformed digest", func(a *uploadFileTransferArgs) { a.File.Digest.Value = "bad" }, "file.digest.value"},
+		{"empty file id", func(a *types.UploadFileTransferInput) { a.File.ID = " " }, "file.id is required"},
+		{"long file id", func(a *types.UploadFileTransferInput) { a.File.ID = strings.Repeat("a", maxFileIDLength+1) }, "file.id is required"},
+		{"long file name", func(a *types.UploadFileTransferInput) { a.File.Name = strings.Repeat("a", 2000) + ".pdf" }, "file.name must be at most"},
+		{"negative size", func(a *types.UploadFileTransferInput) { a.File.Size = -1 }, "must not be negative"},
+		{"empty file", func(a *types.UploadFileTransferInput) { a.File.Size = 0 }, "can't be empty"},
+		{"oversized file", func(a *types.UploadFileTransferInput) { a.File.Size = 1 << 40 }, "exceeds maximum"},
+		{"unsupported type", func(a *types.UploadFileTransferInput) { a.File.Name = "run.exe" }, "not allowed"},
+		{"unknown digest algorithm", func(a *types.UploadFileTransferInput) { a.File.Digest.Algorithm = "md5" }, "unsupported digest algorithm"},
+		{"malformed digest", func(a *types.UploadFileTransferInput) { a.File.Digest.Value = "bad" }, "file.digest.value"},
 	}
 	for _, tt := range rejected {
 		t.Run(
@@ -195,8 +197,10 @@ func TestMissingUploadCapabilityError(t *testing.T) {
 func TestRegisterFileTransferTool(t *testing.T) {
 	t.Parallel()
 
-	srv := mcp.NewServer(&mcp.Implementation{Name: "server", Version: "1.0.0"}, nil)
-	registerFileTransferTool(srv, &Resolver{}, mcpx.NewRecoverFunc(log.NewLogger(log.WithOutput(io.Discard))))
+	srv := server.New(
+		&Resolver{},
+		mcpgenmcp.WithRecoverFunc(mcpx.NewRecoverFunc(log.NewLogger(log.WithOutput(io.Discard)))),
+	)
 
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
 
@@ -211,20 +215,11 @@ func TestRegisterFileTransferTool(t *testing.T) {
 
 	t.Cleanup(func() { _ = session.Close() })
 
-	list, err := session.ListTools(t.Context(), nil)
-	require.NoError(t, err)
-	require.Len(t, list.Tools, 1)
-	assert.Equal(t, uploadFileTransferToolName, list.Tools[0].Name)
-
-	schema, err := json.Marshal(list.Tools[0].InputSchema)
-	require.NoError(t, err)
-	assert.Contains(t, string(schema), `"x-mcp-file"`)
-
 	// The call has no identity, so authorization panics.
 	result, err := session.CallTool(
 		t.Context(),
 		&mcp.CallToolParams{
-			Name:      uploadFileTransferToolName,
+			Name:      "uploadFileTransfer",
 			Arguments: validFileTransferArgs(),
 		},
 	)
@@ -238,6 +233,7 @@ func TestFileTransferToolSchemasContainMCPFile(t *testing.T) {
 	t.Parallel()
 
 	schemas := map[string]any{
+		"uploadFileTransfer":                  types.UploadFileTransferToolInputSchema,
 		"uploadInternalControlEvidence":       types.UploadInternalControlEvidenceToolInputSchema,
 		"uploadAuditReport":                   types.UploadAuditReportToolInputSchema,
 		"uploadThirdPartyComplianceReport":    types.UploadThirdPartyComplianceReportToolInputSchema,

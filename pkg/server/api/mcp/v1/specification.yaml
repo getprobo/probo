@@ -22151,6 +22151,92 @@ components:
           type: boolean
           description: True when the feedback was delivered
 
+    AttachmentFileInput:
+      type: object
+      description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+      x-mcp-file:
+        maxSize: 52428800
+      properties: &fileInputProperties
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Client-chosen file identifier echoed in upload requests
+        name:
+          type: string
+          description: File name
+        mimeType:
+          type: string
+          description: MIME type of the file
+        size:
+          type: integer
+          minimum: 0
+          description: File size in bytes
+        digest:
+          type: object
+          description: Optional SHA-256 digest of the file content
+          properties:
+            algorithm:
+              const: sha-256
+            value:
+              type: string
+          required:
+            - algorithm
+            - value
+        data:
+          type: string
+          description: File content as base64, for inline transfer
+      required: &fileInputRequired
+        - id
+        - mimeType
+        - size
+
+    PDFFileInput:
+      type: object
+      description: PDF file to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+      x-mcp-file:
+        accept:
+          - application/pdf
+        maxSize: 31457280
+      properties: *fileInputProperties
+      required: *fileInputRequired
+
+    JSONImportFileInput:
+      type: object
+      description: JSON file to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+      x-mcp-file:
+        accept:
+          - application/json
+        maxSize: 10485760
+      properties: *fileInputProperties
+      required: *fileInputRequired
+
+    ImageFileInput:
+      type: object
+      description: Image file to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
+      x-mcp-file:
+        accept:
+          - image/*
+        maxSize: 10485760
+      properties: *fileInputProperties
+      required: *fileInputRequired
+
+    UploadFileTransferInput:
+      type: object
+      required:
+        - organization_id
+        - file
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: The ID of the organization to upload the file to.
+        file:
+          $ref: "#/components/schemas/AttachmentFileInput"
+
     UploadInternalControlEvidenceInput:
       type: object
       required:
@@ -22161,45 +22247,7 @@ components:
           $ref: "#/components/schemas/GID"
           description: The ID of the internal control to attach the evidence to.
         file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            maxSize: 52428800
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/AttachmentFileInput"
 
     UploadInternalControlEvidenceOutput:
       type: object
@@ -22220,47 +22268,7 @@ components:
           $ref: "#/components/schemas/GID"
           description: The ID of the audit to attach the report to.
         file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - application/pdf
-            maxSize: 31457280
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/PDFFileInput"
 
     UploadAuditReportOutput:
       type: object
@@ -22333,47 +22341,7 @@ components:
           format: date-time
           description: Optional expiration date of the compliance report (RFC 3339).
         file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - application/pdf
-            maxSize: 31457280
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/PDFFileInput"
 
     UploadThirdPartyComplianceReportOutput:
       type: object
@@ -22405,47 +22373,7 @@ components:
           $ref: "#/components/schemas/Period"
           description: Optional validity period with start and end.
         file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - application/pdf
-            maxSize: 31457280
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/PDFFileInput"
 
     UploadThirdPartyAgreementTransferOutput:
       type: object
@@ -22478,45 +22406,7 @@ components:
           $ref: "#/components/schemas/CompliancePortalVisibility"
           description: Visibility of the file on the compliance portal.
         file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            maxSize: 52428800
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/AttachmentFileInput"
 
     CreateCompliancePortalFileOutput:
       type: object
@@ -22540,47 +22430,7 @@ components:
           type: string
           description: Optional override for the NDA file name; defaults to file.name.
         file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - application/pdf
-            maxSize: 31457280
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/PDFFileInput"
 
     UploadCompliancePortalNDAOutput:
       type: object
@@ -22601,47 +22451,7 @@ components:
           $ref: "#/components/schemas/GID"
           description: The ID of the organization to import the framework into.
         file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - application/json
-            maxSize: 10485760
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/JSONImportFileInput"
 
     ImportFrameworkOutput:
       type: object
@@ -22662,47 +22472,7 @@ components:
           $ref: "#/components/schemas/GID"
           description: The ID of the organization to import internal controls into.
         file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - application/json
-            maxSize: 10485760
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/JSONImportFileInput"
 
     ImportInternalControlOutput:
       type: object
@@ -22724,89 +22494,9 @@ components:
           $ref: "#/components/schemas/GID"
           description: The ID of the compliance portal.
         logo_file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - image/*
-            maxSize: 10485760
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/ImageFileInput"
         dark_logo_file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - image/*
-            maxSize: 10485760
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/ImageFileInput"
 
     UpdateCompliancePortalBrandOutput:
       type: object
@@ -22826,89 +22516,9 @@ components:
           $ref: "#/components/schemas/GID"
           description: The ID of the employee portal.
         logo_file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - image/*
-            maxSize: 10485760
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/ImageFileInput"
         dark_logo_file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - image/*
-            maxSize: 10485760
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/ImageFileInput"
 
     UpdateEmployeePortalBrandOutput:
       type: object
@@ -22929,47 +22539,7 @@ components:
           $ref: "#/components/schemas/GID"
           description: The ID of the compliance portal reference.
         file:
-          type: object
-          description: File to upload, sent inline as base64 or via io.modelcontextprotocol/files out-of-band upload.
-          x-mcp-file:
-            accept:
-              - image/*
-            maxSize: 10485760
-          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/server/api/mcp/mcpfiles.FileInput
-          properties:
-            id:
-              type: string
-              minLength: 1
-              maxLength: 128
-              description: Client-chosen file identifier echoed in upload requests
-            name:
-              type: string
-              description: File name
-            mimeType:
-              type: string
-              description: MIME type of the file
-            size:
-              type: integer
-              minimum: 0
-              description: File size in bytes
-            digest:
-              type: object
-              description: Optional SHA-256 digest of the file content
-              properties:
-                algorithm:
-                  const: sha-256
-                value:
-                  type: string
-              required:
-                - algorithm
-                - value
-            data:
-              type: string
-              description: File content as base64, for inline transfer
-          required:
-            - id
-            - mimeType
-            - size
+          $ref: "#/components/schemas/ImageFileInput"
 
     UploadCompliancePortalReferenceLogoOutput:
       type: object
@@ -28823,6 +28393,18 @@ tools:
       $ref: "#/components/schemas/SubmitFeedbackInput"
     outputSchema:
       $ref: "#/components/schemas/SubmitFeedbackOutput"
+  - name: uploadFileTransfer
+    title: Upload File Transfer
+    description: Upload a file to an organization using the io.modelcontextprotocol/files extension.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UploadFileTransferInput"
+    outputSchema:
+      $ref: "#/components/schemas/UploadFileOutput"
   - name: uploadInternalControlEvidence
     title: Upload Internal Control Evidence
     description: Upload a file as evidence for an internal control using io.modelcontextprotocol/files.
