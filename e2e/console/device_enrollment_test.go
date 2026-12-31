@@ -1307,6 +1307,45 @@ func TestDeviceDelete(t *testing.T) {
 	})
 }
 
+func TestDeviceBulkMutation_MixedOrganizations(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	otherOwner := testutil.NewClient(t, testutil.RoleOwner)
+
+	deviceID := enrollDevice(t, owner, owner.GetOrganizationID().String()).EnrollDevice.Device.ID
+	otherDeviceID := enrollDevice(t, otherOwner, otherOwner.GetOrganizationID().String()).EnrollDevice.Device.ID
+
+	tests := []struct {
+		name     string
+		mutation string
+	}{
+		{name: "revoke", mutation: revokeDevicesMutation},
+		{name: "delete", mutation: deleteDevicesMutation},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				_, err := owner.ForTest(t).Do(
+					tt.mutation,
+					map[string]any{
+						"input": map[string]any{
+							"deviceIds": []string{deviceID, otherDeviceID},
+						},
+					},
+				)
+				testutil.RequireErrorCode(t, err, "INVALID")
+				assert.Contains(t, err.Error(), "resources must belong to the same organization")
+				assert.NotContains(t, err.Error(), otherOwner.GetOrganizationID().String())
+			},
+		)
+	}
+}
+
 func TestDeviceEnrollmentPermissionQueryShape(t *testing.T) {
 	t.Parallel()
 

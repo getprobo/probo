@@ -177,7 +177,9 @@ func NewBatchAuthorizeFunc(
 			}
 
 			if _, ok := errors.AsType[*iam.ErrMixedOrganizationBatch](err); ok {
-				return nil, gqlx.Invalid(ctx, err)
+				// The error lists the organization of every resource, including
+				// ones the caller is not a member of.
+				return nil, gqlx.Invalidf(ctx, "resources must belong to the same organization")
 			}
 
 			if _, ok := errors.AsType[*iam.ErrEmptyResourceBatch](err); ok {
