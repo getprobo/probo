@@ -546,3 +546,29 @@ func TestService_SaveFile(t *testing.T) {
 	)
 	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
 }
+
+func TestService_OpenAndConsumeUpload(t *testing.T) {
+	t.Parallel()
+
+	f := newUploadFixture(t)
+	token := f.create(t, time.Now().Add(time.Hour))
+
+	_, err := f.service.OpenUpload(t.Context(), f.scope, token, f.identityID, []byte("request"))
+	require.ErrorIs(t, err, filemanager.ErrUploadNotReceived)
+
+	require.NoError(t, f.receive(t, token))
+
+	_, err = f.service.OpenUpload(t.Context(), f.scope, token, f.identityID, []byte("wrong"))
+	require.ErrorIs(t, err, filemanager.ErrUploadRequestMismatch)
+
+	opened, err := f.service.OpenUpload(t.Context(), f.scope, token, f.identityID, []byte("request"))
+	require.NoError(t, err)
+	assert.Equal(t, "notes.txt", opened.FileName)
+	assert.Equal(t, "text/plain", opened.MimeType)
+	assert.Equal(t, int64(len(uploadContent)), opened.FileSize)
+	require.NoError(t, opened.Body.Close())
+
+	require.NoError(t, f.service.ConsumeUpload(t.Context(), f.scope, token))
+	assert.False(t, f.exists(t, token))
+	assert.Zero(t, f.objects.len())
+}

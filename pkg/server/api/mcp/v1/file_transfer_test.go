@@ -37,6 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
+	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 )
 
 func validFileTransferArgs() uploadFileTransferArgs {
@@ -213,6 +214,7 @@ func TestRegisterFileTransferTool(t *testing.T) {
 	list, err := session.ListTools(t.Context(), nil)
 	require.NoError(t, err)
 	require.Len(t, list.Tools, 1)
+	assert.Equal(t, uploadFileTransferToolName, list.Tools[0].Name)
 
 	schema, err := json.Marshal(list.Tools[0].InputSchema)
 	require.NoError(t, err)
@@ -230,4 +232,42 @@ func TestRegisterFileTransferTool(t *testing.T) {
 	require.True(t, result.IsError)
 	require.Len(t, result.Content, 1)
 	assert.Equal(t, mcpx.ErrInternal.Error(), result.Content[0].(*mcp.TextContent).Text)
+}
+
+func TestFileTransferToolSchemasContainMCPFile(t *testing.T) {
+	t.Parallel()
+
+	schemas := map[string]any{
+		"uploadInternalControlEvidence":       types.UploadInternalControlEvidenceToolInputSchema,
+		"uploadAuditReport":                   types.UploadAuditReportToolInputSchema,
+		"uploadThirdPartyComplianceReport":    types.UploadThirdPartyComplianceReportToolInputSchema,
+		"uploadThirdPartyAgreementTransfer":   types.UploadThirdPartyAgreementTransferToolInputSchema,
+		"createCompliancePortalFile":          types.CreateCompliancePortalFileToolInputSchema,
+		"uploadCompliancePortalNDA":           types.UploadCompliancePortalNDAToolInputSchema,
+		"importFramework":                     types.ImportFrameworkToolInputSchema,
+		"importInternalControl":               types.ImportInternalControlToolInputSchema,
+		"updateCompliancePortalBrand":         types.UpdateCompliancePortalBrandToolInputSchema,
+		"updateEmployeePortalBrand":           types.UpdateEmployeePortalBrandToolInputSchema,
+		"uploadCompliancePortalReferenceLogo": types.UploadCompliancePortalReferenceLogoToolInputSchema,
+	}
+
+	for name, toolSchema := range schemas {
+		schemaJSON, err := json.Marshal(toolSchema)
+		require.NoError(t, err)
+		assert.Contains(t, string(schemaJSON), `"x-mcp-file"`, "tool %s missing x-mcp-file schema", name)
+	}
+
+	pdfSchema, err := json.Marshal(types.UploadAuditReportToolInputSchema)
+	require.NoError(t, err)
+	assert.Contains(t, string(pdfSchema), `"accept":["application/pdf"]`)
+	assert.Contains(t, string(pdfSchema), `"maxSize":31457280`)
+
+	importSchema, err := json.Marshal(types.ImportFrameworkToolInputSchema)
+	require.NoError(t, err)
+	assert.Contains(t, string(importSchema), `"accept":["application/json"]`)
+	assert.Contains(t, string(importSchema), `"maxSize":10485760`)
+
+	brandSchema, err := json.Marshal(types.UpdateCompliancePortalBrandToolInputSchema)
+	require.NoError(t, err)
+	assert.Contains(t, string(brandSchema), `"accept":["image/*"]`)
 }
