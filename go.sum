@@ -693,8 +693,8 @@ go.opentelemetry.io/otel/trace v1.47.0 h1:JOjX/Oci8K94QHddo+bbfya/Ai/nf6/dt9ZfrF
 go.opentelemetry.io/otel/trace v1.47.0/go.mod h1:jNaSLa2PZEYFG6fRjJABAu+bw4FS08uDmPg28lTghu0=
 go.opentelemetry.io/proto/otlp v1.11.0 h1:5rrYs0Ykyj50sdU/JU0x8etU+LubXWb+gED6TbEdMIk=
 go.opentelemetry.io/proto/otlp v1.11.0/go.mod h1:SmVizdCOAm3XBtG1g1NnOdhW6jtddT72hLMhv8VwA8E=
-go.probo.inc/mcpgen v0.0.0-20261104143049-87bd74e36eca h1:ani0mHZ8yvVkGDgm6kfmOqoua6MGUdZ2d8MPC6I4zoQ=
-go.probo.inc/mcpgen v0.0.0-20261104143049-87bd74e36eca/go.mod h1:UkHR/KYxzwtGJThanF06Jt/rl4P+oLexu5moz+QZEmI=
+go.probo.inc/mcpgen v0.1.0 h1:FUvOutVBV7wAra2a3ZEkIxwL2btnhqYwllmqKUCjs0s=
+go.probo.inc/mcpgen v0.1.0/go.mod h1:AiWUJiWTQvxtz68ze+NltWLAjFFtdb1hMx8RJLTW13Y=
 go.step.sm/crypto v0.91.1 h1:ZMMdj/A2rQ+Zr8hyCo4BHJd++c5T8VQIXJ8Sljg57p0=
 go.step.sm/crypto v0.91.1/go.mod h1:Sin2AcA+BgYfx1Ulku2Rt0NwS1ky22joBoETFTG1fD4=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=

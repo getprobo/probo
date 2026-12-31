@@ -6319,12 +6319,7 @@ func (r *Resolver) UpdateCookieCategoryTool(ctx context.Context, req *mcp.CallTo
 	}
 
 	if v := UnwrapOmittable(input.TcfPurposeIds); v != nil && *v != nil {
-		ids, err := optionalIntSlice(*v)
-		if err != nil {
-			return nil, types.UpdateCookieCategoryOutput{}, err
-		}
-
-		updateReq.TCFPurposeIDs = ids
+		updateReq.TCFPurposeIDs = *v
 	}
 
 	category, err := r.cookieBanner.UpdateCookieCategory(ctx, scope, updateReq)
@@ -11845,16 +11840,9 @@ func (r *Resolver) DeleteDocumentCommentTool(ctx context.Context, req *mcp.CallT
 		return nil, types.DeleteDocumentCommentOutput{}, r.documentReviewError(ctx, "cannot delete document comment", err)
 	}
 
-	var deletedThread *string
-
-	if deletedThreadID != nil {
-		value := deletedThreadID.String()
-		deletedThread = &value
-	}
-
 	return nil, types.DeleteDocumentCommentOutput{
 		DeletedCommentID: input.ID,
-		DeletedThreadID:  deletedThread,
+		DeletedThreadID:  deletedThreadID,
 	}, nil
 }
 

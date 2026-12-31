@@ -26,20 +26,6 @@ import (
 )
 
 func NewDetectedTracker(dt *coredata.DetectedTracker) *DetectedTracker {
-	var source *DetectedTrackerSource
-
-	if dt.Source != nil {
-		s := DetectedTrackerSource(string(*dt.Source))
-		source = &s
-	}
-
-	var sameSite *DetectedTrackerSameSite
-
-	if dt.SameSite != nil {
-		s := DetectedTrackerSameSite(string(*dt.SameSite))
-		sameSite = &s
-	}
-
 	return &DetectedTracker{
 		ID:            dt.ID,
 		Identifier:    dt.Identifier,
@@ -47,12 +33,12 @@ func NewDetectedTracker(dt *coredata.DetectedTracker) *DetectedTracker {
 		CookieDomain:  dt.CookieDomain,
 		HostOnly:      dt.HostOnly,
 		MaxAgeSeconds: dt.MaxAgeSeconds,
-		Source:        source,
-		ObservedBy:    DetectedTrackerObservedBy(dt.ObservedBy),
+		Source:        dt.Source,
+		ObservedBy:    dt.ObservedBy,
 		ValueSize:     dt.ValueSize,
 		HTTPOnly:      dt.HTTPOnly,
 		Secure:        dt.Secure,
-		SameSite:      sameSite,
+		SameSite:      dt.SameSite,
 		Partitioned:   dt.Partitioned,
 		SetByURL:      dt.SetByURL,
 		CreatedAt:     dt.CreatedAt,

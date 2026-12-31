@@ -68,7 +68,7 @@ func TestNewEvidence_FileDownloadURL(t *testing.T) {
 	assert.Equal(t, fileID, got.File.ID)
 	assert.Equal(t, "access-review.pdf", got.File.FileName)
 	assert.Equal(t, downloadURL, got.URL)
-	assert.Equal(t, types.EvidenceType(coredata.EvidenceTypeFile), got.Type)
+	assert.Equal(t, coredata.EvidenceTypeFile, got.Type)
 }
 
 func TestNewEvidence_LinkKeepsStoredURL(t *testing.T) {

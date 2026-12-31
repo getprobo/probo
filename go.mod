@@ -87,7 +87,7 @@ require (
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 	go.opentelemetry.io/otel/trace v1.47.0
-	go.probo.inc/mcpgen v0.0.0-20261104143049-87bd74e36eca
+	go.probo.inc/mcpgen v0.1.0
 	golang.org/x/crypto v0.60.0
 	golang.org/x/image v0.48.0
 	golang.org/x/mod v0.43.0
@@ -295,5 +295,3 @@ tool (
 )
 
 replace github.com/elimity-com/scim => github.com/getprobo/scim v0.0.0-20260309220528-a952b258e8d3
-
-replace go.probo.inc/mcpgen => ../mcpgen

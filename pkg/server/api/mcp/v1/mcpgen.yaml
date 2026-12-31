@@ -8,7 +8,7 @@ resolver:
   type: Resolver
   preserve: true
 
-server:
+exec:
   package: server
   filename: server/server.go
 

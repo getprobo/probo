@@ -35,7 +35,7 @@ func NewControl(c *coredata.Control) *Control {
 		Description:                 c.Description,
 		BestPractice:                c.BestPractice,
 		NotImplementedJustification: c.NotImplementedJustification,
-		MaturityLevel:               ControlMaturityLevel(c.MaturityLevel),
+		MaturityLevel:               c.MaturityLevel,
 		CreatedAt:                   c.CreatedAt,
 		UpdatedAt:                   c.UpdatedAt,
 	}

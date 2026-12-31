@@ -33,12 +33,12 @@ func NewDocumentCommentThread(thread *coredata.DocumentCommentThread) *DocumentC
 	return &DocumentCommentThread{
 		ID:                  thread.ID,
 		DocumentID:          thread.DocumentID,
-		SuggestionID:        gidString(thread.SuggestionID),
+		SuggestionID:        thread.SuggestionID,
 		AnchorStart:         base64.StdEncoding.EncodeToString(thread.AnchorStart),
 		AnchorEnd:           base64.StdEncoding.EncodeToString(thread.AnchorEnd),
 		AnchorQuote:         thread.AnchorQuote,
 		ResolvedAt:          thread.ResolvedAt,
-		ResolvedByProfileID: gidString(thread.ResolvedByProfileID),
+		ResolvedByProfileID: thread.ResolvedByProfileID,
 		CreatedAt:           thread.CreatedAt,
 		UpdatedAt:           thread.UpdatedAt,
 	}
@@ -63,7 +63,7 @@ func NewDocumentSuggestion(suggestion *coredata.DocumentSuggestion, threadID gid
 		Status:              suggestion.Status,
 		ThreadID:            threadID,
 		ResolvedAt:          suggestion.ResolvedAt,
-		ResolvedByProfileID: gidString(suggestion.ResolvedByProfileID),
+		ResolvedByProfileID: suggestion.ResolvedByProfileID,
 		CreatedAt:           suggestion.CreatedAt,
 		UpdatedAt:           suggestion.UpdatedAt,
 	}
@@ -172,16 +172,6 @@ func NewListDocumentSuggestionsOutput(
 		}),
 		Suggestions: suggestions,
 	}
-}
-
-func gidString(id *gid.GID) *string {
-	if id == nil {
-		return nil
-	}
-
-	value := id.String()
-
-	return &value
 }
 
 func nextCursor[T any](hasNext bool, items []*T, key func(*T) page.CursorKey) *page.CursorKey {
