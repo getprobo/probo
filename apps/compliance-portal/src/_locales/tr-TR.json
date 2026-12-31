@@ -7,8 +7,8 @@
     "menuTitle": "Menü",
     "nav": {
       "documents": "Belgeler",
-      "subprocessors": "Alt işlemciler",
-      "updates": "Güncelleme",
+      "subprocessors": "Alt Veri İşleyenler",
+      "updates": "Güncellemeler",
       "requests": "Gizlilik Talepleri"
     }
   },

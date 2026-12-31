@@ -22,6 +22,8 @@ package cookiebanner
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"math"
 	"strings"
 	"sync"
@@ -328,6 +330,85 @@ func TestReportDetectedTrackers_ResourceReportingEnabled(t *testing.T) {
 	)
 	assert.Equal(t, "https://cdn.example.com", resource.Origin)
 	assert.Equal(t, "/pixel.js", resource.Path)
+}
+
+// TestReportDetectedTrackers_SkipsOversizedResource asserts that a
+// resource whose origin or path is too long for
+// idx_tracker_resources_unique_resource_per_banner is ignored, and that
+// the other items of the same report are still stored. The long values
+// are random because PostgreSQL compresses repetitive ones below the
+// index limit.
+func TestReportDetectedTrackers_SkipsOversizedResource(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	ctx := context.Background()
+	fx := seedWorkerFixture(t, ctx, client)
+	svc := NewService(client, false, 0)
+
+	const origin = "https://cdn.example.com"
+
+	maxPath := "/" + randomHex(t, MaxTrackerResourcePathLength-1)
+	longPath := "/" + randomHex(t, 2*MaxTrackerResourcePathLength)
+	longOrigin := "https://" + randomHex(t, MaxTrackerResourceOriginLength) + ".example.com"
+	longQuery := "?q=" + strings.Repeat("a", 2*MaxTrackerResourcePathLength)
+
+	script := func(url string) DetectedResourceItem {
+		return DetectedResourceItem{
+			URL:          uri.URI(url),
+			ResourceType: coredata.TrackerResourceTypeScript,
+		}
+	}
+
+	require.NoError(
+		t,
+		svc.ReportDetectedTrackers(
+			ctx,
+			fx.banner.ID,
+			ReportDetectedTrackersRequest{
+				Resources: []DetectedResourceItem{
+					script(origin + longPath),
+					script(longOrigin + "/tracker.js"),
+					script(origin + maxPath),
+					script(origin + "/pixel.js" + longQuery),
+				},
+			},
+		),
+	)
+
+	load := func(origin, path string) error {
+		return client.WithConn(
+			ctx,
+			func(ctx context.Context, conn pg.Querier) error {
+				var resource coredata.TrackerResource
+
+				return resource.LoadByBannerTypeOriginPath(
+					ctx,
+					conn,
+					fx.scope,
+					fx.banner.ID,
+					coredata.TrackerResourceTypeScript,
+					origin,
+					path,
+				)
+			},
+		)
+	}
+
+	assert.ErrorIs(t, load(origin, longPath), coredata.ErrResourceNotFound)
+	assert.ErrorIs(t, load(longOrigin, "/tracker.js"), coredata.ErrResourceNotFound)
+	assert.NoError(t, load(origin, maxPath), "a path at the limit must be stored")
+	assert.NoError(t, load(origin, "/pixel.js"), "a long query string must not drop the resource")
+}
+
+func randomHex(t *testing.T, length int) string {
+	t.Helper()
+
+	raw := make([]byte, length/2+1)
+	_, err := rand.Read(raw)
+	require.NoError(t, err)
+
+	return hex.EncodeToString(raw)[:length]
 }
 
 // TestReportDetectedTrackers_SeparatesHostOnlyAndDomain asserts that

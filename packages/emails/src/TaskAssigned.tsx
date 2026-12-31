@@ -20,37 +20,39 @@
 
 import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, button, buttonContainer, footerText } from './components/EmailLayout';
-import { NotificationSettingsLink } from './components/NotificationSettingsLink';
-
-const taskList = {
-  ...bodyText,
-  paddingLeft: '20px',
-};
+import EmailLayout, {
+  SafeSignInHint,
+  bodyText,
+  button,
+  buttonContainer,
+} from './components/EmailLayout';
+import { TaskRows } from './components/ItemList';
 
 export const TaskAssigned = () => {
   return (
-    <EmailLayout subject={'Action Required – Tasks assigned to you at {{.OrganizationName}}'}>
-      <Text style={bodyText}>
-        You're receiving this message because <strong>{'{{.OrganizationName}}'}</strong> assigned you tasks that are still open:
-      </Text>
-
-      <ul style={taskList} dangerouslySetInnerHTML={{ __html: '{{range .Tasks}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}' }} />
-
-      <Text style={bodyText}>
-        Open your tasks to review them:
+    <EmailLayout
+      subject={'{{.OrganizationName}}: compliance tasks assigned to you'}
+      preview={'{{if eq .TotalCount 1}}1 open compliance task was{{else}}{{.TotalCount}} open compliance tasks were{{end}} assigned to you at {{.OrganizationName}}.'}
+      brandMode="organization"
+      contextEyebrow="Employee Portal"
+      showSecurityHelp
+      footerAction="notification-settings"
+      cardFooter={
+        <>
+          <TaskRows />
+          <SafeSignInHint />
+        </>
+      }
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} assigned you {{if eq .TotalCount 1}}1 open compliance task{{else}}{{.TotalCount}} open compliance tasks{{end}}.'}
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={'{{.TasksUrl}}'}>
-          View tasks
+        <Button className="pe-btn" style={button} href={'{{.TasksUrl}}'}>
+          {'{{if eq .TotalCount 1}}Open task{{else}}Open assigned tasks{{end}}'}
         </Button>
       </Section>
-
-      <NotificationSettingsLink />
-      <Text style={footerText}>
-        Best regards,
-      </Text>
     </EmailLayout>
   );
 };

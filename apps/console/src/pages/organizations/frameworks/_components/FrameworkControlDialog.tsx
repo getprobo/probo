@@ -45,6 +45,7 @@ import { useFormWithSchema } from "#/hooks/useFormWithSchema";
 import { useMutation } from "#/lib/relay/useMutation";
 import { z } from "#/lib/zod";
 
+import { adjustFrameworkControlCount } from "../_lib/adjustFrameworkControlCount";
 import { frameworkControlDialog } from "../variants";
 
 const createControlMutation = graphql`
@@ -142,6 +143,7 @@ export function FrameworkControlDialog({
         },
         connections: [connectionId],
       },
+      updater: store => adjustFrameworkControlCount(store, frameworkId, 1),
     }).then(
       () => {
         reset();

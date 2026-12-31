@@ -817,6 +817,10 @@ func (s *Service) applyRemoteTask(
 		return fmt.Errorf("cannot notify synced mentions: %w", err)
 	}
 
+	if err := notification.ResolveChangedTaskDueNotifications(ctx, tx, scope, &old, task, task.UpdatedAt); err != nil {
+		return fmt.Errorf("cannot resolve changed task due notifications: %w", err)
+	}
+
 	if task.State.IsClosed() {
 		if err := notification.ResolveLinkedTaskNotifications(
 			ctx,

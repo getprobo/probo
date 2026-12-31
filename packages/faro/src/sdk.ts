@@ -29,6 +29,7 @@ import { type DataRouter, matchRoutes } from "react-router";
 
 import { ignoredErrorPatterns } from "./ignore";
 import { routePattern } from "./route";
+import { scrubTransportItem } from "./scrub";
 
 export interface InitFaroOptions {
   appName: string;
@@ -46,6 +47,7 @@ export function initFaro(options: InitFaroOptions): void {
     app: {
       name: options.appName,
     },
+    beforeSend: scrubTransportItem,
     ignoreErrors: ignoredErrorPatterns,
     pageTracking: {
       generatePageId: location => routePattern(

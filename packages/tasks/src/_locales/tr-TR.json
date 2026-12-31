@@ -1,0 +1,171 @@
+{
+  "states": {
+    "backlog": "Bekleme listesi",
+    "todo": "Yapılacak",
+    "inProgress": "Devam ediyor",
+    "done": "Tamamlandı",
+    "canceled": "İptal edildi",
+    "duplicate": "Yinelenen"
+  },
+  "priorities": {
+    "urgent": "Acil",
+    "high": "Yüksek",
+    "medium": "Orta",
+    "low": "Düşük"
+  },
+  "empty": "Görev yok",
+  "emptyValue": "—",
+  "doesNotRepeat": "Yinelenmiyor",
+  "noResults": "Filtrelerinizle eşleşen görev yok",
+  "searchPlaceholder": "Görev ara",
+  "filters": {
+    "status": "Durum",
+    "allStatuses": "Tüm durumlar",
+    "dueDate": "Son tarih",
+    "anyDueDate": "Tüm son tarihler",
+    "due": {
+      "overdue": "Gecikmiş",
+      "1d": "1 gün içinde",
+      "3d": "3 gün içinde",
+      "1w": "1 hafta içinde",
+      "1m": "1 ay içinde",
+      "3m": "3 ay içinde",
+      "none": "Son tarih yok"
+    }
+  },
+  "unassigned": "Atanmamış",
+  "placeholders": {
+    "state": "Durum belirle",
+    "priority": "Öncelik belirle",
+    "assignee": "Kişi ata",
+    "timeEstimate": "Tahmin belirle",
+    "deadline": "Son tarih belirle",
+    "recurrence": "Yinelenme belirle"
+  },
+  "properties": {
+    "title": "Özellikler"
+  },
+  "deadlinePicker": {
+    "today": "Bugün",
+    "tomorrow": "Yarın",
+    "endOfWeek": "Bu haftanın sonu",
+    "nextWeek": "Gelecek hafta",
+    "custom": "Özel",
+    "none": "Yok"
+  },
+  "durationPicker": {
+    "none": "Yok",
+    "custom": "Özel",
+    "save": "Kaydet",
+    "cancel": "İptal"
+  },
+  "fields": {
+    "name": "Ad",
+    "description": "Açıklama",
+    "state": "Durum",
+    "priority": "Öncelik",
+    "timeEstimate": "Süre tahmini",
+    "timeEstimateUnit": "Süre tahmini birimi",
+    "deadline": "Son tarih",
+    "recurrence": "Yinelenme",
+    "recurrenceUnit": "Yinelenme birimi",
+    "createdAt": "Oluşturulma tarihi",
+    "updatedAt": "Güncellenme tarihi",
+    "assignee": "Atanan kişi"
+  },
+  "units": {
+    "S": "Saniye",
+    "M": "Dakika",
+    "H": "Saat",
+    "D": "Gün",
+    "W": "Hafta",
+    "MO": "Ay",
+    "Y": "Yıl"
+  },
+  "actions": {
+    "addEstimate": "Tahmin ekle",
+    "clearEstimate": "Tahmini temizle",
+    "addRecurrence": "Aralık ekle",
+    "clearRecurrence": "Aralığı temizle",
+    "more": "Diğer işlemler",
+    "delete": "Sil"
+  },
+  "hints": {
+    "recurrenceNeedsDeadline": "Yinelenme aralığı eklemeden önce bir son tarih belirleyin"
+  },
+  "comments": {
+    "title": "Yorumlar",
+    "empty": "Henüz yorum yok",
+    "placeholder": "Yorum bırakın",
+    "submit": "Yorum ekle",
+    "showMore": "Daha fazla göster",
+    "authorFallback": "Biri",
+    "unsaved": {
+      "title": "Bu yorum eklenmeden çıkılsın mı?",
+      "description": "Bu yorum henüz eklenmedi. Bu sayfadan ayrılırsanız yorum kaybolur.",
+      "stay": "Kal",
+      "leave": "Ayrıl"
+    }
+  },
+  "activity": {
+    "title": "Etkinlik",
+    "empty": "Henüz etkinlik yok",
+    "showMore": "Daha fazla göster",
+    "actorFallback": "Biri",
+    "sentences": {
+      "created": "{{actor}} bu görevi oluşturdu",
+      "updated": "{{actor}} bu görevi güncelledi",
+      "renamed": "{{actor}} adı değiştirdi: {{oldValue}} → {{newValue}}",
+      "stateChanged": "{{actor}} durumu değiştirdi: {{oldValue}} → {{newValue}}",
+      "priorityChanged": "{{actor}} önceliği değiştirdi: {{oldValue}} → {{newValue}}",
+      "assigned": "{{actor}} görevi {{newValue}} adlı kişiye atadı",
+      "reassigned": "{{actor}} atanan kişiyi değiştirdi: {{oldValue}} → {{newValue}}",
+      "unassigned": "{{actor}}, {{oldValue}} adlı kişinin atamasını kaldırdı",
+      "internalControlLinked": "{{actor}}, {{newValue}} iç kontrolünü bağladı",
+      "internalControlChanged": "{{actor}} iç kontrolü değiştirdi: {{oldValue}} → {{newValue}}",
+      "internalControlUnlinked": "{{actor}}, {{oldValue}} iç kontrolünün bağlantısını kaldırdı",
+      "deadlineSet": "{{actor}} son tarihi belirledi: {{newValue}}",
+      "deadlineChanged": "{{actor}} son tarihi değiştirdi: {{oldValue}} → {{newValue}}",
+      "deadlineRemoved": "{{actor}} son tarihi kaldırdı",
+      "timeEstimateSet": "{{actor}} süre tahminini belirledi: {{newValue}}",
+      "timeEstimateChanged": "{{actor}} süre tahminini değiştirdi: {{oldValue}} → {{newValue}}",
+      "timeEstimateRemoved": "{{actor}} süre tahminini kaldırdı"
+    }
+  },
+  "metadata": {
+    "timeEstimate": "Süre tahmini",
+    "deadline": "Son tarih"
+  },
+  "recurringBadge": {
+    "tooltip": "Yinelenme aralığı: {{interval}}"
+  },
+  "duration": {
+    "seconds_one": "saniye",
+    "seconds_other": "saniye",
+    "minutes_one": "dakika",
+    "minutes_other": "dakika",
+    "hours_one": "saat",
+    "hours_other": "saat",
+    "days_one": "gün",
+    "days_other": "gün",
+    "weeks_one": "hafta",
+    "weeks_other": "hafta",
+    "months_one": "ay",
+    "months_other": "ay",
+    "years_one": "yıl",
+    "years_other": "yıl",
+    "sec_one": "{{count}} saniye",
+    "sec_other": "{{count}} saniye",
+    "min_one": "{{count}} dakika",
+    "min_other": "{{count}} dakika",
+    "hour_one": "{{count}} saat",
+    "hour_other": "{{count}} saat",
+    "yearShort": "{{count}} yıl",
+    "monthShort": "{{count}} ay",
+    "weekShort": "{{count}} hf",
+    "dayShort": "{{count}} gün",
+    "hourShort": "{{count}} sa",
+    "minShort": "{{count}} dk",
+    "secShort": "{{count}} sn"
+  }
+}

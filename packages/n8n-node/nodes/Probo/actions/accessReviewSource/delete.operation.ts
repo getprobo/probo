@@ -18,27 +18,46 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Link, Text } from 'react-email';
-import * as React from 'react';
+import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
+import { proboApiRequest } from '../../GenericFunctions';
 
-export function NotificationSettingsLink() {
-  return (
-    <Text style={settingsText}>
-      <Link href={'{{.NotificationSettingsUrl}}'} style={settingsLink}>
-        Notification settings
-      </Link>
-    </Text>
-  );
+export const description: INodeProperties[] = [
+	{
+		displayName: 'Access Review Source ID',
+		name: 'accessReviewSourceId',
+		type: 'string',
+		displayOptions: {
+			show: {
+				resource: ['accessReviewSource'],
+				operation: ['delete'],
+			},
+		},
+		default: '',
+		description: 'The ID of the access review source to delete',
+		required: true,
+	},
+];
+
+export async function execute(
+	this: IExecuteFunctions,
+	itemIndex: number,
+): Promise<INodeExecutionData> {
+	const accessReviewSourceId = this.getNodeParameter('accessReviewSourceId', itemIndex) as string;
+
+	const query = `
+		mutation DeleteAccessReviewSource($input: DeleteAccessReviewSourceInput!) {
+			deleteAccessReviewSource(input: $input) {
+				deletedAccessReviewSourceId
+			}
+		}
+	`;
+
+	const responseData = await proboApiRequest.call(this, query, {
+		input: { accessReviewSourceId },
+	});
+
+	return {
+		json: responseData,
+		pairedItem: { item: itemIndex },
+	};
 }
-
-const settingsText: React.CSSProperties = {
-  margin: '16px 0 16px 0',
-  color: '#6b716a',
-  fontSize: '14px',
-  lineHeight: '20px',
-};
-
-const settingsLink: React.CSSProperties = {
-  color: '#6b716a',
-  textDecoration: 'underline',
-};

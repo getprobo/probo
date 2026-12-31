@@ -21,6 +21,7 @@
 import { isValidElement } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
 import { MermaidDiagram } from "./MermaidDiagram";
@@ -80,7 +81,12 @@ export function Markdown({ content, allowedImageOrigins = [] }: Props) {
     <div className="prose prose-neutral">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
+        // Content can be attacker-written (uploaded evidence, organization
+        // context, risk notes), so rehypeRaw parses its raw HTML and
+        // rehypeSanitize must run straight after to drop anything dangerous,
+        // such as form, input, button and iframe. The default schema keeps
+        // ordinary formatting, task lists and language-* on code blocks.
+        rehypePlugins={[rehypeRaw, rehypeSanitize]}
         components={{
           a: ({ href, children, ...props }) => (
             <a

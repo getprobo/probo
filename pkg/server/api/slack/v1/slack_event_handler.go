@@ -21,13 +21,13 @@
 package slack_v1
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
 	"go.gearno.de/kit/httpserver"
 	"go.gearno.de/kit/log"
 	slackchannel "go.probo.inc/probo/pkg/probot/channel/slack"
+	"go.probo.inc/probo/pkg/server/jsonx"
 )
 
 func SlackEventHandler(
@@ -38,7 +38,7 @@ func SlackEventHandler(
 		ctx := r.Context()
 
 		var envelope slackchannel.Envelope
-		if err := json.NewDecoder(r.Body).Decode(&envelope); err != nil {
+		if err := jsonx.DecodeBody(w, r, &envelope); err != nil {
 			httpserver.RenderError(w, http.StatusBadRequest, errors.New("invalid json"))
 
 			return

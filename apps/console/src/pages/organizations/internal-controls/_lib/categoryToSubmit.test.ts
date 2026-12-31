@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -18,16 +18,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Img } from 'react-email';
-import * as React from 'react';
+import { describe, expect, it } from "vitest";
 
-export function ProboLogo() {
-  return (
-    <Img
-      style={{verticalAlign: "middle", height: "100%"}}
-      src="{{.PoweredByLogoURL}}"
-      alt="Probo"
-      height="16"
-    />
-  );
-}
+import { categoryToSubmit } from "./categoryToSubmit";
+
+describe("categoryToSubmit", () => {
+  it("takes the existing category when only the letter case differs", () => {
+    expect(categoryToSubmit(["İş Sürekliliği"], "iş sürekliliği ")).toBe("İş Sürekliliği");
+  });
+
+  it("keeps the typed category when it exists beside one in another letter case", () => {
+    const categories = ["iş sürekliliği", "İş Sürekliliği"];
+
+    expect(categoryToSubmit(categories, "İş Sürekliliği")).toBe("İş Sürekliliği");
+  });
+});

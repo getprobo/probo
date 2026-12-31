@@ -20,57 +20,132 @@
 
 import {
   Body,
+  Column,
   Container,
   Head,
   Html,
+  Img,
   Link,
+  Preview,
+  Row,
   Section,
   Text,
 } from 'react-email';
 import * as React from 'react';
 import { Logo } from './Logo';
-import { ProboLogo } from './ProboLogo';
+import { responsiveStyles } from './responsiveStyles';
 
 interface EmailLayoutProps {
   subject: string;
+  preview: string;
+  brandMode?: 'organization' | 'probo';
+  contextEyebrow?: string;
+  showSecurityHelp?: boolean;
+  footerAction?: 'notification-settings' | 'unsubscribe';
+  cardFooter?: React.ReactNode;
   children: React.ReactNode;
 }
 
+const footerActions = {
+  'notification-settings': {
+    href: '{{.NotificationSettingsUrl}}',
+    label: 'Notification settings',
+  },
+  unsubscribe: {
+    href: '{{.UnsubscribeURL}}',
+    label: 'Unsubscribe',
+  },
+} as const;
+
 export const EmailLayout = ({
   subject,
+  preview,
+  brandMode = 'organization',
+  contextEyebrow,
+  showSecurityHelp = false,
+  footerAction,
+  cardFooter,
   children,
 }: EmailLayoutProps) => {
+  const footerLink = footerAction ? footerActions[footerAction] : undefined;
+
   return (
     <Html lang="en">
       <Head>
-        <meta name="x-apple-disable-message-reformatting" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="color-scheme" content="light dark" />
+        <meta name="supported-color-schemes" content="light dark" />
         <title>{subject}</title>
+        <style>{responsiveStyles}</style>
       </Head>
-      <Body style={main}>
-        <Container style={container}>
-          <Section style={content}>
-            <Section style={logoSection}>
-              <Link href="{{.SenderCompanyWebsiteURL}}">
-                <Logo />
-              </Link>
-            </Section>
+      {preview && <Preview>{preview}</Preview>}
+      <Body className="pe-body" style={main}>
+        <Container style={outerFrame}>
+          <Row>
+            <Column style={topBarLogo}>
+              <Logo brandMode={brandMode} />
+            </Column>
+            {brandMode === 'organization' && contextEyebrow && (
+              <Column align="right" className="pe-eyebrow pe-muted" style={topBarEyebrow}>
+                {contextEyebrow}
+              </Column>
+            )}
+          </Row>
 
-            <Text style={text}>Hi {'{{.RecipientFullName}}'},</Text>
+          <Row
+            className={cardFooter ? 'pe-card' : 'pe-card pe-card-short'}
+            style={cardFooter ? card : shortCard}
+          >
+            <Column valign="top" style={cardContent}>
+              <Section className="pe-hero" style={heroSection}>
+                <Text className="pe-muted" style={greetingText}>
+                  {'{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}'}
+                </Text>
 
-            {children}
-          </Section>
+                {children}
+              </Section>
+
+              {cardFooter}
+            </Column>
+          </Row>
 
           <Section style={footerSection}>
-            <Text style={footerAddress}>
-              {"{{.SenderCompanyHeadquarterAddress}}"}
-            </Text>
-            <Text style={footerAddress}>
-              <span style={{verticalAlign: "middle"}}>Powered By </span>
-              <Link style={{display: "inline-block", height: "16px", verticalAlign: "middle"}} href="https://www.probo.com">
-                <ProboLogo />
-              </Link>
-            </Text>
+            {brandMode === 'probo' ? (
+              <Text className="pe-muted" style={footerLineLast}>
+                {'{{.SenderCompanyHeadquarterAddress}}'}
+              </Text>
+            ) : (
+              <>
+                {showSecurityHelp && (
+                  <Text className="pe-muted" style={footerLine}>
+                    Questions or unexpected email? Check with your internal security or IT team.
+                  </Text>
+                )}
+
+                {'{{if .SenderCompanyHeadquarterAddress}}'}
+                <Text className="pe-muted" style={footerLine}>
+                  {'{{.SenderCompanyHeadquarterAddress}}'}
+                </Text>
+                {'{{end}}'}
+
+                {!footerLink && '{{if .ShowPoweredBy}}'}
+                <Row style={showSecurityHelp ? footerMetaSpaced : footerMeta}>
+                  <Column className="pe-muted" style={footerMetaCell}>
+                    {'{{if .ShowPoweredBy}}'}
+                    <PoweredBy />
+                    {'{{end}}'}
+                  </Column>
+                  {footerLink && (
+                    <Column align="right" style={footerLinkCell}>
+                      <Link href={footerLink.href} className="pe-muted" style={footerLinkText}>
+                        {footerLink.label}
+                      </Link>
+                    </Column>
+                  )}
+                </Row>
+                {!footerLink && '{{end}}'}
+              </>
+            )}
           </Section>
         </Container>
       </Body>
@@ -80,92 +155,215 @@ export const EmailLayout = ({
 
 export default EmailLayout;
 
+function PoweredBy() {
+  return (
+    <>
+      <span style={{ verticalAlign: 'middle' }}>Sent via </span>
+      <Link href="https://www.probo.com" className="pe-muted" style={poweredByLink}>
+        <Img
+          src="{{.PoweredByLogoURL}}"
+          alt="Probo"
+          height="13"
+          className="pe-muted pe-powered-logo"
+          style={poweredByLogo}
+        />
+      </Link>
+    </>
+  );
+}
+
+export function SafeSignInHint() {
+  return (
+    <Section className="pe-row" style={signInShelf}>
+      <Text className="pe-muted" style={signInHintText}>
+        Prefer not to click links in emails? Go directly to{' '}
+        <span className="pe-code" style={inlineCode}>
+          {'{{.DisplayBaseURL}}'}
+        </span>{' '}
+        and sign in with your email.
+      </Text>
+    </Section>
+  );
+}
+
 const main: React.CSSProperties = {
   margin: '0',
-  padding: '0',
+  padding: '28px 16px 32px 16px',
   fontFamily:
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-  backgroundColor: '#fffffb',
+    "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+  backgroundColor: '#f9f9f8',
+  color: '#21201c',
   WebkitTextSizeAdjust: '100%',
 };
 
-const container: React.CSSProperties = {
+const outerFrame: React.CSSProperties = {
   maxWidth: '600px',
   width: '100%',
-  backgroundColor: '#ffffff',
+  margin: '0 auto',
+};
+
+const topBarLogo: React.CSSProperties = {
+  padding: '0 4px 16px 4px',
+  verticalAlign: 'middle',
+};
+
+const topBarEyebrow: React.CSSProperties = {
+  padding: '0 4px 16px 12px',
+  verticalAlign: 'middle',
+  textAlign: 'right',
+  fontSize: '12px',
+  lineHeight: '16px',
+  color: '#63635e',
+  whiteSpace: 'nowrap',
+};
+
+const card: React.CSSProperties = {
+  width: '100%',
+  backgroundColor: '#fdfdfc',
+  border: '1px solid #e9e8e3',
   borderRadius: '8px',
-  boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
-  margin: '40px auto',
+  borderCollapse: 'separate',
+  borderSpacing: 0,
+  overflow: 'hidden',
 };
 
-export const headerSection: React.CSSProperties = {
-  padding: '40px 40px 30px 40px',
-  textAlign: 'center',
-  backgroundColor: '#101e1c',
-  borderRadius: '8px 8px 0 0',
+const shortCard: React.CSSProperties = {
+  ...card,
+  height: '272px',
 };
 
-export const h1: React.CSSProperties = {
+const cardContent: React.CSSProperties = {
+  padding: '0',
+  verticalAlign: 'top',
+};
+
+const heroSection: React.CSSProperties = {
+  padding: '32px 32px 26px 32px',
+};
+
+const greetingText: React.CSSProperties = {
+  margin: '0 0 10px 0',
+  color: '#63635e',
+  fontSize: '14px',
+  fontWeight: '400',
+  lineHeight: '20px',
+};
+
+export const bodyText: React.CSSProperties = {
   margin: '0',
-  color: '#e6ff03',
-  fontSize: '24px',
-  fontWeight: '600',
-  lineHeight: '1.3',
-};
-
-const content: React.CSSProperties = {
-  padding: '40px',
-};
-
-const text: React.CSSProperties = {
-  margin: '0 0 20px 0',
-  color: '#141e12',
+  color: '#21201c',
   fontSize: '16px',
+  fontWeight: '400',
   lineHeight: '24px',
 };
 
 export const buttonContainer: React.CSSProperties = {
-  padding: '10px 0 30px 0',
+  padding: '20px 0 0 0',
 };
 
 export const button: React.CSSProperties = {
   display: 'inline-block',
-  padding: '14px 28px',
-  backgroundColor: '#101e1c',
+  padding: '9px 16px',
+  backgroundColor: '#71624b',
   color: '#ffffff',
   textDecoration: 'none',
-  borderRadius: '8px',
-  fontWeight: '600',
-  fontSize: '16px',
-  lineHeight: '20px',
-};
-
-export const footerText: React.CSSProperties = {
-  margin: '0',
-  color: '#6b716a',
+  borderRadius: '4px',
+  fontWeight: '500',
   fontSize: '14px',
   lineHeight: '20px',
 };
 
-const footerSection: React.CSSProperties = {
-  padding: '30px 40px',
-  borderTop: '1px solid #ecefec',
+export const footerText: React.CSSProperties = {
+  margin: '16px 0 0 0',
+  color: '#63635e',
+  fontSize: '12.5px',
+  lineHeight: '19px',
 };
 
-const footerAddress: React.CSSProperties = {
-  margin: '10px 0 0 0',
-  color: '#6b716a',
+const signInShelf: React.CSSProperties = {
+  padding: '16px 32px',
+  borderTop: '1px solid #efeee9',
+};
+
+const signInHintText: React.CSSProperties = {
+  margin: '0',
+  color: '#63635e',
+  fontSize: '12px',
+  lineHeight: '19px',
+};
+
+const inlineCode: React.CSSProperties = {
+  display: 'inline',
+  padding: '1.5px 5px',
+  borderRadius: '3px',
+  backgroundColor: '#f2f0e7',
+  color: '#71624b',
+  fontFamily: "'Menlo', 'Consolas', 'Liberation Mono', 'Monaco', monospace",
+  fontSize: '11.5px',
+  lineHeight: '16px',
+  overflowWrap: 'anywhere',
+};
+
+const footerSection: React.CSSProperties = {
+  padding: '18px 4px 0 4px',
+};
+
+const footerLine: React.CSSProperties = {
+  margin: '0 0 6px 0',
+  color: '#63635e',
   fontSize: '12px',
   lineHeight: '18px',
 };
 
-const logoSection: React.CSSProperties = {
-  marginBottom: '30px',
+const footerLineLast: React.CSSProperties = {
+  margin: '0',
+  color: '#63635e',
+  fontSize: '12px',
+  lineHeight: '18px',
 };
 
-export const bodyText: React.CSSProperties = {
-  margin: '0 0 30px 0',
-  color: '#141e12',
-  fontSize: '16px',
-  lineHeight: '24px',
+const footerMeta: React.CSSProperties = {
+  marginTop: '4px',
+};
+
+const footerMetaSpaced: React.CSSProperties = {
+  marginTop: '10px',
+};
+
+const footerMetaCell: React.CSSProperties = {
+  padding: '0',
+  color: '#63635e',
+  fontSize: '12px',
+  lineHeight: '18px',
+  verticalAlign: 'middle',
+};
+
+const footerLinkCell: React.CSSProperties = {
+  ...footerMetaCell,
+  textAlign: 'right',
+  whiteSpace: 'nowrap',
+};
+
+const footerLinkText: React.CSSProperties = {
+  color: '#63635e',
+  textDecoration: 'underline',
+  textUnderlineOffset: '2px',
+};
+
+const poweredByLink: React.CSSProperties = {
+  display: 'inline-block',
+  verticalAlign: 'middle',
+  color: '#63635e',
+  textDecoration: 'none',
+};
+
+const poweredByLogo: React.CSSProperties = {
+  display: 'inline-block',
+  verticalAlign: 'middle',
+  height: '13px',
+  width: 'auto',
+  border: 0,
+  fontSize: '12px',
+  fontWeight: '500',
+  color: '#63635e',
 };

@@ -24,7 +24,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"math"
 	"net/http"
 	"net/url"
@@ -73,6 +72,16 @@ func NewMux(
 	})
 
 	return r
+}
+
+// renderDecodeError renders an error returned by jsonx.DecodeBody.
+func renderDecodeError(w http.ResponseWriter, err error) {
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+		httpserver.RenderError(w, http.StatusRequestEntityTooLarge, fmt.Errorf("request body too large"))
+		return
+	}
+
+	jsonx.RenderBadRequest(w, fmt.Errorf("invalid request body"))
 }
 
 func (h *Handler) handleGetConfig(w http.ResponseWriter, r *http.Request) {
@@ -193,25 +202,9 @@ func (h *Handler) handlePostConsent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	limited := http.MaxBytesReader(w, r.Body, cookiebanner.MaxConsentRequestBytes)
-
-	payload, err := io.ReadAll(limited)
-	if err != nil {
-		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			httpserver.RenderError(w, http.StatusRequestEntityTooLarge, fmt.Errorf("request body too large"))
-
-			return
-		}
-
-		jsonx.RenderBadRequest(w, fmt.Errorf("invalid request body"))
-
-		return
-	}
-
 	var body postConsentBody
-	if err := json.Unmarshal(payload, &body); err != nil {
-		jsonx.RenderBadRequest(w, fmt.Errorf("invalid request body"))
-
+	if err := jsonx.DecodeBody(w, r, &body); err != nil {
+		renderDecodeError(w, err)
 		return
 	}
 
@@ -399,8 +392,8 @@ func (h *Handler) handleReportDetectedCookies(w http.ResponseWriter, r *http.Req
 	}
 
 	var body reportDetectedCookiesBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		jsonx.RenderBadRequest(w, fmt.Errorf("invalid request body"))
+	if err := jsonx.DecodeBody(w, r, &body); err != nil {
+		renderDecodeError(w, err)
 		return
 	}
 
@@ -541,8 +534,8 @@ func (h *Handler) handleReportDetectedTrackers(w http.ResponseWriter, r *http.Re
 	// The unload-safe Beacon transport sends JSON bytes as text/plain so
 	// cross-origin reports remain CORS-safelisted and avoid a preflight.
 	// Decode the body independently of Content-Type to preserve that contract.
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		jsonx.RenderBadRequest(w, fmt.Errorf("invalid request body"))
+	if err := jsonx.DecodeBody(w, r, &body); err != nil {
+		renderDecodeError(w, err)
 		return
 	}
 

@@ -140,7 +140,8 @@ func isValidSAMLRole(role string) bool {
 		"EMPLOYEE",
 		"VIEWER",
 		"COMPLIANCE_PORTAL_MANAGER",
-		"COMPLIANCE_PORTAL_ACCESS_MANAGER":
+		"COMPLIANCE_PORTAL_ACCESS_MANAGER",
+		"DEVICE_MANAGER":
 		return true
 	default:
 		return false

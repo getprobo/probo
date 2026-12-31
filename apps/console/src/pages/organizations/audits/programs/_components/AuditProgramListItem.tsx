@@ -129,9 +129,9 @@ export function AuditProgramListItem({
               {auditProgram.canDelete && (
                 <DropdownItem
                   color="error"
+                  iconStart={<TrashIcon />}
                   onClick={() => setDeleteOpen(true)}
                 >
-                  <TrashIcon />
                   {t("auditPrograms.list.actions.delete")}
                 </DropdownItem>
               )}

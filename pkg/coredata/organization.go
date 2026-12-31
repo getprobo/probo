@@ -42,7 +42,6 @@ type (
 		LegalName             *string      `db:"legal_name"`
 		LogoFileID            *gid.GID     `db:"logo_file_id"`
 		HorizontalLogoFileID  *gid.GID     `db:"horizontal_logo_file_id"`
-		SCIMAvatarSyncEnabled bool         `db:"scim_avatar_sync_enabled"`
 		AssetInventoryEnabled bool         `db:"asset_inventory_enabled"`
 		CreatedAt             time.Time    `db:"created_at"`
 		UpdatedAt             time.Time    `db:"updated_at"`
@@ -116,7 +115,6 @@ SELECT
     legal_name,
     logo_file_id,
     horizontal_logo_file_id,
-    scim_avatar_sync_enabled,
     asset_inventory_enabled,
     created_at,
     updated_at
@@ -166,7 +164,6 @@ SELECT
     legal_name,
     logo_file_id,
     horizontal_logo_file_id,
-    scim_avatar_sync_enabled,
     asset_inventory_enabled,
     created_at,
     updated_at
@@ -228,7 +225,6 @@ SELECT
     legal_name,
     logo_file_id,
     horizontal_logo_file_id,
-    scim_avatar_sync_enabled,
     asset_inventory_enabled,
     created_at,
     updated_at
@@ -290,7 +286,6 @@ SELECT
 	legal_name,
 	logo_file_id,
 	horizontal_logo_file_id,
-	scim_avatar_sync_enabled,
 	asset_inventory_enabled,
 	created_at,
 	updated_at
@@ -336,24 +331,22 @@ INSERT INTO organizations (
     legal_name,
     logo_file_id,
     horizontal_logo_file_id,
-    scim_avatar_sync_enabled,
     asset_inventory_enabled,
     created_at,
     updated_at
-) VALUES (@tenant_id, @id, @name, @legal_name, @logo_file_id, @horizontal_logo_file_id, @scim_avatar_sync_enabled, @asset_inventory_enabled, @created_at, @updated_at)
+) VALUES (@tenant_id, @id, @name, @legal_name, @logo_file_id, @horizontal_logo_file_id, @asset_inventory_enabled, @created_at, @updated_at)
 `
 
 	args := pgx.StrictNamedArgs{
-		"tenant_id":                o.TenantID,
-		"id":                       o.ID,
-		"name":                     o.Name,
-		"legal_name":               o.LegalName,
-		"logo_file_id":             o.LogoFileID,
-		"horizontal_logo_file_id":  o.HorizontalLogoFileID,
-		"scim_avatar_sync_enabled": o.SCIMAvatarSyncEnabled,
-		"asset_inventory_enabled":  o.AssetInventoryEnabled,
-		"created_at":               o.CreatedAt,
-		"updated_at":               o.UpdatedAt,
+		"tenant_id":               o.TenantID,
+		"id":                      o.ID,
+		"name":                    o.Name,
+		"legal_name":              o.LegalName,
+		"logo_file_id":            o.LogoFileID,
+		"horizontal_logo_file_id": o.HorizontalLogoFileID,
+		"asset_inventory_enabled": o.AssetInventoryEnabled,
+		"created_at":              o.CreatedAt,
+		"updated_at":              o.UpdatedAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)

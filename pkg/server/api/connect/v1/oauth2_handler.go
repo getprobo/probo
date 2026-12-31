@@ -21,7 +21,6 @@
 package connect_v1
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -40,6 +39,7 @@ import (
 	"go.probo.inc/probo/pkg/securecookie"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/types"
+	"go.probo.inc/probo/pkg/server/jsonx"
 	"go.probo.inc/probo/pkg/uri"
 )
 
@@ -346,7 +346,7 @@ func (h *OAuth2Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) 
 	identity := authn.IdentityFromContext(r.Context())
 
 	var in types.OAuth2RegisterInput
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+	if err := jsonx.DecodeBody(w, r, &in); err != nil {
 		h.renderOAuth2ErrorResponse(
 			w,
 			r,

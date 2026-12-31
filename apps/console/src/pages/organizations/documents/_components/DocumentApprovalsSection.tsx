@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 import { MagnifyingGlassIcon, PlusIcon, StampIcon, XIcon } from "@phosphor-icons/react";
-import { catchResultValue } from "@probo/helpers";
+import { catchResultValue, matchesSearch } from "@probo/helpers";
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ButtonAnchor } from "@probo/ui/src/v2/Button/ButtonAnchor";
@@ -173,10 +173,10 @@ export function DocumentApprovalsSection({ documentKey, versionKey }: DocumentAp
     : employeePortalHref(employeePortalId, "approvals", document.id);
   const savedApprovers = document.defaultApprovers;
   const approverIds = savedApprovers.map(person => person.id);
-  const approverNeedle = approverQuery.trim().toLocaleLowerCase();
+  const approverNeedle = approverQuery.trim();
   const matchingApprovers = approverNeedle === ""
     ? savedApprovers
-    : savedApprovers.filter(person => person.fullName.toLocaleLowerCase().includes(approverNeedle));
+    : savedApprovers.filter(person => matchesSearch(person.fullName, approverNeedle));
   const shownApprovers = matchingApprovers.slice(0, visibleCount);
 
   function save(defaultApproverIds: string[]) {

@@ -882,6 +882,36 @@ func TestThirdParty_OmittableWebsiteUrl(t *testing.T) {
 	})
 }
 
+func TestThirdParty_RejectsNonHTTPURL(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	thirdPartyID := factory.NewThirdParty(owner).
+		WithName("Non HTTP URL Test ThirdParty").
+		WithWebsiteUrl("https://example.com").
+		Create()
+
+	const query = `
+		mutation UpdateThirdParty($input: UpdateThirdPartyInput!) {
+			updateThirdParty(input: $input) {
+				thirdParty {
+					id
+				}
+			}
+		}
+	`
+
+	for _, url := range []string{"javascript:alert(1)", "data:text/plain,hello", "https://:443"} {
+		_, err := owner.Do(query, map[string]any{
+			"input": map[string]any{
+				"id":         thirdPartyID,
+				"websiteUrl": url,
+			},
+		})
+		testutil.RequireErrorCode(t, err, "INVALID", "websiteUrl %q must be rejected", url)
+	}
+}
+
 // TestThirdParty_Vet exercises the vetThirdParty mutation through authorization
 // and tenant-isolation paths without running the real LLM/browser pipeline to
 // completion. The e2e config sets OPENAI_API_KEY and inherits the default

@@ -38,7 +38,11 @@ func TestURL(t *testing.T) {
 		{"valid URL with path", "https://example.com/path", false},
 		{"invalid scheme", "ftp://example.com", true},
 		{"no scheme", "example.com", true},
+		{"valid URL with port", "https://example.com:8443/path", false},
+		{"valid IPv6 URL", "https://[2001:db8::1]:8443", false},
 		{"no host", "https://", true},
+		{"port without host", "https://:443", true},
+		{"user without host", "https://user@/path", true},
 		{"empty string", "", false}, // Empty is allowed
 		{"nil pointer", (*string)(nil), false},
 		{"non-string", 123, true},
@@ -117,6 +121,15 @@ func TestHTTPSUrl(t *testing.T) {
 
 	t.Run("invalid - no host", func(t *testing.T) {
 		str := "https://"
+
+		err := HTTPSUrl()(&str)
+		if err == nil {
+			t.Error("expected validation error for missing host")
+		}
+	})
+
+	t.Run("invalid - port without host", func(t *testing.T) {
+		str := "https://:443"
 
 		err := HTTPSUrl()(&str)
 		if err == nil {

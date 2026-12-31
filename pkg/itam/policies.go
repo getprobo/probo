@@ -99,5 +99,6 @@ func ITAMPolicySet() *iam.PolicySet {
 		AddRolePolicy("VIEWER", ViewerPolicy).
 		AddRolePolicy("EMPLOYEE", EmployeePolicy).
 		AddRolePolicy("COMPLIANCE_PORTAL_MANAGER", PortalDeviceListPolicy).
-		AddRolePolicy("COMPLIANCE_PORTAL_ACCESS_MANAGER", PortalDeviceListPolicy)
+		AddRolePolicy("COMPLIANCE_PORTAL_ACCESS_MANAGER", PortalDeviceListPolicy).
+		AddRolePolicy("DEVICE_MANAGER", FullAccessPolicy)
 }

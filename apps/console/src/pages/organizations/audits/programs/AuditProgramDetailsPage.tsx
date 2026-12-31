@@ -247,9 +247,9 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
               <DropdownPopup align="end">
                 <DropdownItem
                   color="error"
+                  iconStart={<TrashIcon />}
                   onClick={() => setDeleteOpen(true)}
                 >
-                  <TrashIcon />
                   {t("auditPrograms.details.actions.delete")}
                 </DropdownItem>
               </DropdownPopup>

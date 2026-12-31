@@ -22,10 +22,42 @@ export type DisplayMode = "light" | "dark";
 
 type Listener = () => void;
 
-// Tab-scoped override. Null means follow the OS preference. Never persisted.
+// Override of the OS preference. Null means follow the OS preference. Kept
+// for the tab only, unless initDisplayMode was given a storageKey.
 let override: DisplayMode | null = null;
+let storageKey: string | null = null;
 const listeners = new Set<Listener>();
 let initialized = false;
+
+function isDisplayMode(value: unknown): value is DisplayMode {
+  return value === "light" || value === "dark";
+}
+
+// Reading window.localStorage throws when the browser blocks storage.
+function getLocalStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function readStoredDisplayMode(key: string): DisplayMode | null {
+  try {
+    const value = getLocalStorage()?.getItem(key) ?? null;
+    return isDisplayMode(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredDisplayMode(key: string, mode: DisplayMode): void {
+  try {
+    getLocalStorage()?.setItem(key, mode);
+  } catch {
+    // Storage may be unavailable (private mode, quota); keep the tab override.
+  }
+}
 
 function getSystemDisplayMode(): DisplayMode {
   if (typeof window === "undefined" || !window.matchMedia) {
@@ -53,6 +85,9 @@ function notify(): void {
 
 export function setDisplayMode(mode: DisplayMode): void {
   override = mode;
+  if (storageKey != null) {
+    writeStoredDisplayMode(storageKey, mode);
+  }
   applyDisplayMode(mode);
   notify();
 }
@@ -68,9 +103,20 @@ export function subscribeDisplayMode(listener: Listener): () => void {
   };
 }
 
-export function initDisplayMode(): void {
+export type InitDisplayModeOptions = {
+  // localStorage key to remember the chosen mode across reloads. Without it
+  // the override lasts for the tab only.
+  storageKey?: string;
+};
+
+export function initDisplayMode(options: InitDisplayModeOptions = {}): void {
   if (typeof window === "undefined" || !window.matchMedia) {
     return;
+  }
+
+  if (options.storageKey != null) {
+    storageKey = options.storageKey;
+    override = readStoredDisplayMode(storageKey) ?? override;
   }
 
   applyDisplayMode(getDisplayMode());
@@ -81,6 +127,24 @@ export function initDisplayMode(): void {
   initialized = true;
 
   const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  window.addEventListener("storage", (event) => {
+    if (storageKey == null) {
+      return;
+    }
+    const localStorage = getLocalStorage();
+    // A null key means the whole storage area was cleared.
+    if (
+      localStorage == null
+      || event.storageArea !== localStorage
+      || (event.key !== null && event.key !== storageKey)
+    ) {
+      return;
+    }
+    override = isDisplayMode(event.newValue) ? event.newValue : null;
+    applyDisplayMode(getDisplayMode());
+    notify();
+  });
+
   mediaQuery.addEventListener("change", () => {
     if (override != null) {
       return;

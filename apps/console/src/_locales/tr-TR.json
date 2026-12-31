@@ -1,0 +1,3245 @@
+{
+  "notifications": {
+    "label": "Bildirimler",
+    "unread": "{{count}} okunmamış",
+    "empty": "Bildirim yok",
+    "documentSignatureRequested": "{{title}} imzanıza hazır",
+    "documentApprovalRequested": "{{title}} onayınızı bekliyor",
+    "taskAssigned": "{{title}} size atandı",
+    "taskMentioned": "{{title}} içinde sizden bahsedildi",
+    "settings": "Bildirim ayarları",
+    "markAllRead": "Tümünü okundu olarak işaretle"
+  },
+  "size": {
+    "B": "B",
+    "KB": "KB",
+    "MB": "MB",
+    "GB": "GB",
+    "TB": "TB"
+  },
+  "duration": {
+    "seconds_one": "saniye",
+    "seconds_other": "saniye",
+    "minutes_one": "dakika",
+    "minutes_other": "dakika",
+    "hours_one": "saat",
+    "hours_other": "saat",
+    "days_one": "gün",
+    "days_other": "gün",
+    "weeks_one": "hafta",
+    "weeks_other": "hafta",
+    "months_one": "ay",
+    "months_other": "ay",
+    "years_one": "yıl",
+    "years_other": "yıl",
+    "session": "oturum",
+    "persistent": "kalıcı",
+    "sec_one": "{{count}} saniye",
+    "sec_other": "{{count}} saniye",
+    "min_one": "{{count}} dakika",
+    "min_other": "{{count}} dakika",
+    "hour_one": "{{count}} saat",
+    "hour_other": "{{count}} saat"
+  },
+  "dataPage": {
+    "pageTitle": "Veriler",
+    "title": "Veriler",
+    "description": "Kuruluşunuzun veri varlıklarını ve sınıflandırmalarını yönetin.",
+    "actions": {
+      "document": "Belge",
+      "publish": "Yayınla",
+      "add": "Veri ekle",
+      "delete": "Sil"
+    },
+    "columns": {
+      "name": "Ad",
+      "classification": "Sınıflandırma",
+      "owner": "Sahip",
+      "thirdParties": "Üçüncü taraflar"
+    },
+    "unassigned": "Atanmamış",
+    "none": "Yok"
+  },
+  "datumDetails": {
+    "fields": {
+      "name": "Ad",
+      "classification": "Sınıflandırma",
+      "owner": "Sahip",
+      "thirdParties": "Üçüncü taraflar"
+    },
+    "classifications": {
+      "public": "Herkese açık",
+      "internal": "Dahili",
+      "confidential": "Gizli",
+      "secret": "Çok gizli"
+    },
+    "validation": {
+      "nameRequired": "Ad gereklidir",
+      "ownerRequired": "Sahip gereklidir"
+    },
+    "errors": { "missingId": "Veri kimliği eksik." },
+    "actions": { "delete": "Sil", "updating": "Güncelleniyor...", "update": "Güncelle" }
+  },
+  "createDatumDialog": {
+    "breadcrumbs": { "data": "Veriler", "new": "Yeni Veri" },
+    "fields": {
+      "name": "Ad",
+      "classification": "Sınıflandırma",
+      "owner": "Sahip",
+      "thirdParties": "Üçüncü taraflar"
+    },
+    "classifications": {
+      "public": "Herkese açık",
+      "internal": "Dahili",
+      "confidential": "Gizli",
+      "secret": "Çok gizli"
+    },
+    "validation": {
+      "nameRequired": "Ad gereklidir",
+      "ownerRequired": "Sahip gereklidir"
+    },
+    "actions": { "create": "Oluştur" }
+  },
+  "publishDataListDialog": {
+    "title": "Veri listesini yayınla",
+    "errors": {
+      "publish": "Veri listesi yayınlanamadı"
+    },
+    "messages": {
+      "published": "Veri listesi başarıyla yayınlandı."
+    }
+  },
+  "documentsPage": {
+    "pageTitle": "Belgeler",
+    "title": "Belgeler",
+    "description": "Kuruluşunuzun belgelerini yönetin",
+    "actions": { "new": "Yeni belge" },
+    "tabs": { "active": "Aktif", "archived": "Arşivlenenler" }
+  },
+  "createDocumentDialog": {
+    "breadcrumbs": { "documents": "Belgeler", "new": "Yeni Belge" },
+    "fields": {
+      "title": "Başlık",
+      "titlePlaceholder": "Belge başlığı",
+      "approversPlaceholder": "Onaylayan ekle...",
+      "startingVersionPlaceholder": "ör. 3.2"
+    },
+    "properties": {
+      "title": "Özellikler",
+      "status": "Durum",
+      "type": "Tür",
+      "classification": "Sınıflandırma",
+      "approvers": "Onaylayanlar",
+      "startingVersion": "Başlangıç sürümü"
+    },
+    "status": { "draft": "Taslak" },
+    "validation": { "titleRequired": "Başlık gereklidir",
+      "startingVersionFormat": "Ana.ara sürüm biçimini kullanın, örneğin 3.2" },
+    "messages": { "successTitle": "Başarılı", "created": "Belge başarıyla oluşturuldu." },
+    "errors": { "title": "Hata", "create": "Belge oluşturulamadı" },
+    "actions": { "create": "Belge oluştur" }
+  },
+  "deleteDocumentDialog": {
+    "title": { "single": "Belgeyi sil", "multiple": "Belgeleri sil" },
+    "confirmation": {
+      "single": "\"{{title}}\" belgesini silmek istediğinizden emin misiniz?",
+      "selected_one": "Seçili {{count}} belgeyi silmek istediğinizden emin misiniz?",
+      "selected_other": "Seçili {{count}} belgeyi silmek istediğinizden emin misiniz?"
+    },
+    "irreversible": "Bu işlem geri alınamaz.",
+    "actions": { "delete": "Sil" }
+  },
+  "documentList": {
+    "filters": { "searchPlaceholder": "Belgeleri başlığa göre ara...", "allSources": "Tüm kaynaklar", "allTypes": "Tüm türler", "allClassifications": "Tüm sınıflandırmalar" },
+    "writeModes": { "authored": "Elle yazılmış", "generated": "Otomatik oluşturulmuş" },
+    "documentTypes": {
+      "other": "Diğer",
+      "governance": "Yönetişim",
+      "policy": "Politika",
+      "procedure": "Prosedür",
+      "plan": "Plan",
+      "register": "Kayıt defteri",
+      "record": "Kayıt",
+      "report": "Rapor",
+      "template": "Şablon",
+      "statement_of_applicability": "Uygulanabilirlik bildirgesi"
+    },
+    "classifications": { "public": "Herkese açık", "internal": "Dahili", "confidential": "Gizli", "secret": "Çok gizli" },
+    "columns": { "name": "Ad", "status": "Durum", "version": "Sürüm", "type": "Tür", "classification": "Sınıflandırma", "approvers": "Onaylayanlar", "lastUpdate": "Son güncelleme", "signatures": "İmzalar" },
+    "selected_one": "{{count}} belge seçildi",
+    "selected_other": "{{count}} belge seçildi",
+    "messages": { "archived": "Belgeler başarıyla arşivlendi.", "unarchived": "Belgeler başarıyla arşivden çıkarıldı." },
+    "errors": { "archive": "Belgeler arşivlenemedi", "unarchive": "Belgeler arşivden çıkarılamadı" },
+    "actions": { "clearSelection": "Seçimi temizle", "unarchive": "Arşivden çıkar", "delete": "Sil", "publish": "Yayınla", "requestSignature": "İmza iste", "export": "Dışa aktar", "archive": "Arşivle" },
+    "empty": { "title": "Henüz belge yok", "archivedTitle": "Arşivlenmiş belge yok", "description": "Başlamak için ilk belgenizi oluşturun." }
+  },
+  "documentListItem": {
+    "status": { "draft": "Taslak", "pendingApproval": "Onay bekliyor", "published": "Yayınlandı", "rejected": "Reddedildi" },
+    "documentTypes": { "other": "Diğer", "governance": "Yönetişim", "policy": "Politika", "procedure": "Prosedür", "plan": "Plan", "register": "Kayıt defteri", "record": "Kayıt", "report": "Rapor", "template": "Şablon", "statement_of_applicability": "Uygulanabilirlik bildirgesi" },
+    "classifications": { "public": "Herkese açık", "internal": "Dahili", "confidential": "Gizli", "secret": "Çok gizli" },
+    "messages": { "successTitle": "Başarılı", "archived": "Belge başarıyla arşivlendi.", "unarchived": "Belge başarıyla arşivden çıkarıldı." },
+    "errors": { "title": "Hata", "archive": "Belge arşivlenemedi", "unarchive": "Belge arşivden çıkarılamadı" },
+    "confirmations": { "archive": "\"{{title}}\" belgesi arşivlenecek. Belge artık düzenlenemeyecek." },
+    "actions": { "archive": "Arşivle", "unarchive": "Arşivden çıkar", "delete": "Sil" }
+  },
+  "publishDocumentsDialog": {
+    "title": "Belgeleri yayınla",
+    "validation": { "changelogRequired": "Değişiklik günlüğü gereklidir" },
+    "messages": { "successTitle": "Başarılı", "published_one": "{{count}} belge yayınlandı", "published_other": "{{count}} belge yayınlandı" },
+    "errors": { "title": "Hata", "publish": "Belgeler yayınlanamadı" },
+    "warning": { "approval": "Varsayılan onaylayanları olan belgeler, sürüm numarası ne olursa olsun yayınlanmadan önce onaya gönderilir. Onaylayanlara e-posta bildirimi gider.", "skipped": "Zaten yayınlanmış olan ve onay bekleyen belgeler atlanacak." },
+    "fields": { "changelog": "Değişiklik günlüğü", "requestApproval": "Varsayılan onaylayanlardan onay iste", "changelogPlaceholder": "Bu sürümde nelerin değiştiğini açıklayın..." },
+    "actions": { "publishMinor": "Ara sürüm olarak yayınla", "publish_one": "{{count}} belgeyi yayınla", "publish_other": "{{count}} belgeyi yayınla" }
+  },
+  "signatureDocumentsDialog": {
+    "breadcrumbs": { "documents": "Belgeler", "requests": "İmza İstekleri" },
+    "messages": { "created_one": "{{count}} imza isteği oluşturuldu", "created_other": "{{count}} imza isteği oluşturuldu" },
+    "errors": { "create": "İmza istekleri oluşturulamadı" },
+    "actions": { "request": "İmza iste", "showMore": "{{count}} tane daha göster" }
+  },
+  "findingDetails": {
+    "kinds": { "minor_nonconformity": "Minör uygunsuzluk", "major_nonconformity": "Majör uygunsuzluk", "observation": "Gözlem", "exception": "İstisna" },
+    "status": { "open": "Açık", "in_progress": "Devam ediyor", "closed": "Kapalı", "risk_accepted": "Risk kabul edildi", "mitigated": "Risk azaltıldı", "false_positive": "Yanlış pozitif" },
+    "priority": { "low": "Düşük", "medium": "Orta", "high": "Yüksek" },
+    "messages": { "successTitle": "Başarılı", "deleted": "Bulgu başarıyla silindi", "updated": "Bulgu başarıyla güncellendi" },
+    "errors": { "title": "Hata", "delete": "Bulgu silinemedi", "update": "Bulgu güncellenemedi", "linkAudit": "Denetim bağlanamadı", "unlinkAudit": "Denetimin bağlantısı kaldırılamadı" },
+    "deleteConfirmation": "{{referenceId}} bulgusu kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "fields": { "description": "Açıklama", "source": "Kaynak", "owner": "Sahip", "status": "Durum", "priority": "Öncelik", "acceptedRisk": "Kabul edilen risk", "dateIdentified": "Tespit tarihi", "dueDate": "Son tarih", "rootCause": "Kök neden", "correctiveAction": "Düzeltici faaliyet", "effectivenessCheck": "Etkinlik kontrolü" },
+    "placeholders": { "description": "Açıklama girin", "source": "Kaynak girin", "rootCause": "Kök nedeni girin", "correctiveAction": "Düzeltici faaliyeti girin", "effectivenessCheck": "Etkinlik kontrolü ayrıntılarını girin" },
+    "actions": { "delete": "Sil", "updating": "Güncelleniyor...", "update": "Güncelle" },
+    "audits": { "title": "Bağlantılı denetimler", "referenceId": "Denetim referansı", "link": "Denetim bağla", "empty": "Bağlantılı denetim yok", "loadMore": "Daha fazla denetim yükle", "loading": "Yükleniyor..." }
+  },
+  "findingsPage": {
+    "pageTitle": "Bulgular",
+    "title": "Bulgular",
+    "description": "Kuruluşunuzun bulgularını yönetin.",
+    "filters": { "allKinds": "Tüm türler", "allStatuses": "Tüm durumlar", "allPriorities": "Tüm öncelikler", "allOwners": "Tüm sahipler", "allAudits": "Tüm denetimler" },
+    "kinds": { "minor_nonconformity": "Minör uygunsuzluk", "major_nonconformity": "Majör uygunsuzluk", "minorNonconformity": "Minör uygunsuzluk", "majorNonconformity": "Majör uygunsuzluk", "observation": "Gözlem", "exception": "İstisna" },
+    "status": { "open": "Açık", "in_progress": "Devam ediyor", "closed": "Kapalı", "risk_accepted": "Risk kabul edildi", "mitigated": "Risk azaltıldı", "false_positive": "Yanlış pozitif" },
+    "priority": { "low": "Düşük", "medium": "Orta", "high": "Yüksek" },
+    "columns": { "kind": "Tür", "referenceId": "Referans no", "description": "Açıklama", "status": "Durum", "priority": "Öncelik", "owner": "Sahip", "dueDate": "Son tarih", "actions": "İşlemler" },
+    "actions": { "document": "Belge", "publish": "Yayınla", "add": "Bulgu ekle", "loadMore": "Daha fazla yükle", "delete": "Sil" },
+    "loading": "Yükleniyor...",
+    "noDescription": "Açıklama yok",
+    "noDueDate": "Son tarih yok",
+    "empty": { "title": "Henüz bulgu yok", "description": "Başlamak için ilk bulgunuzu oluşturun." },
+    "messages": { "successTitle": "Başarılı", "deleted": "Bulgu başarıyla silindi" },
+    "errors": { "title": "Hata", "delete": "Bulgu silinemedi" },
+    "deleteConfirmation": "{{referenceId}} bulgusu kalıcı olarak silinecek. Bu işlem geri alınamaz."
+  },
+  "createFindingDialog": {
+    "breadcrumbs": { "findings": "Bulgular", "create": "Oluştur" },
+    "kinds": { "minorNonconformity": "Minör uygunsuzluk", "majorNonconformity": "Majör uygunsuzluk", "observation": "Gözlem", "exception": "İstisna" },
+    "status": { "open": "Açık", "in_progress": "Devam ediyor", "closed": "Kapalı", "risk_accepted": "Risk kabul edildi", "mitigated": "Risk azaltıldı", "false_positive": "Yanlış pozitif" },
+    "priority": { "low": "Düşük", "medium": "Orta", "high": "Yüksek" },
+    "messages": { "successTitle": "Başarılı", "created": "Bulgu başarıyla oluşturuldu" },
+    "errors": { "title": "Hata", "create": "Bulgu oluşturulamadı" },
+    "fields": { "kind": "Tür", "description": "Açıklama", "source": "Kaynak", "owner": "Sahip", "status": "Durum", "priority": "Öncelik", "acceptedRisk": "Kabul edilen risk", "dateIdentified": "Tespit tarihi", "dueDate": "Son tarih", "rootCause": "Kök neden", "correctiveAction": "Düzeltici faaliyet", "effectivenessCheck": "Etkinlik kontrolü" },
+    "placeholders": { "selectKind": "Tür seçin", "description": "Bulgunun kısa açıklaması...", "source": "Kaynak girin", "selectStatus": "Durum seçin", "rootCause": "Kök nedenin ayrıntılı analizi...", "correctiveAction": "Önerilen düzeltici faaliyetler...", "effectivenessCheck": "Düzeltici faaliyetin etkinliğinin değerlendirilmesi..." },
+    "actions": { "creating": "Oluşturuluyor...", "create": "Bulgu oluştur" }
+  },
+  "publishFindingListDialog": {
+    "title": "Bulgu listesini yayınla",
+    "errors": {
+      "publish": "Bulgu listesi yayınlanamadı"
+    },
+    "messages": {
+      "published": "Bulgu listesi başarıyla yayınlandı."
+    }
+  },
+  "tasks": {
+    "title": "Görevler",
+    "description": "Size atanan uyumluluk görevlerini takip edin ve ilerlemeyi yolunda tutun.",
+    "actions": {
+      "create": "Görev Ekle"
+    }
+  },
+  "pageError": {
+    "actions": {
+      "goHome": "Ana sayfaya git"
+    },
+    "notFound": {
+      "title": "Sayfa bulunamadı",
+      "description": "Aradığınız sayfa mevcut değil."
+    },
+    "forbidden": {
+      "title": "Bu sayfaya erişiminiz yok",
+      "description": "Rolünüz bu sayfayı görüntülemenize izin vermiyor. Erişime ihtiyacınız varsa bir kuruluş yöneticisine başvurun."
+    },
+    "unexpected": {
+      "title": "Bir şeyler ters gitti",
+      "description": "Beklenmeyen bir hatayla karşılaştık. Devam etmek için ana sayfaya dönün."
+    },
+    "technicalDetails": "Teknik ayrıntılar"
+  },
+  "sortableTable": {
+    "actions": {
+      "showMore": "Daha fazla göster"
+    }
+  },
+  "assetsTable": {
+    "columns": {
+      "name": "Ad",
+      "type": "Tür",
+      "dataTypesStored": "Saklanan veri türleri",
+      "amount": "Miktar",
+      "owner": "Sahip",
+      "thirdParties": "Üçüncü taraflar"
+    },
+    "actions": {
+      "add": "Yeni varlık ekle",
+      "edit": "Düzenle",
+      "delete": "Sil"
+    },
+    "assetTypes": {
+      "physical": "Fiziksel",
+      "virtual": "Sanal"
+    },
+    "delete": {
+      "missingIdOrName": "Varlık silinemedi: kimlik veya ad eksik",
+      "confirmation": "\"{{name}}\" kalıcı olarak silinecek. Bu işlem geri alınamaz."
+    }
+  },
+  "readOnlyAssetsTable": {
+    "columns": {
+      "name": "Ad",
+      "type": "Tür",
+      "amount": "Miktar",
+      "owner": "Sahip",
+      "thirdParties": "Üçüncü taraflar"
+    },
+    "assetTypes": {
+      "physical": "Fiziksel",
+      "virtual": "Sanal"
+    },
+    "unassigned": "Atanmamış",
+    "none": "Yok"
+  },
+  "addToCalendarButton": {
+    "trigger": "Takvime ekle",
+    "providers": {
+      "google": "Google",
+      "apple": "Apple",
+      "office365": "Office 365",
+      "outlook": "Outlook"
+    },
+    "downloadIcal": "iCal dosyasını indir",
+    "copyWebcalUrl": "Abonelik bağlantısını kopyala (WebCal)",
+    "feedCopied": "Takvim abonelik bağlantısı kopyalandı",
+    "feedCopyFailed": "Takvim abonelik bağlantısı kopyalanamadı"
+  },
+  "linkedAuditsCard": {
+    "title": "Denetimler",
+    "columns": {
+      "name": "Ad",
+      "state": "Durum"
+    },
+    "empty": "Bağlantılı denetim yok",
+    "actions": {
+      "link": "Denetim bağla",
+      "unlink": "Bağlantıyı kaldır",
+      "showMore": "{{count}} tane daha göster"
+    }
+  },
+  "linkedAuditsDialog": {
+    "title": "Denetimleri bağla",
+    "searchPlaceholder": "Denetim ara...",
+    "referenceIdLabel": "Denetim referansı",
+    "referenceIdDescription": "Bu bulgu için denetim raporunda kullanılan referansı girin.",
+    "referenceIdPlaceholder": "Rapor referansını girin",
+    "empty": "Aramanızla eşleşen denetim yok.",
+    "actions": {
+      "back": "Geri",
+      "close": "Kapat",
+      "confirmLink": "Denetim bağla",
+      "link": "Bağla",
+      "unlink": "Bağlantıyı kaldır"
+    }
+  },
+  "linkedControlsCard": {
+    "columns": {
+      "reference": "Referans",
+      "name": "Ad"
+    },
+    "empty": "Bağlantılı kontrol yok",
+    "actions": {
+      "link": "Kontrol bağla",
+      "unlink": "Bağlantıyı kaldır"
+    }
+  },
+  "linkedControlsDialog": {
+    "title": "Kontrolleri bağla",
+    "searchPlaceholder": "Kontrol ara...",
+    "actions": {
+      "link": "Bağla",
+      "unlink": "Bağlantıyı kaldır"
+    }
+  },
+  "bulkExportDialog": {
+    "title": "{{count}} Belgeyi Dışa Aktar",
+    "includeSignatures": {
+      "label": "İmzaları dahil et",
+      "description": "PDF'lerde imza bilgilerini ve onay ayrıntılarını göster"
+    },
+    "watermark": {
+      "label": "Filigran ekle",
+      "description": "Tüm PDF'lere her belgenin sınıflandırmasını, özel bir metni ve zaman damgasını içeren bir filigran ekle",
+      "textLabel": "Filigran metni",
+      "textPlaceholder": "Filigran metnini girin"
+    },
+    "notice": "Belgeler, bir ZIP dosyası içinde ayrı PDF'ler olarak dışa aktarılacak. Dosya indirilmeye hazır olduğunda bir e-posta alacaksınız.",
+    "actions": {
+      "export": "Belgeleri Dışa Aktar",
+      "exporting": "Dışa aktarılıyor..."
+    }
+  },
+  "linkedDocumentsCard": {
+    "title": "Belgeler",
+    "columns": {
+      "name": "Ad",
+      "type": "Tür",
+      "state": "Durum"
+    },
+    "empty": "Bağlantılı belge yok",
+    "actions": {
+      "link": "Belge bağla",
+      "unlink": "Bağlantıyı kaldır",
+      "showMore": "{{count}} tane daha göster"
+    }
+  },
+  "linkedDocumentsDialog": {
+    "title": "Belgeleri bağla",
+    "searchPlaceholder": "Belge ara...",
+    "actions": {
+      "close": "Kapat",
+      "link": "Bağla",
+      "unlink": "Bağlantıyı kaldır"
+    }
+  },
+  "controlMaturityLevelOptions": {
+    "levels": {
+      "NONE": "0 - Yok",
+      "INITIAL": "1 - Başlangıç",
+      "MANAGED": "2 - Yönetilen",
+      "DEFINED": "3 - Tanımlı",
+      "QUANTITATIVELY_MANAGED": "4 - Nicel Olarak Yönetilen",
+      "OPTIMIZING": "5 - Optimize Eden"
+    }
+  },
+  "countriesField": {
+    "searchPlaceholder": "Ülke arayın ve ekleyin..."
+  },
+  "documentClassificationOptions": {
+    "classifications": {
+      "PUBLIC": "Herkese açık",
+      "INTERNAL": "Dahili",
+      "CONFIDENTIAL": "Gizli",
+      "SECRET": "Çok gizli"
+    }
+  },
+  "documentTypeOptions": {
+    "types": {
+      "OTHER": "Diğer",
+      "GOVERNANCE": "Yönetişim",
+      "POLICY": "Politika",
+      "PROCEDURE": "Prosedür",
+      "PLAN": "Plan",
+      "REGISTER": "Kayıt defteri",
+      "RECORD": "Kayıt",
+      "REPORT": "Rapor",
+      "TEMPLATE": "Şablon",
+      "STATEMENT_OF_APPLICABILITY": "Uygulanabilirlik Bildirgesi"
+    }
+  },
+  "emailsField": {
+    "additionalEmails": "Ek e-postalar",
+    "actions": {
+      "add": "E-posta ekle"
+    }
+  },
+  "internalControlSelectField": {
+    "placeholder": "Bir iç kontrol seçin",
+    "none": "Yok"
+  },
+  "peopleMultiSelectField": {
+    "addPlaceholder": "Kişi ekle...",
+    "empty": "Kullanılabilir kişi yok",
+    "remove": "{{name}} öğesini kaldır"
+  },
+  "peopleMenu": {
+    "searchPlaceholder": "Ad veya e-posta ara",
+    "empty": "Kullanıcı yok"
+  },
+  "userSelect": {
+    "loadMore": "Daha fazla yükle"
+  },
+  "peopleSelectField": {
+    "placeholder": "Bir sahip seçin",
+    "none": "Yok"
+  },
+  "riskSelectField": {
+    "placeholder": "Bir risk seçin",
+    "none": "Yok"
+  },
+  "processingActivityEnumOptions": {
+    "specialOrCriminalData": {
+      "yes": "Evet",
+      "no": "Hayır",
+      "possible": "Olası"
+    },
+    "lawfulBasis": {
+      "consent": "Rıza",
+      "contractualNecessity": "Sözleşmesel Gereklilik",
+      "legalObligation": "Hukuki Yükümlülük",
+      "legitimateInterest": "Meşru Menfaat",
+      "publicTask": "Kamu Görevi",
+      "vitalInterests": "Hayati Menfaatler"
+    },
+    "residualRisk": {
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek"
+    },
+    "transferSafeguards": {
+      "none": "Yok",
+      "standardContractualClauses": "Standart Sözleşme Maddeleri",
+      "bindingCorporateRules": "Bağlayıcı Şirket Kuralları",
+      "adequacyDecision": "Yeterlilik Kararı",
+      "derogations": "İstisnalar",
+      "codesOfConduct": "Davranış Kuralları",
+      "certificationMechanisms": "Sertifikasyon Mekanizmaları"
+    },
+    "dataProtectionImpactAssessment": {
+      "needed": "Gerekli",
+      "notNeeded": "Gerekli Değil"
+    },
+    "transferImpactAssessment": {
+      "needed": "Gerekli",
+      "notNeeded": "Gerekli Değil"
+    },
+    "roles": {
+      "controller": "Veri Sorumlusu",
+      "processor": "Veri İşleyen"
+    }
+  },
+  "thirdPartyMultiSelect": {
+    "placeholder": "Üçüncü taraf ekle...",
+    "search": "Üçüncü taraf ara",
+    "empty": "Üçüncü taraf yok",
+    "loadMore": "Daha fazla yükle",
+    "remove": "{{name}} öğesini kaldır",
+    "none": "Yok",
+    "selectedCount": "{{count}} seçildi"
+  },
+  "linkedInternalControlsCard": {
+    "title": "İç kontroller",
+    "columns": { "name": "Ad", "state": "Durum" },
+    "empty": "Bağlantılı iç kontrol yok",
+    "actions": {
+      "link": "İç kontrol bağla",
+      "unlink": "Bağlantıyı kaldır",
+      "showMore": "{{count}} tane daha göster"
+    }
+  },
+  "linkedInternalControlsDialog": {
+    "title": "İç kontrolleri bağla",
+    "searchPlaceholder": "İç kontrol ara...",
+    "allCategories": "Tüm kategoriler",
+    "actions": { "close": "Kapat", "link": "Bağla", "unlink": "Bağlantıyı kaldır" }
+  },
+  "linkedObligationsCard": {
+    "title": "Yükümlülükler",
+    "columns": {
+      "area": "Alan",
+      "source": "Kaynak",
+      "status": "Durum",
+      "owner": "Sahip"
+    },
+    "empty": "Bağlantılı yükümlülük yok",
+    "noArea": "Alan belirtilmemiş",
+    "noSource": "Kaynak belirtilmemiş",
+    "unassigned": "Atanmamış",
+    "actions": {
+      "link": "Yükümlülük bağla",
+      "unlink": "Bağlantıyı kaldır",
+      "showMore": "{{count}} tane daha göster"
+    }
+  },
+  "linkedObligationsDialog": {
+    "title": "Yükümlülükleri bağla",
+    "searchPlaceholder": "Yükümlülük ara...",
+    "noArea": "Alan belirtilmemiş",
+    "noSource": "Kaynak belirtilmemiş",
+    "unassigned": "Atanmamış",
+    "actions": { "close": "Kapat", "link": "Bağla", "unlink": "Bağlantıyı kaldır" }
+  },
+  "linkedRisksCard": {
+    "columns": {
+      "referenceId": "Referans no",
+      "name": "Ad",
+      "initialRisk": "Başlangıç Riski",
+      "residualRisk": "Artık Risk"
+    },
+    "empty": "Bağlantılı risk yok",
+    "actions": { "link": "Risk bağla", "unlink": "Bağlantıyı kaldır" }
+  },
+  "linkedRisksDialog": {
+    "title": "Riskleri bağla",
+    "searchPlaceholder": "Risk ara...",
+    "allCategories": "Tüm kategoriler",
+    "actions": { "close": "Kapat", "link": "Bağla", "unlink": "Bağlantıyı kaldır" }
+  },
+  "controlSkeleton": {
+    "actions": { "edit": "Kontrolü düzenle" }
+  },
+  "risksPageSkeleton": {
+    "title": "Riskler",
+    "actions": { "create": "Yeni Risk" }
+  },
+  "graphQLCell": { "searchPlaceholder": "Ara" },
+  "sortableDataTable": {
+    "actions": { "showMore": "Daha fazla göster" }
+  },
+  "tasksCard": {
+    "states": { "backlog": "Bekleme listesi", "todo": "Yapılacak", "inProgress": "Devam ediyor", "done": "Tamamlandı", "canceled": "İptal edildi", "duplicate": "Yinelenen" },
+    "filters": { "user": "Kullanıcı", "allUsers": "Tüm kullanıcılar", "notAssigned": "Atanmamış", "internalControl": "İç kontrol", "allInternalControls": "Tüm iç kontroller", "searchInternalControls": "İç kontrol ara", "noInternalControls": "İç kontrol yok" },
+    "error": { "title": "Hata", "reorder": "Görev yeniden sıralanamadı." }
+  },
+  "deleteTrustCenterReferenceDialog": {
+    "title": "Referansı Sil",
+    "description": "\"{{referenceName}}\" referansını silmek istediğinizden emin misiniz?",
+    "warning": "Bu işlem geri alınamaz.",
+    "actions": { "delete": "Sil", "deleting": "Siliniyor..." }
+  },
+  "trustCenterReferenceDialog": {
+    "fields": {
+      "name": { "label": "Referans Adı", "placeholder": "Şirket veya kuruluş adı" },
+      "description": { "label": "Açıklama", "placeholder": "Referansın kısa açıklaması" },
+      "websiteUrl": { "label": "Web sitesi URL'si", "placeholder": "https://example.com" },
+      "rank": { "label": "Sıra", "placeholder": "Görüntüleme sırası (1, 2, 3...)", "help": "Küçük numaralar önce görünür" },
+      "logo": {
+        "label": "Logo",
+        "description": "Logo görseli yükleyin (PNG, JPG, WEBP, SVG; en fazla 5 MB)",
+        "selectedFile": "Seçilen dosya",
+        "keepCurrent": "Yeni bir dosya yüklenmezse mevcut logo korunur",
+        "required": "Yeni referanslar için logo gereklidir"
+      }
+    },
+    "actions": { "add": "Referans Ekle", "edit": "Referansı Düzenle", "update": "Referansı Güncelle" }
+  },
+  "assetGraph": {
+    "deleteConfirmation": "\"{{name}}\" kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "errors": {
+      "deleteMissingIdOrName": "Varlık silinemedi: kimlik veya ad eksik",
+      "createNameRequired": "Varlık oluşturulamadı: ad gereklidir",
+      "createOwnerRequired": "Varlık oluşturulamadı: sahip gereklidir",
+      "createOrganizationRequired": "Varlık oluşturulamadı: kuruluş gereklidir",
+      "createDataTypesStoredRequired": "Varlık oluşturulamadı: saklanan veri türleri gereklidir",
+      "updateIdRequired": "Varlık güncellenemedi: varlık kimliği gereklidir"
+    }
+  },
+  "auditGraph": {
+    "deleteConfirmation": "{{frameworkName}} denetimi kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "messages": { "deleted": "Denetim başarıyla silindi", "reportUploaded": "Denetim raporu başarıyla yüklendi", "reportDeleted": "Denetim raporu başarıyla silindi" },
+    "errors": {
+      "delete": "Denetim silinemedi",
+      "createOrganizationRequired": "Denetim oluşturulamadı: kuruluş gereklidir",
+      "createFrameworkRequired": "Denetim oluşturulamadı: en az bir çerçeve gereklidir",
+      "updateIdRequired": "Denetim güncellenemedi: denetim kimliği gereklidir",
+      "uploadReport": "Denetim raporu yüklenemedi",
+      "uploadReportIdRequired": "Rapor yüklenemedi: denetim kimliği gereklidir",
+      "deleteReport": "Denetim raporu silinemedi"
+    }
+  },
+  "datumGraph": {
+    "deleteConfirmation": "\"{{name}}\" kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "errors": {
+      "deleteMissingIdOrName": "Veri silinemedi: kimlik veya ad eksik",
+      "createNameRequired": "Veri oluşturulamadı: ad gereklidir",
+      "createOwnerRequired": "Veri oluşturulamadı: sahip gereklidir",
+      "createOrganizationRequired": "Veri oluşturulamadı: kuruluş gereklidir",
+      "updateMissingId": "Veri güncellenemedi: kimlik eksik"
+    }
+  },
+  "documentGraph": {
+    "messages": {
+      "deleted": "Belge başarıyla silindi.",
+      "bulkDeleted": "Belgeler başarıyla silindi.",
+      "exportStarted": "Belge dışa aktarımı başarıyla başlatıldı. Dosya hazır olduğunda bir e-posta alacaksınız."
+    },
+    "errors": { "delete": "Belge silinemedi", "bulkDelete": "Belgeler silinemedi", "export": "Belge dışa aktarımı başlatılamadı" }
+  },
+  "frameworkGraph": {
+    "deleteConfirmation": "\"{{name}}\" çerçevesi kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "messages": { "deleted": "Çerçeve başarıyla silindi" },
+    "errors": { "delete": "Çerçeve silinemedi" }
+  },
+  "internalControlGraph": {
+    "messages": {
+      "deleted": "İç kontrol başarıyla silindi.",
+      "updated": "İç kontrol başarıyla güncellendi."
+    },
+    "errors": { "delete": "İç kontrol silinemedi", "update": "İç kontrol güncellenemedi" }
+  },
+  "obligationGraph": {
+    "deleteConfirmation": "Bu yükümlülük kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "messages": { "deleted": "Yükümlülük başarıyla silindi" },
+    "errors": {
+      "delete": "Yükümlülük silinemedi",
+      "createOrganizationRequired": "Yükümlülük oluşturulamadı: kuruluş gereklidir",
+      "createOwnerRequired": "Yükümlülük oluşturulamadı: sahip gereklidir",
+      "updateIdRequired": "Yükümlülük güncellenemedi: kimlik gereklidir"
+    }
+  },
+  "processingActivityGraph": {
+    "deleteConfirmation": "{{name}} işleme faaliyeti kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "dpiaDeleteConfirmation": "Bu Veri Koruma Etki Değerlendirmesi kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "tiaDeleteConfirmation": "Bu Aktarım Etki Değerlendirmesi kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "messages": {
+      "deleted": "İşleme faaliyeti başarıyla silindi",
+      "dpiaDeleted": "DPIA başarıyla silindi",
+      "tiaDeleted": "TIA başarıyla silindi"
+    },
+    "errors": {
+      "delete": "İşleme faaliyeti silinemedi",
+      "createOrganizationRequired": "İşleme faaliyeti oluşturulamadı: kuruluş gereklidir",
+      "createNameRequired": "İşleme faaliyeti oluşturulamadı: ad gereklidir",
+      "updateIdRequired": "İşleme faaliyeti güncellenemedi: kimlik gereklidir",
+      "createDpiaProcessingActivityIdRequired": "DPIA oluşturulamadı: işleme faaliyeti kimliği gereklidir",
+      "updateDpiaIdRequired": "DPIA güncellenemedi: kimlik gereklidir",
+      "deleteDpia": "DPIA silinemedi",
+      "createTiaProcessingActivityIdRequired": "TIA oluşturulamadı: işleme faaliyeti kimliği gereklidir",
+      "updateTiaIdRequired": "TIA güncellenemedi: kimlik gereklidir",
+      "deleteTia": "TIA silinemedi"
+    }
+  },
+  "rightsRequestGraph": {
+    "deleteConfirmation": "Hak talebi kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "messages": { "deleted": "Hak talebi başarıyla silindi" },
+    "errors": {
+      "delete": "Hak talebi silinemedi",
+      "createOrganizationRequired": "Hak talebi oluşturulamadı: kuruluş gereklidir",
+      "createRequestTypeRequired": "Hak talebi oluşturulamadı: talep türü gereklidir",
+      "createRequestStateRequired": "Hak talebi oluşturulamadı: talep durumu gereklidir",
+      "updateIdRequired": "Hak talebi güncellenemedi: kimlik gereklidir"
+    }
+  },
+  "helpers": {
+    "common": { "unknown": "Bilinmiyor" },
+    "auditState": {
+      "toBook": "Planlanacak",
+      "auditBooked": "Denetim planlandı",
+      "notStarted": "Başlamadı",
+      "inProgress": "Devam Ediyor",
+      "completed": "Tamamlandı",
+      "rejected": "Reddedildi",
+      "outdated": "Güncel değil"
+    },
+    "certificationCategory": {
+      "securityStandards": "Güvenlik Standartları",
+      "regulatoryLegal": "Düzenleyici ve Yasal",
+      "industrySpecific": "Sektöre Özel",
+      "internationalGovernment": "Uluslararası ve Kamu",
+      "custom": "Özel sertifikalar"
+    },
+    "compliancePortalDocumentAccessStatus": {
+      "requested": "Talep edildi",
+      "granted": "İzin verildi",
+      "rejected": "Reddedildi",
+      "revoked": "İzin kaldırıldı"
+    },
+    "compliancePortalVisibility": {
+      "restricted": "Kısıtlı",
+      "public": "Genel"
+    },
+    "controlMaturityLevel": {
+      "none": "0 - Yok",
+      "initial": "1 - Başlangıç",
+      "managed": "2 - Yönetilen",
+      "defined": "3 - Tanımlı",
+      "quantitativelyManaged": "4 - Nicel Olarak Yönetilen",
+      "optimizing": "5 - Optimize Eden"
+    },
+    "customDomain": {
+      "status": {
+        "active": "Aktif",
+        "provisioning": "Hazırlanıyor",
+        "pending": "Beklemede",
+        "failed": "Başarısız",
+        "expired": "Süresi doldu"
+      },
+      "provisioningError": {
+        "dnsCname": "DNS henüz doğru yapılandırılmamış. CNAME kaydını kontrol edin.",
+        "dnsCaa": "DNS CAA kayıtları sertifika otoritemize izin vermiyor.",
+        "rateLimited": "Sertifika otoritesi geçici olarak istek sınırı uyguluyor. Otomatik olarak yeniden deneyeceğiz.",
+        "invalidOrder": "Alan adı sahipliği doğrulanamadı. Otomatik olarak yeniden deneyeceğiz.",
+        "temporary": "Sertifika hazırlanırken geçici bir hata oluştu. Otomatik olarak yeniden deneyeceğiz.",
+        "failed": "Sertifika hazırlanamadı. Sorun devam ederse destek ekibiyle iletişime geçin."
+      }
+    },
+    "documentType": {
+      "other": "Diğer",
+      "governance": "Yönetişim",
+      "policy": "Politika",
+      "procedure": "Prosedür",
+      "plan": "Plan",
+      "register": "Kayıt defteri",
+      "record": "Kayıt",
+      "report": "Rapor",
+      "template": "Şablon",
+      "statementOfApplicability": "Uygulanabilirlik Bildirgesi"
+    },
+    "documentWriteMode": { "authored": "Elle yazılmış", "generated": "Otomatik oluşturulmuş" },
+    "documentClassification": {
+      "public": "Herkese açık",
+      "internal": "Dahili",
+      "confidential": "Gizli",
+      "secret": "Çok gizli"
+    },
+    "measureState": {
+      "implemented": "Uygulandı",
+      "inProgress": "Devam Ediyor",
+      "notApplicable": "Uygulanabilir Değil",
+      "notStarted": "Başlamadı",
+      "notImplemented": "Uygulanmadı"
+    },
+    "internalControlState": {
+      "implemented": "Uygulandı",
+      "inProgress": "Devam Ediyor",
+      "notApplicable": "Uygulanabilir Değil",
+      "notStarted": "Başlamadı",
+      "notImplemented": "Uygulanmadı"
+    },
+    "obligationStatus": {
+      "nonCompliant": "Uyumsuz",
+      "partiallyCompliant": "Kısmen uyumlu",
+      "compliant": "Uyumlu"
+    },
+    "obligationType": { "legal": "Yasal", "contractual": "Sözleşmesel" },
+    "peopleRole": {
+      "employee": "Çalışan",
+      "contractor": "Yüklenici",
+      "serviceAccount": "Hizmet hesabı"
+    },
+    "membershipRole": {
+      "owner": "Sahip",
+      "admin": "Yönetici",
+      "viewer": "Görüntüleyici",
+      "auditor": "Denetçi",
+      "employee": "Çalışan",
+      "compliancePortalManager": "Uyumluluk Portalı Yöneticisi",
+      "compliancePortalAccessManager": "Uyumluluk Portalı Erişim Yöneticisi",
+      "deviceManager": "Cihaz Yöneticisi"
+    },
+    "registryStatus": {
+      "open": "Açık",
+      "inProgress": "Devam Ediyor",
+      "closed": "Kapalı",
+      "riskAccepted": "Risk Kabul Edildi",
+      "mitigated": "Risk azaltıldı",
+      "falsePositive": "Yanlış Pozitif"
+    },
+    "rightsRequestType": {
+      "access": "Erişim",
+      "deletion": "Silme",
+      "rectification": "Düzeltme",
+      "portability": "Taşınabilirlik",
+      "objection": "İtiraz",
+      "complaint": "Şikâyet"
+    },
+    "rightsRequestState": {
+      "todo": "Yapılacak",
+      "inProgress": "Devam Ediyor",
+      "done": "Tamamlandı",
+      "rejected": "Reddedildi"
+    },
+    "riskImpact": {
+      "negligible": "İhmal edilebilir",
+      "low": "Düşük",
+      "moderate": "Orta",
+      "significant": "Önemli",
+      "catastrophic": "Felaket"
+    },
+    "riskTreatment": {
+      "mitigate": "Azaltma",
+      "accept": "Kabul",
+      "transfer": "Aktarma",
+      "avoid": "Kaçınma"
+    },
+    "riskLikelihood": {
+      "improbable": "Olasılık dışı",
+      "remote": "Uzak ihtimal",
+      "occasional": "Ara sıra",
+      "probable": "Muhtemel",
+      "frequent": "Sık"
+    },
+    "riskScales": {
+      "impact": {
+        "2": { "1": "Düşük", "2": "Yüksek" },
+        "3": { "1": "Düşük", "2": "Orta", "3": "Yüksek" },
+        "4": { "1": "Düşük", "2": "Orta", "3": "Yüksek", "4": "Kritik" }
+      },
+      "likelihood": {
+        "2": { "1": "Düşük olasılık", "2": "Yüksek olasılık" },
+        "3": { "1": "Düşük olasılık", "2": "Olası", "3": "Yüksek olasılık" },
+        "4": { "1": "Düşük olasılık", "2": "Olası", "3": "Yüksek olasılık", "4": "Neredeyse kesin" }
+      }
+    },
+    "riskSeverity": { "critical": "Kritik", "high": "Yüksek", "medium": "Orta", "low": "Düşük" },
+    "trackerType": {
+      "cookie": "Çerez",
+      "localStorage": "localStorage",
+      "sessionStorage": "sessionStorage",
+      "indexedDb": "IndexedDB",
+      "cacheStorage": "Cache Storage"
+    },
+    "trackerSource": {
+      "script": "Betik",
+      "preExisting": "Mevcut",
+      "http": "HTTP",
+      "extension": "Uzantı"
+    }
+  },
+  "ui": {
+    "actions": { "cancel": "İptal", "delete": "Sil", "search": "Ara" },
+    "loading": "Yükleniyor",
+    "dropzone": {
+      "uploading": "Dosya yükleniyor",
+      "browse": "Dosyaları sürükleyip bırakın veya göz atın",
+      "errors": {
+        "unsupported": "Bu dosya desteklenmiyor",
+        "tooLarge": "Bu dosya çok büyük",
+        "generic": "Bir şeyler ters gitti"
+      }
+    },
+    "richEditor": {
+      "file": "Dosya",
+      "imageUnavailable": "Görsel kullanılamıyor",
+      "resizeImage": "Görseli yeniden boyutlandır",
+      "enlargeImage": "Görseli büyüt",
+      "enlargeImageNamed": "{{name}} görselini büyüt",
+      "closeImage": "Görseli kapat",
+      "uploading": "{{fileName}} yükleniyor…",
+      "uploadFailed": "Yükleme başarısız oldu",
+      "couldNotUpload": "{{fileName}} yüklenemedi",
+      "tooLarge": "{{fileName}} çok büyük",
+      "unsupported": "{{fileName}} desteklenen bir dosya değil",
+      "attachFiles": "Dosya ekle",
+      "mentionMembers": "Bir üyeden bahset",
+      "mentionLoading": "Aranıyor…",
+      "mentionNoResults": "Üye bulunamadı",
+      "slashNoResults": "Sonuç yok",
+      "toolbar": {
+        "label": "Biçimlendirme",
+        "blockType": "Stil",
+        "blocks": {
+          "paragraph": "Metin",
+          "heading1": "Başlık 1",
+          "heading2": "Başlık 2",
+          "heading3": "Başlık 3",
+          "heading4": "Başlık 4",
+          "bulletList": "Madde işaretli liste",
+          "orderedList": "Numaralı liste",
+          "taskList": "Görev listesi",
+          "codeBlock": "Kod bloğu",
+          "blockquote": "Alıntı"
+        },
+        "styles": {
+          "bold": "Kalın",
+          "italic": "İtalik",
+          "underline": "Altı çizili",
+          "strike": "Üstü çizili",
+          "code": "Kod"
+        },
+        "link": "Bağlantı",
+        "linkUrl": "Bağlantı adresi",
+        "openLink": "Bağlantıyı yeni sekmede aç",
+        "removeLink": "Bağlantıyı kaldır",
+        "insert": "Ekle",
+        "inserts": {
+          "mermaid": "Mermaid diyagramı",
+          "divider": "Ayırıcı",
+          "table": "Tablo",
+          "image": "Görsel",
+          "file": "Dosya"
+        }
+      }
+    },
+    "documentClassification": {
+      "public": "Herkese açık",
+      "internal": "Dahili",
+      "confidential": "Gizli",
+      "secret": "Çok gizli"
+    },
+    "documentType": {
+      "other": "Diğer",
+      "governance": "Yönetişim",
+      "policy": "Politika",
+      "procedure": "Prosedür",
+      "plan": "Plan",
+      "register": "Kayıt defteri",
+      "record": "Kayıt",
+      "report": "Rapor",
+      "template": "Şablon",
+      "statement_of_applicability": "Uygulanabilirlik Bildirgesi"
+    },
+    "documentVersionBadge": {
+      "draft": "Taslak",
+      "pendingApproval": "Onay bekliyor",
+      "published": "Yayınlandı",
+      "rejected": "Reddedildi",
+      "voided": "Geçersiz kılındı"
+    },
+    "measureState": {
+      "implemented": "Uygulandı",
+      "in_progress": "Devam Ediyor",
+      "not_applicable": "Uygulanabilir Değil",
+      "not_started": "Başlamadı",
+      "unknown": "Bilinmiyor",
+      "not_implemented": "Uygulanmadı"
+    },
+    "internalControlState": {
+      "implemented": "Uygulandı",
+      "in_progress": "Devam Ediyor",
+      "not_applicable": "Uygulanabilir Değil",
+      "not_started": "Başlamadı",
+      "unknown": "Bilinmiyor",
+      "not_implemented": "Uygulanmadı",
+      "operating": "İşler durumda"
+    },
+    "confirmDialog": { "defaultTitle": "Emin misiniz?" },
+    "durationPicker": {
+      "minutes": "Dakika",
+      "hours": "Saat",
+      "days": "Gün",
+      "weeks": "Hafta"
+    },
+    "frameworkSelector": {
+      "new": "Çerçeve ekle",
+      "custom": { "title": "Özel çerçeve", "description": "Sıfırdan başla" }
+    },
+    "measureImplementation": { "title": "Önlem uygulaması", "complete": "Tamamlandı" },
+    "internalControlImplementation": { "title": "İç kontrol uygulaması", "complete": "Tamamlandı" },
+    "impactOptions": {
+      "low": "İşe etkisi çok az",
+      "medium": "İşe etkisi orta düzeyde",
+      "high": "İşe etkisi önemli",
+      "critical": "İş operasyonları için kritik"
+    },
+    "sensitivityOptions": {
+      "none": "Hassas veri yok",
+      "low": "Herkese açık veya hassas olmayan veriler",
+      "medium": "Dahili/kısıtlı veriler",
+      "high": "Gizli veriler",
+      "critical": "Düzenlemeye tabi/kişisel/finansal veriler"
+    },
+    "risk": {
+      "initial": "Başlangıç Riski",
+      "net": "Net Risk",
+      "residual": "Artık Risk",
+      "score": "Puan",
+      "numberOfRisks": "Risk sayısı",
+      "linkedRisks": "Bağlantılı Riskler",
+      "severity": {
+        "none": "Yok",
+        "low": "Düşük",
+        "medium": "Orta",
+        "high": "Yüksek",
+        "critical": "Kritik"
+      },
+      "impact": {
+        "label": "Etki"
+      },
+      "likelihood": {
+        "label": "Olasılık"
+      },
+      "cell": "Olasılık {{likelihood}}, etki {{impact}}: {{count}}"
+    }
+  },
+  "common": {
+    "error": "Hata",
+    "success": "Başarılı",
+    "create": "Oluştur",
+    "actions": { "back": "Geri", "cancel": "İptal", "close": "Kapat", "continue": "Devam et", "copy": "Kopyala", "loadMore": "Daha fazla yükle", "moreActions": "Diğer işlemler", "tryAgain": "Tekrar dene" },
+    "messages": { "copied": "Kopyalandı", "copiedToClipboard": "Panoya kopyalandı" }
+  },
+  "mutation": {
+    "messages": { "completed": "İşlem başarıyla tamamlandı" },
+    "errors": { "commit": "Bu işlem tamamlanamadı" }
+  },
+  "activateAccountPage": {
+    "pageTitle": "Hesabı Etkinleştir",
+    "title": "Hesap Etkinleştirme",
+    "description": "Hesabınızı etkinleştirmek için Devam et'e tıklayın.",
+    "activating": "Hesabınız etkinleştiriliyor…",
+    "messages": { "activated": "Hesap başarıyla etkinleştirildi." },
+    "errors": { "activationFailed": "Etkinleştirme başarısız oldu", "missingToken": "Lütfen e-postanızdaki etkinleştirme bağlantısını kullanın" },
+    "actions": { "continue": "Devam et", "goBack": "Geri dön" }
+  },
+  "consentPage": {
+    "pageTitle": "Uygulamayı Yetkilendir",
+    "apiAccess": "API erişimi ({{count}})",
+    "authorize": "Yetkilendir",
+    "description": "Bu uygulama, aşağıdaki izinlerle hesabınıza erişim istiyor:",
+    "authorizationComplete": "Yetkilendirme Tamamlandı",
+    "redirectingTo": "Yönlendirileceğiniz uygulama:",
+    "revokeNotice": "Erişimi istediğiniz zaman hesap ayarlarınızdan kaldırabilirsiniz.",
+    "scopes": {
+      "openid": "Kimliğinizi doğrulama",
+      "email": "E-posta adresinizi görüntüleme",
+      "profile": "Profil bilgilerinizi görüntüleme",
+      "offlineAccess": "Oturumunuzu açık tutma ve siz yokken verilerinize erişme"
+    },
+    "errors": { "authorizationFailed": "Yetkilendirme başarısız oldu", "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin." },
+    "invalidRequest": { "title": "Geçersiz İstek", "description": "Bu onay isteği geçersiz veya süresi dolmuş." },
+    "deviceAuthorized": { "title": "Cihaz Yetkilendirildi", "description": "Cihazınız başarıyla yetkilendirildi. Bu pencereyi kapatıp cihazınıza dönebilirsiniz." },
+    "accessDenied": { "title": "Erişim Reddedildi", "description": "Yetkilendirme isteğini reddettiniz. Bu pencereyi kapatabilirsiniz." },
+    "actions": { "deny": "Reddet", "allow": "İzin ver" }
+  },
+  "oauthScopes": {
+    "api": {
+      "v1:access-review:read": "Erişim incelemelerini okuma",
+      "v1:access-review": "Erişim incelemelerini yönetme",
+      "v1:agent:read": "Aracıları okuma",
+      "v1:agent": "Aracıları yönetme",
+      "v1:ai-system:read": "Yapay zekâ sistemlerini okuma",
+      "v1:ai-system": "Yapay zekâ sistemlerini yönetme",
+      "v1:asset:read": "Varlıkları okuma",
+      "v1:asset": "Varlıkları yönetme",
+      "v1:audit:read": "Denetimleri okuma",
+      "v1:audit": "Denetimleri yönetme",
+      "v1:business-function:read": "İş fonksiyonlarını okuma",
+      "v1:business-function": "İş fonksiyonlarını yönetme",
+      "v1:common-third-party:read": "Ortak üçüncü tarafları okuma",
+      "v1:common-third-party": "Ortak üçüncü tarafları yönetme",
+      "v1:compliance-page:read": "Uyumluluk portallarını okuma",
+      "v1:compliance-page": "Uyumluluk portallarını yönetme",
+      "v1:connector:read": "Bağlayıcıları okuma",
+      "v1:connector": "Bağlayıcıları yönetme",
+      "v1:control:read": "Kontrolleri okuma",
+      "v1:control": "Kontrolleri yönetme",
+      "v1:datum:read": "Verileri okuma",
+      "v1:datum": "Verileri yönetme",
+      "v1:document:read": "Belgeleri okuma",
+      "v1:document": "Belgeleri yönetme",
+      "v1:iam:read": "IAM ayarlarını okuma",
+      "v1:iam": "IAM ayarlarını yönetme",
+      "v1:itam:read": "Cihazları okuma",
+      "v1:itam": "Cihazları yönetme",
+      "v1:org:read": "Kuruluş bilgilerini okuma",
+      "v1:org": "Kuruluşu yönetme",
+      "v1:privacy:read": "Gizlilik ayarlarını okuma",
+      "v1:privacy": "Gizlilik ayarlarını yönetme",
+      "v1:resource-alias:read": "Kaynak takma adlarını okuma",
+      "v1:resource-alias": "Kaynak takma adlarını yönetme",
+      "v1:risk:read": "Riskleri okuma",
+      "v1:risk": "Riskleri yönetme",
+      "v1:slack-connection:read": "Slack bağlantılarını okuma",
+      "v1:slack-connection": "Slack bağlantılarını yönetme",
+      "v1:task:read": "Görevleri okuma",
+      "v1:task": "Görevleri yönetme",
+      "v1:third-party:read": "Üçüncü tarafları okuma",
+      "v1:third-party": "Üçüncü tarafları yönetme",
+      "v1:webhook:read": "Webhook'ları okuma",
+      "v1:webhook": "Webhook'ları yönetme"
+    }
+  },
+  "deviceActivationPage": {
+    "pageTitle": "Cihaz Etkinleştirme",
+    "title": "Cihaz Etkinleştirme",
+    "description": "Cihazınızda görüntülenen kodu girin",
+    "codeCharacter": "Kodun {{count}}. karakteri",
+    "notice": "Bu kodun cihazınızdaki kodla aynı olduğundan emin olun.",
+    "authorized": { "title": "Cihaz Yetkilendirildi", "description": "Cihazınız başarıyla yetkilendirildi. Bu pencereyi kapatıp cihazınıza dönebilirsiniz." },
+    "errors": { "authorizationFailed": "Yetkilendirme başarısız oldu", "invalidCode": "Kod geçersiz veya süresi dolmuş.", "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin." },
+    "actions": { "authorizing": "Yetkilendiriliyor...", "continue": "Devam et" }
+  },
+  "forgotPasswordPage": {
+    "pageTitle": "Parolamı Unuttum",
+    "title": "Parolamı Unuttum",
+    "description": "E-posta adresinizi girin, size parolanızı sıfırlama talimatlarını gönderelim",
+    "rememberPassword": "Parolanızı hatırladınız mı?",
+    "messages": { "instructionsSent": "Parola sıfırlama talimatları e-postanıza gönderildi" },
+    "errors": { "requestFailed": "İstek başarısız oldu", "sendInstructions": "Sıfırlama talimatları gönderilemedi" },
+    "fields": { "email": "E-posta", "emailPlaceholder": "ad@example.com" },
+    "sent": { "title": "E-postanızı kontrol edin", "description": "Parola sıfırlama talimatlarını e-posta adresinize gönderdik", "didNotReceive": "E-postayı almadınız mı?" },
+    "actions": { "tryAgain": "Tekrar dene", "backToLogin": "Girişe dön", "sendingInstructions": "Talimatlar gönderiliyor...", "sendInstructions": "Sıfırlama talimatlarını gönder" }
+  },
+  "resendVerificationEmailPage": {
+    "pageTitle": "E-postanızı doğrulayın",
+    "title": "E-postanızı doğrulayın",
+    "description": "E-posta adresiniz henüz doğrulanmadı. E-postanızı girin, size yeni bir doğrulama bağlantısı gönderelim",
+    "alreadyVerified": "Zaten doğruladınız mı?",
+    "messages": { "verificationSent": "Doğrulama e-postası gönderildi" },
+    "errors": { "requestFailed": "İstek başarısız oldu", "sendVerification": "Doğrulama e-postası gönderilemedi" },
+    "fields": { "email": "E-posta", "emailPlaceholder": "ad@example.com" },
+    "sent": { "title": "E-postanızı kontrol edin", "description": "E-posta adresinize bir doğrulama bağlantısı gönderdik", "didNotReceive": "E-postayı almadınız mı?" },
+    "actions": { "tryAgain": "Tekrar dene", "backToLogin": "Girişe dön", "sendingVerification": "Doğrulama e-postası gönderiliyor...", "sendVerification": "Doğrulama e-postası gönder" }
+  },
+  "resetPasswordPage": {
+    "pageTitle": "Parolayı sıfırla",
+    "title": "Parolayı sıfırla",
+    "description": "Hesabınızı sıfırlamak için yeni parolanızı girin",
+    "rememberPassword": "Parolanızı hatırladınız mı?",
+    "messages": { "reset": "Parola başarıyla sıfırlandı" },
+    "errors": { "resetFailed": "Sıfırlama başarısız oldu", "invalidToken": "Lütfen e-postanızdaki sıfırlama bağlantısını kullanın", "reset": "Parola sıfırlanamadı" },
+    "fields": { "newPassword": "Yeni Parola", "confirmPassword": "Parolayı Onayla" },
+    "actions": { "resetting": "Parola sıfırlanıyor...", "reset": "Parolayı sıfırla", "logIn": "Buradan giriş yapın" }
+  },
+  "signUpPage": {
+    "pageTitle": "Kaydol",
+    "title": "Kaydol",
+    "description": "Hesap oluşturmak için bilgilerinizi girin",
+    "alreadyHaveAccount": "Zaten hesabınız var mı?",
+    "checkEmail": {
+      "title": "E-postanızı kontrol edin",
+      "description": "{{email}} adresine bir onay bağlantısı gönderdik.",
+      "resend": "E-postayı almadınız mı?"
+    },
+    "messages": { "created": "Hesap başarıyla oluşturuldu" },
+    "errors": { "failed": "Kayıt başarısız oldu" },
+    "unavailable": { "title": "Kayıt kapalı", "description": "Yeni hesap kaydı şu anda devre dışı. Lütfen yöneticinize başvurun veya yardım için Probo ile iletişime geçin." },
+    "fields": { "fullName": "Ad Soyad", "fullNamePlaceholder": "Ahmet Yılmaz", "email": "E-posta", "emailPlaceholder": "ad@example.com", "password": "Parola" },
+    "actions": { "backToLogin": "Girişe dön", "creating": "Hesap oluşturuluyor...", "signUpWithEmail": "E-posta ile kaydol", "logIn": "Buradan giriş yapın", "resend": "Onay e-postasını yeniden gönder" }
+  },
+  "verifyEmailPage": {
+    "pageTitle": "E-postayı Onayla",
+    "title": "E-posta Onayı",
+    "description": "Kaydı tamamlamak için e-posta adresinizi onaylayın",
+    "continueDescription": "E-postanızı onaylayıp giriş yapmak için Devam et'e tıklayın.",
+    "messages": { "confirmed": "E-postanız başarıyla onaylandı", "confirmedWithExclamation": "E-postanız başarıyla onaylandı!" },
+    "errors": { "confirm": "E-posta onaylanamadı", "tokenRequired": "Lütfen onay belirtecinizi girin" },
+    "fields": { "token": "Onay Belirteci", "tokenPlaceholder": "Onay belirtecinizi girin", "tokenHelp": "Belirteç, varsa URL'den otomatik olarak doldurulmuştur" },
+    "actions": { "proceedToLogin": "Girişe Geç", "confirming": "Onaylanıyor...", "confirm": "E-postayı Onayla", "continue": "Devam et", "backToLogin": "Girişe Dön" }
+  },
+  "passwordSignInPage": {
+    "title": "E-posta ile Giriş",
+    "description": "E-postanızı ve parolanızı girin",
+    "noAccount": "Hesabınız yok mu?",
+    "forgotPassword": "Parolanızı mı unuttunuz?",
+    "errors": { "login": "Giriş yapılamadı" },
+    "fields": { "email": "E-posta", "password": "Parola" },
+    "actions": { "back": "Geri", "backToLogin": "Girişe dön", "loggingIn": "Giriş yapılıyor...", "login": "Giriş yap", "register": "Kaydol", "resetPassword": "Parolayı sıfırla" }
+  },
+  "ssoSignInPage": {
+    "title": "SSO ile Giriş",
+    "description": "SSO ile devam etmek için iş e-postanızı girin",
+    "noAccount": "Hesabınız yok mu?",
+    "errors": { "unavailable": "Bu e-posta alan adı için SSO kullanılamıyor" },
+    "fields": { "workEmail": "İş E-postası" },
+    "actions": { "back": "Geri", "backToLogin": "Girişe dön", "checking": "Kontrol ediliyor...", "continue": "SSO ile devam et", "register": "Kaydol" }
+  },
+  "signInPage": {
+    "title": "Hesabınıza giriş yapın",
+    "authorize": { "title": "Devam etmek için giriş yapın", "titleWithClient": "{{name}} uygulamasına giriş yapın", "description": "Devam etmek için e-postanızı veya bağlı bir hesabı kullanın" },
+    "or": "Veya",
+    "newToProbo": "Probo'da yeni misiniz?",
+    "actions": { "usePassword": "Parola kullan", "createAccount": "Hesap oluştur" }
+  },
+  "oidcButton": { "signInWith": "{{provider}} ile giriş yap" },
+  "topBar": { "tagline": "Konsol" },
+  "membershipsPage": {
+    "pageTitle": "Kuruluşlarınız",
+    "title": "Kuruluşlarınız",
+    "pendingInvitations": "Bekleyen davetler",
+    "searchPlaceholder": "Kuruluş ara",
+    "empty": "Kuruluş bulunamadı",
+    "emptySearch": "Bu aramayla eşleşen kuruluş yok.",
+    "createOrganization": { "title": "Bir kuruluş oluşturun", "description": "Hesabınıza yeni bir kuruluş ekleyin", "action": "Kuruluş oluştur" }
+  },
+  "noOrganizationAccess": {
+    "title": "Kuruluş erişimi yok",
+    "description": "Hesabınız bu sunucudaki hiçbir kuruluşun üyesi değil. Bir yöneticiden sizi davet etmesini isteyin.",
+    "errors": { "requestFailed": "İstek başarısız oldu", "cannotSignOut": "Çıkış yapılamıyor" },
+    "actions": { "signOut": "Çıkış yap" }
+  },
+  "redirectToEmployeePortal": {
+    "missing": {
+      "title": "Çalışan portalı kullanılamıyor",
+      "description": "Bu kuruluşun henüz bir çalışan portalı yok. Bir yöneticiden oluşturmasını isteyin."
+    }
+  },
+  "invitingOrganizationCard": {
+    "actions": { "join": "Katıl" },
+    "errors": { "joinFailed": "Bu kuruluşa katılamadınız" }
+  },
+  "membershipCard": {
+    "status": { "authenticated": "Kimlik doğrulandı", "sessionExpired": "Oturumun süresi doldu", "authenticationRequired": "Kimlik doğrulama gerekli" },
+    "actions": { "open": "Aç", "continue": "Devam et" }
+  },
+  "viewerDropdown": {
+    "errors": { "requestFailed": "İstek başarısız oldu", "cannotSignOut": "Çıkış yapılamıyor" },
+    "actions": { "notifications": "Bildirimler", "oauthTokens": "OAuth belirteçleri", "help": "Yardım", "logout": "Çıkış yap" }
+  },
+  "editAvatar": {
+    "title": "Profil fotoğrafı",
+    "description": "Herkese açık bir fotoğraf yükleyin.",
+    "messages": { "updated": "Profil fotoğrafı güncellendi.", "removed": "Profil fotoğrafı kaldırıldı." },
+    "errors": { "update": "Profil fotoğrafı güncellenemedi", "remove": "Profil fotoğrafı kaldırılamadı", "invalidFile": "5 MB'tan küçük bir JPEG veya PNG kullanın." },
+    "actions": { "upload": "Fotoğraf yükle", "replace": "Fotoğrafı değiştir", "remove": "Fotoğrafı kaldır", "close": "Kapat", "change": "Profil fotoğrafını değiştir" }
+  },
+  "newOAuthTokenPage": {
+    "pageTitle": "Yeni OAuth belirteci",
+    "breadcrumb": "Yeni Belirteç",
+    "title": "Yeni OAuth belirteci",
+    "description": "Probo API'sine sınırlı kapsamlı erişim için bir bearer belirteci oluşturun.",
+    "messages": { "created": "OAuth belirteci başarıyla oluşturuldu." },
+    "errors": { "create": "OAuth belirteci oluşturulamadı" },
+    "fields": { "name": "Ad", "expiration": "Geçerlilik süresi", "scopes": "Kapsamlar" },
+    "expirations": { "day_one": "{{count}} gün", "day_other": "{{count}} gün" },
+    "actions": { "create": "Belirteç oluştur", "selectAll": "Tümünü seç", "deselectAll": "Tüm seçimi kaldır", "cancel": "İptal" }
+  },
+  "oauthTokensPage": {
+    "pageTitle": "OAuth belirteçleri",
+    "title": "OAuth belirteçleri",
+    "description": "Hesabınız için sınırlı kapsamlı API erişimi sağlayan bearer belirteçleri oluşturun.",
+    "showing": "{{shown}} / {{total}} gösteriliyor",
+    "empty": { "title": "OAuth belirteci yok", "description": "Sizin adınıza yapılan API isteklerinin kimliğini doğrulamak için bir belirteç oluşturun." },
+    "columns": { "name": "Ad", "scopes": "Kapsamlar", "created": "Oluşturulma tarihi", "expires": "Bitiş tarihi" },
+    "actions": { "create": "Belirteç oluştur", "showMore": "Daha fazla göster" }
+  },
+  "oauthTokenCredentialsDialog": {
+    "title": "Belirteç",
+    "description": "Bu bearer belirtecini şimdi kopyalayın. Bir daha göremeyeceksiniz.",
+    "actions": { "copy": "Kopyala", "copied": "Kopyalandı", "done": "Tamamlandı" }
+  },
+  "oauthTokenRow": {
+    "messages": { "revoked": "OAuth belirteci geçersiz kılındı." },
+    "errors": { "revoke": "OAuth belirteci geçersiz kılınamadı." },
+    "revoke": { "title": "OAuth belirtecini geçersiz kıl", "description": "Bu belirteç hemen çalışmayı durduracak. Bu işlem geri alınamaz." },
+    "actions": { "revoke": "Geçersiz kıl", "revokeToken": "Belirteci geçersiz kıl" }
+  },
+  "assumePage": { "title": "Giriş Yönlendirmesi", "description": "Kimlik doğrulama URL'nize yönlendiriliyorsunuz…" },
+  "newOrganizationPage": {
+    "title": "Kuruluş Oluştur",
+    "description": "Uyumluluk ve güvenlik ihtiyaçlarınızı yönetmek için yeni bir kuruluş oluşturun.",
+    "messages": { "created": "Kuruluş başarıyla oluşturuldu" },
+    "errors": { "create": "Kuruluş oluşturulamadı" },
+    "fields": { "name": "Kuruluş adı", "nameHelp": "Kuruluşunuzun platform genelinde görünecek adı." },
+    "actions": { "back": "Geri", "create": "Kuruluş Oluştur" }
+  },
+  "membershipsDropdown": { "searchPlaceholder": "Kuruluş ara...", "loading": "Kuruluşlar yükleniyor...", "addOrganization": "Kuruluş ekle" },
+  "membershipsDropdownInvitingItem": { "title": "Daveti kabul etmek için e-postanızı kontrol edin" },
+  "membershipsDropdownMenu": { "pendingInvitations": "Bekleyen davetler" },
+  "organizationSwitcher": {
+    "empty": "Kuruluş bulunamadı",
+    "sessionActive": "Giriş yapıldı",
+    "sessionExpired": "Oturumun süresi doldu",
+    "sessionLocked": "Giriş yapılmadı"
+  },
+  "nav": {
+    "products": "Ürünler",
+    "help": "Yardım",
+    "switchToDarkMode": "Karanlık Moda Geç",
+    "switchToLightMode": "Aydınlık Moda Geç",
+    "spotlight": {
+      "title": "Ara",
+      "placeholder": "Sayfa ve kaynak ara…",
+      "empty": "Eşleşme yok",
+      "open": "Aç",
+      "close": "Kapat",
+      "types": {
+        "AiSystem": "Yapay Zekâ Sistemi",
+        "Asset": "Varlık",
+        "Audit": "Denetim",
+        "BusinessFunction": "İş Fonksiyonu",
+        "Control": "Kontrol",
+        "DataProtectionImpactAssessment": "DPIA",
+        "Datum": "Veri",
+        "Device": "Cihaz",
+        "Document": "Belge",
+        "Finding": "Bulgu",
+        "Framework": "Çerçeve",
+        "InternalControl": "İç Kontrol",
+        "Obligation": "Yükümlülük",
+        "ProcessingActivity": "İşleme Faaliyeti",
+        "RightsRequest": "Hak Talebi",
+        "Risk": "Risk",
+        "RiskAnalysis": "Risk Analizi",
+        "StatementOfApplicability": "Uygulanabilirlik Bildirgesi",
+        "Task": "Görev",
+        "ThirdParty": "Üçüncü Taraf",
+        "TransferImpactAssessment": "TIA"
+      }
+    },
+    "groups": {
+      "governance": "Yönetişim",
+      "privacy": "Gizlilik",
+      "cmp": "CMP",
+      "tprm": "TPRM",
+      "itam": "BT Varlık Yönetimi",
+      "riskManagement": "Risk Yönetimi",
+      "registries": "Envanterler",
+      "compliancePortal": "Uyumluluk Portalı",
+      "employeePortal": "Çalışan Portalı",
+      "accessReview": "Erişim İncelemesi",
+      "settings": "Ayarlar"
+    },
+    "context": "Bağlam",
+    "webhooks": "Webhook'lar",
+    "slackBot": "SlackBot",
+    "taskSynchronization": "Görev Senkronizasyonu",
+    "integrations": "ENTEGRASYONLAR",
+    "tasks": "Görevler",
+    "internalControls": "İç Kontroller",
+    "risks": "Riskler",
+    "allRisks": "Tüm Riskler",
+    "riskAnalyses": "Risk Analizleri",
+    "frameworks": "Çerçeveler",
+    "iam": "IAM",
+    "users": "Kullanıcılar",
+    "authProvisioning": "Kimlik Doğrulama ve Sağlama",
+    "samlSso": "SAML SSO",
+    "scim": "SCIM",
+    "auditLog": "Denetim Günlüğü",
+    "allThirdParties": "Tüm Üçüncü Taraflar",
+    "thirdParties": "Üçüncü Taraflar",
+    "thirdPartyCompliance": "Uyumluluk",
+    "thirdPartyRisk": "Risk",
+    "thirdPartyProfile": "Profil",
+    "thirdPartyStakeholders": "Paydaşlar",
+    "thirdPartyAssurance": "Güvence",
+    "thirdPartyAgreements": "Sözleşmeler",
+    "thirdPartyServices": "Hizmetler",
+    "thirdPartySupplyChain": "Tedarik Zinciri",
+    "thirdPartyRisks": "Risk Değerlendirmeleri",
+    "thirdPartyInternalControls": "İç Kontroller",
+    "documents": "Belgeler",
+    "assets": "Varlıklar",
+    "devices": "Cihazlar",
+    "data": "Veriler",
+    "audits": "Denetimler",
+    "findings": "Bulgular",
+    "businessFunctions": "İş Fonksiyonları",
+    "aiSystems": "Yapay Zekâ Sistemleri",
+    "obligations": "Yükümlülükler",
+    "processingActivities": "İşleme Faaliyetleri",
+    "dataProtectionImpactAssessments": "DPIA'lar",
+    "transferImpactAssessments": "TIA'lar",
+    "statementsOfApplicability": "SoA",
+    "rightsRequests": "Hak Talepleri",
+    "liveAccess": "Güncel erişim",
+    "accessChanges": "Erişim değişiklikleri",
+    "decideAndFlag": "Karar ver ve işaretle",
+    "campaigns": "İncelemeler",
+    "connections": "Bağlayıcılar",
+    "sources": "Kaynaklar",
+    "employeePortalSettings": "Ayarlar",
+    "employeePortalDocuments": "Belgeler",
+    "compliancePortals": "Uyumluluk Portalları",
+    "compliancePortalsSettings": "Ayarlar",
+    "compliancePortalsHosting": "Barındırma",
+    "compliancePortalsVisitors": "Ziyaretçiler",
+    "compliancePortalsIntegrations": "Entegrasyonlar",
+    "compliancePortalsPages": "Sayfalar",
+    "compliancePortalsLanding": "Açılış Sayfası",
+    "compliancePortalsDocuments": "Belgeler",
+    "compliancePortalsSubprocessors": "Alt Veri İşleyenler",
+    "compliancePortalsUpdates": "Güncellemeler",
+    "compliancePortalsRightRequests": "Gizlilik Talepleri",
+    "cookieBanners": "Çerez Banner'ları",
+    "cookieBannersOverview": "Genel Bakış",
+    "cookieBannersSettings": "Ayarlar",
+    "cookieBannersInstall": "Kurulum",
+    "cookieBannersTranslations": "Çeviriler",
+    "cookieBannersTrackers": "İzleyiciler",
+    "cookieBannersResources": "Kaynaklar",
+    "cookieBannersScans": "Taramalar",
+    "cookieBannersTrail": "Kayıt Günlüğü",
+    "cookieBannersTCF": "TCF",
+    "workspaceSettings": "Çalışma Alanı",
+    "cookieBannerSwitcher": {
+      "label": "Çerez Banner'ı",
+      "select": "Banner Seç",
+      "new": "Yeni Banner",
+      "create": "Yeni Çerez Banner'ı",
+      "empty": "Çerez banner'ı yok",
+      "loading": "Yükleniyor…",
+      "showMore": "Daha fazla göster"
+    },
+    "thirdPartySwitcher": {
+      "label": "Üçüncü Taraf",
+      "select": "Üçüncü Taraf Seç",
+      "create": "Yeni Üçüncü Taraf",
+      "empty": "Üçüncü taraf yok",
+      "loading": "Yükleniyor…"
+    },
+    "compliancePortalSwitcher": {
+      "label": "Uyumluluk Portalı",
+      "new": "Yeni Portal",
+      "create": "Yeni Portal",
+      "empty": "Uyumluluk portalı yok",
+      "loading": "Yükleniyor…",
+      "open": "Portalı aç"
+    }
+  },
+  "viewerMembershipDropdown": {
+    "errors": { "requestFailed": "İstek başarısız oldu", "cannotSignOut": "Çıkış yapılamıyor" },
+    "actions": { "oauthTokens": "OAuth belirteçleri", "employeePortal": "Çalışan Portalı", "switchToDarkMode": "Karanlık moda geç", "switchToLightMode": "Aydınlık moda geç", "help": "Yardım", "logout": "Çıkış yap" }
+  },
+  "usersPage": {
+    "empty": "Kullanıcı yok",
+    "emptyFiltered": "Geçerli filtrelerle eşleşen kullanıcı yok.",
+    "actions": { "add": "Kullanıcı Ekle", "cancel": "İptal", "previous": "Önceki", "next": "Sonraki" }
+  },
+  "userPage": {
+    "back": "Kullanıcılar",
+    "empty": "—",
+    "deactivatedCallout": "Bu kullanıcı devre dışı bırakıldı.",
+    "notFound": "Kullanıcı bulunamadı",
+    "details": {
+      "title": "Ayrıntılar",
+      "description": "Pozisyon, ek e-postalar ve sözleşme tarihleri."
+    }
+  },
+  "newUserPage": {
+    "title": "Kullanıcı Ekle",
+    "description": "Bu kuruluşa birini davet edin.",
+    "notFound": "Bu kuruluşa kullanıcı ekleyemezsiniz"
+  },
+  "usersList": {
+    "searchPlaceholder": "Kullanıcı ara...",
+    "contract": { "range": "{{start}} – {{end}}", "empty": "—" },
+    "created": "Oluşturulma: {{date}}",
+    "filters": { "allStatuses": "Tüm durumlar", "status": "Durum", "pending": "Beklemede", "active": "Aktif", "deactivated": "Devre dışı", "allRoles": "Tüm roller", "allTypes": "Tüm türler", "role": "Probo rolü", "type": "Kullanıcı türü" }
+  },
+  "userListItem": {
+    "messages": { "invitationSent": "Davet başarıyla gönderildi", "deactivated": "Kullanıcı başarıyla devre dışı bırakıldı", "removed": "Kullanıcı başarıyla kaldırıldı", "roleUpdated": "Rol güncellendi" },
+    "errors": { "sendInvitation": "Davet gönderilemedi", "deactivate": "Kullanıcı devre dışı bırakılamadı", "remove": "Kullanıcı kaldırılamadı", "updateRole": "Rol güncellenemedi" },
+    "confirmations": { "sendActivationEmail": "Etkinleştirme e-postası {{name}} adlı kullanıcıya gönderilsin mi?", "deactivate": "{{name}} adlı kullanıcıyı devre dışı bırakmak istediğinizden emin misiniz?", "remove": "{{name}} adlı kullanıcıyı kaldırmak istediğinizden emin misiniz?" },
+    "dialogs": { "sendTitle": "Etkinleştirme e-postası gönder", "deactivateTitle": "Kullanıcıyı devre dışı bırak", "removeTitle": "Kullanıcıyı kaldır" },
+    "actions": { "more": "Diğer işlemler", "send": "Gönder", "sendActivationMail": "Etkinleştirme e-postası gönder", "resendActivationMail": "Etkinleştirme e-postasını yeniden gönder", "deactivatePerson": "Kullanıcıyı devre dışı bırak", "removePerson": "Kullanıcıyı kaldır" }
+  },
+  "userForm": {
+    "messages": { "created": "Kullanıcı başarıyla oluşturuldu.", "updated": "Kullanıcı başarıyla güncellendi." },
+    "errors": { "create": "Kullanıcı oluşturulamadı", "update": "Kullanıcı güncellenemedi" },
+    "fields": {
+      "fullName": "Ad soyad",
+      "emailAddress": "E-posta adresi",
+      "role": "Probo rolü",
+      "type": "Kullanıcı türü",
+      "position": "Pozisyon",
+      "positionPlaceholder": "ör. CEO, CFO vb.",
+      "additionalEmails": "Ek e-postalar",
+      "additionalEmail": "Ek e-posta {{index}}",
+      "additionalEmailPlaceholder": "ad@example.com",
+      "contractStartDate": "Sözleşme başlangıç tarihi",
+      "contractEndDate": "Sözleşme bitiş tarihi"
+    },
+    "roleDescriptions": { "owner": "Her şeye tam erişim", "admin": "Kuruluş ayarları ve API anahtarları dışında tam erişim", "viewer": "Salt okunur erişim", "auditor": "Ayarlar ve görevler hariç salt okunur erişim", "employee": "Çalışan sayfasına erişim", "compliancePortalManager": "Uyumluluk portalını yönetebilir", "compliancePortalAccessManager": "Uyumluluk portalı ziyaretçi erişimini yönetebilir", "deviceManager": "Cihazları yönetebilir" },
+    "kinds": { "EMPLOYEE": "Çalışan", "CONTRACTOR": "Yüklenici", "SERVICE_ACCOUNT": "Hizmet hesabı" },
+    "actions": { "create": "Oluştur", "addEmail": "E-posta ekle", "removeEmail": "E-postayı kaldır" }
+  },
+
+  "samlSsoPage": {
+    "title": "SAML Tek Oturum Açma",
+    "description": "Her e-posta alan adı için SAML 2.0 tek oturum açmayı ayarlayın.",
+    "actions": { "add": "SAML SSO Ekle", "previous": "Önceki", "next": "Sonraki" }
+  },
+  "scimPage": {
+    "title": "SCIM",
+    "description": "Kullanıcıları kuruluşunuzla otomatik olarak senkronize etmek için kimlik sağlayıcınızı bağlayın.",
+    "setup": {
+      "google": {
+        "title": "Google Workspace / Cloud Identity",
+        "description": "Kullanıcıları SCIM üzerinden otomatik olarak senkronize etmek için Google Workspace veya Google Cloud Identity'yi bağlayın.",
+        "action": "Bağlan"
+      },
+      "microsoft": {
+        "title": "Microsoft 365",
+        "description": "Kullanıcıları SCIM üzerinden otomatik olarak senkronize etmek için Microsoft 365'i bağlayın.",
+        "action": "Bağlan"
+      },
+      "manual": {
+        "title": "Manuel SCIM",
+        "description": "Kimlik sağlayıcınız listede yoksa SCIM'i manuel olarak yapılandırın.",
+        "action": "Yapılandır"
+      }
+    },
+    "eventHistory": "Olay Geçmişi",
+    "connecting": "Kimlik sağlayıcı bağlanıyor",
+    "export": {
+      "title": "SCIM Olaylarını Dışa Aktar",
+      "description": "SCIM olaylarını CSV olarak dışa aktarmak için bir tarih aralığı seçin. İndirme bağlantısını içeren bir e-posta alacaksınız.",
+      "fields": { "from": "Başlangıç", "to": "Bitiş" },
+      "actions": { "export": "Dışa aktar", "cancel": "İptal" },
+      "messages": {
+        "success": "Dışa aktarma başladı. Hazır olduğunda indirme bağlantısını içeren bir e-posta alacaksınız."
+      },
+      "errors": {
+        "request": "SCIM olaylarının dışa aktarımı başlatılamadı",
+        "range": "Tarih aralığı bir yılı aşamaz"
+      }
+    }
+  },
+  "authLayout": {
+    "title": "Kimlik Doğrulama ve Sağlama",
+    "tabs": { "samlSso": "SAML SSO", "scim": "SCIM" }
+  },
+  "slackBotSettingsPage": {
+    "title": "SlackBot",
+    "connectionTitle": "Slack",
+    "emptyDescription": "Bildirim almak için Probo Slack uygulamasını yükleyin",
+    "installed": "Probo Slack uygulaması yüklü",
+    "installedIn": "{{workspace}} çalışma alanında yüklü",
+    "uninstallConfirmation": "Probo Slack uygulaması kaldırılsın mı? Probo artık Slack olaylarını almayacak ve bu çalışma alanına bildirim göndermeyecek.",
+    "messages": { "uninstalled": "Probo Slack uygulaması kaldırıldı" },
+    "errors": { "uninstall": "Probo Slack uygulaması kaldırılamadı" },
+    "actions": { "install": "Yükle", "configure": "Yapılandır", "uninstall": "Uygulamayı kaldır", "uninstalling": "Kaldırılıyor..." }
+  },
+  "editSamlConfigurationForm": {
+    "messages": { "updated": "SAML yapılandırması başarıyla güncellendi." },
+    "errors": { "update": "SAML yapılandırması güncellenemedi. Lütfen tekrar deneyin." }
+  },
+  "googleWorkspaceConnector": {
+    "name": "Google Workspace / Cloud Identity",
+    "connectedOn": "Bağlanma tarihi: {{date}}",
+    "status": { "disabled": "Devre dışı", "error": "Hata", "syncing": "Senkronize ediliyor", "connected": "Bağlı" },
+    "messages": { "disconnected": "Google Workspace / Cloud Identity bağlantısı başarıyla kesildi", "excludedUsersUpdated": "Hariç tutulan kullanıcı adları başarıyla güncellendi" },
+    "errors": { "bridgeSync": "Köprü şu anda senkronize edemiyor. Ayrıntılar için olay geçmişine bakın.", "bridgeDisabled": "Köprü devre dışı", "bridgeFailed": "Köprü hata durumunda", "update": "Hariç tutulan kullanıcılar güncellenemedi", "disconnect": "Google Workspace / Cloud Identity bağlantısı kesilemedi" },
+    "actions": { "settings": "Ayarlar", "add": "Ekle", "remove": "Kaldır", "disconnect": "Bağlantıyı kes" },
+    "excludedCount_one": "Hariç tutulan {{count}} kullanıcı",
+    "excludedCount_other": "Hariç tutulan {{count}} kullanıcı",
+    "settings": { "title": "Google Workspace / Cloud Identity Ayarları", "excludedUserNames": "Hariç tutulan kullanıcı adları", "excludedUserNamesDescription": "Bu kullanıcı adlarına sahip kullanıcılar Google Workspace / Cloud Identity'den senkronize edilmez.", "noExcludedUserNames": "Hariç tutulan kullanıcı adı yok. Tüm Google Workspace / Cloud Identity kullanıcıları senkronize edilecek.", "invalidEmail": "Geçerli bir e-posta adresi girin" },
+    "disconnect": { "title": "Google Workspace / Cloud Identity bağlantısını kes", "description": "Google Workspace / Cloud Identity entegrasyonunuzun bağlantısı kesilecek. Kullanıcılar artık SCIM üzerinden otomatik olarak senkronize edilmeyecek.", "warning": "Bu işlem geri alınamaz." }
+  },
+  "microsoft365Connector": {
+    "name": "Microsoft 365",
+    "connectedOn": "Bağlanma tarihi: {{date}}",
+    "status": { "disabled": "Devre dışı", "error": "Hata", "syncing": "Senkronize ediliyor", "connected": "Bağlı" },
+    "messages": { "disconnected": "Microsoft 365 bağlantısı başarıyla kesildi", "excludedUsersUpdated": "Hariç tutulan kullanıcı adları başarıyla güncellendi" },
+    "errors": { "bridgeSync": "Köprü şu anda senkronize edemiyor. Ayrıntılar için olay geçmişine bakın.", "bridgeDisabled": "Köprü devre dışı", "bridgeFailed": "Köprü hata durumunda", "update": "Hariç tutulan kullanıcılar güncellenemedi", "disconnect": "Microsoft 365 bağlantısı kesilemedi" },
+    "actions": { "settings": "Ayarlar", "add": "Ekle", "remove": "Kaldır", "disconnect": "Bağlantıyı kes" },
+    "excludedCount_one": "Hariç tutulan {{count}} kullanıcı",
+    "excludedCount_other": "Hariç tutulan {{count}} kullanıcı",
+    "settings": { "title": "Microsoft 365 Ayarları", "excludedUserNames": "Hariç tutulan kullanıcı adları", "excludedUserNamesDescription": "Bu kullanıcı adlarına sahip kullanıcılar Microsoft 365'ten senkronize edilmez.", "noExcludedUserNames": "Hariç tutulan kullanıcı adı yok. Tüm Microsoft 365 kullanıcıları senkronize edilecek.", "invalidEmail": "Geçerli bir e-posta adresi girin" },
+    "disconnect": { "title": "Microsoft 365 bağlantısını kes", "description": "Microsoft 365 entegrasyonunuzun bağlantısı kesilecek. Kullanıcılar artık SCIM üzerinden otomatik olarak senkronize edilmeyecek.", "warning": "Bu işlem geri alınamaz." }
+  },
+  "newSamlSsoPage": {
+    "title": "SAML SSO Ekle",
+    "description": "Bir e-posta alan adı için SAML 2.0 tek oturum açmayı ayarlayın.",
+    "back": "SAML SSO",
+    "notFound": "Bu kuruluşa SAML SSO ekleyemezsiniz"
+  },
+  "samlConfigurationPage": {
+    "title": "SAML SSO",
+    "back": "SAML SSO",
+    "notFound": "SAML yapılandırması bulunamadı"
+  },
+  "newSamlConfigurationForm": {
+    "messages": { "created": "SAML yapılandırması başarıyla oluşturuldu." },
+    "errors": { "create": "SAML yapılandırması oluşturulamadı" }
+  },
+  "samlConfigurationForm": {
+    "sections": { "identityProvider": "Kimlik Sağlayıcı", "attributeMapping": "Öznitelik Eşleme" },
+    "fields": { "emailDomain": "E-posta Alan Adı", "emailDomainLocked": "E-posta alan adı oluşturulduktan sonra değiştirilemez", "emailDomainHelp": "Bu SAML yapılandırmasının geçerli olduğu e-posta alan adı (ör. example.com)", "enforcementPolicy": "Zorunluluk Politikası", "idpEntityId": "IdP Varlık Kimliği (Entity ID)", "idpSsoUrl": "IdP SSO URL'si", "idpCertificate": "IdP X.509 Sertifikası", "emailAttribute": "E-posta Özniteliği", "firstNameAttribute": "Ad Özniteliği", "lastNameAttribute": "Soyadı Özniteliği", "roleAttribute": "Rol Özniteliği", "autoSignupEnabled": "SAML üzerinden otomatik kullanıcı kaydını etkinleştir" },
+    "enforcement": { "optional": "İsteğe bağlı", "required": "Zorunlu", "off": "Kapalı" },
+    "enforcementDescriptions": { "off": "Ekip üyeleriniz tek oturum açmayı kullanamaz ve parolalarını kullanmalıdır", "required": "Ekip üyeleriniz giriş yapmak için tek oturum açmayı kullanmalıdır", "optional": "Ekip üyeleriniz giriş yapmak için tek oturum açmayı veya parolalarını kullanabilir" },
+    "actions": { "update": "Yapılandırmayı Güncelle" }
+  },
+  "samlConfigurationList": {
+    "messages": { "deleted": "SAML yapılandırması başarıyla silindi.", "copied": "Panoya kopyalandı" },
+    "errors": { "delete": "SAML yapılandırması silinemedi. Lütfen tekrar deneyin.", "copy": "Panoya kopyalanamadı" },
+    "delete": { "title": "SAML Yapılandırmasını Sil", "description": "{{domain}} için SAML yapılandırmasını silmek istediğinizden emin misiniz? Bu işlem geri alınamaz." },
+    "empty": { "description": "Her e-posta alan adı için SAML 2.0 tek oturum açmayı ayarlayın." },
+    "pending": { "description": "Bu alan adını sizin yönettiğinizi doğrulamak için bir DNS <type>TXT</type> kaydı ekleyin." },
+    "dns": {
+      "name": "Ad",
+      "value": "Değer",
+      "copyName": "Adı kopyala",
+      "copyValue": "Değeri kopyala",
+      "note": "DNS değişikliklerinin yayılması 48 saate kadar sürebilir, ancak genellikle birkaç dakika içinde tamamlanır."
+    },
+    "enforcement": {
+      "optional": "SSO <policy>isteğe bağlı</policy>. Üyeler tek oturum açma veya parola kullanabilir.",
+      "required": "SSO <policy>zorunlu</policy>. Üyeler giriş yapmak için tek oturum açmayı kullanmalıdır.",
+      "off": "SSO <policy>kapalı</policy>. Üyeler parolalarını kullanmalıdır."
+    },
+    "signup": {
+      "enabled": "SAML üzerinden kayıt <policy>açık</policy>. Bu alan adındaki yeni kullanıcılar otomatik olarak katılabilir.",
+      "disabled": "SAML üzerinden kayıt <policy>kapalı</policy>. Yalnızca mevcut kullanıcılar giriş yapabilir."
+    },
+    "fields": { "ssoUrl": "SSO URL'si" },
+    "title": {
+      "pending": "Bu alan adını doğrulayın",
+      "active": "SSO aktif",
+      "off": "SSO kapalı"
+    },
+    "actions": { "delete": "Sil", "cancel": "İptal", "copyUrl": "URL'yi kopyala", "open": "Aç" }
+  },
+  "scimConfiguration": {
+    "errors": {
+      "create": "Manuel SCIM yapılandırması başarısız oldu",
+      "copy": "Panoya kopyalanamadı",
+      "regenerate": "Bearer belirteci yeniden oluşturulamadı",
+      "delete": "SCIM yapılandırması silinemedi"
+    },
+    "messages": {
+      "copyToken": "Bearer belirtecini şimdi kopyalayın. Bir daha gösterilmeyecek.",
+      "deleted": "SCIM ile sağlanan tüm üyelikler manuel kaynağa dönüştürüldü.",
+      "regenerated": "Yeni bearer belirtecini şimdi kopyalayın. Bir daha gösterilmeyecek.",
+      "copied": "Panoya kopyalandı"
+    },
+    "configuredOn": "Yapılandırma tarihi: {{date}}",
+    "fields": { "endpointUrl": "SCIM Uç Nokta URL'si", "bearerToken": "Bearer Belirteci" },
+    "tokenWarning": "Bu belirteç yalnızca bir kez gösterilecek. Şimdi kopyalayın.",
+    "actions": {
+      "regenerateToken": "Belirteci Yeniden Oluştur",
+      "deleteConfiguration": "Yapılandırmayı Sil",
+      "cancel": "İptal",
+      "delete": "Sil",
+      "copyEndpointUrl": "SCIM uç nokta URL'sini kopyala",
+      "copyBearerToken": "Bearer belirtecini kopyala"
+    },
+    "delete": {
+      "title": "Manuel SCIM Yapılandırmasını Sil",
+      "description": "Manuel SCIM yapılandırmasını silmek istediğinizden emin misiniz? Bu işlem:",
+      "effects": { "disable": "Manuel SCIM sağlamayı devre dışı bırakır", "changeMembershipSource": "SCIM ile sağlanan tüm üyelikleri manuel kaynağa dönüştürür", "invalidateToken": "Mevcut bearer belirtecini geçersiz kılar" },
+      "note": "Mevcut kullanıcılar kaldırılmaz, yalnızca üyelik kaynakları değişir."
+    }
+  },
+  "scimEventList": {
+    "details": {
+      "user": "Kullanıcı",
+      "ipAddress": "IP adresi",
+      "statusCode": "Durum kodu",
+      "error": "Hata"
+    },
+    "request": "İstek",
+    "response": "Yanıt",
+    "empty": "Henüz kaydedilmiş SCIM olayı yok.",
+    "copiedToClipboard": "Panoya kopyalandı",
+    "copy": "Kopyala",
+    "copyFailed": "Panoya kopyalanamadı",
+    "actions": { "previous": "Önceki", "next": "Sonraki" }
+  },
+  "accessReviewCampaignsPage": {
+    "title": "İncelemeler",
+    "description": "Erişimler hakkında inceleme kampanyalarında karar verin ve işaretleme yapın. Mevcut erişimler için Güncel erişim sayfasını kullanın.",
+    "errors": { "delete": "Kampanya silinemedi" },
+    "messages": { "error": "Hata", "success": "Başarılı", "deleted": "Kampanya başarıyla silindi." },
+    "deleteConfirmation": "\"{{name}}\" kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "actions": { "new": "Yeni inceleme", "delete": "Sil", "loading": "Yükleniyor...", "loadMore": "Daha fazla yükle" },
+    "columns": { "name": "Ad", "status": "Durum", "createdAt": "Oluşturulma tarihi" },
+    "status": {
+      "draft": "Taslak",
+      "in_progress": "Devam ediyor",
+      "pending_actions": "Bekleyen işlemler",
+      "completed": "Tamamlandı",
+      "cancelled": "İptal edildi"
+    },
+    "empty": "Henüz inceleme yok. Erişimler hakkında karar vermek ve işaretleme yapmak için bir inceleme kampanyası oluşturun."
+  },
+  "createCsvAccessReviewSourcePage": {
+    "pageTitle": "CSV Erişim Kaynağı Ekle",
+    "title": "CSV erişim kaynağı ekle",
+    "description": "Başlık satırı olan CSV içeriğini yapıştırın. Bu kaynak kaydedilecek ve Erişim İncelemeleri'nde kullanılabilecek.",
+    "permissionDenied": "Erişim kaynağı oluşturma izniniz yok.",
+    "errors": { "create": "Erişim kaynağı oluşturulamadı" },
+    "messages": { "error": "Hata", "success": "Başarılı", "created": "Erişim kaynağı başarıyla oluşturuldu." },
+    "fields": { "name": "Ad", "csvData": "CSV Verileri", "csvPlaceholder": "email,full_name,role,job_title,is_admin,active,external_id" },
+    "supportedColumns": "Desteklenen sütunlar: email, full_name, role, job_title, is_admin, active, external_id.",
+    "actions": { "back": "Geri", "create": "Oluştur" }
+  },
+  "accessReviewSourceRow": {
+    "errors": { "delete": "Erişim kaynağı silinemedi", "configure": "Kaynak yapılandırılamadı" },
+    "messages": { "error": "Hata", "success": "Başarılı", "deleted": "Erişim kaynağı başarıyla silindi.", "organizationUpdated": "Kuruluş güncellendi." },
+    "deleteConfirmation": "\"{{name}}\" kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "actions": { "reconnect": "Yeniden bağlan", "delete": "Sil", "cancel": "İptal" },
+    "loading": "Yükleniyor...",
+    "selectOrganization": "Kuruluş seçin",
+    "organizationSlugPlaceholder": "org-slug",
+    "organizations": {
+      "empty": {
+        "title": "{{provider}} hiçbir kuruluş döndürmedi",
+        "description": "Kuruluş Probo'nun erişimini henüz onaylamamış olabilir veya bağlı hesap bir kuruluş hesabı değil, kişisel bir hesap olabilir. Aşağıya kısa ad (slug) girmek yalnızca Probo'nun erişimi olduğunda işe yarar.",
+        "remediation": "Probo'nun erişimini incele",
+        "manualLabel": "Kuruluşun kısa adını (slug) elle girin"
+      },
+      "unavailable": {
+        "reconnectTitle": "{{provider}} bağlantısı kesildi",
+        "credentialsTitle": "{{provider}} kimlik bilgileri geçersiz",
+        "reconnectDescription": "Kuruluşlara yeniden erişmek için bu kaynağı yeniden bağlayın.",
+        "credentialsDescription": "Probo bu kaynağı mevcut kimlik bilgileriyle okuyamıyor. Kimlik bilgilerini ve bunların {{provider}} üzerindeki izinlerini kontrol edin.",
+        "notAuthorizedTitle": "{{provider}} bu isteği reddetti",
+        "notAuthorizedDescription": "{{provider}} kimlik bilgisini kabul etti ancak Probo'nun yaptığı isteği reddetti. Bu kaynak için girilen ayarları, bu kimlik bilgisinin {{provider}} üzerindeki izinlerini ve planınızın Probo'nun kullandığı API'yi içerip içermediğini kontrol edin."
+      }
+    }
+  },
+  "entryDecisionActions": {
+    "errors": { "record": "Karar kaydedilemedi" },
+    "messages": { "error": "Hata" },
+    "actions": { "approve": "Onayla", "revoke": "Erişimi kaldır", "modify": "Değiştir", "escalate": "Üste ilet", "confirm": "Kararı onayla" },
+    "placeholder": "Karar ver...",
+    "note": { "title": "Karar notu", "description": "Lütfen bu karar için bir gerekçe belirtin.", "label": "Not" }
+  },
+  "entryFlagSelect": {
+    "errors": { "update": "Kayıt işaretlenemedi" },
+    "messages": { "error": "Hata" },
+    "groups": { "account": "Hesap", "privileges": "Ayrıcalıklar", "anomaly": "Anomali" },
+    "flags": {
+      "orphaned": "Sahipsiz hesap",
+      "dormant": "Atıl",
+      "terminated_user": "İşten ayrılmış kullanıcı",
+      "contractor_expired": "Sözleşmesi biten yüklenici",
+      "excessive": "Aşırı ayrıcalık",
+      "sod_conflict": "Görevler ayrılığı çakışması",
+      "privileged_access": "Ayrıcalıklı erişim",
+      "role_creep": "Yetki birikimi",
+      "no_business_justification": "Gerekçe yok",
+      "out_of_department": "Departman dışı",
+      "shared_account": "Paylaşılan hesap",
+      "inactive": "Pasif",
+      "role_mismatch": "Rol uyumsuzluğu",
+      "new": "Yeni",
+      "none": "Yok"
+    }
+  },
+  "campaignDetailPage": {
+    "errors": { "start": "Kampanya başlatılamadı", "delete": "Kampanya silinemedi", "complete": "Kampanya tamamlanamadı", "retryFetch": "Veri alma işlemi yeniden denenemedi", "recordDecisions_one": "{{count}} kayıt için kararlar kaydedilemedi.", "recordDecisions_other": "{{count}} kayıt için kararlar kaydedilemedi.", "updateFlags_one": "{{count}} kayıt için işaretler güncellenemedi.", "updateFlags_other": "{{count}} kayıt için işaretler güncellenemedi.", "pendingCountRefresh": "Bekleyen kayıt sayısı yenilenemedi. Sayfayı yeniden yükleyin." },
+    "messages": { "error": "Hata", "success": "Başarılı", "started": "Kampanya başlatıldı. Kaynaklardan veri alınıyor.", "deleted": "Kampanya başarıyla silindi.", "completed": "Kampanya başarıyla tamamlandı.", "decisionsRecorded": "Kararlar başarıyla kaydedildi.", "flagsUpdated": "Seçili kayıtların işaretleri güncellendi." },
+    "deleteConfirmation": "\"{{name}}\" kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "completeConfirmation": "Bu kampanyayı tamamlamak istediğinizden emin misiniz? Bu işlem geri alınamaz. Tüm kararlar kesinleşecek.",
+    "status": { "draft": "Taslak", "in_progress": "Devam ediyor", "pending_actions": "Bekleyen işlemler", "completed": "Tamamlandı", "cancelled": "İptal edildi", "active": "Aktif", "disabled": "Devre dışı" },
+    "fetchStatus": { "success": "Başarılı", "failed": "Başarısız", "fetching": "Alınıyor", "queued": "Sırada" },
+    "mfaStatus": { "enabled": "Etkin", "disabled": "Devre dışı", "unknown": "Bilinmiyor" },
+    "accountStatus": { "active": "Aktif", "disabled": "Devre dışı", "unknown": "Bilinmiyor" },
+    "authMethod": { "sso": "SSO", "password": "Parola", "api_key": "API anahtarı", "oauth2": "OAuth2", "ssh": "SSH", "service_account": "Hizmet hesabı", "unknown": "Bilinmiyor" },
+    "decisions": { "pending": "Beklemede", "approved": "Onaylandı", "revoke": "Erişim kaldırıldı", "defer": "Değiştirildi", "escalate": "Üste iletildi" },
+    "flags": { "orphaned": "Sahipsiz hesap", "dormant": "Atıl", "terminated_user": "İşten ayrılmış kullanıcı", "contractor_expired": "Sözleşmesi biten yüklenici", "excessive": "Aşırı ayrıcalık", "sod_conflict": "Görevler ayrılığı çakışması", "privileged_access": "Ayrıcalıklı erişim", "role_creep": "Yetki birikimi", "no_business_justification": "Gerekçe yok", "out_of_department": "Departman dışı", "shared_account": "Paylaşılan hesap", "inactive": "Pasif", "role_mismatch": "Rol uyumsuzluğu", "new": "Yeni", "none": "Yok" },
+    "actions": { "delete": "Sil", "complete": "Tamamla", "completing": "Tamamlanıyor...", "completeCampaign": "Kampanyayı tamamla", "deleting": "Siliniyor...", "addSource": "Kaynak ekle", "retryFetch": "Yeniden dene", "starting": "Başlatılıyor...", "startCampaign": "Kampanyayı başlat", "clearSelection": "Temizle", "selectAll": "Tümünü seç", "selectAllLoaded": "Yüklenenlerin tümünü seç ({{loaded}})", "approve": "Onayla", "revoke": "Erişimi kaldır", "modify": "Değiştir", "escalate": "Üste ilet", "noDecision": "Karar yok", "confirm": "Kararı onayla", "submit": "Gönder" },
+    "emptySources": "Bu kampanya için yapılandırılmış kaynak yok.",
+    "emptyFiltered": "Geçerli filtrelerle eşleşen kayıt yok.",
+    "fetchFailed": "Veriler alınamadı",
+    "emptyEntries": "Bu kaynak için kayıt bulunamadı.",
+    "filters": {
+      "searchEmail": "E-posta ara...",
+      "allProviders": "Tüm sağlayıcılar",
+      "allMfa": "Tüm MFA",
+      "allAuthMethods": "Tüm yöntemler",
+      "allAdmin": "Yöneticiler",
+      "allAccountStatuses": "Tüm durumlar"
+    },
+    "columns": { "admin": "Yönetici", "mfa": "MFA", "authMethod": "Kimlik doğrulama", "lastLogin": "Son giriş" },
+    "values": { "yes": "Evet", "no": "Hayır", "unknown": "Bilinmiyor" },
+    "selected_one": "{{count}} seçildi",
+    "selected_other": "{{count}} seçildi",
+    "selectionLoadedOnly": "Yalnızca şimdiye kadar yüklenen kayıtlar seçilebilir. Daha fazlasını yüklemek için kaydırın.",
+    "decisionPlaceholder": "Karar belirle...",
+    "selectEntry": "{{name}} öğesini seç",
+    "showAdditionalRoles_one": "{{count}} ek rolü göster",
+    "showAdditionalRoles_other": "{{count}} ek rolü göster",
+    "additionalRoles_one": "{{count}} ek rol",
+    "additionalRoles_other": "{{count}} ek rol",
+    "flagsPlaceholder": "İşaret belirle...",
+    "note": { "title": "Karar notu", "description": "Lütfen bu karar için bir gerekçe belirtin.", "label": "Not" }
+  },
+  "addAccessReviewSourceDialog": {
+    "actions": { "open": "Aç" },
+    "csv": { "title": "CSV", "description": "CSV verilerini doğrudan erişim kaynağı olarak yükleyin." }
+  },
+  "addCampaignSourceDialog": {
+    "errors": { "add": "Kaynak eklenemedi" },
+    "messages": { "error": "Hata", "success": "Başarılı", "added": "Kaynak kampanyaya eklendi." },
+    "breadcrumb": { "campaign": "Kampanya", "addSource": "Kaynak Ekle" },
+    "loading": "Yükleniyor...",
+    "actions": { "add": "Ekle" },
+    "allSourcesAdded": "Kullanılabilir tüm kaynaklar bu kampanyaya zaten eklendi.",
+    "selectSource": "Bir kaynak seçin"
+  },
+  "createAccessReviewCampaignDialog": {
+    "errors": { "create": "Kampanya oluşturulamadı" },
+    "messages": { "error": "Hata", "success": "Başarılı", "created": "Kampanya başarıyla oluşturuldu." },
+    "breadcrumb": { "accessReviews": "İncelemeler", "newCampaign": "Yeni inceleme" },
+    "fields": { "name": "Ad", "description": "Açıklama", "sources": "Kaynaklar" },
+    "loadingSources": "Kaynaklar yükleniyor...",
+    "actions": { "create": "Oluştur" },
+    "emptySources": "Kullanılabilir kaynak yok. Önce Kaynaklar sayfasından kaynak ekleyin."
+  },
+  "postHogDeploymentField": {
+    "deployment": { "label": "Dağıtım", "placeholder": "Bir dağıtım seçin", "usCloud": "PostHog Cloud (ABD)", "euCloud": "PostHog Cloud (AB)", "selfHosted": "Kendi sunucunuzda" },
+    "instanceUrl": "Sunucu URL'si"
+  },
+  "newAccessReviewSourcePage": {
+    "title": "Kaynak ekle",
+    "description": "Ayarlar'da zaten bağlı olan bir hesaptan kaynak ekleyin.",
+    "permissionDenied": "Erişim kaynağı oluşturma izniniz yok.",
+    "searchPlaceholder": "Bağlayıcı ara",
+    "actions": { "new": "Yeni", "add": "Ekle", "addCount": "Ekle ({{count}})", "select": "{{name}} öğesini seç" }
+  },
+  "accessReviewSourcesPage": {
+    "title": "Kaynaklar",
+    "description": "Güncel erişim senkronizasyonu ve inceleme kampanyaları için bağlanan kaynaklar.",
+    "errors": { "create": "Erişim kaynağı oluşturulamadı" },
+    "messages": { "error": "Hata", "success": "Başarılı", "created": "Erişim kaynağı başarıyla oluşturuldu." },
+    "actions": { "loading": "Yükleniyor...", "loadMore": "Daha fazla yükle", "retry": "Yeniden dene", "more": "Diğer işlemler", "addAll": "Tümünü ekle", "edit": "Düzenle", "addSources": "Kaynak ekle" },
+    "accountCount_one": "{{count}} hesap",
+    "accountCount_other": "{{count}} hesap",
+    "sections": { "connected": "Kaynaklar" },
+    "needsOrganization": "Önce Ayarlar'dan bir kuruluş seçin.",
+    "emptyAccounts": "Hazır hesap yok. Önce Ayarlar'dan bir sağlayıcı bağlayın.",
+    "searchPlaceholder": "Kaynak ara",
+    "emptyConnected": "Henüz bağlı erişim kaynağı yok.",
+    "emptyConnectedSearch": "Aramanızla eşleşen bağlı kaynak yok.",
+    "searchLoadFailed": "Bazı kaynaklar yüklenemedi, bu nedenle arama eksik. Tümünde aramak için yeniden deneyin.",
+    "emptyAvailableSearch": "Aramanızla eşleşen kullanılabilir sağlayıcı yok.",
+    "comingSoon": "Yakında"
+  },
+  "assetDetailsPage": {
+    "validation": { "nameRequired": "Ad gereklidir", "amountRequired": "Miktar gereklidir", "dataTypesStoredRequired": "Saklanan veri türleri gereklidir", "ownerRequired": "Sahip gereklidir" },
+    "assetTypes": { "physical": "Fiziksel", "virtual": "Sanal" },
+    "fields": { "name": "Ad", "amount": "Miktar", "assetType": "Varlık Türü", "dataTypesStored": "Saklanan Veri Türleri", "owner": "Sahip", "thirdParties": "Üçüncü taraflar" },
+    "actions": { "delete": "Sil", "update": "Güncelle", "updating": "Güncelleniyor..." }
+  },
+  "assetsPage": {
+    "title": "Varlıklar",
+    "description": "Kuruluşunuzun varlıklarını ve sınıflandırmalarını yönetin.",
+    "actions": { "document": "Belge", "publish": "Yayınla", "addAsset": "Varlık ekle" }
+  },
+  "assetsMultiSelectField": {
+    "addPlaceholder": "Varlık ekle...",
+    "empty": "Kullanılabilir varlık yok",
+    "remove": "{{name}} öğesini kaldır"
+  },
+  "businessFunctionsPage": {
+    "title": "İş Fonksiyonları",
+    "description": "Kuruluşunuzun iş fonksiyonları envanterini yönetin.",
+    "actions": { "document": "Belge", "publish": "Yayınla", "add": "İş Fonksiyonu Ekle", "loadMore": "Daha fazla yükle", "loading": "Yükleniyor..." },
+    "filters": { "allClassifications": "Tüm sınıflandırmalar" },
+    "classifications": { "critical": "Kritik", "important": "Önemli", "secondary": "İkincil", "standard": "Standart" },
+    "columns": { "referenceId": "Referans no", "name": "Ad", "classification": "Sınıflandırma", "mtd": "MTD", "rto": "RTO", "rpo": "RPO", "owner": "Sahip", "assets": "Varlıklar", "thirdParties": "Üçüncü taraflar", "actions": "İşlemler" },
+    "none": "Yok",
+    "empty": {
+      "title": "Henüz iş fonksiyonu yok",
+      "description": "Başlamak için ilk iş fonksiyonunuzu oluşturun.",
+      "filteredTitle": "Eşleşen iş fonksiyonu yok",
+      "filteredDescription": "Seçilen sınıflandırmayla eşleşen iş fonksiyonu yok."
+    }
+  },
+  "businessFunctionListItem": {
+    "actions": { "delete": "Sil" },
+    "messages": { "success": "Başarılı", "deleted": "İş fonksiyonu başarıyla silindi" },
+    "errors": { "delete": "İş fonksiyonu silinemedi" },
+    "deleteConfirmation": "{{referenceId}} iş fonksiyonu kalıcı olarak silinecek. Bu işlem geri alınamaz."
+  },
+  "businessFunctionDetailsPage": {
+    "validation": { "nameRequired": "Ad gereklidir" },
+    "fields": { "name": "Ad", "namePlaceholder": "Ad girin", "classification": "Sınıflandırma", "classificationPlaceholder": "Sınıflandırma seçin", "mtd": "MTD (dakika)", "rto": "RTO (dakika)", "rpo": "RPO (dakika)", "durationHelper": "Yaygın değerler: 1 sa = 60, 12 sa = 720, 24 sa = 1440, 3 gün = 4320 dakika", "impactTolerance": "Etki toleransı", "impactTolerancePlaceholder": "Kesinti sırasında kabul edilebilir etkiyi açıklayın", "notes": "Notlar", "notesPlaceholder": "Bağımlılıklar ve diğer notlar", "owner": "Sahip", "assets": "Varlıklar", "thirdParties": "Üçüncü taraflar" },
+    "classifications": { "critical": "Kritik", "important": "Önemli", "secondary": "İkincil", "standard": "Standart" },
+    "actions": { "delete": "Sil", "update": "Güncelle", "updating": "Güncelleniyor..." },
+    "messages": { "success": "Başarılı", "updated": "İş fonksiyonu başarıyla güncellendi", "deleted": "İş fonksiyonu başarıyla silindi" },
+    "errors": { "update": "İş fonksiyonu güncellenemedi", "delete": "İş fonksiyonu silinemedi" },
+    "dependenciesTruncated": "Bu iş fonksiyonunun 100'den fazla bağlantılı varlığı veya üçüncü tarafı var. Kaydederken yüklenmemiş ilişkilerin fark edilmeden silinmemesi için bağımlılık düzenleme devre dışı bırakıldı.",
+    "deleteConfirmation": "{{referenceId}} iş fonksiyonu kalıcı olarak silinecek. Bu işlem geri alınamaz."
+  },
+  "createBusinessFunctionDialog": {
+    "breadcrumb": { "businessFunctions": "İş Fonksiyonları", "create": "Oluştur" },
+    "validation": { "nameRequired": "Ad gereklidir" },
+    "fields": { "name": "Ad", "namePlaceholder": "Ad girin", "classification": "Sınıflandırma", "classificationPlaceholder": "Sınıflandırma seçin", "mtd": "MTD (dakika)", "rto": "RTO (dakika)", "rpo": "RPO (dakika)", "durationHelper": "Yaygın değerler: 1 sa = 60, 12 sa = 720, 24 sa = 1440, 3 gün = 4320 dakika", "impactTolerance": "Etki toleransı", "impactTolerancePlaceholder": "Etki toleransını açıklayın", "notes": "Notlar", "notesPlaceholder": "Bağımlılıklar ve diğer notlar", "owner": "Sahip", "assets": "Varlıklar", "thirdParties": "Üçüncü taraflar" },
+    "classifications": { "critical": "Kritik", "important": "Önemli", "secondary": "İkincil", "standard": "Standart" },
+    "actions": { "create": "İş Fonksiyonu Oluştur", "creating": "Oluşturuluyor..." },
+    "messages": { "success": "Başarılı", "created": "İş fonksiyonu başarıyla oluşturuldu" },
+    "errors": { "create": "İş fonksiyonu oluşturulamadı" }
+  },
+  "publishBusinessFunctionListDialog": {
+    "title": "İş Fonksiyonu Listesini Yayınla",
+    "errors": {
+      "publish": "İş fonksiyonu listesi yayınlanamadı"
+    },
+    "messages": {
+      "published": "İş fonksiyonu listesi başarıyla yayınlandı."
+    }
+  },
+  "aiSystemsPage": {
+    "pageTitle": "Yapay Zekâ Sistemleri",
+    "title": "Yapay Zekâ Sistemleri",
+    "description": "Kuruluşunuzda kullanılan yapay zekâ sistemlerini rolleri, risk sınıflandırmaları ve gözden geçirme takvimleriyle birlikte takip edin.",
+    "actions": { "document": "Belge", "publish": "Yayınla", "add": "Yapay Zekâ Sistemi Ekle", "loadMore": "Daha fazla yükle", "loading": "Yükleniyor..." },
+    "filters": { "allStatuses": "Tüm durumlar", "allRiskClassifications": "Tüm risk sınıflandırmaları" },
+    "status": { "active": "Aktif", "inDevelopment": "Geliştirme aşamasında", "decommissioned": "Kullanımdan kaldırıldı" },
+    "riskClassification": { "highRisk": "Yüksek riskli", "limited": "Sınırlı", "minimal": "Minimal", "gpai": "GPAI" },
+    "companyRoles": { "provider": "Sağlayıcı", "deployer": "Kullanıma alan", "user": "Kullanıcı", "developer": "Geliştirici" },
+    "columns": { "name": "Ad", "version": "Sürüm", "status": "Durum", "riskClassification": "Risk sınıflandırması", "owner": "Sistem sahibi", "nextReviewDate": "Sonraki gözden geçirme tarihi", "actions": "İşlemler" },
+    "empty": {
+      "title": "Henüz yapay zekâ sistemi yok",
+      "description": "Başlamak için ilk yapay zekâ sisteminizi oluşturun.",
+      "filteredTitle": "Eşleşen yapay zekâ sistemi yok",
+      "filteredDescription": "Seçilen filtrelerle eşleşen yapay zekâ sistemi yok."
+    }
+  },
+  "aiSystemListItem": {
+    "actions": { "delete": "Sil" },
+    "messages": { "success": "Başarılı", "deleted": "Yapay zekâ sistemi başarıyla silindi" },
+    "errors": { "delete": "Yapay zekâ sistemi silinemedi" },
+    "deleteConfirmation": "\"{{name}}\" yapay zekâ sistemi kalıcı olarak silinecek. Bu işlem geri alınamaz."
+  },
+  "aiSystemDetailsPage": {
+    "validation": { "nameRequired": "Ad gereklidir" },
+    "fields": {
+      "name": "Ad",
+      "namePlaceholder": "Sistem adını girin",
+      "version": "Sürüm",
+      "versionPlaceholder": "ör. 1.0",
+      "companyRoles": "Şirketin rolleri",
+      "status": "Durum",
+      "owner": "Sistem sahibi",
+      "source": "Kaynak",
+      "sourcePlaceholder": "Sistemi geliştiren veya sağlayan taraf",
+      "purpose": "Amaç / iş hedefleri",
+      "purposePlaceholder": "Bu sistemin neden var olduğu ve neyi hedeflediği",
+      "intendedUseCases": "Amaçlanan kullanım senaryoları",
+      "intendedUseCasesPlaceholder": "Sistemin hangi şekillerde kullanılmasının amaçlandığı",
+      "autonomyLevel": "Özerklik düzeyi",
+      "autonomyLevelPlaceholder": "Özerklik düzeyini açıklayın",
+      "humanOversightMechanism": "İnsan gözetimi mekanizması",
+      "humanOversightMechanismPlaceholder": "İnsanların bu sistemi nasıl gözettiği",
+      "riskClassification": "Risk sınıflandırması",
+      "keyStakeholders": "Etkilenen temel paydaşlar",
+      "keyStakeholdersPlaceholder": "Bu sistemden kimlerin etkilenebileceği",
+      "dataSourcesAndType": "Veri kaynakları ve türü",
+      "dataSourcesAndTypePlaceholder": "Sistemin hangi verileri işlediği ve bunların türü",
+      "deploymentDate": "Devreye alma tarihi",
+      "lastReviewDate": "Son gözden geçirme tarihi",
+      "nextReviewDate": "Sonraki gözden geçirme tarihi",
+      "notes": "Notlar / gözlemler",
+      "notesPlaceholder": "Ek notlar veya gözlemler",
+      "notSet": "Belirlenmedi"
+    },
+    "status": { "active": "Aktif", "inDevelopment": "Geliştirme aşamasında", "decommissioned": "Kullanımdan kaldırıldı" },
+    "riskClassification": { "highRisk": "Yüksek riskli", "limited": "Sınırlı", "minimal": "Minimal", "gpai": "GPAI" },
+    "companyRoles": { "provider": "Sağlayıcı", "deployer": "Kullanıma alan", "user": "Kullanıcı", "developer": "Geliştirici" },
+    "actions": { "delete": "Sil", "update": "Güncelle", "updating": "Güncelleniyor..." },
+    "messages": { "success": "Başarılı", "updated": "Yapay zekâ sistemi başarıyla güncellendi", "deleted": "Yapay zekâ sistemi başarıyla silindi" },
+    "errors": { "update": "Yapay zekâ sistemi güncellenemedi", "delete": "Yapay zekâ sistemi silinemedi" },
+    "deleteConfirmation": "\"{{name}}\" yapay zekâ sistemi kalıcı olarak silinecek. Bu işlem geri alınamaz."
+  },
+  "createAiSystemDialog": {
+    "breadcrumb": { "aiSystems": "Yapay Zekâ Sistemleri", "create": "Oluştur" },
+    "validation": { "nameRequired": "Ad gereklidir" },
+    "fields": {
+      "name": "Ad",
+      "namePlaceholder": "Sistem adını girin",
+      "version": "Sürüm",
+      "versionPlaceholder": "ör. 1.0",
+      "companyRoles": "Şirketin rolleri",
+      "status": "Durum",
+      "owner": "Sistem sahibi",
+      "source": "Kaynak",
+      "sourcePlaceholder": "Sistemi geliştiren veya sağlayan taraf",
+      "purpose": "Amaç / iş hedefleri",
+      "purposePlaceholder": "Bu sistemin neden var olduğu ve neyi hedeflediği",
+      "intendedUseCases": "Amaçlanan kullanım senaryoları",
+      "intendedUseCasesPlaceholder": "Sistemin hangi şekillerde kullanılmasının amaçlandığı",
+      "autonomyLevel": "Özerklik düzeyi",
+      "autonomyLevelPlaceholder": "Özerklik düzeyini açıklayın",
+      "humanOversightMechanism": "İnsan gözetimi mekanizması",
+      "humanOversightMechanismPlaceholder": "İnsanların bu sistemi nasıl gözettiği",
+      "riskClassification": "Risk sınıflandırması",
+      "keyStakeholders": "Etkilenen temel paydaşlar",
+      "keyStakeholdersPlaceholder": "Bu sistemden kimlerin etkilenebileceği",
+      "dataSourcesAndType": "Veri kaynakları ve türü",
+      "dataSourcesAndTypePlaceholder": "Sistemin hangi verileri işlediği ve bunların türü",
+      "deploymentDate": "Devreye alma tarihi",
+      "lastReviewDate": "Son gözden geçirme tarihi",
+      "nextReviewDate": "Sonraki gözden geçirme tarihi",
+      "notes": "Notlar / gözlemler",
+      "notesPlaceholder": "Ek notlar veya gözlemler",
+      "notSet": "Belirlenmedi"
+    },
+    "status": { "active": "Aktif", "inDevelopment": "Geliştirme aşamasında", "decommissioned": "Kullanımdan kaldırıldı" },
+    "riskClassification": { "highRisk": "Yüksek riskli", "limited": "Sınırlı", "minimal": "Minimal", "gpai": "GPAI" },
+    "companyRoles": { "provider": "Sağlayıcı", "deployer": "Kullanıma alan", "user": "Kullanıcı", "developer": "Geliştirici" },
+    "actions": { "create": "Yapay Zekâ Sistemi Oluştur", "creating": "Oluşturuluyor..." },
+    "messages": { "success": "Başarılı", "created": "Yapay zekâ sistemi başarıyla oluşturuldu" },
+    "errors": { "create": "Yapay zekâ sistemi oluşturulamadı" }
+  },
+  "publishListDialog": {
+    "description": "Yayınlamadan önce onay istemek için onaylayanları seçin veya onaylayan olmadan doğrudan yayınlayın.",
+    "fields": {
+      "approvers": "Onaylayanlar",
+      "approversDescription": "Bu sürümü onaylaması gereken kişileri seçin veya doğrudan yayınlamak için listeyi boş bırakın."
+    },
+    "actions": {
+      "cancel": "İptal",
+      "publishMinor": "Ara sürüm olarak yayınla",
+      "requestApproval": "Onay iste",
+      "publish": "Yayınla"
+    },
+    "messages": {
+      "success": "Başarılı",
+      "error": "Hata",
+      "approvalRequested": "Onay başarıyla istendi."
+    }
+  },
+  "approversField": {
+    "add": "Onaylayan ekle",
+    "remove": "{{name}} öğesini kaldır"
+  },
+  "publishAiSystemListDialog": {
+    "title": "Yapay Zekâ Sistemlerini Yayınla",
+    "errors": {
+      "publish": "Yapay zekâ sistemleri listesi yayınlanamadı"
+    },
+    "messages": {
+      "published": "Yapay zekâ sistemleri listesi başarıyla yayınlandı."
+    }
+  },
+  "auditDetailsPage": {
+    "errors": { "update": "Denetim güncellenemedi" },
+    "messages": { "success": "Başarılı", "error": "Hata", "updated": "Denetim başarıyla güncellendi" },
+    "deleteReportConfirmation": "\"{{name}}\" denetim raporu kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "states": { "to_book": "Planlanacak", "audit_booked": "Denetim planlandı", "not_started": "Başlamadı", "in_progress": "Devam Ediyor", "completed": "Tamamlandı", "rejected": "Reddedildi", "outdated": "Güncel değil" },
+    "fields": { "program": "Program", "programLoading": "Yükleniyor...", "programOpen": "{{name}} öğesini aç", "programRole": "Programdaki rolü", "programRolePlaceholder": "ör. Gözetim 1", "name": "Ad", "namePlaceholder": "Denetim adı", "firm": "Denetim firması", "firmPlaceholder": "Denetim firması", "state": "Durum", "validFrom": "Geçerlilik Başlangıcı", "validUntil": "Geçerlilik Bitişi", "auditStartDate": "Denetim Başlangıç Tarihi", "auditEndDate": "Denetim Bitiş Tarihi" },
+    "frameworks": { "title": "Çerçeveler", "empty": "Bağlantılı çerçeve yok.", "addPlaceholder": "Bir çerçeve bağla", "unlink": "Bağlantıyı kaldır", "linked": "Çerçeve bağlandı", "unlinked": "Çerçevenin bağlantısı kaldırıldı", "linkError": "Çerçeve bağlanamadı", "unlinkError": "Çerçevenin bağlantısı kaldırılamadı", "retry": "Yeniden dene" },
+    "actions": { "delete": "Sil", "update": "Güncelle", "updating": "Güncelleniyor...", "download": "İndir" },
+    "report": {
+      "title": "Denetim Raporları",
+      "uploaded": "Yüklenme: {{date}}",
+      "uploadDescription": "Bir veya daha fazla denetim raporu belgesi yükleyin (PDF önerilir)",
+      "dropzoneDescription": "Yalnızca 25 MB'a kadar PDF dosyalarına izin verilir",
+      "errors": {
+        "invalidFileType": "Yalnızca PDF dosyaları desteklenir.",
+        "fileTooLarge": "Dosya 25 MB boyut sınırını aşıyor.",
+        "tooManyFiles": "Aynı anda yalnızca bir dosya yüklenebilir."
+      }
+    }
+  },
+  "auditProgramSelect": {
+    "placeholder": "Bir program seçin",
+    "none": "Program yok",
+    "retry": "Yeniden dene"
+  },
+  "auditsPage": {
+    "tabs": {
+      "audits": "Denetimler",
+      "programs": "Programlar"
+    },
+    "filters": {
+      "allPrograms": "Tüm programlar",
+      "filterByProgram": "Denetim programına göre filtrele",
+      "loadingPrograms": "Programlar yükleniyor…",
+      "unknownProgram": "Seçilen program"
+    },
+    "title": "Denetimler",
+    "description": "Kuruluşunuzun uyumluluk denetimlerini ve ilerleme durumlarını yönetin.",
+    "empty": "Henüz denetim yok.",
+    "emptyFiltered": "Denetim bulunamadı.",
+    "errors": {
+      "unsupportedFileType": { "title": "Desteklenmeyen dosya türü", "description": "Yalnızca PDF dosyaları desteklenir." }
+    },
+    "dropzoneOverlay": "Raporlu bir denetim oluşturmak için bir PDF bırakın",
+    "actions": { "addAudit": "Denetim ekle", "delete": "Sil", "programs": "Programlar" },
+    "columns": { "name": "Ad", "framework": "Çerçeveler", "program": "Program", "state": "Durum", "auditPeriod": "Denetim dönemi", "validityPeriod": "Geçerlilik dönemi", "report": "Rapor" },
+    "states": { "to_book": "Planlanacak", "audit_booked": "Denetim planlandı", "not_started": "Başlamadı", "in_progress": "Devam Ediyor", "completed": "Tamamlandı", "rejected": "Reddedildi", "outdated": "Güncel değil" },
+    "row": {
+      "untitled": "Başlıksız",
+      "unknownFramework": "Bilinmeyen Çerçeve",
+      "notSet": "Belirlenmedi",
+      "uploaded": "Yüklendi",
+      "notUploaded": "Yüklenmedi",
+      "period": {
+        "from": "Başlangıç: {{date}}",
+        "until": "Bitiş: {{date}}"
+      }
+    }
+  },
+  "createAuditDialog": {
+    "breadcrumb": { "audits": "Denetimler", "newAudit": "Yeni Denetim" },
+    "validation": { "frameworkRequired": "En az bir çerçeve gereklidir" },
+    "messages": { "success": "Başarılı", "error": "Hata", "created": "Denetim başarıyla oluşturuldu", "createdWithReport": "Denetim oluşturuldu ve rapor başarıyla yüklendi" },
+    "errors": { "create": "Denetim oluşturulamadı" },
+    "fileSize": "{{value}} MB",
+    "loading": "Yükleniyor...",
+    "fields": { "program": "Program", "programRole": "Programdaki rolü", "programRolePlaceholder": "ör. Gözetim 1", "framework": "Çerçeveler", "frameworkPlaceholder": "Çerçeve seçin", "name": "Ad", "namePlaceholder": "Denetim adı", "firm": "Denetim firması", "firmPlaceholder": "Denetim firması", "state": "Durum", "validFrom": "Geçerlilik Başlangıcı", "validUntil": "Geçerlilik Bitişi", "auditStartDate": "Denetim Başlangıç Tarihi", "auditEndDate": "Denetim Bitiş Tarihi" },
+    "states": { "to_book": "Planlanacak", "audit_booked": "Denetim planlandı", "not_started": "Başlamadı", "in_progress": "Devam Ediyor", "completed": "Tamamlandı", "rejected": "Reddedildi", "outdated": "Güncel değil" },
+    "actions": { "create": "Oluştur", "remove": "{{name}} öğesini kaldır", "retry": "Yeniden dene" },
+    "report": { "title": "Denetim Raporu", "uploadDescription": "İlk denetim raporu belgesini yükleyin (PDF önerilir)" }
+  },
+  "context": {
+    "title": "Bağlam",
+    "description": "Yapay zekâ asistanları ve uyumluluk iş akışları için yapılandırılmış şirket bilgileri.",
+    "sections": {
+      "product": { "title": "Ürün", "description": "Ürününüzün ne yaptığını, temel özelliklerini ve değer önerisini açıklayın.", "placeholder": "Ürününüzü Markdown biçiminde açıklayın..." },
+      "architecture": { "title": "Mimari", "description": "Teknik mimarinizi, altyapınızı ve temel tasarım kararlarınızı açıklayın.", "placeholder": "Mimarinizi Markdown biçiminde açıklayın..." },
+      "team": { "title": "Ekip", "description": "Ekip yapınızı, rolleri ve sorumlulukları açıklayın.", "placeholder": "Ekibinizi Markdown biçiminde açıklayın..." },
+      "processes": { "title": "Süreçler", "description": "Temel süreçlerinizi, iş akışlarınızı ve operasyonel prosedürlerinizi açıklayın.", "placeholder": "Süreçlerinizi Markdown biçiminde açıklayın..." },
+      "customers": { "title": "Müşteriler", "description": "Hedef pazarınızı, müşteri segmentlerinizi ve kullanım senaryolarını açıklayın.", "placeholder": "Müşterilerinizi Markdown biçiminde açıklayın..." }
+    },
+    "messages": { "updated": "Bağlam başarıyla güncellendi" },
+    "errors": { "update": "Bağlam güncellenemedi" },
+    "actions": { "cancel": "İptal", "save": "Kaydet", "edit": "Düzenle" },
+    "empty": "Henüz içerik yok. Eklemek için Düzenle'ye tıklayın."
+  },
+  "frameworkControlPage": {
+    "messages": { "error": "Hata" },
+    "deleteConfirmation": "Bu kontrolü silmek istediğinizden emin misiniz?",
+    "actions": { "editControl": "Kontrolü düzenle", "delete": "Sil" },
+    "fields": { "bestPractice": "En İyi Uygulama", "maturityLevel": "Olgunluk düzeyi", "notImplementedJustification": "Uygulanmama gerekçesi" },
+    "answers": { "yes": "Evet", "no": "Hayır" },
+    "maturityLevels": { "none": "0 - Yok", "initial": "1 - Başlangıç", "managed": "2 - Yönetilen", "defined": "3 - Tanımlı", "quantitatively_managed": "4 - Nicel Olarak Yönetilen", "optimizing": "5 - Optimize Eden" },
+    "errors": { "linkInternalControl": "İç kontrol bağlanamadı", "unlinkInternalControl": "İç kontrolün bağlantısı kaldırılamadı", "linkDocument": "Belge bağlanamadı", "unlinkDocument": "Belgenin bağlantısı kaldırılamadı", "linkAudit": "Denetim bağlanamadı", "unlinkAudit": "Denetimin bağlantısı kaldırılamadı", "linkObligation": "Yükümlülük bağlanamadı", "unlinkObligation": "Yükümlülüğün bağlantısı kaldırılamadı" }
+  },
+  "frameworkDetailPage": {
+    "errors": { "export": "Çerçeve dışa aktarılamadı", "loadControls": "Daha fazla kontrol yüklenemedi" },
+    "messages": { "exportStarted": "Çerçeve dışa aktarımı başarıyla başlatıldı. Dosya hazır olduğunda bir e-posta alacaksınız." },
+    "actions": { "edit": "Düzenle", "export": "Çerçeveyi Dışa Aktar", "delete": "Sil", "addControl": "Yeni kontrol ekle" },
+    "requirementCategories": "Gereksinim kategorileri"
+  },
+  "frameworksPage": {
+    "title": "Çerçeveler",
+    "description": "Uyumluluk çerçevelerinizi yönetin",
+    "empty": "Henüz çerçeve yok",
+    "messages": { "imported": "Çerçeve başarıyla içe aktarıldı" },
+    "errors": { "import": "Çerçeve içe aktarılamadı" },
+    "actions": { "import": "İçe aktar", "more": "Diğer işlemler", "edit": "Düzenle", "delete": "Sil" }
+  },
+  "frameworkControlDialog": {
+    "breadcrumb": { "controls": "Kontroller", "editControl": "Kontrolü Düzenle", "newControl": "Yeni Kontrol" },
+    "messages": { "created": "Kontrol başarıyla oluşturuldu.", "updated": "Kontrol başarıyla güncellendi." },
+    "errors": { "create": "Kontrol oluşturulamadı", "update": "Kontrol güncellenemedi" },
+    "fields": { "sectionTitle": "Bölüm başlığı", "name": "Kontrol adı", "description": "Açıklama ekle", "bestPractice": "En İyi Uygulama", "maturityLevel": "Olgunluk düzeyi", "notImplementedJustification": "Uygulanmama gerekçesi" },
+    "actions": { "create": "Kontrol oluştur", "update": "Kontrolü güncelle" }
+  },
+  "frameworkFormDialog": {
+    "breadcrumb": { "framework": "Çerçeve", "newFramework": "Yeni Çerçeve" },
+    "messages": { "created": "Çerçeve başarıyla oluşturuldu", "updated": "Çerçeve başarıyla güncellendi" },
+    "errors": { "create": "Çerçeve oluşturulamadı", "update": "Çerçeve güncellenemedi" },
+    "fields": { "title": "Çerçeve başlığı", "description": "Açıklama ekle" },
+    "actions": { "create": "Çerçeve oluştur", "update": "Çerçeveyi güncelle" }
+  },
+  "internalControlDetailPage": {
+    "deleteConfirmation": "\"{{name}}\" iç kontrolü kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "fields": { "selectState": "Durum seçin", "code": "Kod", "owner": "Sahip", "reviewer": "Gözden geçiren", "operatingFrequency": "Uygulama sıklığı", "evidenceCadence": "Kanıt sıklığı", "testingCadence": "Test sıklığı", "nextEvidenceDue": "Kanıt son tarihi", "nextTestDue": "Test son tarihi" },
+    "operatingModes": { "continuous": "Sürekli", "event": "Olay bazlı" },
+    "actions": { "back": "İç kontroller", "edit": "Düzenle", "delete": "Sil" },
+    "states": { "implemented": "Uygulandı", "in_progress": "Devam Ediyor", "not_applicable": "Uygulanabilir Değil", "not_started": "Başlamadı", "unknown": "Bilinmiyor", "not_implemented": "Uygulanmadı" },
+    "implementationStatuses": { "not_implemented": "Uygulanmadı", "in_progress": "Devam ediyor", "implemented": "Uygulandı", "operating": "İşler durumda" },
+    "tabs": { "evidences": "Kanıtlar", "tasks": "Görevler", "controls": "Kontroller", "risks": "Riskler", "documents": "Belgeler", "thirdParties": "Üçüncü Taraflar" }
+  },
+  "internalControlsPage": {
+    "title": "İç kontroller",
+    "description": "İç kontroller, bir sahibi olan, belirli aralıklarla çalışan, kanıt üreten ve birçok çerçeve gereksinimini aynı anda karşılayan önlemlerdir.",
+    "messages": { "imported": "İç kontroller başarıyla içe aktarıldı.", "error": "Hata", "success": "Başarılı", "deleted": "İç kontrol başarıyla silindi" },
+    "errors": { "import": "İç kontroller içe aktarılamadı", "delete": "İç kontrol silinemedi" },
+    "deleteConfirmation": "\"{{name}}\" iç kontrolü kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "actions": { "import": "İçe aktar", "newInternalControl": "Yeni iç kontrol", "loading": "Yükleniyor...", "loadMore": "Daha fazla yükle", "edit": "Düzenle", "delete": "Sil" },
+    "filters": { "searchPlaceholder": "İç kontrol ara...", "allStatuses": "Tüm durumlar", "allCategories": "Tüm kategoriler" },
+    "statuses": { "not_implemented": "Uygulanmadı", "in_progress": "Devam ediyor", "implemented": "Uygulandı", "operating": "İşler durumda" },
+    "columns": { "internalControl": "İç kontrol", "code": "Kod", "category": "Kategori", "status": "Durum" },
+    "empty": { "title": "Henüz iç kontrol yok", "description": "Başlamak için ilk iç kontrolünüzü oluşturun." }
+  },
+  "linkedThirdPartiesCard": {
+    "columns": { "name": "Ad", "category": "Kategori" },
+    "empty": "Bağlantılı üçüncü taraf yok",
+    "actions": { "link": "Üçüncü taraf bağla", "unlink": "Bağlantıyı kaldır" }
+  },
+  "linkedThirdPartiesDialog": {
+    "title": "Üçüncü tarafları bağla",
+    "searchPlaceholder": "Üçüncü taraf ara...",
+    "actions": { "link": "Bağla", "unlink": "Bağlantıyı kaldır" }
+  },
+  "createEvidenceDialog": {
+    "breadcrumb": { "internalControlDetail": "İç Kontrol Ayrıntıları", "createEvidence": "Kanıt Oluştur" },
+    "tabs": { "upload": "Yükle", "link": "Bağlantı" },
+    "messages": { "uploaded": "Kanıt başarıyla yüklendi", "created": "Kanıt başarıyla oluşturuldu" },
+    "errors": { "create": "Kanıt oluşturulamadı" },
+    "uploadDescription": "50 MB'a kadar belgeler, elektronik tablolar, sunular, görseller ve metin dosyaları",
+    "fields": { "name": "Ad", "namePlaceholder": "Kanıt adı", "url": "URL", "urlPlaceholder": "Kanıt URL'si", "urlHelp": "Bu işlem, içinde URL bulunan bir .uri dosyası oluşturur" },
+    "actions": { "create": "Oluştur" }
+  },
+  "evidenceDownloadDialog": {
+    "breadcrumb": { "evidences": "Kanıtlar", "download": "İndir" },
+    "generating": "İndirme bağlantısı oluşturuluyor..."
+  },
+  "evidencePreviewDialog": {
+    "breadcrumb": { "evidences": "Kanıtlar" },
+    "messages": { "error": "Hata" },
+    "errors": { "extractUrl": "URI dosyasından URL çıkarılamadı" },
+    "csv": {
+      "column": "Sütun",
+      "empty": "Bu CSV dosyası boş.",
+      "error": "CSV önizlemesi yüklenemedi.",
+      "retry": "Yeniden dene",
+      "truncated": "İlk 100 veri satırı gösteriliyor."
+    },
+    "text": {
+      "empty": "Bu metin dosyası boş.",
+      "error": "Metin önizlemesi yüklenemedi.",
+      "retry": "Yeniden dene",
+      "truncated": "İlk 512 KB gösteriliyor."
+    },
+    "previewUnavailable": "Bu dosya türü için önizleme kullanılamıyor: {{mimeType}}",
+    "actions": { "download": "Dosyayı İndir" }
+  },
+  "internalControlFormDialog": {
+    "breadcrumb": { "internalControls": "İç Kontroller", "editInternalControl": "İç Kontrolü Düzenle", "newInternalControl": "Yeni İç Kontrol" },
+    "messages": { "created": "İç kontrol başarıyla oluşturuldu." },
+    "errors": { "create": "İç kontrol oluşturulamadı" },
+    "validation": { "nameRequired": "Ad gereklidir", "categoryRequired": "Kategori gereklidir", "reviewerDistinct": "Gözden geçiren, sahipten farklı bir kişi olmalıdır", "operatingIntervalRequired": "Kontrolün ne sıklıkta çalıştığını girin" },
+    "fields": { "name": "Ad", "namePlaceholder": "Kontrol başlığı", "description": "Açıklama", "descriptionPlaceholder": "Açıklama ekle", "category": "Kategori", "categoryPlaceholder": "Bir kategori seçin veya oluşturun", "createCategory": "\"{{name}}\" oluştur", "state": "Durum", "statePlaceholder": "Durum seçin", "code": "Kod", "codePlaceholder": "IC-ACCESS-01", "notSet": "Belirlenmedi", "controlType": "Tür", "nature": "Nitelik", "operatingFrequency": "Uygulama sıklığı", "operatingEvent": "Olay", "operatingEventPlaceholder": "biri işten ayrıldığında", "evidenceCadence": "Kanıt sıklığı", "testingCadence": "Test sıklığı", "implementationStatus": "Durum", "owner": "Sahip", "reviewer": "Gözden geçiren" },
+    "properties": "Özellikler",
+    "states": { "implemented": "Uygulandı", "in_progress": "Devam Ediyor", "not_applicable": "Uygulanabilir Değil", "not_started": "Başlamadı", "unknown": "Bilinmiyor", "not_implemented": "Uygulanmadı" },
+    "controlTypes": { "preventive": "Önleyici", "detective": "Tespit edici", "corrective": "Düzeltici" },
+    "natures": { "manual": "Manuel" },
+    "operatingModes": { "continuous": "Sürekli", "event": "Bir olay gerçekleştiğinde", "periodic": "Her" },
+    "implementationStatuses": { "not_implemented": "Uygulanmadı", "in_progress": "Devam ediyor", "implemented": "Uygulandı", "operating": "İşler durumda" },
+    "actions": { "create": "İç kontrol oluştur", "update": "İç kontrolü güncelle", "addDuration": "Süre ekle", "clearDuration": "Süreyi temizle" }
+  },
+  "internalControlEvidencesTab": {
+    "pageTitle": "{{name}} - Kanıtlar",
+    "columns": { "name": "Ad", "description": "Açıklama", "fileType": "Dosya türü", "fileSize": "Dosya boyutu", "createdAt": "Oluşturulma tarihi" },
+    "messages": { "deleted": "\"{{name}}\" kanıtı başarıyla silindi" },
+    "errors": { "delete": "Kanıt silinemedi" },
+    "deleteConfirmation": "\"{{name}}\" kanıtı kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "linkEvidence": "Kanıt bağla",
+    "actions": { "add": "Kanıt ekle", "download": "İndir", "delete": "Sil" }
+  },
+  "internalControlTasksTab": {
+    "empty": "Görev yok",
+    "columns": { "name": "Ad", "state": "Durum" },
+    "actions": { "newTask": "Yeni görev", "link": "Görev bağla", "unlink": "Bağlantıyı kaldır", "retry": "Yeniden dene", "showMore": "{{count}} tane daha göster" },
+    "dialog": { "title": "Görevleri bağla", "searchPlaceholder": "Görev ara", "empty": "Görev yok", "actions": { "close": "Kapat", "link": "Bağla", "unlink": "Bağlantıyı kaldır" } }
+  },
+  "obligationDetailsPage": {
+    "title": "Yükümlülük",
+    "messages": { "success": "Başarılı", "error": "Hata", "updated": "Yükümlülük başarıyla güncellendi" },
+    "errors": { "update": "Yükümlülük güncellenemedi" },
+    "validation": { "ownerRequired": "Sahip gereklidir" },
+    "fields": { "area": "Alan", "source": "Kaynak", "status": "Durum", "owner": "Sahip", "regulator": "Düzenleyici kurum", "type": "Tür", "lastReviewDate": "Son Gözden Geçirme Tarihi", "dueDate": "Son Tarih", "requirement": "Gereksinim", "actionsToBeImplemented": "Uygulanacak Faaliyetler" },
+    "placeholders": { "area": "Alan girin", "source": "Kaynak girin", "status": "Durum seçin", "regulator": "Düzenleyici kurum girin", "type": "Tür seçin", "requirement": "Gereksinim girin", "actionsToBeImplemented": "Uygulanacak faaliyetleri girin" },
+    "statuses": { "non_compliant": "Uyumsuz", "partially_compliant": "Kısmen uyumlu", "compliant": "Uyumlu" },
+    "types": { "legal": "Yasal", "contractual": "Sözleşmesel" },
+    "actions": { "delete": "Sil", "saving": "Kaydediliyor...", "save": "Değişiklikleri Kaydet" }
+  },
+  "obligationsPage": {
+    "title": "Yükümlülükler",
+    "description": "Kuruluşunuzun yükümlülüklerini yönetin.",
+    "actions": { "document": "Belge", "publish": "Yayınla", "add": "Yükümlülük ekle", "loadMore": "Daha fazla yükle", "delete": "Sil" },
+    "empty": { "title": "Henüz yükümlülük yok", "description": "Başlamak için ilk yükümlülüğünüzü oluşturun." },
+    "columns": { "area": "Alan", "source": "Kaynak", "status": "Durum", "owner": "Sahip", "dueDate": "Son Tarih", "actions": "İşlemler" },
+    "statuses": { "non_compliant": "Uyumsuz", "partially_compliant": "Kısmen uyumlu", "compliant": "Uyumlu" },
+    "deleteConfirmation": "Bu yükümlülük kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "noDueDate": "Son tarih yok"
+  },
+  "createObligationDialog": {
+    "breadcrumb": { "obligations": "Yükümlülükler", "create": "Yükümlülük Oluştur" },
+    "messages": { "success": "Başarılı", "error": "Hata", "created": "Yükümlülük başarıyla oluşturuldu" },
+    "errors": { "create": "Yükümlülük oluşturulamadı" },
+    "validation": { "ownerRequired": "Sahip gereklidir" },
+    "fields": { "area": "Alan", "source": "Kaynak", "status": "Durum", "owner": "Sahip", "regulator": "Düzenleyici kurum", "type": "Tür", "lastReviewDate": "Son Gözden Geçirme Tarihi", "dueDate": "Son Tarih", "requirement": "Gereksinim", "actionsToBeImplemented": "Uygulanacak Faaliyetler" },
+    "placeholders": { "area": "Alan girin", "source": "Kaynak girin", "status": "Durum seçin", "regulator": "Düzenleyici kurum girin", "type": "Tür seçin", "requirement": "Gereksinim ayrıntılarını girin...", "actionsToBeImplemented": "Uygulanacak faaliyetleri girin..." },
+    "statuses": { "non_compliant": "Uyumsuz", "partially_compliant": "Kısmen uyumlu", "compliant": "Uyumlu" },
+    "types": { "legal": "Yasal", "contractual": "Sözleşmesel" },
+    "actions": { "creating": "Oluşturuluyor...", "create": "Yükümlülük Oluştur" }
+  },
+  "publishObligationListDialog": {
+    "title": "Yükümlülük Listesini Yayınla",
+    "errors": {
+      "publish": "Yükümlülük listesi yayınlanamadı"
+    },
+    "messages": {
+      "published": "Yükümlülük listesi başarıyla yayınlandı."
+    }
+  },
+  "processingActivitiesPage": {
+    "title": "İşleme Faaliyetleri",
+    "description": "GDPR kapsamındaki işleme faaliyetlerinizi yönetin",
+    "actions": { "add": "İşleme faaliyeti ekle", "document": "Belge", "publish": "Yayınla", "loading": "Yükleniyor...", "loadMore": "Daha fazla yükle", "delete": "Sil" },
+    "columns": { "name": "Ad", "purpose": "Amaç", "dataSubject": "İlgili Kişi", "lawfulBasis": "Hukuki Dayanak", "location": "Konum", "internationalTransfers": "Yurt Dışına Aktarımlar", "actions": "İşlemler" },
+    "empty": { "title": "Henüz işleme faaliyeti yok", "description": "GDPR uyumluluğuna başlamak için ilk işleme faaliyetinizi oluşturun." },
+    "deleteConfirmation": "{{name}} işleme faaliyeti kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "answers": { "yes": "Evet", "no": "Hayır" }
+  },
+  "dataProtectionImpactAssessmentsPage": {
+    "description": "İşleme faaliyetlerinizdeki veri koruma etki değerlendirmelerini inceleyin",
+    "actions": { "document": "Belge", "publish": "Yayınla", "loading": "Yükleniyor...", "loadMore": "Daha fazla yükle" },
+    "columns": {
+      "processingActivity": "İşleme Faaliyeti",
+      "description": "Açıklama",
+      "potentialRisk": "Potansiyel Risk",
+      "residualRisk": "Artık Risk"
+    },
+    "empty": {
+      "title": "Henüz Veri Koruma Etki Değerlendirmesi yok",
+      "description": "DPIA'lar, ilgili işleme faaliyetlerinin içinden oluşturulur."
+    }
+  },
+  "transferImpactAssessmentsPage": {
+    "description": "İşleme faaliyetlerinizdeki aktarım etki değerlendirmelerini inceleyin",
+    "actions": { "document": "Belge", "publish": "Yayınla", "loading": "Yükleniyor...", "loadMore": "Daha fazla yükle" },
+    "columns": {
+      "processingActivity": "İşleme Faaliyeti",
+      "dataSubjects": "İlgili Kişiler",
+      "transfer": "Aktarım",
+      "localLawRisk": "Yerel Mevzuat Riski"
+    },
+    "empty": {
+      "title": "Henüz Aktarım Etki Değerlendirmesi yok",
+      "description": "TIA'lar, ilgili işleme faaliyetlerinin içinden oluşturulur."
+    }
+  },
+  "processingActivityDetailsPage": {
+    "tabs": { "overview": "Genel Bakış", "dpia": "Veri Koruma Etki Değerlendirmesi", "tia": "Aktarım Etki Değerlendirmesi" },
+    "messages": { "success": "Başarılı", "error": "Hata", "activityUpdated": "İşleme faaliyeti başarıyla güncellendi", "dpiaUpdated": "DPIA başarıyla güncellendi", "dpiaCreated": "DPIA başarıyla oluşturuldu", "tiaUpdated": "TIA başarıyla güncellendi", "tiaCreated": "TIA başarıyla oluşturuldu" },
+    "errors": { "updateActivity": "İşleme faaliyeti güncellenemedi", "saveDpia": "DPIA kaydedilemedi", "saveTia": "TIA kaydedilemedi" },
+    "validation": { "nameRequired": "Ad gereklidir" },
+    "fields": { "name": "Ad", "role": "Rol", "purpose": "Amaç", "dataSubjectCategory": "İlgili Kişi Kategorisi", "personalDataCategory": "Kişisel Veri Kategorisi", "specialOrCriminalData": "Özel Nitelikli veya Ceza Mahkûmiyeti Verileri", "consentEvidenceLink": "Rıza Kanıtı Bağlantısı", "lawfulBasis": "Hukuki Dayanak", "lastReviewDate": "Son Gözden Geçirme Tarihi", "nextReviewDate": "Sonraki Gözden Geçirme Tarihi", "dataProtectionOfficer": "Veri Koruma Görevlisi", "recipients": "Alıcılar", "location": "Konum", "internationalTransfers": "Yurt Dışına Aktarımlar", "internationalTransfersDescription": "Veriler yurt dışına aktarılıyor", "transferSafeguards": "Aktarım Güvenceleri", "retentionPeriod": "Saklama Süresi", "securityMeasures": "Güvenlik Önlemleri", "dpiaNeeded": "Veri Koruma Etki Değerlendirmesi", "tiaNeeded": "Aktarım Etki Değerlendirmesi", "thirdParties": "Üçüncü taraflar", "dpiaDescription": "Açıklama", "necessityAndProportionality": "Gereklilik ve Ölçülülük", "potentialRisk": "Potansiyel Risk", "mitigations": "Azaltma Önlemleri", "residualRisk": "Artık Risk", "dataSubjects": "İlgili Kişiler", "legalMechanism": "Hukuki Mekanizma", "transfer": "Aktarım", "localLawRisk": "Yerel Mevzuat Riski", "supplementaryMeasures": "Ek Önlemler" },
+    "placeholders": { "role": "Rol seçin", "purpose": "İşleme amacını açıklayın", "dataSubjectCategory": "ör. çalışanlar, müşteriler, potansiyel müşteriler", "personalDataCategory": "ör. iletişim bilgileri, finansal veriler", "specialOrCriminalData": "Özel nitelikli veya ceza mahkûmiyeti verisi durumunu seçin", "consentEvidenceLink": "Varsa rıza kanıtının bağlantısı", "lawfulBasis": "İşlemenin hukuki dayanağını seçin", "recipients": "Verileri kimlerin aldığı", "location": "Verilerin nerede işlendiği", "transferSafeguards": "Aktarım güvencelerini seçin", "retentionPeriod": "Verilerin ne kadar süre saklandığı", "securityMeasures": "Teknik ve idari önlemler", "dpiaNeeded": "DPIA gerekli mi?", "tiaNeeded": "TIA gerekli mi?", "dpiaDescription": "İşleme faaliyetini ve amacını açıklayın", "necessityAndProportionality": "İşlemenin neden gerekli ve ölçülü olduğunu açıklayın", "potentialRisk": "İlgili kişilere yönelik potansiyel riskleri açıklayın", "mitigations": "Belirlenen riskleri azaltmaya yönelik önlemleri açıklayın", "residualRisk": "Artık risk düzeyini seçin", "dataSubjects": "Aktarımın kapsadığı ilgili kişileri açıklayın", "legalMechanism": "Aktarımın hukuki mekanizmasını açıklayın (ör. SCC, BCR, yeterlilik kararı)", "transfer": "Veri aktarımının niteliğini ve ayrıntılarını açıklayın", "localLawRisk": "Hedef ülkenin yerel mevzuatıyla ilgili riskleri değerlendirin", "supplementaryMeasures": "Yeterli korumayı sağlamak için alınan ek önlemleri açıklayın" },
+    "residualRisk": { "low": "Düşük", "medium": "Orta", "high": "Yüksek" },
+    "actions": { "delete": "Sil", "saving": "Kaydediliyor...", "save": "Değişiklikleri Kaydet", "cancel": "İptal", "createDpia": "DPIA oluştur", "updateDpia": "DPIA'yı güncelle", "deleteDpia": "DPIA'yı sil", "createTia": "TIA oluştur", "updateTia": "TIA'yı güncelle", "deleteTia": "TIA'yı sil" }
+  },
+  "createProcessingActivityDialog": {
+    "breadcrumb": { "activities": "İşleme Faaliyetleri", "create": "İşleme Faaliyeti Oluştur" },
+    "messages": { "success": "Başarılı", "error": "Hata", "created": "İşleme faaliyeti başarıyla oluşturuldu" },
+    "errors": { "create": "İşleme faaliyeti oluşturulamadı" },
+    "validation": { "nameRequired": "Ad gereklidir" },
+    "placeholders": { "name": "İşleme faaliyeti adı" },
+    "actions": { "creating": "Oluşturuluyor...", "create": "İşleme Faaliyeti Oluştur" }
+  },
+  "publishDpiaListDialog": {
+    "title": "Veri Koruma Etki Değerlendirmelerini Yayınla",
+    "errors": {
+      "publish": "Veri Koruma Etki Değerlendirmeleri yayınlanamadı"
+    },
+    "messages": {
+      "published": "Veri Koruma Etki Değerlendirmeleri başarıyla yayınlandı."
+    }
+  },
+  "publishProcessingActivityListDialog": {
+    "title": "İşleme Faaliyetlerini Yayınla",
+    "errors": {
+      "publish": "İşleme faaliyetleri yayınlanamadı"
+    },
+    "messages": {
+      "published": "İşleme faaliyetleri başarıyla yayınlandı."
+    }
+  },
+  "publishTiaListDialog": {
+    "title": "Aktarım Etki Değerlendirmelerini Yayınla",
+    "errors": {
+      "publish": "Aktarım Etki Değerlendirmeleri yayınlanamadı"
+    },
+    "messages": {
+      "published": "Aktarım Etki Değerlendirmeleri başarıyla yayınlandı."
+    }
+  },
+  "rightsRequestDetailsPage": {
+    "messages": { "success": "Başarılı", "error": "Hata", "updated": "Hak talebi başarıyla güncellendi" },
+    "errors": { "update": "Hak talebi güncellenemedi" },
+    "types": { "access": "Erişim", "deletion": "Silme", "rectification": "Düzeltme", "portability": "Taşınabilirlik", "objection": "İtiraz", "complaint": "Şikâyet" },
+    "states": { "todo": "Yapılacak", "in_progress": "Devam Ediyor", "done": "Tamamlandı", "rejected": "Reddedildi" },
+    "fields": { "requestType": "Talep Türü", "state": "Durum", "dataSubject": "İlgili Kişi", "contact": "İletişim", "details": "Ayrıntılar", "deadline": "Son tarih", "actionTaken": "Yapılan İşlem" },
+    "placeholders": { "details": "Talep ayrıntılarını girin", "actionTaken": "Yapılan işlemi girin" },
+    "actions": { "delete": "Sil", "saving": "Kaydediliyor...", "save": "Değişiklikleri Kaydet" }
+  },
+  "rightsRequestsPage": {
+    "title": "Hak Talepleri",
+    "description": "İlgili kişilerin hak taleplerini yönetin.",
+    "actions": { "add": "Hak talebi ekle", "loading": "Yükleniyor...", "loadMore": "Daha fazla yükle", "delete": "Sil" },
+    "columns": { "type": "Tür", "state": "Durum", "dataSubject": "İlgili Kişi", "contact": "İletişim", "deadline": "Son tarih", "actions": "İşlemler" },
+    "types": { "access": "Erişim", "deletion": "Silme", "rectification": "Düzeltme", "portability": "Taşınabilirlik", "objection": "İtiraz", "complaint": "Şikâyet" },
+    "states": { "todo": "Yapılacak", "in_progress": "Devam Ediyor", "done": "Tamamlandı", "rejected": "Reddedildi" },
+    "empty": { "title": "Henüz hak talebi yok", "description": "Başlamak için ilk hak talebinizi oluşturun." },
+    "deleteConfirmation": "Hak talebi kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "noDeadline": "Son tarih yok"
+  },
+  "createRightsRequestDialog": {
+    "breadcrumb": { "requests": "Hak Talepleri", "create": "Talep Oluştur" },
+    "messages": { "success": "Başarılı", "error": "Hata", "created": "Hak talebi başarıyla oluşturuldu" },
+    "errors": { "create": "Hak talebi oluşturulamadı" },
+    "placeholders": { "dataSubject": "İlgili kişinin adını girin", "contact": "İletişim bilgilerini girin" },
+    "actions": { "creating": "Oluşturuluyor...", "create": "Talep Oluştur" }
+  },
+  "riskDetailLayout": {
+    "deleteConfirmation": "{{referenceId}} \"{{name}}\" riski kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "deleteConfirmationWithHistory_one": "{{referenceId}} \"{{name}}\" riski kalıcı olarak silinecek. Bu risk hâlâ {{count}} analizin geçmişinde yer alıyor. Riski silerseniz bu geçmiş de kaldırılır.",
+    "deleteConfirmationWithHistory_other": "{{referenceId}} \"{{name}}\" riski kalıcı olarak silinecek. Bu risk hâlâ {{count}} analizin geçmişinde yer alıyor. Riski silerseniz bu geçmiş de kaldırılır.",
+    "actions": { "edit": "Düzenle", "delete": "Sil" },
+    "tabs": { "overview": "Genel Bakış", "internalControls": "İç Kontroller", "documents": "Belgeler", "controls": "Kontroller", "obligations": "Yükümlülükler", "scenarios": "Senaryolar", "mitigations": "Azaltma önlemleri" }
+  },
+  "risksPage": {
+    "description": "Riskler, kuruluşunuza yönelik potansiyel tehditlerdir. Riskleri belirleyip değerlendirerek ve azaltma önlemleri uygulayarak yönetin.",
+    "actions": { "document": "Belge", "publish": "Yayınla", "newRisk": "Yeni Risk" },
+    "columns": { "referenceId": "Referans no", "name": "Risk adı", "category": "Kategori", "treatment": "Risk işleme", "initialRisk": "Başlangıç Riski", "residualRisk": "Artık Risk", "owner": "Sahip" }
+  },
+  "riskOverviewPage": {
+    "emptyScores": "Puanlar, risk analizindeki bir azaltma önleminde belirlenir.",
+    "fields": { "owner": "Sahip", "treatment": "Risk işleme", "initialRiskScore": "Başlangıç risk puanı", "residualRiskScore": "Artık risk puanı", "note": "Not" },
+    "treatments": { "mitigated": "Azaltma", "accepted": "Kabul", "transferred": "Aktarma", "avoided": "Kaçınma", "unknown": "Bilinmiyor" }
+  },
+  "formRiskDialog": {
+    "breadcrumb": { "risks": "Riskler", "edit": "Riski Düzenle", "new": "Yeni Risk" },
+    "messages": { "success": "Başarılı", "error": "Hata", "updated": "Risk başarıyla güncellendi.", "created": "Risk başarıyla oluşturuldu." },
+    "errors": { "update": "Risk güncellenemedi", "create": "Risk oluşturulamadı" },
+    "fields": { "name": "Risk adı", "description": "Açıklama", "initialRisk": "Başlangıç Riski", "residualRisk": "Artık Risk", "owner": "Sahip", "treatment": "Risk işleme stratejisi", "note": "Not", "impact": "Etki", "likelihood": "Olasılık", "category": "Risk kategorisi" },
+    "properties": "Özellikler",
+    "placeholders": { "name": "Hizmet Kesintisi", "description": "Açıklamanızı buraya yazın", "treatment": "Bir risk işleme stratejisi seçin", "note": "Bu riskle ilgili ek notlarınızı ekleyin", "impact": "Etki düzeyini seçin", "likelihood": "Olasılık düzeyini seçin", "category": "Bir kategori seçin", "template": "Şablon seçin" },
+    "treatments": { "avoided": "Kaçınma", "mitigated": "Azaltma", "transferred": "Aktarma", "accepted": "Kabul" },
+    "scoreOption": "{{value}} - {{label}}",
+    "impacts": { "1": "İhmal edilebilir", "2": "Düşük", "3": "Orta", "4": "Önemli", "5": "Felaket" },
+    "likelihoods": { "1": "Olasılık dışı", "2": "Uzak ihtimal", "3": "Ara sıra", "4": "Muhtemel", "5": "Sık" },
+    "actions": { "create": "Risk oluştur", "update": "Riski güncelle" }
+  },
+  "linkScenarioDialog": {
+    "title": "Senaryoları bağla",
+    "searchPlaceholder": "Senaryo ara...",
+    "noDescription": "Açıklama yok",
+    "actions": { "close": "Kapat", "link": "Bağla", "unlink": "Bağlantıyı kaldır" }
+  },
+  "publishRiskListDialog": {
+    "title": "Riskleri Yayınla",
+    "errors": {
+      "publish": "Riskler yayınlanamadı"
+    },
+    "messages": {
+      "published": "Riskler başarıyla yayınlandı."
+    }
+  },
+  "publishRiskAnalysisDialog": {
+    "title": "Risk Analizini Yayınla",
+    "description": "Yayınlamadan önce onay istemek için onaylayanları seçin veya onaylayan olmadan doğrudan yayınlayın.",
+    "messages": { "published": "Risk analizi başarıyla yayınlandı." },
+    "errors": { "publish": "Risk analizi yayınlanamadı" }
+  },
+  "riskRow": {
+    "messages": { "error": "Hata" },
+    "errors": { "delete": "Risk silinemedi" },
+    "deleteConfirmation": "{{referenceId}} \"{{name}}\" riski kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "deleteConfirmationWithHistory_one": "{{referenceId}} \"{{name}}\" riski kalıcı olarak silinecek. Bu risk hâlâ {{count}} analizin geçmişinde yer alıyor. Riski silerseniz bu geçmiş de kaldırılır.",
+    "deleteConfirmationWithHistory_other": "{{referenceId}} \"{{name}}\" riski kalıcı olarak silinecek. Bu risk hâlâ {{count}} analizin geçmişinde yer alıyor. Riski silerseniz bu geçmiş de kaldırılır.",
+    "treatments": { "mitigated": "Azaltma", "accepted": "Kabul", "transferred": "Aktarma", "avoided": "Kaçınma", "unknown": "Bilinmiyor" },
+    "unassigned": "Atanmamış",
+    "actions": { "edit": "Düzenle", "delete": "Sil" }
+  },
+  "riskControlsPage": {
+    "columns": { "reference": "Referans", "name": "Ad" },
+    "empty": "Bağlantılı kontrol yok"
+  },
+  "riskAnalysisDetailPage": {
+    "title": "Risk Analizi",
+    "messages": { "error": "Hata" },
+    "errors": { "delete": "Risk analizi silinemedi", "update": "Risk analizi güncellenemedi", "content": "Bu açıklama görüntülenemedi" },
+    "deleteConfirmation": "Bu risk analizi ve içindeki tüm diyagramlar, düğümler, süreçler ve tehditler kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "actions": { "fork": "Çoğalt", "edit": "Düzenle", "delete": "Sil", "showMore": "Daha fazla göster", "publish": "Yayınla", "document": "Belge" },
+    "details": "Ayrıntılar",
+    "noDescription": "Açıklama yok",
+    "fields": { "period": "Dönem", "matrixSize": "Matris boyutu", "createdAt": "Oluşturulma tarihi", "description": "Açıklama" },
+    "diagrams": "Diyagramlar",
+    "mitigations": "Riskler ve Azaltma Önlemleri",
+    "emptyDiagrams": "Henüz diyagram yok. Düğümleri, süreçleri ve tehditleri tanımlamaya başlamak için bir diyagram oluşturun.",
+    "tabs": { "diagrams": "Diyagramlar", "mitigations": "Riskler ve Azaltma Önlemleri" }
+  },
+  "riskAnalysesPage": {
+    "title": "Risk Analizleri",
+    "description": "Risk analizlerini diyagramlar, düğümler, süreçler, tehditler ve senaryolarla yönetin.",
+    "columns": { "name": "Ad", "description": "Açıklama", "period": "Dönem", "matrixSize": "Matris", "created": "Oluşturulma tarihi" },
+    "empty": "Henüz risk analizi yok.",
+    "actions": { "fork": "Çoğalt" }
+  },
+  "riskAnalysisBoundaryActions": {
+    "breadcrumb": { "boundaries": "Sınırlar" },
+    "deleteConfirmation": "Bu sınır silinsin mi? İçindeki düğümler ve iç içe sınırlar en üst düzeye taşınacak.",
+    "fields": { "name": "Ad", "parentBoundary": "Kapsayan sınır" },
+    "validation": { "nameRequired": "Bu alan gereklidir" },
+    "noneTopLevel": "Yok (en üst düzey)",
+    "actions": { "edit": "Düzenle", "delete": "Sil", "save": "Kaydet" }
+  },
+  "createRiskAnalysisBoundaryDialog": {
+    "breadcrumb": { "boundaries": "Sınırlar", "addBoundary": "Sınır Ekle" },
+    "fields": { "name": "Ad", "parentBoundary": "Kapsayan sınır" },
+    "validation": { "nameRequired": "Bu alan gereklidir" },
+    "noneTopLevel": "Yok (en üst düzey)",
+    "actions": { "add": "Ekle" }
+  },
+  "createRiskAnalysisNodeDialog": {
+    "breadcrumb": { "nodes": "Düğümler", "addNode": "Düğüm Ekle" },
+    "fields": { "type": "Tür", "name": "Ad", "boundary": "Sınır" },
+    "types": { "entity": "Aktör", "asset": "Varlık", "data": "Veri" },
+    "validation": { "nameRequired": "Bu alan gereklidir" },
+    "none": "Yok",
+    "actions": { "add": "Ekle" }
+  },
+  "createRiskAnalysisProcessDialog": {
+    "breadcrumb": { "processes": "Süreçler", "addProcess": "Süreç Ekle" },
+    "fields": { "source": "Kaynak", "target": "Hedef", "name": "Ad" },
+    "validation": { "required": "Bu alan gereklidir" },
+    "placeholders": { "sourceNode": "Kaynak düğümü seçin", "targetNode": "Hedef düğümü seçin", "name": "ör. Kullanıcı → API" },
+    "actions": { "add": "Ekle" }
+  },
+  "scoreLevels": {
+    "field": "Düzeyler",
+    "minimum": "Minimum",
+    "minScore": "{{level}} için minimum puan",
+    "validation": {
+      "atLeastTwo": "En az iki düzey ekleyin",
+      "startAtOne": "Eklenen ilk düzey 1'den başlamalıdır",
+      "increasing": "Her düzey bir öncekinden daha yüksek bir puandan başlamalıdır",
+      "withinMatrix": "Her minimum puan, 1 ile matrisin en yüksek değeri arasında olmalıdır"
+    }
+  },
+  "createRiskAnalysisDialog": {
+    "title": "Yeni Risk Analizi",
+    "breadcrumb": { "riskAnalyses": "Risk Analizleri" },
+    "fields": { "name": "Ad", "description": "Açıklama", "matrixSize": "Matris boyutu", "periodStart": "Dönem başlangıcı", "periodEnd": "Dönem bitişi" },
+    "matrixSizes": { "3x3": "3×3", "4x4": "4×4", "5x5": "5×5" },
+    "validation": {
+      "nameRequired": "Bu alan gereklidir",
+      "periodEndBeforeStart": "Dönem bitişi, dönem başlangıcıyla aynı gün veya daha sonra olmalıdır",
+      "matrixSizeRequired": "Matris boyutu gereklidir"
+    },
+    "placeholders": { "name": "ör. Platform Tehdit Modeli 2026", "description": "Bu değerlendirmenin kapsamını ve amacını açıklayın..." },
+    "actions": { "create": "Oluştur" }
+  },
+  "forkRiskAnalysisDialog": {
+    "title": "Risk Analizini Çoğalt",
+    "breadcrumb": { "riskAnalyses": "Risk Analizleri" },
+    "fields": { "name": "Ad", "description": "Açıklama", "matrixSize": "Matris boyutu", "periodStart": "Dönem başlangıcı", "periodEnd": "Dönem bitişi" },
+    "validation": {
+      "nameRequired": "Bu alan gereklidir",
+      "periodEndBeforeStart": "Dönem bitişi, dönem başlangıcıyla aynı gün veya daha sonra olmalıdır"
+    },
+    "placeholders": { "name": "ör. Platform Tehdit Modeli 2026", "description": "Bu değerlendirmenin kapsamını ve amacını açıklayın..." },
+    "actions": { "fork": "Çoğalt" }
+  },
+  "updateRiskAnalysisDialog": {
+    "title": "Risk Analizini Düzenle",
+    "breadcrumb": { "riskAnalyses": "Risk Analizleri" },
+    "fields": { "name": "Ad", "description": "Açıklama", "matrixSize": "Matris boyutu", "periodStart": "Dönem başlangıcı", "periodEnd": "Dönem bitişi" },
+    "matrixSizes": { "3x3": "3×3", "4x4": "4×4", "5x5": "5×5" },
+    "validation": {
+      "nameRequired": "Bu alan gereklidir",
+      "periodEndBeforeStart": "Dönem bitişi, dönem başlangıcıyla aynı gün veya daha sonra olmalıdır"
+    },
+    "placeholders": { "name": "ör. Platform Tehdit Modeli 2026", "description": "Bu değerlendirmenin kapsamını ve amacını açıklayın..." },
+    "actions": { "save": "Kaydet" }
+  },
+  "createScenarioInDiagramDialog": {
+    "breadcrumb": { "scenarios": "Senaryolar", "addScenario": "Senaryo Ekle" },
+    "fields": { "name": "Ad", "description": "Açıklama", "threats": "Tehditler", "risks": "Riskler" },
+    "validation": { "nameRequired": "Bu alan gereklidir" },
+    "placeholders": { "name": "ör. Ele geçirilmiş API üzerinden veri ihlali", "threatToLink": "Bağlanacak bir tehdit seçin...", "riskToLink": "Bağlanacak bir risk seçin..." },
+    "noMoreRisks": "Kullanılabilir başka risk yok.",
+    "loadingRisks": "Riskler yükleniyor...",
+    "actions": { "add": "Ekle" }
+  },
+  "createRiskAnalysisDiagramDialog": {
+    "breadcrumb": { "diagrams": "Diyagramlar", "newDiagram": "Yeni Diyagram" },
+    "fields": { "name": "Ad" },
+    "validation": { "nameRequired": "Bu alan gereklidir" },
+    "placeholders": { "name": "ör. API katmanı" },
+    "actions": { "addDiagram": "Diyagram Ekle", "create": "Oluştur" }
+  },
+  "createRiskAnalysisThreatDialog": {
+    "breadcrumb": { "threats": "Tehditler", "addThreat": "Tehdit Ekle" },
+    "fields": { "process": "Süreç", "name": "Ad", "category": "Kategori" },
+    "validation": { "required": "Bu alan gereklidir" },
+    "placeholders": { "process": "Süreç seçin", "name": "ör. SQL enjeksiyonu", "category": "ör. Gizlilik" },
+    "actions": { "add": "Ekle" }
+  },
+  "createMitigationDialog": {
+    "breadcrumb": { "mitigations": "Riskler ve Azaltma Önlemleri", "new": "Yeni Azaltma Önlemi" },
+    "fields": {
+      "risk": "Risk",
+      "treatment": "Risk işleme",
+      "owner": "Sahip",
+      "inherentRisk": "Doğal risk",
+      "residualRisk": "Artık risk",
+      "inherentLikelihood": "Doğal risk olasılığı",
+      "inherentImpact": "Doğal risk etkisi",
+      "residualLikelihood": "Artık risk olasılığı",
+      "residualImpact": "Artık risk etkisi"
+    },
+    "placeholders": { "treatment": "Bir risk işleme seçeneği seçin", "risk": "Bir risk seçin" },
+    "validation": { "riskRequired": "Bir risk seçin", "ownerRequired": "Bir sahip seçin" },
+    "properties": "Özellikler",
+    "hint": "Yalnızca bu analizdeki bir senaryoya bağlı riskler.",
+    "emptyEligible": "Önce bir diyagramdaki senaryoya risk bağlayın.",
+    "actions": { "add": "Azaltma önlemi ekle", "create": "Azaltma önlemi oluştur" }
+  },
+  "updateMitigationDialog": {
+    "breadcrumb": { "mitigations": "Riskler ve Azaltma Önlemleri", "edit": "Azaltma Önlemini Düzenle" },
+    "fields": {
+      "risk": "Risk",
+      "treatment": "Risk işleme",
+      "owner": "Sahip",
+      "inherentRisk": "Doğal risk",
+      "residualRisk": "Artık risk",
+      "inherentLikelihood": "Doğal risk olasılığı",
+      "inherentImpact": "Doğal risk etkisi",
+      "residualLikelihood": "Artık risk olasılığı",
+      "residualImpact": "Artık risk etkisi"
+    },
+    "placeholders": { "treatment": "Bir risk işleme seçeneği seçin" },
+    "validation": { "ownerRequired": "Bir sahip seçin" },
+    "properties": "Özellikler",
+    "actions": { "update": "Azaltma önlemini güncelle" }
+  },
+  "riskAnalysisMitigationsPage": {
+    "columns": { "risk": "Risk", "category": "Kategori", "treatment": "Risk işleme", "owner": "Sahip", "scores": "Doğal / Artık", "progress": "İlerleme" },
+    "empty": "Bu analizde henüz bir senaryoya bağlı risk yok.",
+    "emptyFilter": "Bu matris hücresiyle eşleşen bağlantılı risk yok.",
+    "unplannedWarning_one": "{{count}} bağlantılı risk için henüz azaltma önlemi yok.",
+    "unplannedWarning_other": "{{count}} bağlantılı risk için henüz azaltma önlemi yok.",
+    "filter": "{{state}} · O{{likelihood}} × E{{impact}}",
+    "asOf": "Şu tarih itibarıyla",
+    "search": "Risk ara",
+    "states": { "inherent": "Doğal", "net": "Net", "residual": "Artık" },
+    "axes": { "likelihood": "Olasılık", "impact": "Etki" },
+    "legend": {
+      "impact": "Etki: {{levels}}",
+      "likelihood": "Olasılık: {{levels}}",
+      "level": "{{value}} {{label}}"
+    },
+    "cell": "Olasılık {{likelihood}}, etki {{impact}}: {{count}}"
+  },
+  "linkedRiskListItem": {
+    "empty": "Henüz azaltma önlemi yok",
+    "actions": { "create": "Azaltma önlemi ekle" }
+  },
+  "mitigationListItem": {
+    "deleteConfirmation": "\"{{name}}\" için azaltma önlemi kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
+    "progress": "{{done}}/{{total}}",
+    "progressEmpty": "İç kontrol yok",
+    "actions": {
+      "tasks": "Görevler",
+      "edit": "Düzenle",
+      "delete": "Sil",
+      "expand": "İç kontrolleri göster",
+      "collapse": "İç kontrolleri gizle"
+    }
+  },
+  "riskMitigationsPage": {
+    "columns": { "analysis": "Risk analizi", "treatment": "Risk işleme", "owner": "Sahip", "scores": "Doğal / Artık" },
+    "empty": "Bu risk için henüz azaltma önlemi yok."
+  },
+  "riskMitigationListItem": {
+    "deleteConfirmation": "\"{{name}}\" için azaltma önlemi kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
+    "actions": { "internalControls": "İç kontroller", "edit": "Düzenle", "delete": "Sil" }
+  },
+  "mitigationInternalControlList": {
+    "title": "İç kontroller",
+    "empty": "Henüz bağlantılı iç kontrol yok.",
+    "deleted": "Silinmiş iç kontrol",
+    "acceptedEmpty": "Kabul edilen risklere iç kontrol bağlanamaz.",
+    "actions": { "create": "Yeni iç kontrol", "link": "İç kontrol bağla", "unlink": "Bağlantıyı kaldır", "showMore": "Daha fazla göster" }
+  },
+  "mitigationInternalControlsDialog": {
+    "title": "Azaltma önleminin iç kontrolleri",
+    "loading": "İç kontroller yükleniyor…",
+    "netScore": "Net {{score}} ({{likelihood}} × {{impact}})"
+  },
+  "riskAnalysisNodeActions": {
+    "breadcrumb": { "nodes": "Düğümler" },
+    "deleteConfirmation": "Bu düğüm silinsin mi?",
+    "fields": { "type": "Tür", "name": "Ad", "boundary": "Sınır" },
+    "types": { "entity": "Aktör", "asset": "Varlık", "data": "Veri" },
+    "validation": { "nameRequired": "Bu alan gereklidir" },
+    "none": "Yok",
+    "actions": { "edit": "Düzenle", "delete": "Sil", "save": "Kaydet" }
+  },
+  "riskAnalysisProcessActions": {
+    "breadcrumb": { "processes": "Süreçler" },
+    "deleteConfirmation": "Bu süreç silinsin mi?",
+    "fields": { "source": "Kaynak", "target": "Hedef", "name": "Ad" },
+    "validation": { "nameRequired": "Bu alan gereklidir" },
+    "placeholders": { "sourceNode": "Kaynak düğümü seçin", "targetNode": "Hedef düğümü seçin" },
+    "actions": { "edit": "Düzenle", "delete": "Sil", "save": "Kaydet" }
+  },
+  "riskAnalysisScenarioActions": {
+    "breadcrumb": { "scenarios": "Senaryolar" },
+    "deleteConfirmation": "Bu senaryo silinsin mi?",
+    "fields": { "name": "Ad", "description": "Açıklama", "threats": "Tehditler", "risks": "Riskler" },
+    "validation": { "nameRequired": "Bu alan gereklidir" },
+    "placeholders": { "threatToLink": "Bağlanacak bir tehdit seçin...", "riskToLink": "Bağlanacak bir risk seçin..." },
+    "noMoreRisks": "Kullanılabilir başka risk yok.",
+    "loadingRisks": "Riskler yükleniyor...",
+    "actions": { "edit": "Düzenle", "delete": "Sil", "save": "Kaydet" }
+  },
+  "riskAnalysisDiagramActions": {
+    "breadcrumb": { "diagrams": "Diyagramlar", "editDiagram": "Diyagramı Düzenle" },
+    "deleteConfirmation": "Bu diyagram ve içindeki tüm düğümler, süreçler ve tehditler silinsin mi?",
+    "fields": { "name": "Ad" },
+    "validation": { "nameRequired": "Bu alan gereklidir" },
+    "actions": { "edit": "Düzenle", "delete": "Sil", "save": "Kaydet" }
+  },
+  "diagramCard": {
+    "summary": "{{nodes}} düğüm · {{processes}} süreç · {{threats}} tehdit · {{scenarios}} senaryo",
+    "sectionTitle": {
+      "nodes_one": "Düğümler ({{count}})",
+      "nodes_other": "Düğümler ({{count}})",
+      "processes_one": "Süreçler ({{count}})",
+      "processes_other": "Süreçler ({{count}})",
+      "boundaries_one": "Sınırlar ({{count}})",
+      "boundaries_other": "Sınırlar ({{count}})",
+      "threats_one": "Tehditler ({{count}})",
+      "threats_other": "Tehditler ({{count}})",
+      "scenarios_one": "Senaryolar ({{count}})",
+      "scenarios_other": "Senaryolar ({{count}})"
+    },
+    "hints": {
+      "nodes": "Bu diyagramda yer alan aktörler, sınırlar, varlıklar ve veriler.",
+      "processes": "Düğümler arasındaki veri akışları ve etkileşimler.",
+      "boundaries": "Düğümleri içeren ve başka sınırların içine yerleştirilebilen gruplar.",
+      "threats": "Bir süreci hedef alan potansiyel tehditler. Tehditleri senaryolar aracılığıyla risklere bağlayın.",
+      "scenarios": "Tehditleri risklere bağlayan risk senaryoları."
+    },
+    "columns": { "name": "Ad", "type": "Tür", "boundary": "Sınır", "from": "Kaynak", "to": "Hedef", "parent": "Üst öğe", "threat": "Tehdit", "category": "Kategori", "process": "Süreç", "scenario": "Senaryo", "risks": "Riskler", "threats": "Tehditler" },
+    "empty": { "nodes": "Düğüm yok", "processes": "Süreç yok", "boundaries": "Sınır yok", "threats": "Tehdit yok", "scenarios": "Senaryo yok" },
+    "schema": {
+      "title": "Diyagram yapısı",
+      "hint": "Diyagramı güncellemek için kullanılan düğümler, süreçler, sınırlar ve tehditler."
+    }
+  },
+  "diagramChart": {
+    "empty": "Diyagramı görmek için düğüm ve süreç ekleyin.",
+    "errorTitle": "Hata",
+    "copyError": "Panoya kopyalanamadı",
+    "copyMermaidSource": "Mermaid kaynağını kopyala",
+    "legend": { "entity": "Aktör", "boundary": "Sınır", "asset": "Varlık", "data": "Veri", "threat": "Tehdit" }
+  },
+  "riskAnalysisThreatActions": {
+    "breadcrumb": { "threats": "Tehditler" },
+    "deleteConfirmation": "Bu tehdit silinsin mi?",
+    "fields": { "name": "Ad", "category": "Kategori" },
+    "validation": { "required": "Bu alan gereklidir" },
+    "placeholders": { "category": "ör. Gizlilik" },
+    "actions": { "edit": "Düzenle", "delete": "Sil", "save": "Kaydet" }
+  },
+  "riskScenariosPage": {
+    "columns": { "scenario": "Senaryo", "description": "Açıklama" },
+    "empty": "Henüz bu riske bağlı senaryo yok.",
+    "actions": { "unlink": "Bağlantıyı kaldır", "linkScenario": "Senaryo Bağla" }
+  },
+  "webhooksSettingsPage": {
+    "description": "Kuruluşunuzda olaylar gerçekleştiğinde bildirim almak için webhook'ları yapılandırın.",
+    "newDescription": "Uç nokta URL'sini girin ve hangi olayların bu webhook'u tetikleyeceğini seçin.",
+    "fields": { "endpointUrl": "Uç nokta URL'si", "signingSecret": "İmzalama Anahtarı", "events": "Olaylar" },
+    "validation": { "endpointUrlRequired": "Uç nokta URL'si gereklidir", "invalidUrl": "Lütfen geçerli bir URL girin", "httpsRequired": "URL https:// kullanmalıdır", "eventRequired": "En az bir olay seçilmelidir" },
+    "placeholders": { "endpointUrl": "https://example.com/webhook" },
+    "dialogs": { "addTitle": "Webhook Aboneliği Ekle", "deleteTitle": "Webhook'u Sil" },
+    "status": { "succeeded": "Başarılı", "pending": "Beklemede", "failed": "Başarısız" },
+    "errorTitle": "Hata",
+    "errors": { "loadSigningSecret": "İmzalama anahtarı yüklenemedi.", "copySigningSecret": "İmzalama anahtarı kopyalanamadı.", "copyPayload": "Veri yükü kopyalanamadı.", "copyResponse": "Yanıt kopyalanamadı.", "create": "Webhook oluşturulamadı", "update": "Webhook güncellenemedi", "delete": "Webhook silinemedi" },
+    "messages": { "created": "Webhook başarıyla oluşturuldu", "updated": "Webhook başarıyla güncellendi", "deleted": "Webhook başarıyla silindi" },
+    "copiedToClipboard": "Panoya kopyalandı",
+    "deliveriesCount_one": "Gönderim ({{count}})",
+    "deliveriesCount_other": "Gönderimler ({{count}})",
+    "emptyDeliveries": "Henüz kaydedilmiş gönderim yok.",
+    "emptyDeliveriesFiltered": "Bu durumla eşleşen gönderim yok.",
+    "filterStatus": "Gönderim durumu",
+    "filterAll": "Tümü",
+    "lastDeliveryEmpty": "Henüz gönderim yok.",
+    "empty": "Henüz webhook aboneliği yok. Başlamak için bir tane ekleyin.",
+    "notFound": "Bu webhook aboneliği bulunamadı.",
+    "payload": "Veri yükü",
+    "response": "Yanıt",
+    "copySigningSecret": "İmzalama anahtarını kopyala",
+    "copyPayload": "Veri yükünü kopyala",
+    "copyResponse": "Yanıtı kopyala",
+    "deleteWebhook": "Webhook'u sil",
+    "seeAll": "Tümünü gör",
+    "subscribedCount_one": "{{count}} olaya abone",
+    "subscribedCount_other": "{{count}} olaya abone",
+    "searchEvents": "Olay ara",
+    "removeEvent": "{{event}} olayını kaldır",
+    "editEvents": "Abone olunan olayları düzenle",
+    "emptySearch": "Bu aramayla eşleşen olay yok.",
+    "deleteConfirmation": "Bu webhook aboneliğini silmek istediğinizden emin misiniz?",
+    "cannotUndo": "Bu işlem geri alınamaz.",
+    "actions": { "create": "Oluştur", "save": "Kaydet", "add": "Webhook Aboneliği Ekle", "back": "Geri", "hide": "Gizle", "show": "Göster", "delete": "Sil", "cancel": "İptal", "previous": "Önceki", "next": "Sonraki" }
+  },
+  "statementOfApplicabilityDetailPage": {
+    "title": "Uygulanabilirlik Bildirgesi",
+    "sections": { "details": "Ayrıntılar", "statements": "Beyanlar" },
+    "fields": { "createdAt": "Oluşturulma tarihi", "updatedAt": "Güncellenme tarihi", "approvers": "Onaylayanlar" },
+    "placeholders": { "approvers": "Onaylayan ekle..." },
+    "validation": { "nameRequired": "Ad gereklidir" },
+    "messages": { "success": "Başarılı", "error": "Hata", "updated": "Uygulanabilirlik Bildirgesi başarıyla güncellendi.", "approversUpdated": "Onaylayanlar başarıyla güncellendi." },
+    "errors": { "missingDeleteData": "Uygulanabilirlik bildirgesi silinemedi: kimlik veya ad eksik", "delete": "Uygulanabilirlik bildirgesi silinemedi", "update": "Uygulanabilirlik Bildirgesi güncellenemedi", "updateApprovers": "Onaylayanlar güncellenemedi" },
+    "deleteConfirmation": "\"{{name}}\" kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "none": "Yok",
+    "actions": { "document": "Belge", "publish": "Yayınla", "delete": "Sil" }
+  },
+  "statementsOfApplicabilityPage": {
+    "description": "Kuruluşunuzun çerçevelerine ait uygulanabilirlik bildirgelerini yönetin.",
+    "columns": { "name": "Ad", "createdAt": "Oluşturulma tarihi", "controls": "Kontroller" },
+    "actions": { "add": "Uygulanabilirlik bildirgesi ekle", "loading": "Yükleniyor...", "loadMore": "Daha fazla yükle" },
+    "empty": { "title": "Henüz uygulanabilirlik bildirgesi yok", "description": "Başlamak için ilk uygulanabilirlik bildirgenizi oluşturun." }
+  },
+  "addApplicabilityStatementDialog": {
+    "breadcrumb": { "statementsOfApplicability": "Uygulanabilirlik Bildirgeleri", "addStatement": "Beyan Ekle" },
+    "applicability": { "notLinked": "Bağlı Değil", "applicable": "Uygulanabilir", "notApplicable": "Uygulanabilir Değil" },
+    "placeholders": { "justification": "Uygulanabilir olmama nedeni", "search": "Kontrol ara..." },
+    "messages": { "created": "Beyan başarıyla oluşturuldu.", "removed": "Beyan başarıyla kaldırıldı.", "updated": "Beyan başarıyla güncellendi." },
+    "errors": { "create": "Beyan oluşturulamadı", "remove": "Beyan kaldırılamadı", "update": "Beyan güncellenemedi" },
+    "empty": "Kontrol bulunamadı",
+    "actions": { "save": "Kaydet", "expand": "Genişlet", "collapse": "Daralt", "close": "Kapat" }
+  },
+  "createStatementOfApplicabilityDialog": {
+    "breadcrumb": { "statementsOfApplicability": "Uygulanabilirlik Bildirgeleri", "newStatement": "Yeni Uygulanabilirlik Bildirgesi" },
+    "fields": { "name": "Ad" },
+    "messages": { "success": "Başarılı", "error": "Hata", "created": "Uygulanabilirlik bildirgesi başarıyla oluşturuldu." },
+    "errors": { "create": "Uygulanabilirlik bildirgesi oluşturulamadı" },
+    "actions": { "create": "Oluştur" }
+  },
+  "editApplicabilityStatementDialog": {
+    "breadcrumb": { "statementsOfApplicability": "Uygulanabilirlik Bildirgeleri", "editStatement": "Beyanı Düzenle" },
+    "fields": { "applicability": "Uygulanabilirlik", "justification": "Gerekçe" },
+    "options": { "yes": "Evet", "no": "Hayır" },
+    "placeholders": { "justification": "Uygulanabilir olmama nedeni" },
+    "messages": { "updated": "Beyan başarıyla güncellendi." },
+    "errors": { "update": "Beyan güncellenemedi" },
+    "actions": { "save": "Kaydet" }
+  },
+  "publishStatementOfApplicabilityDialog": {
+    "title": "Uygulanabilirlik Bildirgesini Yayınla",
+    "description": "Yayınlamadan önce onay istemek için onaylayanları seçin veya onaylayan olmadan doğrudan yayınlayın.",
+    "messages": { "published": "Uygulanabilirlik Bildirgesi başarıyla yayınlandı." },
+    "errors": { "publish": "Uygulanabilirlik Bildirgesi yayınlanamadı" }
+  },
+  "statementOfApplicabilityControlsTab": {
+    "columns": { "framework": "Çerçeve", "control": "Kontrol", "applicability": "Uygulanabilirlik", "maturity": "Olgunluk", "regulatory": "Mevzuat", "contractual": "Sözleşmesel", "bestPractice": "En İyi Uygulama", "riskAssessment": "Risk Değerlendirmesi" },
+    "messages": { "removed": "Beyan başarıyla kaldırıldı." },
+    "errors": { "remove": "Beyan kaldırılamadı" },
+    "empty": "Bağlantılı kontrol yok",
+    "options": { "yes": "Evet", "no": "Hayır" },
+    "maturity": { "none": "0 - Yok", "initial": "1 - Başlangıç", "managed": "2 - Yönetilen", "defined": "3 - Tanımlı", "quantitatively_managed": "4 - Nicel Olarak Yönetilen", "optimizing": "5 - Optimize Eden" },
+    "actions": { "createStatement": "Beyan Oluştur", "edit": "Düzenle", "remove": "Kaldır" }
+  },
+  "thirdPartiesPage": {
+    "description": "Üçüncü taraflar, şirketinizin kullandığı harici hizmetler ve sağlayıcılardır. Risk ve uyumluluk durumlarını takip etmek için onları ekleyin.",
+    "searchPlaceholder": "Üçüncü taraf ara...",
+    "actions": { "document": "Belge", "publish": "Yayınla", "add": "Üçüncü taraf ekle" },
+    "columns": { "thirdParty": "Üçüncü taraf", "assessedAt": "Değerlendirme Tarihi", "dataRisk": "Veri Riski", "businessRisk": "İş Riski" }
+  },
+  "thirdPartyDetailLayout": {
+    "title": "Üçüncü taraf",
+    "messages": { "error": "Hata" },
+    "errors": { "delete": "Üçüncü taraf silinemedi" },
+    "deleteConfirmation": "\"{{name}}\" üçüncü tarafı kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "vettingInProgress": "İnceleme devam ediyor. Analiz tamamlandığında sonuçlar burada görünecek.",
+    "vettingFailed": "İnceleme başarısız oldu. Yeniden başlatabilirsiniz.",
+    "level": "Düzey {{level}}",
+    "from": "Kaynak:",
+    "actions": { "startVetting": "İncelemeyi Başlat", "delete": "Sil" }
+  },
+  "addChildThirdPartyDialog": {
+    "title": "Üçüncü taraf ekle",
+    "searchPlaceholder": "Üçüncü tarafın adını yazın",
+    "createNew": "Yeni üçüncü taraf oluştur: {{name}}"
+  },
+  "createThirdPartyContactDialog": {
+    "breadcrumb": { "contacts": "İletişim Kişileri", "newContact": "Yeni İletişim Kişisi" },
+    "fields": { "name": "Ad", "email": "E-posta", "phone": "Telefon", "role": "Rol" },
+    "placeholders": { "name": "Kişinin adı ve soyadı", "email": "iletisim@example.com", "phone": "ör. +1234567890", "role": "ör. Müşteri Yöneticisi, Teknik Destek" },
+    "help": { "phone": "+ ile başlayan uluslararası biçimi kullanın" },
+    "validation": { "email": "Lütfen geçerli bir e-posta adresi girin", "phone": "Telefon numarası uluslararası biçimde olmalıdır (ör. +1234567890)" },
+    "messages": { "success": "Başarılı", "error": "Hata", "created": "İletişim kişisi başarıyla oluşturuldu." },
+    "errors": { "create": "İletişim kişisi oluşturulamadı" },
+    "actions": { "create": "Oluştur" }
+  },
+  "editThirdPartyContactDialog": {
+    "breadcrumb": { "contacts": "İletişim Kişileri", "editContact": "İletişim Kişisini Düzenle" },
+    "messages": { "success": "Başarılı", "error": "Hata", "updated": "İletişim kişisi başarıyla güncellendi." },
+    "errors": { "update": "İletişim kişisi güncellenemedi" },
+    "actions": { "save": "Kaydet" }
+  },
+  "createThirdPartyRiskAssessmentDialog": {
+    "breadcrumb": { "riskAssessments": "Risk Değerlendirmeleri", "newRiskAssessment": "Yeni Risk Değerlendirmesi" },
+    "fields": { "dataSensitivity": "Veri Hassasiyeti", "businessImpact": "İş Etkisi", "notes": "Notlar" },
+    "notesHelp": "Bu risk değerlendirmesiyle ilgili ileride işe yarayabilecek bağlam veya ayrıntıları ekleyin.",
+    "messages": { "success": "Başarılı", "error": "Hata", "created": "Risk Değerlendirmesi başarıyla oluşturuldu." },
+    "errors": { "create": "Risk Değerlendirmesi oluşturulamadı" },
+    "actions": { "create": "Oluştur" }
+  },
+  "createThirdPartyServiceDialog": {
+    "breadcrumb": { "services": "Hizmetler", "newService": "Yeni Hizmet" },
+    "fields": { "name": "Ad", "description": "Açıklama" },
+    "placeholders": { "name": "Hizmet adı", "description": "Hizmetin kısa açıklaması" },
+    "validation": { "nameRequired": "Hizmet adı gereklidir" },
+    "messages": { "success": "Başarılı", "error": "Hata", "created": "Hizmet başarıyla oluşturuldu." },
+    "errors": { "create": "Hizmet oluşturulamadı" },
+    "actions": { "create": "Oluştur" }
+  },
+  "editThirdPartyServiceDialog": {
+    "breadcrumb": { "services": "Hizmetler", "editService": "Hizmeti Düzenle" },
+    "messages": { "success": "Başarılı", "error": "Hata", "updated": "Hizmet başarıyla güncellendi." },
+    "errors": { "update": "Hizmet güncellenemedi" },
+    "actions": { "save": "Kaydet" }
+  },
+  "publishThirdPartyListDialog": {
+    "title": "Üçüncü tarafları yayınla",
+    "errors": {
+      "publish": "Üçüncü taraflar yayınlanamadı"
+    },
+    "messages": {
+      "published": "Üçüncü taraflar başarıyla yayınlandı."
+    }
+  },
+  "thirdPartyRow": {
+    "messages": { "error": "Hata" },
+    "errors": { "delete": "Üçüncü taraf silinemedi" },
+    "deleteConfirmation": "\"{{name}}\" üçüncü tarafı kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "unnamed": "Adsız üçüncü taraf",
+    "notAssessed": "Değerlendirilmedi",
+    "actions": { "delete": "Sil" }
+  },
+  "createThirdPartyDialog": {
+    "title": "Üçüncü taraf ekle",
+    "searchPlaceholder": "Üçüncü tarafın adını yazın",
+    "createNew": "Yeni üçüncü taraf oluştur: {{name}}",
+    "messages": { "success": "Başarılı", "error": "Hata", "created": "Üçüncü taraf başarıyla oluşturuldu" },
+    "errors": { "create": "Üçüncü taraf oluşturulamadı" }
+  },
+  "editThirdPartyAgreementDialog": {
+    "title": "Sözleşmeyi düzenle",
+    "fields": { "title": "Başlık", "type": "Tür", "validFrom": "Geçerlilik başlangıcı", "validUntil": "Geçerlilik bitişi" },
+    "validation": { "titleRequired": "Başlık gereklidir" },
+    "messages": { "success": "Başarılı", "error": "Hata", "updated": "Sözleşme güncellendi" },
+    "errors": { "update": "Sözleşme güncellenemedi" },
+    "actions": { "update": "Güncelle" }
+  },
+  "uploadThirdPartyAgreementDialog": {
+    "title": "Sözleşme ekle",
+    "fileHelp": "30 MB'a kadar PDF dosyaları",
+    "selectedFile": "Seçilen dosya:",
+    "fields": { "title": "Başlık", "type": "Tür", "validFrom": "Geçerlilik başlangıcı", "validUntil": "Geçerlilik bitişi" },
+    "validation": { "titleRequired": "Başlık gereklidir" },
+    "messages": { "success": "Başarılı", "error": "Hata", "uploaded": "Sözleşme eklendi" },
+    "errors": { "upload": "Sözleşme eklenemedi" },
+    "actions": { "upload": "Ekle", "preview": "Önizle" }
+  },
+  "uploadComplianceReportDialog": {
+    "title": "Uyumluluk Raporu Yükle",
+    "fileHelp": "Yalnızca 30 MB'a kadar PDF dosyalarına izin verilir",
+    "selectedFile": "Seçilen dosya:",
+    "fields": { "reportDate": "Rapor tarihi", "validUntil": "Geçerlilik bitişi" },
+    "validation": { "reportDateRequired": "Rapor tarihi gereklidir" },
+    "messages": { "success": "Başarılı", "error": "Hata", "uploaded": "Uyumluluk raporu başarıyla yüklendi" },
+    "errors": { "upload": "Uyumluluk raporu yüklenemedi" },
+    "actions": { "upload": "Yükle" }
+  },
+  "thirdPartyAgreementListItem": {
+    "messages": { "error": "Hata" },
+    "errors": { "delete": "Sözleşme silinemedi" },
+    "deleteConfirmation": "\"{{title}}\" ({{fileName}}) kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "actions": { "preview": "Önizle", "download": "İndir" }
+  },
+  "thirdPartyAgreementPreviewDialog": {
+    "previewUnavailable": "Bu dosya ({{mimeType}}) için önizleme kullanılamıyor.",
+    "actions": { "download": "İndir" },
+    "csv": {
+      "column": "Sütun",
+      "empty": "Bu CSV dosyası boş.",
+      "error": "CSV önizlemesi yüklenemedi.",
+      "retry": "Yeniden dene",
+      "truncated": "İlk 100 veri satırı gösteriliyor."
+    },
+    "text": {
+      "empty": "Bu metin dosyası boş.",
+      "error": "Metin önizlemesi yüklenemedi.",
+      "retry": "Yeniden dene",
+      "truncated": "İlk 512 KB gösteriliyor."
+    }
+  },
+  "vettingDialog": {
+    "title": "İncelemeyi Başlat",
+    "fields": { "websiteUrl": "Web sitesi URL'si" },
+    "validation": { "url": "Lütfen geçerli bir URL girin" },
+    "messages": { "success": "Başarılı", "error": "Hata", "started": "Üçüncü taraf arka planda inceleniyor." },
+    "errors": { "start": "İnceleme başlatılamadı." },
+    "actions": { "start": "İncelemeyi Başlat" }
+  },
+  "thirdPartyProfilePage": {
+    "pageTitle": "{{name}} - Profil",
+    "title": "Profil",
+    "description": "Bu üçüncü tarafın kimliği ve faaliyet gösterdiği konumlar.",
+    "sections": { "details": "Üçüncü taraf ayrıntıları", "countries": "Ülkeler" },
+    "fields": {
+      "name": "Ad",
+      "description": "Açıklama",
+      "category": "Kategori",
+      "legalName": "Ticari unvan",
+      "headquarterAddress": "Genel merkez adresi",
+      "websiteUrl": "Web sitesi URL'si"
+    },
+    "placeholders": { "category": "Bir kategori seçin" },
+    "categories": {
+      "analytics": "Analitik",
+      "cloudMonitoring": "Bulut İzleme",
+      "cloudProvider": "Bulut Sağlayıcısı",
+      "collaboration": "İş Birliği",
+      "customerSupport": "Müşteri Desteği",
+      "dataStorageAndProcessing": "Veri Depolama ve İşleme",
+      "documentManagement": "Belge Yönetimi",
+      "employeeManagement": "Çalışan Yönetimi",
+      "engineering": "Mühendislik",
+      "finance": "Finans",
+      "identityProvider": "Kimlik Sağlayıcı",
+      "it": "BT",
+      "marketing": "Pazarlama",
+      "officeOperations": "Ofis Operasyonları",
+      "other": "Diğer",
+      "passwordManagement": "Parola Yönetimi",
+      "productAndDesign": "Ürün ve Tasarım",
+      "professionalServices": "Profesyonel Hizmetler",
+      "recruiting": "İşe Alım",
+      "sales": "Satış",
+      "security": "Güvenlik",
+      "versionControl": "Sürüm Kontrolü"
+    },
+    "actions": { "update": "Üçüncü tarafı güncelle" },
+    "messages": { "updated": "Üçüncü taraf başarıyla güncellendi.", "updateError": "Üçüncü taraf güncellenemedi" }
+  },
+  "thirdPartyStakeholdersPage": {
+    "pageTitle": "{{name}} - Paydaşlar",
+    "title": "Paydaşlar",
+    "description": "Bu ilişkiden sorumlu kişiler: sizin yöneticileriniz ve karşı tarafın iletişim kişileri.",
+    "sections": { "administrators": "Yöneticiler", "contacts": "İletişim Kişileri" },
+    "fields": { "administrators": "Yöneticiler" },
+    "placeholders": { "administrators": "Yönetici ekle..." },
+    "actions": { "addContact": "İletişim kişisi ekle" },
+    "columns": { "name": "Ad", "email": "E-posta", "phone": "Telefon", "role": "Rol", "actions": "İşlemler" }
+  },
+  "thirdPartyAssurancePage": {
+    "pageTitle": "{{name}} - Güvence",
+    "title": "Güvence",
+    "description": "Bu üçüncü tarafın güvenlik ve gizlilik düzeyine ilişkin kanıtlar.",
+    "sections": { "certifications": "Sertifikalar", "links": "Bağlantılar", "reports": "Uyumluluk raporları" },
+    "categories": {
+      "securityStandards": "Güvenlik Standartları",
+      "regulatoryLegal": "Düzenleyici ve Yasal",
+      "industrySpecific": "Sektöre Özel",
+      "internationalGov": "Uluslararası ve Kamu",
+      "custom": "Özel sertifikalar"
+    },
+    "placeholders": { "add": "Yeni sertifika ekle" },
+    "addCustom": "Özel sertifika ekle: {{name}}",
+    "urlLabels": {
+      "statusPage": "Durum sayfası URL'si",
+      "termsOfService": "Hizmet şartları URL'si",
+      "privacyPolicy": "Gizlilik belgesi URL'si",
+      "serviceLevelAgreement": "Hizmet düzeyi sözleşmesi URL'si",
+      "dataProcessingAgreement": "Veri işleme sözleşmesi URL'si",
+      "securityPage": "Güvenlik sayfası URL'si",
+      "trustPage": "Güven sayfası URL'si"
+    },
+    "actions": { "addReport": "Rapor ekle" },
+    "columns": {
+      "reportName": "Rapor adı",
+      "reportDate": "Rapor tarihi",
+      "validUntil": "Geçerlilik bitişi",
+      "fileSize": "Dosya boyutu",
+      "actions": "İşlemler"
+    }
+  },
+  "thirdPartyAgreementsPage": {
+    "pageTitle": "{{name}} - Sözleşmeler",
+    "title": "Sözleşmeler",
+    "description": "Bu üçüncü tarafla yapılan genel koşullar, MSA, tadil protokolü ve ek gibi sözleşmeler.",
+    "empty": "Henüz sözleşme yok.",
+    "types": {
+      "AMENDMENT": "Tadil protokolü",
+      "ANNEX": "Ek",
+      "BUSINESS_ASSOCIATE": "İş ortağı sözleşmesi (BAA)",
+      "DATA_PRIVACY": "Veri gizliliği sözleşmesi",
+      "MASTER_SERVICE": "Ana hizmet sözleşmesi (MSA)",
+      "OTHER": "Diğer",
+      "TERMS": "Genel koşullar (satış/kullanım)"
+    },
+    "validity": {
+      "range": "Geçerlilik: {{from}} - {{until}}",
+      "from": "Geçerlilik başlangıcı: {{date}}",
+      "until": "Geçerlilik bitişi: {{date}}"
+    },
+    "actions": { "add": "Sözleşme ekle", "showMore": "Daha fazla göster" }
+  },
+  "thirdPartyComplianceReportRow": {
+    "messages": { "error": "Hata" },
+    "errors": { "delete": "Rapor silinemedi" },
+    "deleteConfirmation": "\"{{name}}\" raporu kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "actions": { "download": "İndir", "delete": "Sil" }
+  },
+  "thirdPartyRiskAssessmentPage": {
+    "pageTitle": "{{name}} - Risk Değerlendirmeleri",
+    "empty": "Risk değerlendirmesi bulunamadı",
+    "columns": { "createdAt": "Oluşturulma Tarihi", "expires": "Bitiş tarihi", "dataSensitivity": "Veri hassasiyeti", "businessImpact": "İş etkisi" },
+    "actions": { "add": "Risk Değerlendirmesi Ekle" }
+  },
+  "thirdPartyServicesPage": {
+    "pageTitle": "{{name}} - Hizmetler",
+    "title": "Hizmetler",
+    "description": "Bu üçüncü tarafın sağladığı hizmetleri yönetin.",
+    "actions": { "add": "Hizmet ekle" },
+    "columns": { "name": "Ad", "description": "Açıklama", "actions": "İşlemler" }
+  },
+  "thirdPartyServiceRow": {
+    "messages": { "error": "Hata" },
+    "errors": { "delete": "Hizmet silinemedi" },
+    "deleteConfirmation": "\"{{name}}\" hizmeti kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "emptyValue": "—",
+    "actions": { "edit": "Düzenle", "delete": "Sil" }
+  },
+  "thirdPartySupplyChainPage": {
+    "pageTitle": "{{name}} - Tedarik zinciri",
+    "title": "Tedarik zinciri",
+    "description": "Bu tedarikçinin hizmet aldığı üçüncü taraflar.",
+    "deleteConfirmation": "\"{{name}}\" silinsin mi?",
+    "notAssessed": "Değerlendirilmedi",
+    "actions": { "add": "Üçüncü taraf ekle" },
+    "columns": {
+      "thirdParty": "Üçüncü taraf",
+      "assessedAt": "Değerlendirme Tarihi",
+      "dataRisk": "Veri Riski",
+      "businessRisk": "İş Riski"
+    }
+  },
+  "thirdPartyContactRow": {
+    "messages": { "error": "Hata" },
+    "errors": { "delete": "İletişim kişisi silinemedi" },
+    "deleteConfirmation": "\"{{name}}\" adlı iletişim kişisi kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "unnamed": "Adsız iletişim kişisi",
+    "emptyValue": "—",
+    "actions": { "edit": "Düzenle", "delete": "Sil" }
+  },
+  "magicLinkPage": {
+    "pageTitle": "Girişe devam et",
+    "title": "Girişe devam et",
+    "description": "Girişi tamamlamak için Devam et'e tıklayın.",
+    "errors": { "continue": "Giriş tamamlanamıyor", "rateLimited": "Çok fazla deneme yapıldı, daha sonra tekrar deneyin" },
+    "actions": { "continue": "Devam et" }
+  },
+  "magicLinkForm": {
+    "errors": { "send": "Sihirli bağlantı gönderilemiyor", "rateLimited": "Çok fazla deneme yapıldı, daha sonra tekrar deneyin" },
+    "messages": { "sent": "Sihirli bağlantı gönderildi!" },
+    "fields": { "email": "E-posta" },
+    "sentDescription": "Sihirli bağlantı gönderildi! E-postanızı kontrol edin ve devam etmek için bağlantıyı kullanın.",
+    "actions": { "resend": "Bağlantıyı Yeniden Gönder", "resendIn": "Bağlantıyı Yeniden Gönder ({{count}} sn)", "send": "Devam et" }
+  },
+  "auth": {
+    "actions": { "signIn": "Giriş yap" }
+  },
+  "authError": {
+    "enterpriseAccountRequired": { "title": "Kurumsal hesap gerekli", "description": "Giriş yapmak için kişisel Google ve Microsoft hesapları kullanılamaz. Lütfen bunun yerine iş veya okul hesabınızı kullanın." },
+    "emailNotVerified": { "title": "E-posta doğrulanmadı", "description": "E-posta adresiniz kimlik sağlayıcıda doğrulanmamış. Lütfen adresinizi doğrulayın, ardından tekrar giriş yapmayı deneyin." },
+    "signInSessionExpired": { "title": "Giriş oturumunun süresi doldu", "description": "Bu giriş denemesi artık geçerli değil. Lütfen giriş sayfasından yeniden başlayın." },
+    "magicLinkExpired": { "title": "Bağlantının Süresi Doldu", "description": "Bu sihirli bağlantının süresi doldu. Sihirli bağlantılar yalnızca 15 dakika geçerlidir. Lütfen yeni bir bağlantı isteyin." },
+    "magicLinkAlreadyUsed": { "title": "Bağlantı Zaten Kullanıldı", "description": "Bu sihirli bağlantı zaten kullanıldı. Lütfen yeni bir bağlantı isteyin." },
+    "invalidLink": { "title": "Geçersiz bağlantı", "description": "Bu sihirli bağlantı geçersiz. Lütfen yeni bir bağlantı isteyin." },
+    "magicLinkRateLimited": { "title": "Çok fazla deneme", "description": "Çok fazla giriş denemesi yapıldı. Lütfen daha sonra tekrar deneyin." },
+    "default": { "title": "Kimlik doğrulama başarısız oldu", "description": "Girişiniz tamamlanamadı. Lütfen tekrar deneyin." }
+  },
+  "thirdPartyRiskAssessmentRow": {
+    "expired": "Süresi doldu",
+    "notes": "Notlar"
+  },
+  "reactivateSCIMBridge": {
+    "actions": { "reactivate": "Yeniden etkinleştir" },
+    "dialog": { "title": "SCIM köprüsünü yeniden etkinleştir", "description": "Sonraki senkronizasyon hemen çalışacak şekilde planlanır. Art arda gelen hatalar temizlenir; başarısız, devre dışı veya takılı kalmış bir köprü yeniden aktif duruma getirilir." },
+    "messages": { "success": "SCIM köprüsü yeniden etkinleştirildi. Sonraki senkronizasyon hemen çalışacak şekilde planlandı." },
+    "errors": { "reactivate": "SCIM köprüsü yeniden etkinleştirilemedi" }
+  },
+  "country": { "GLOBAL": "Küresel", "AD": "Andorra", "AE": "Birleşik Arap Emirlikleri", "AF": "Afganistan", "AG": "Antigua ve Barbuda", "AI": "Anguilla", "AL": "Arnavutluk", "AM": "Ermenistan", "AO": "Angola", "AQ": "Antarktika", "AR": "Arjantin", "AS": "Amerikan Samoası", "AT": "Avusturya", "AU": "Avustralya", "AW": "Aruba", "AX": "Åland Adaları", "AZ": "Azerbaycan", "BA": "Bosna-Hersek", "BB": "Barbados", "BD": "Bangladeş", "BE": "Belçika", "BF": "Burkina Faso", "BG": "Bulgaristan", "BH": "Bahreyn", "BI": "Burundi", "BJ": "Benin", "BL": "Saint Barthelemy", "BM": "Bermuda", "BN": "Brunei", "BO": "Bolivya", "BQ": "Bonaire, Sint Eustatius ve Saba", "BR": "Brezilya", "BS": "Bahamalar", "BT": "Butan", "BV": "Bouvet Adası", "BW": "Botsvana", "BY": "Belarus", "BZ": "Belize", "CA": "Kanada", "CC": "Cocos (Keeling) Adaları", "CD": "Kongo Demokratik Cumhuriyeti", "CF": "Orta Afrika Cumhuriyeti", "CG": "Kongo Cumhuriyeti", "CH": "İsviçre", "CI": "Fildişi Sahili", "CK": "Cook Adaları", "CL": "Şili", "CM": "Kamerun", "CN": "Çin", "CO": "Kolombiya", "CR": "Kosta Rika", "CU": "Küba", "CV": "Cabo Verde", "CW": "Curaçao", "CX": "Christmas Adası", "CY": "Kıbrıs", "CZ": "Çekya", "DE": "Almanya", "DJ": "Cibuti", "DK": "Danimarka", "DM": "Dominika", "DO": "Dominik Cumhuriyeti", "DZ": "Cezayir", "EC": "Ekvador", "EE": "Estonya", "EG": "Mısır", "EH": "Batı Sahra", "ER": "Eritre", "ES": "İspanya", "ET": "Etiyopya", "EU": "Avrupa Birliği", "FI": "Finlandiya", "FJ": "Fiji", "FK": "Falkland Adaları", "FM": "Mikronezya", "FO": "Faroe Adaları", "FR": "Fransa", "GA": "Gabon", "GB": "Birleşik Krallık", "GD": "Grenada", "GE": "Gürcistan", "GF": "Fransız Guyanası", "GG": "Guernsey", "GH": "Gana", "GI": "Cebelitarık", "GL": "Grönland", "GM": "Gambiya", "GN": "Gine", "GP": "Guadeloupe", "GQ": "Ekvator Ginesi", "GR": "Yunanistan", "GT": "Guatemala", "GU": "Guam", "GW": "Gine-Bissau", "GY": "Guyana", "HK": "Hong Kong", "HM": "Heard Adası ve McDonald Adaları", "HN": "Honduras", "HR": "Hırvatistan", "HT": "Haiti", "HU": "Macaristan", "ID": "Endonezya", "IE": "İrlanda", "IL": "İsrail", "IM": "Man Adası", "IN": "Hindistan", "IO": "Britanya Hint Okyanusu Toprakları", "IQ": "Irak", "IR": "İran", "IS": "İzlanda", "IT": "İtalya", "JE": "Jersey", "JM": "Jamaika", "JO": "Ürdün", "JP": "Japonya", "KE": "Kenya", "KG": "Kırgızistan", "KH": "Kamboçya", "KI": "Kiribati", "KM": "Komorlar", "KN": "Saint Kitts ve Nevis", "KP": "Kuzey Kore", "KR": "Güney Kore", "KW": "Kuveyt", "KY": "Cayman Adaları", "KZ": "Kazakistan", "LA": "Laos", "LB": "Lübnan", "LC": "Saint Lucia", "LI": "Liechtenstein", "LK": "Sri Lanka", "LR": "Liberya", "LS": "Lesotho", "LT": "Litvanya", "LU": "Lüksemburg", "LV": "Letonya", "LY": "Libya", "MA": "Fas", "MC": "Monako", "MD": "Moldova", "ME": "Karadağ", "MF": "Saint Martin", "MG": "Madagaskar", "MH": "Marshall Adaları", "MK": "Kuzey Makedonya", "ML": "Mali", "MM": "Myanmar", "MN": "Moğolistan", "MO": "Makao", "MP": "Kuzey Mariana Adaları", "MQ": "Martinik", "MR": "Moritanya", "MS": "Montserrat", "MT": "Malta", "MU": "Mauritius", "MV": "Maldivler", "MW": "Malavi", "MX": "Meksika", "MY": "Malezya", "MZ": "Mozambik", "NA": "Namibya", "NC": "Yeni Kaledonya", "NE": "Nijer", "NF": "Norfolk Adası", "NG": "Nijerya", "NI": "Nikaragua", "NL": "Hollanda", "NO": "Norveç", "NP": "Nepal", "NR": "Nauru", "NU": "Niue", "NZ": "Yeni Zelanda", "OM": "Umman", "PA": "Panama", "PE": "Peru", "PF": "Fransız Polinezyası", "PG": "Papua Yeni Gine", "PH": "Filipinler", "PK": "Pakistan", "PL": "Polonya", "PM": "Saint Pierre ve Miquelon", "PN": "Pitcairn Adaları", "PR": "Porto Riko", "PS": "Filistin", "PT": "Portekiz", "PW": "Palau", "PY": "Paraguay", "QA": "Katar", "RE": "Reunion", "RO": "Romanya", "RS": "Sırbistan", "RU": "Rusya", "RW": "Ruanda", "SA": "Suudi Arabistan", "SB": "Solomon Adaları", "SC": "Seyşeller", "SD": "Sudan", "SE": "İsveç", "SG": "Singapur", "SH": "Saint Helena", "SI": "Slovenya", "SJ": "Svalbard ve Jan Mayen", "SK": "Slovakya", "SL": "Sierra Leone", "SM": "San Marino", "SN": "Senegal", "SO": "Somali", "SR": "Surinam", "SS": "Güney Sudan", "ST": "Sao Tome ve Principe", "SV": "El Salvador", "SX": "Sint Maarten", "SY": "Suriye", "SZ": "Esvatini", "TC": "Turks ve Caicos Adaları", "TD": "Çad", "TF": "Fransız Güney Toprakları", "TG": "Togo", "TH": "Tayland", "TJ": "Tacikistan", "TK": "Tokelau", "TL": "Timor-Leste", "TM": "Türkmenistan", "TN": "Tunus", "TO": "Tonga", "TR": "Türkiye", "TT": "Trinidad ve Tobago", "TV": "Tuvalu", "TW": "Tayvan", "TZ": "Tanzanya", "UA": "Ukrayna", "UG": "Uganda", "UM": "ABD Küçük Harici Adaları", "US": "Amerika Birleşik Devletleri", "UY": "Uruguay", "UZ": "Özbekistan", "VA": "Vatikan", "VC": "Saint Vincent ve Grenadinler", "VE": "Venezuela", "VG": "Britanya Virjin Adaları", "VI": "ABD Virjin Adaları", "VN": "Vietnam", "VU": "Vanuatu", "WF": "Wallis ve Futuna", "WS": "Samoa", "YE": "Yemen", "YT": "Mayotte", "ZA": "Güney Afrika", "ZM": "Zambiya", "ZW": "Zimbabve" }
+}

@@ -23,6 +23,7 @@ import {
   type Icon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
+import { matchesSearch } from "@probo/helpers";
 import { useHotkeys } from "@probo/hotkeys";
 import { Combobox } from "@probo/ui/src/v2/Combobox/Combobox";
 import { ComboboxCollection } from "@probo/ui/src/v2/Combobox/ComboboxCollection";
@@ -286,8 +287,7 @@ export function NavSpotlight({
             if (item.kind === "resource") {
               return true;
             }
-            const haystack = `${item.label} ${item.groupLabel}`.toLowerCase();
-            return haystack.includes(query.trim().toLowerCase());
+            return matchesSearch(`${item.label} ${item.groupLabel}`, query.trim());
           }}
           inline
           open={open}

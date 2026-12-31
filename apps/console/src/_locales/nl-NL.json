@@ -7,6 +7,7 @@
     "documentApprovalRequested": "{{title}} wacht op uw goedkeuring",
     "taskAssigned": "{{title}} is aan u toegewezen",
     "taskMentioned": "U bent vermeld in {{title}}",
+    "taskDue": "De deadline van {{title}} nadert",
     "settings": "Meldingsinstellingen",
     "markAllRead": "Alles als gelezen markeren"
   },
@@ -1213,7 +1214,8 @@
       "auditor": "Auditor",
       "employee": "Werknemer",
       "compliancePortalManager": "Complianceportaalbeheerder",
-      "compliancePortalAccessManager": "Toegangsbeheerder complianceportaal"
+      "compliancePortalAccessManager": "Toegangsbeheerder complianceportaal",
+      "deviceManager": "Apparaatbeheerder"
     },
     "registryStatus": {
       "open": "Open",
@@ -2286,7 +2288,8 @@
       "auditor": "Alleen-lezen toegang zonder instellingen en taken",
       "employee": "Toegang tot de medewerkerspagina",
       "compliancePortalManager": "Kan het compliance-portaal beheren",
-      "compliancePortalAccessManager": "Kan bezoekers toegang tot het compliance-portaal beheren"
+      "compliancePortalAccessManager": "Kan bezoekers toegang tot het compliance-portaal beheren",
+      "deviceManager": "Kan apparaten beheren"
     },
     "kinds": {
       "EMPLOYEE": "Werknemer",
@@ -3453,7 +3456,8 @@
   },
   "frameworkDetailPage": {
     "errors": {
-      "export": "Exporteren van framework mislukt"
+      "export": "Exporteren van framework mislukt",
+      "loadControls": "Meer controls laden mislukt"
     },
     "messages": {
       "exportStarted": "Frameworkexport succesvol gestart. U ontvangt een e-mail zodra de export gereed is."
@@ -3656,7 +3660,7 @@
     "errors": {
       "create": "Aanmaken van bewijs mislukt"
     },
-    "uploadDescription": "Documenten, spreadsheets, presentaties, afbeeldingen en tekstbestanden tot 20 MB",
+    "uploadDescription": "Documenten, spreadsheets, presentaties, afbeeldingen en tekstbestanden tot 50 MB",
     "fields": {
       "name": "Naam",
       "namePlaceholder": "Naam van bewijs",

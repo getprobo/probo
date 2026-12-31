@@ -33,6 +33,7 @@ type (
 		baseURL         *baseurl.BaseURL
 		s3Client        *awss3.Client
 		presignS3Client *awss3.Client
+		bucket          string
 		logger          *log.Logger
 	}
 
@@ -48,10 +49,13 @@ func WithPresignS3Client(c *awss3.Client) Option {
 	}
 }
 
+// NewService returns a file manager. New files go to bucket; existing files are
+// read from the bucket recorded on their row.
 func NewService(
 	pgClient *pg.Client,
 	baseURL *baseurl.BaseURL,
 	s3Client *awss3.Client,
+	bucket string,
 	logger *log.Logger,
 	opts ...Option,
 ) *Service {
@@ -60,6 +64,7 @@ func NewService(
 		baseURL:         baseURL,
 		s3Client:        s3Client,
 		presignS3Client: s3Client,
+		bucket:          bucket,
 		logger:          logger,
 	}
 

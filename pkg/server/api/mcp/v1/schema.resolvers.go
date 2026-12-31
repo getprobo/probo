@@ -8575,93 +8575,6 @@ func (r *Resolver) DeleteControlTool(ctx context.Context, req *mcp.CallToolReque
 	}, nil
 }
 
-func (r *Resolver) ApproveDocumentVersionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ApproveDocumentVersionInput) (*mcp.CallToolResult, types.ApproveDocumentVersionOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionApprove)
-	if err != nil {
-		return nil, types.ApproveDocumentVersionOutput{}, err
-	}
-
-	identity := authn.IdentityFromContext(ctx)
-	signer := signerMetadataFromToolRequest(req)
-
-	decision, err := r.document.Approvals.Approve(
-		ctx,
-		scope,
-		documentpkg.ApproveDocumentVersionRequest{
-			DocumentVersionID: input.DocumentVersionID,
-			IdentityID:        identity.ID,
-			Comment:           input.Comment,
-			SignerFullName:    identity.FullName,
-			SignerEmail:       identity.EmailAddress,
-			SignerIPAddr:      signer.IPAddr,
-			SignerUA:          signer.UA,
-		},
-	)
-	if err != nil {
-		return nil, types.ApproveDocumentVersionOutput{}, fmt.Errorf("cannot approve document version: %w", err)
-	}
-
-	return nil, types.ApproveDocumentVersionOutput{
-		DocumentVersionApprovalDecision: types.NewDocumentVersionApprovalDecision(decision),
-	}, nil
-}
-
-func (r *Resolver) RejectDocumentVersionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RejectDocumentVersionInput) (*mcp.CallToolResult, types.RejectDocumentVersionOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionReject)
-	if err != nil {
-		return nil, types.RejectDocumentVersionOutput{}, err
-	}
-
-	identity := authn.IdentityFromContext(ctx)
-
-	decision, err := r.document.Approvals.Reject(
-		ctx,
-		scope,
-		documentpkg.RejectDocumentVersionRequest{
-			DocumentVersionID: input.DocumentVersionID,
-			IdentityID:        identity.ID,
-			Comment:           input.Comment,
-		},
-	)
-	if err != nil {
-		return nil, types.RejectDocumentVersionOutput{}, fmt.Errorf("cannot reject document version: %w", err)
-	}
-
-	return nil, types.RejectDocumentVersionOutput{
-		DocumentVersionApprovalDecision: types.NewDocumentVersionApprovalDecision(decision),
-	}, nil
-}
-
-func (r *Resolver) SignDocumentTool(ctx context.Context, req *mcp.CallToolRequest, input *types.SignDocumentInput) (*mcp.CallToolResult, types.SignDocumentOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionSign)
-	if err != nil {
-		return nil, types.SignDocumentOutput{}, err
-	}
-
-	identity := authn.IdentityFromContext(ctx)
-	signer := signerMetadataFromToolRequest(req)
-
-	signature, err := r.document.SignDocumentVersionByIdentity(
-		ctx,
-		scope,
-		documentpkg.SignDocumentVersionRequest{
-			DocumentVersionID: input.DocumentVersionID,
-			IdentityID:        identity.ID,
-			SignerFullName:    identity.FullName,
-			SignerEmail:       identity.EmailAddress,
-			SignerIPAddr:      signer.IPAddr,
-			SignerUA:          signer.UA,
-		},
-	)
-	if err != nil {
-		return nil, types.SignDocumentOutput{}, fmt.Errorf("cannot sign document: %w", err)
-	}
-
-	return nil, types.SignDocumentOutput{
-		DocumentVersionSignature: types.NewDocumentVersionSignature(signature),
-	}, nil
-}
-
 func (r *Resolver) GetMailingListTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetMailingListInput) (*mcp.CallToolResult, types.GetMailingListOutput, error) {
 	scope, err := r.Authorize(ctx, input.CompliancePortalID, management.ActionMailingListSubscriberList)
 	if err != nil {
@@ -14001,4 +13914,159 @@ func (r *Resolver) RestoreAssetRegionTool(ctx context.Context, req *mcp.CallTool
 	}
 
 	return nil, types.RestoreAssetRegionOutput{UpdatedCount: updated}, nil
+}
+
+func (r *Resolver) ConfigureAccessReviewSourceTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ConfigureAccessReviewSourceInput) (*mcp.CallToolResult, types.ConfigureAccessReviewSourceOutput, error) {
+	scope, err := r.Authorize(ctx, input.AccessReviewSourceID, accessreview.ActionSourceUpdate)
+	if err != nil {
+		return nil, types.ConfigureAccessReviewSourceOutput{}, err
+	}
+
+	source, err := r.accessReview.ConfigureAccessReviewSource(
+		ctx,
+		scope,
+		accessreview.ConfigureAccessReviewSourceRequest{
+			AccessReviewSourceID: input.AccessReviewSourceID,
+			OrganizationSlug:     input.OrganizationSlug,
+		},
+	)
+	if err != nil {
+		if errors.Is(err, accessreview.ErrOrganizationPickerUnsupported) {
+			return nil, types.ConfigureAccessReviewSourceOutput{}, err
+		}
+
+		return nil, types.ConfigureAccessReviewSourceOutput{}, mcpx.MapError(ctx, r.logger, "cannot configure access source", err)
+	}
+
+	mapped := types.NewAccessReviewSource(source)
+	if err := r.fillSourceConnectorIDs(ctx, scope, []*coredata.AccessReviewSource{source}, []*types.AccessReviewSource{mapped}); err != nil {
+		return nil, types.ConfigureAccessReviewSourceOutput{}, mcpx.MapError(ctx, r.logger, "cannot load source connectors", err)
+	}
+
+	if err := r.fillSourceLatestSyncRuns(ctx, scope, []*coredata.AccessReviewSource{source}, []*types.AccessReviewSource{mapped}); err != nil {
+		return nil, types.ConfigureAccessReviewSourceOutput{}, mcpx.MapError(ctx, r.logger, "cannot load latest sync runs", err)
+	}
+
+	return nil, types.ConfigureAccessReviewSourceOutput{
+		AccessReviewSource: mapped,
+	}, nil
+}
+
+func (r *Resolver) ConfigureConnectorOrganizationTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ConfigureConnectorOrganizationInput) (*mcp.CallToolResult, types.ConfigureConnectorOrganizationOutput, error) {
+	scope, err := r.Authorize(ctx, input.ConnectorID, probo.ActionConnectorCreate)
+	if err != nil {
+		return nil, types.ConfigureConnectorOrganizationOutput{}, err
+	}
+
+	if err := r.accessReview.SetConnectorOrganization(ctx, scope, input.ConnectorID, input.OrganizationSlug); err != nil {
+		if errors.Is(err, accessreview.ErrOrganizationPickerUnsupported) {
+			return nil, types.ConfigureConnectorOrganizationOutput{}, err
+		}
+
+		return nil, types.ConfigureConnectorOrganizationOutput{}, mcpx.MapError(ctx, r.logger, "cannot set connector organization", err)
+	}
+
+	cnnctr, err := r.proboSvc.Connectors.Get(ctx, scope, input.ConnectorID)
+	if err != nil {
+		return nil, types.ConfigureConnectorOrganizationOutput{}, mcpx.MapError(ctx, r.logger, "cannot get connector", err)
+	}
+
+	status, err := r.connectorConnectionStatus(ctx, scope, cnnctr.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot load connector health", log.Error(err))
+
+		return nil, types.ConfigureConnectorOrganizationOutput{}, fmt.Errorf("internal server error")
+	}
+
+	return nil, types.ConfigureConnectorOrganizationOutput{
+		Connector: types.NewConnector(cnnctr, status),
+	}, nil
+}
+
+func (r *Resolver) DisableConnectorAccountTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DisableConnectorAccountInput) (*mcp.CallToolResult, types.DisableConnectorAccountOutput, error) {
+	scope, err := r.Authorize(ctx, input.ConnectorAccountID, probo.ActionConnectorDelete)
+	if err != nil {
+		return nil, types.DisableConnectorAccountOutput{}, err
+	}
+
+	if err := r.proboSvc.Connectors.DisableAccount(ctx, scope, input.ConnectorAccountID); err != nil {
+		if errors.Is(err, coredata.ErrResourceInUse) {
+			return nil, types.DisableConnectorAccountOutput{}, fmt.Errorf("connector account is in use")
+		}
+
+		if errors.Is(err, connector.ErrInitialConnectorAccount) {
+			return nil, types.DisableConnectorAccountOutput{}, fmt.Errorf("connector account is the initial account")
+		}
+
+		return nil, types.DisableConnectorAccountOutput{}, mcpx.MapError(ctx, r.logger, "cannot disable connector account", err)
+	}
+
+	return nil, types.DisableConnectorAccountOutput{
+		DisabledConnectorAccountID: input.ConnectorAccountID,
+	}, nil
+}
+
+func (r *Resolver) DeleteConnectorTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteConnectorInput) (*mcp.CallToolResult, types.DeleteConnectorOutput, error) {
+	scope, err := r.Authorize(ctx, input.ConnectorID, probo.ActionConnectorDelete)
+	if err != nil {
+		return nil, types.DeleteConnectorOutput{}, err
+	}
+
+	if err := r.proboSvc.Connectors.Delete(ctx, scope, input.ConnectorID); err != nil {
+		if errors.Is(err, coredata.ErrResourceInUse) {
+			return nil, types.DeleteConnectorOutput{}, fmt.Errorf("connector is in use")
+		}
+
+		return nil, types.DeleteConnectorOutput{}, mcpx.MapError(ctx, r.logger, "cannot delete connector", err)
+	}
+
+	return nil, types.DeleteConnectorOutput{
+		DeletedConnectorID: input.ConnectorID,
+	}, nil
+}
+
+func (r *Resolver) RefreshAssetInventoryTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RefreshAssetInventoryInput) (*mcp.CallToolResult, types.RefreshAssetInventoryOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAssetRefresh)
+	if err != nil {
+		return nil, types.RefreshAssetInventoryOutput{}, err
+	}
+
+	organization, err := r.proboSvc.Assets.RefreshInventory(ctx, scope, input.OrganizationID)
+	if err != nil {
+		if errors.Is(err, asset.ErrAssetSyncAlreadyRunning) ||
+			errors.Is(err, asset.ErrNoAssetSyncAccount) ||
+			errors.Is(err, asset.ErrAssetInventoryDisabled) {
+			return nil, types.RefreshAssetInventoryOutput{}, err
+		}
+
+		return nil, types.RefreshAssetInventoryOutput{}, mcpx.MapError(ctx, r.logger, "cannot refresh asset inventory", err)
+	}
+
+	return nil, types.RefreshAssetInventoryOutput{
+		Organization: types.NewOrganization(organization),
+	}, nil
+}
+
+func (r *Resolver) ImportThirdPartyFromCommonTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ImportThirdPartyFromCommonInput) (*mcp.CallToolResult, types.ImportThirdPartyFromCommonOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionThirdPartyCreate)
+	if err != nil {
+		return nil, types.ImportThirdPartyFromCommonOutput{}, err
+	}
+
+	thirdParty, created, err := r.proboSvc.ThirdParties.ImportFromCommon(
+		ctx,
+		scope,
+		probo.ImportThirdPartyFromCommonRequest{
+			OrganizationID:     input.OrganizationID,
+			CommonThirdPartyID: input.CommonThirdPartyID,
+		},
+	)
+	if err != nil {
+		return nil, types.ImportThirdPartyFromCommonOutput{}, mcpx.MapError(ctx, r.logger, "cannot import third party from common", err)
+	}
+
+	return nil, types.ImportThirdPartyFromCommonOutput{
+		ThirdParty: types.NewThirdParty(thirdParty, nil),
+		Created:    created,
+	}, nil
 }

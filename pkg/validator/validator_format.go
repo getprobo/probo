@@ -62,7 +62,7 @@ func URL() ValidatorFunc {
 			return newValidationError(ErrorCodeInvalidURL, "URL must use http or https scheme")
 		}
 
-		if parsedURL.Host == "" {
+		if parsedURL.Hostname() == "" {
 			return newValidationError(ErrorCodeInvalidURL, "URL must have a host")
 		}
 
@@ -96,7 +96,7 @@ func HTTPSUrl() ValidatorFunc {
 			return newValidationError(ErrorCodeInvalidURL, "URL must use https scheme")
 		}
 
-		if parsedURL.Host == "" {
+		if parsedURL.Hostname() == "" {
 			return newValidationError(ErrorCodeInvalidURL, "URL must have a host")
 		}
 

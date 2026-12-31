@@ -226,6 +226,9 @@ func New() *Implm {
 			TaskRecurrence: TaskRecurrenceConfig{
 				Interval: 300, // 5 minutes
 			},
+			TaskDue: TaskDueConfig{
+				Interval: 3600, // 1 hour
+			},
 			AuditLogRetention: AuditLogRetentionConfig{
 				Interval:  int(iam.DefaultAuditLogRetentionInterval / time.Second),
 				Retention: int(iam.DefaultAuditLogRetention / time.Second),
@@ -578,6 +581,7 @@ func (impl *Implm) Run(
 		pgClient,
 		baseURL,
 		s3Client,
+		impl.cfg.AWS.Bucket,
 		l.Named("filemanager"),
 		filemanager.WithPresignS3Client(presignS3Client),
 	)
@@ -1491,6 +1495,30 @@ func (impl *Implm) Run(
 		},
 	)
 
+	taskDueInterval := time.Duration(impl.cfg.TaskDue.Interval) * time.Second
+	if taskDueInterval <= 0 {
+		taskDueInterval = time.Hour
+	}
+
+	taskDueWorker := task.NewDueNotificationWorker(
+		pgClient,
+		l.Named("task-due-notification"),
+		worker.WithInterval(taskDueInterval),
+		worker.WithRegisterer(r),
+		worker.WithTracerProvider(tp),
+	)
+	taskDueWorkerCtx, stopTaskDueWorker := context.WithCancel(
+		context.WithoutCancel(ctx),
+	)
+
+	wg.Go(
+		func() {
+			if err := taskDueWorker.Run(taskDueWorkerCtx); err != nil {
+				cancel(fmt.Errorf("task due notification worker crashed: %w", err))
+			}
+		},
+	)
+
 	taskSyncOutboundWorker := tasksync.NewOutboundWorker(
 		taskService.Sync,
 		l.Named("task-sync-outbound"),
@@ -1785,6 +1813,17 @@ func (impl *Implm) Run(
 		},
 	)
 
+	fileUploadGC := filemanager.NewUploadGarbageCollector(fileManagerService, l.Named("filemanager"))
+	fileUploadGCCtx, stopFileUploadGC := context.WithCancel(context.Background())
+
+	wg.Go(
+		func() {
+			if err := fileUploadGC.Run(fileUploadGCCtx); err != nil {
+				cancel(fmt.Errorf("file upload garbage collector crashed: %w", err))
+			}
+		},
+	)
+
 	esignServiceCtx, stopESignService := context.WithCancel(context.Background())
 
 	wg.Go(
@@ -2072,6 +2111,7 @@ func (impl *Implm) Run(
 	stopVettingWorker()
 	stopEvidenceDescriptionWorker()
 	stopTaskRecurrenceWorker()
+	stopTaskDueWorker()
 	stopTaskSyncOutboundWorker()
 	stopLinearWebhookWorker()
 	stopAsanaWebhookWorker()
@@ -2087,6 +2127,7 @@ func (impl *Implm) Run(
 	stopAuditLogRetentionWorker()
 	stopIAMService()
 	stopITAMGC()
+	stopFileUploadGC()
 	stopMailer()
 	stopSlackSender()
 	stopAgentExecutionWorker()

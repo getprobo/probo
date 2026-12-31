@@ -7,6 +7,7 @@
     "documentApprovalRequested": "{{title}} is waiting for your approval",
     "taskAssigned": "You were assigned {{title}}",
     "taskMentioned": "You were mentioned in {{title}}",
+    "taskDue": "{{title}} is due soon",
     "settings": "Notification settings",
     "markAllRead": "Mark all as read"
   },
@@ -828,7 +829,8 @@
       "auditor": "Auditor",
       "employee": "Employee",
       "compliancePortalManager": "Compliance Portal Manager",
-      "compliancePortalAccessManager": "Compliance Portal Access Manager"
+      "compliancePortalAccessManager": "Compliance Portal Access Manager",
+      "deviceManager": "Device Manager"
     },
     "registryStatus": {
       "open": "Open",
@@ -1525,7 +1527,7 @@
       "contractStartDate": "Contract start date",
       "contractEndDate": "Contract end date"
     },
-    "roleDescriptions": { "owner": "Full access to everything", "admin": "Full access except organization setup and API keys", "viewer": "Read-only access", "auditor": "Read-only access without settings and tasks", "employee": "Access to employee page", "compliancePortalManager": "Can manage the compliance portal", "compliancePortalAccessManager": "Can manage compliance portal visitor access" },
+    "roleDescriptions": { "owner": "Full access to everything", "admin": "Full access except organization setup and API keys", "viewer": "Read-only access", "auditor": "Read-only access without settings and tasks", "employee": "Access to employee page", "compliancePortalManager": "Can manage the compliance portal", "compliancePortalAccessManager": "Can manage compliance portal visitor access", "deviceManager": "Can manage devices" },
     "kinds": { "EMPLOYEE": "Employee", "CONTRACTOR": "Contractor", "SERVICE_ACCOUNT": "Service account" },
     "actions": { "create": "Create", "addEmail": "Add email", "removeEmail": "Remove email" }
   },
@@ -2179,7 +2181,7 @@
     "errors": { "linkInternalControl": "Failed to link internal control", "unlinkInternalControl": "Failed to unlink internal control", "linkDocument": "Failed to link document", "unlinkDocument": "Failed to unlink document", "linkAudit": "Failed to link audit", "unlinkAudit": "Failed to unlink audit", "linkObligation": "Failed to link obligation", "unlinkObligation": "Failed to unlink obligation" }
   },
   "frameworkDetailPage": {
-    "errors": { "export": "Failed to export framework" },
+    "errors": { "export": "Failed to export framework", "loadControls": "Failed to load more controls" },
     "messages": { "exportStarted": "Framework export started successfully. You will receive an email when the export is ready." },
     "actions": { "edit": "Edit", "export": "Export Framework", "delete": "Delete", "addControl": "Add new control" },
     "requirementCategories": "Requirement categories"
@@ -2242,7 +2244,7 @@
     "tabs": { "upload": "Upload", "link": "Link" },
     "messages": { "uploaded": "Evidence uploaded successfully", "created": "Evidence created successfully" },
     "errors": { "create": "Failed to create evidence" },
-    "uploadDescription": "Documents, spreadsheets, presentations, images, and text files up to 20MB",
+    "uploadDescription": "Documents, spreadsheets, presentations, images, and text files up to 50MB",
     "fields": { "name": "Name", "namePlaceholder": "Evidence name", "url": "URL", "urlPlaceholder": "Evidence URL", "urlHelp": "This will create a .uri file with the URL inside" },
     "actions": { "create": "Create" }
   },

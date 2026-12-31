@@ -26,6 +26,7 @@ import (
 	"embed"
 	"fmt"
 	htmltemplate "html/template"
+	"strings"
 	texttemplate "text/template"
 	"time"
 
@@ -35,6 +36,8 @@ import (
 
 //go:embed dist
 var Templates embed.FS
+
+const maxVisibleItems = 3
 
 type (
 	PresenterConfig struct {
@@ -51,11 +54,13 @@ type (
 		// Static variables
 		APIBaseURL                      string
 		BaseURL                         string
+		DisplayBaseURL                  string
 		PoweredByLogoURL                string
 		SenderCompanyName               string
 		SenderCompanyWebsiteURL         string
 		SenderCompanyLogoURL            string
 		SenderCompanyHeadquarterAddress string
+		ShowPoweredBy                   bool
 
 		// Other common variables
 		RecipientFullName string
@@ -73,8 +78,10 @@ type (
 	}
 
 	TaskSummary struct {
-		Title string
-		URL   string
+		ID      string
+		Title   string
+		URL     string
+		DueDate string
 	}
 
 	NotificationDigestOrganization struct {
@@ -82,8 +89,31 @@ type (
 		Signatures []DocumentSummary
 		Approvals  []DocumentSummary
 		Tasks      []TaskSummary
+		DueTasks   []TaskSummary
+	}
+
+	notificationDigestOrganizationView struct {
+		Name                string
+		Signatures          []DocumentSummary
+		RemainingSignatures int
+		Approvals           []DocumentSummary
+		RemainingApprovals  int
+		Tasks               []TaskSummary
+		RemainingTasks      int
+		DueTasks            []TaskSummary
+		RemainingDueTasks   int
 	}
 )
+
+// FormatDueDate formats a task deadline for an email. Deadlines are calendar
+// days stored at midnight UTC. A nil deadline is empty.
+func FormatDueDate(deadline *time.Time) string {
+	if deadline == nil {
+		return ""
+	}
+
+	return deadline.UTC().Format("Jan 2, 2006")
+}
 
 func DefaultPresenterConfig(baseURL string) PresenterConfig {
 	return PresenterConfig{
@@ -93,7 +123,7 @@ func DefaultPresenterConfig(baseURL string) PresenterConfig {
 		SenderCompanyName:               "Probo",
 		SenderCompanyWebsiteURL:         "https://www.probo.com",
 		SenderCompanyLogoPath:           brand.StaticPath(brand.SenderCompanyLogo),
-		SenderCompanyHeadquarterAddress: "Probo Inc, 490 Post St, STE 640, San Francisco, CA, 94102, US",
+		SenderCompanyHeadquarterAddress: "Probo Inc · 490 Post St, STE 640, San Francisco, CA 94102, US",
 	}
 }
 
@@ -115,15 +145,16 @@ const (
 	subjectConfirmEmail                           = "Confirm your email address"
 	subjectPasswordReset                          = "Reset your password"
 	subjectInvitation                             = "Invitation to join %s on Probo"
-	subjectDocumentApproval                       = "Action Required – Please review and approve %s compliance documents"
-	subjectDocumentSigning                        = "Action Required – Please review and sign %s compliance documents"
-	subjectTaskAssigned                           = "Action Required – Tasks assigned to you at %s"
-	subjectTaskMentioned                          = "You were mentioned in tasks at %s"
-	subjectNotificationDigest                     = "Your weekly Probo notifications at %s"
+	subjectDocumentApproval                       = "%s: compliance documents awaiting your approval"
+	subjectDocumentSigning                        = "%s: compliance documents to review and sign"
+	subjectTaskAssigned                           = "%s: compliance tasks assigned to you"
+	subjectTaskMentioned                          = "%s: you were mentioned in compliance tasks"
+	subjectTaskDue                                = "%s: compliance tasks due"
+	subjectNotificationDigest                     = "%s: weekly compliance summary"
 	subjectDocumentExport                         = "Your document export is ready"
 	subjectFrameworkExport                        = "Your framework export is ready"
-	subjectCompliancePortalAccess                 = "Compliance Portal Access Invitation - %s"
-	subjectCompliancePortalDocumentAccessRejected = "Compliance Portal Document Access Rejected - %s"
+	subjectCompliancePortalAccess                 = "%s: your compliance page access is ready"
+	subjectCompliancePortalDocumentAccessRejected = "%s: update on your compliance document request"
 	subjectMagicLink                              = "Connect to %s"
 	subjectMailingListSubscription                = "%s – Confirm Your Compliance Updates Subscription"
 	subjectMailingListUnsubscription              = "%s – You've been unsubscribed"
@@ -167,25 +198,81 @@ var (
 	taskAssignedTextTemplate                           = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-assigned.txt.tmpl"))
 	taskMentionedHTMLTemplate                          = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/task-mentioned.html.tmpl"))
 	taskMentionedTextTemplate                          = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-mentioned.txt.tmpl"))
+	taskDueHTMLTemplate                                = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/task-due.html.tmpl"))
+	taskDueTextTemplate                                = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-due.txt.tmpl"))
 	notificationDigestHTMLTemplate                     = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/notification-digest.html.tmpl"))
 	notificationDigestTextTemplate                     = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/notification-digest.txt.tmpl"))
 )
 
+func formatDisplayBaseURL(rawURL string) string {
+	trimmed := strings.TrimPrefix(rawURL, "https://")
+	trimmed = strings.TrimPrefix(trimmed, "http://")
+
+	return strings.TrimRight(trimmed, "/")
+}
+
+func capItems[T any](items []T) ([]T, int) {
+	if len(items) <= maxVisibleItems {
+		return items, 0
+	}
+
+	return items[:maxVisibleItems], len(items) - maxVisibleItems
+}
+
+// countDistinctTasks counts a task once when it appears in several lists.
+func countDistinctTasks(lists ...[]TaskSummary) int {
+	seen := make(map[string]struct{})
+
+	for _, tasks := range lists {
+		for _, task := range tasks {
+			seen[task.ID] = struct{}{}
+		}
+	}
+
+	return len(seen)
+}
+
 func (p *Presenter) getCommonVariables() (*CommonVariables, error) {
 	apiBaseURL := baseurl.MustParse(p.config.APIBaseURL)
 	poweredByLogoURL := apiBaseURL.AppendPath(p.config.PoweredByLogoPath).MustString()
-	senderCompanyLogoURL := apiBaseURL.AppendPath(p.config.SenderCompanyLogoPath).MustString()
+
+	var senderCompanyLogoURL string
+	if p.config.SenderCompanyLogoPath != "" {
+		senderCompanyLogoURL = apiBaseURL.AppendPath(p.config.SenderCompanyLogoPath).MustString()
+	}
 
 	return &CommonVariables{
 		APIBaseURL:                      p.config.APIBaseURL,
 		BaseURL:                         p.config.BaseURL,
+		DisplayBaseURL:                  formatDisplayBaseURL(p.config.BaseURL),
 		PoweredByLogoURL:                poweredByLogoURL,
 		SenderCompanyName:               p.config.SenderCompanyName,
 		SenderCompanyWebsiteURL:         p.config.SenderCompanyWebsiteURL,
 		SenderCompanyLogoURL:            senderCompanyLogoURL,
 		SenderCompanyHeadquarterAddress: p.config.SenderCompanyHeadquarterAddress,
+		ShowPoweredBy:                   p.config.SenderCompanyName != "Probo",
 		RecipientFullName:               p.RecipientFullName,
 	}, nil
+}
+
+// getOrganizationVariables swaps Probo branding for the organization name
+// when no organization logo is configured.
+func (p *Presenter) getOrganizationVariables(organizationName string) (*CommonVariables, error) {
+	vars, err := p.getCommonVariables()
+	if err != nil {
+		return nil, err
+	}
+
+	hasNoCustomLogo := p.config.SenderCompanyLogoPath == "" || p.config.SenderCompanyLogoPath == brand.StaticPath(brand.SenderCompanyLogo)
+	if organizationName != "" && vars.SenderCompanyName == "Probo" && hasNoCustomLogo {
+		vars.SenderCompanyName = organizationName
+		vars.SenderCompanyLogoURL = ""
+		vars.SenderCompanyWebsiteURL = ""
+		vars.SenderCompanyHeadquarterAddress = ""
+		vars.ShowPoweredBy = organizationName != "Probo"
+	}
+
+	return vars, nil
 }
 
 func (p *Presenter) RenderConfirmEmail(ctx context.Context, confirmationURLPath string, confirmationTokenParam string) (subject string, textBody string, htmlBody *string, err error) {
@@ -239,7 +326,7 @@ func (p *Presenter) RenderPasswordReset(ctx context.Context, resetPasswordURLPat
 }
 
 func (p *Presenter) RenderInvitation(ctx context.Context, invitationURLPath string, invitationToken string, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -272,22 +359,28 @@ func (p *Presenter) RenderDocumentApproval(
 	documents []DocumentSummary,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
+
+	visibleDocs, remaining := capItems(documents)
 
 	data := struct {
 		*CommonVariables
 		ApprovalUrl             string
 		OrganizationName        string
 		Documents               []DocumentSummary
+		TotalCount              int
+		RemainingCount          int
 		NotificationSettingsUrl string
 	}{
 		CommonVariables:         vars,
 		ApprovalUrl:             approvalURL,
 		OrganizationName:        organizationName,
-		Documents:               documents,
+		Documents:               visibleDocs,
+		TotalCount:              len(documents),
+		RemainingCount:          remaining,
 		NotificationSettingsUrl: notificationSettingsURL,
 	}
 
@@ -303,22 +396,28 @@ func (p *Presenter) RenderDocumentSigning(
 	documents []DocumentSummary,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
+
+	visibleDocs, remaining := capItems(documents)
 
 	data := struct {
 		*CommonVariables
 		SigningUrl              string
 		OrganizationName        string
 		Documents               []DocumentSummary
+		TotalCount              int
+		RemainingCount          int
 		NotificationSettingsUrl string
 	}{
 		CommonVariables:         vars,
 		SigningUrl:              signingURL,
 		OrganizationName:        organizationName,
-		Documents:               documents,
+		Documents:               visibleDocs,
+		TotalCount:              len(documents),
+		RemainingCount:          remaining,
 		NotificationSettingsUrl: notificationSettingsURL,
 	}
 
@@ -334,22 +433,28 @@ func (p *Presenter) RenderTaskAssigned(
 	tasks []TaskSummary,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
+
+	visibleTasks, remaining := capItems(tasks)
 
 	data := struct {
 		*CommonVariables
 		TasksUrl                string
 		OrganizationName        string
 		Tasks                   []TaskSummary
+		TotalCount              int
+		RemainingCount          int
 		NotificationSettingsUrl string
 	}{
 		CommonVariables:         vars,
 		TasksUrl:                tasksURL,
 		OrganizationName:        organizationName,
-		Tasks:                   tasks,
+		Tasks:                   visibleTasks,
+		TotalCount:              len(tasks),
+		RemainingCount:          remaining,
 		NotificationSettingsUrl: notificationSettingsURL,
 	}
 
@@ -365,22 +470,28 @@ func (p *Presenter) RenderTaskMentioned(
 	tasks []TaskSummary,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
+
+	visibleTasks, remaining := capItems(tasks)
 
 	data := struct {
 		*CommonVariables
 		TasksUrl                string
 		OrganizationName        string
 		Tasks                   []TaskSummary
+		TotalCount              int
+		RemainingCount          int
 		NotificationSettingsUrl string
 	}{
 		CommonVariables:         vars,
 		TasksUrl:                tasksURL,
 		OrganizationName:        organizationName,
-		Tasks:                   tasks,
+		Tasks:                   visibleTasks,
+		TotalCount:              len(tasks),
+		RemainingCount:          remaining,
 		NotificationSettingsUrl: notificationSettingsURL,
 	}
 
@@ -389,25 +500,88 @@ func (p *Presenter) RenderTaskMentioned(
 	return fmt.Sprintf(subjectTaskMentioned, organizationName), textBody, htmlBody, err
 }
 
+func (p *Presenter) RenderTaskDue(
+	ctx context.Context,
+	tasksURL string,
+	organizationName string,
+	dueSoonTasks []TaskSummary,
+	overdueTasks []TaskSummary,
+	notificationSettingsURL string,
+) (subject string, textBody string, htmlBody *string, err error) {
+	vars, err := p.getOrganizationVariables(organizationName)
+	if err != nil {
+		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
+	}
+
+	visibleDueSoonTasks, remainingDueSoonTasks := capItems(dueSoonTasks)
+	visibleOverdueTasks, remainingOverdueTasks := capItems(overdueTasks)
+
+	data := struct {
+		*CommonVariables
+		TasksUrl                string
+		OrganizationName        string
+		TotalCount              int
+		DueSoonTasks            []TaskSummary
+		RemainingDueSoonTasks   int
+		OverdueTasks            []TaskSummary
+		RemainingOverdueTasks   int
+		NotificationSettingsUrl string
+	}{
+		CommonVariables:         vars,
+		TasksUrl:                tasksURL,
+		OrganizationName:        organizationName,
+		TotalCount:              len(dueSoonTasks) + len(overdueTasks),
+		DueSoonTasks:            visibleDueSoonTasks,
+		RemainingDueSoonTasks:   remainingDueSoonTasks,
+		OverdueTasks:            visibleOverdueTasks,
+		RemainingOverdueTasks:   remainingOverdueTasks,
+		NotificationSettingsUrl: notificationSettingsURL,
+	}
+
+	textBody, htmlBody, err = renderEmail(taskDueTextTemplate, taskDueHTMLTemplate, data)
+
+	return fmt.Sprintf(subjectTaskDue, organizationName), textBody, htmlBody, err
+}
+
 func (p *Presenter) RenderNotificationDigest(
 	ctx context.Context,
 	organization NotificationDigestOrganization,
 	notificationSettingsURL string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organization.Name)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
+	}
+
+	visibleSigs, remSigs := capItems(organization.Signatures)
+	visibleApprovals, remApprovals := capItems(organization.Approvals)
+	visibleTasks, remTasks := capItems(organization.Tasks)
+	visibleDueTasks, remDueTasks := capItems(organization.DueTasks)
+	totalCount := len(organization.Signatures) + len(organization.Approvals) + countDistinctTasks(organization.Tasks, organization.DueTasks)
+
+	view := notificationDigestOrganizationView{
+		Name:                organization.Name,
+		Signatures:          visibleSigs,
+		RemainingSignatures: remSigs,
+		Approvals:           visibleApprovals,
+		RemainingApprovals:  remApprovals,
+		Tasks:               visibleTasks,
+		RemainingTasks:      remTasks,
+		DueTasks:            visibleDueTasks,
+		RemainingDueTasks:   remDueTasks,
 	}
 
 	data := struct {
 		*CommonVariables
 		OrganizationName        string
-		Organizations           []NotificationDigestOrganization
+		TotalCount              int
+		Organizations           []notificationDigestOrganizationView
 		NotificationSettingsUrl string
 	}{
 		CommonVariables:         vars,
 		OrganizationName:        organization.Name,
-		Organizations:           []NotificationDigestOrganization{organization},
+		TotalCount:              totalCount,
+		Organizations:           []notificationDigestOrganizationView{view},
 		NotificationSettingsUrl: notificationSettingsURL,
 	}
 
@@ -486,7 +660,7 @@ func (p *Presenter) RenderLogExport(ctx context.Context, downloadUrl string, isS
 }
 
 func (p *Presenter) RenderCompliancePortalAccess(ctx context.Context, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -509,18 +683,24 @@ func (p *Presenter) RenderCompliancePortalDocumentAccessRejected(
 	fileNames []string,
 	organizationName string,
 ) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
+	visibleFiles, remaining := capItems(fileNames)
+
 	data := struct {
 		*CommonVariables
 		FileNames        []string
+		TotalCount       int
+		RemainingCount   int
 		OrganizationName string
 	}{
 		CommonVariables:  vars,
-		FileNames:        fileNames,
+		FileNames:        visibleFiles,
+		TotalCount:       len(fileNames),
+		RemainingCount:   remaining,
 		OrganizationName: organizationName,
 	}
 
@@ -530,7 +710,7 @@ func (p *Presenter) RenderCompliancePortalDocumentAccessRejected(
 }
 
 func (p *Presenter) RenderMagicLink(ctx context.Context, magicLinkUrlPath string, tokenString string, tokenDuration time.Duration, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -574,7 +754,7 @@ func (p *Presenter) RenderElectronicSignatureCertificate(ctx context.Context, si
 }
 
 func (p *Presenter) RenderMailingListSubscription(ctx context.Context, organizationName string, confirmURL string, unsubscribeURL string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -600,7 +780,7 @@ func (p *Presenter) RenderMailingListSubscription(ctx context.Context, organizat
 }
 
 func (p *Presenter) RenderMailingListUnsubscription(ctx context.Context, organizationName string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
@@ -622,7 +802,7 @@ func (p *Presenter) RenderMailingListUnsubscription(ctx context.Context, organiz
 }
 
 func (p *Presenter) RenderMailingListNews(ctx context.Context, organizationName string, newsTitle string, newsBody string, compliancePageURL string, unsubscribeURL string) (subject string, textBody string, htmlBody *string, err error) {
-	vars, err := p.getCommonVariables()
+	vars, err := p.getOrganizationVariables(organizationName)
 	if err != nil {
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}

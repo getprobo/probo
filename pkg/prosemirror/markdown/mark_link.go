@@ -22,7 +22,6 @@ package markdown
 
 import (
 	"fmt"
-	"strings"
 
 	"go.probo.inc/probo/pkg/prosemirror"
 )
@@ -56,16 +55,8 @@ func (linkRenderer) Close(w *Writer, m prosemirror.Mark) error {
 		}
 	}
 
-	w.buf.WriteString("](")
-	w.buf.WriteString(prosemirror.SafeLinkHref(attrs.Href))
-
-	if attrs.Title != nil {
-		w.buf.WriteString(` "`)
-		w.buf.WriteString(strings.ReplaceAll(*attrs.Title, `"`, `\"`))
-		w.buf.WriteByte('"')
-	}
-
-	w.buf.WriteByte(')')
+	w.buf.WriteByte(']')
+	w.WriteLinkTarget(prosemirror.SafeLinkHref(attrs.Href), attrs.Title)
 
 	return nil
 }

@@ -28,6 +28,7 @@ export const Role = {
   EMPLOYEE: "EMPLOYEE",
   COMPLIANCE_PORTAL_MANAGER: "COMPLIANCE_PORTAL_MANAGER",
   COMPLIANCE_PORTAL_ACCESS_MANAGER: "COMPLIANCE_PORTAL_ACCESS_MANAGER",
+  DEVICE_MANAGER: "DEVICE_MANAGER",
 } as const
 
 export type Role = (typeof Role)[keyof typeof Role];
@@ -39,6 +40,7 @@ export const roles = [
   "EMPLOYEE",
   "COMPLIANCE_PORTAL_MANAGER",
   "COMPLIANCE_PORTAL_ACCESS_MANAGER",
+  "DEVICE_MANAGER",
 ] as const
 
 export function getAssignableRoles(currentRole: Role): Role[] {
@@ -51,6 +53,7 @@ export function getAssignableRoles(currentRole: Role): Role[] {
       Role.EMPLOYEE,
       Role.COMPLIANCE_PORTAL_MANAGER,
       Role.COMPLIANCE_PORTAL_ACCESS_MANAGER,
+      Role.DEVICE_MANAGER,
     ];
   }
 
@@ -62,6 +65,7 @@ export function getAssignableRoles(currentRole: Role): Role[] {
       Role.EMPLOYEE,
       Role.COMPLIANCE_PORTAL_MANAGER,
       Role.COMPLIANCE_PORTAL_ACCESS_MANAGER,
+      Role.DEVICE_MANAGER,
     ];
   }
 
@@ -98,6 +102,10 @@ export function getMembershipRoles(t: Translator) {
       value: Role.COMPLIANCE_PORTAL_ACCESS_MANAGER,
       label: t("helpers.membershipRole.compliancePortalAccessManager"),
     },
+    {
+      value: Role.DEVICE_MANAGER,
+      label: t("helpers.membershipRole.deviceManager"),
+    },
   ] as const;
 }
 
@@ -117,6 +125,8 @@ export function getMembershipRole(t: Translator, role?: string): string {
       return t("helpers.membershipRole.compliancePortalManager");
     case Role.COMPLIANCE_PORTAL_ACCESS_MANAGER:
       return t("helpers.membershipRole.compliancePortalAccessManager");
+    case Role.DEVICE_MANAGER:
+      return t("helpers.membershipRole.deviceManager");
     default:
       return t("helpers.common.unknown");
   }

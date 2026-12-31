@@ -26,6 +26,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
+import { InfiniteScrollTrigger } from "@probo/ui";
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { Card } from "@probo/ui/src/v2/Card/Card";
@@ -34,14 +35,16 @@ import { Link } from "@probo/ui/src/v2/Link/Link";
 import { Separator } from "@probo/ui/src/v2/Separator/Separator";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { type PreloadedQuery, usePaginationFragment, usePreloadedQuery } from "react-relay";
 import { Navigate, Outlet, useNavigate, useParams } from "react-router";
 import { ConnectionHandler, graphql } from "relay-runtime";
 
 import type { FrameworkDetailLayout_exportMutation } from "#/__generated__/core/FrameworkDetailLayout_exportMutation.graphql";
 import type { FrameworkDetailLayout_updateMutation } from "#/__generated__/core/FrameworkDetailLayout_updateMutation.graphql";
+import type { FrameworkDetailLayoutControlsQuery } from "#/__generated__/core/FrameworkDetailLayoutControlsQuery.graphql";
+import type { FrameworkDetailLayoutFragment$key } from "#/__generated__/core/FrameworkDetailLayoutFragment.graphql";
 import type { FrameworkDetailLayoutQuery } from "#/__generated__/core/FrameworkDetailLayoutQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
@@ -57,39 +60,56 @@ import { frameworkDetailLayout } from "./variants";
 
 export const FRAMEWORK_CONTROLS_CONNECTION_KEY = "FrameworkDetailLayout_controls";
 
+const controlsPageSize = 100;
+
 export const frameworkDetailLayoutQuery = graphql`
   query FrameworkDetailLayoutQuery($frameworkId: ID!) {
     framework: node(id: $frameworkId) @required(action: THROW) {
       __typename
       ... on Framework {
-        id
-        name
-        description
-        lightLogo {
-          downloadUrl
-        }
-        darkLogo {
-          downloadUrl
-        }
-        canExport: permission(action: "core:framework:export")
-        canUpdate: permission(action: "core:framework:update")
-        canDelete: permission(action: "core:framework:delete")
-        canCreateControl: permission(action: "core:control:create")
-        ...DeleteFrameworkDialog_framework
-        controls(
-          first: 250
-          orderBy: { field: SECTION_TITLE, direction: ASC }
-        )
-          @connection(key: "FrameworkDetailLayout_controls", filters: [])
-          @required(action: THROW) {
-          __id
-          edges {
-            node {
-              id
-              sectionTitle
-              ...FrameworkControlListItem_control
-            }
-          }
+        ...FrameworkDetailLayoutFragment
+      }
+    }
+  }
+`;
+
+const frameworkDetailFragment = graphql`
+  fragment FrameworkDetailLayoutFragment on Framework
+  @refetchable(queryName: "FrameworkDetailLayoutControlsQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 100 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
+    id
+    name
+    description
+    lightLogo {
+      downloadUrl
+    }
+    darkLogo {
+      downloadUrl
+    }
+    canExport: permission(action: "core:framework:export")
+    canUpdate: permission(action: "core:framework:update")
+    canDelete: permission(action: "core:framework:delete")
+    canCreateControl: permission(action: "core:control:create")
+    ...DeleteFrameworkDialog_framework
+    allControls: controls(first: 0) @required(action: THROW) {
+      totalCount @required(action: THROW)
+    }
+    controls(
+      first: $first
+      after: $after
+      orderBy: { field: SECTION_TITLE, direction: ASC }
+    )
+      @connection(key: "FrameworkDetailLayout_controls", filters: [])
+      @required(action: THROW) {
+      __id
+      edges {
+        node {
+          id
+          sectionTitle
+          ...FrameworkControlListItem_control
         }
       }
     }
@@ -126,13 +146,23 @@ export function FrameworkDetailLayout({ queryRef }: FrameworkDetailLayoutProps) 
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
 
-  const { framework } = usePreloadedQuery<FrameworkDetailLayoutQuery>(
+  const { framework: frameworkNode } = usePreloadedQuery<FrameworkDetailLayoutQuery>(
     frameworkDetailLayoutQuery,
     queryRef,
   );
-  if (framework.__typename !== "Framework") {
+  if (frameworkNode.__typename !== "Framework") {
     throw new NotFoundError(t("frameworksPage.title"));
   }
+
+  const {
+    data: framework,
+    hasNext,
+    isLoadingNext,
+    loadNext,
+  } = usePaginationFragment<
+    FrameworkDetailLayoutControlsQuery,
+    FrameworkDetailLayoutFragment$key
+  >(frameworkDetailFragment, frameworkNode);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [addControlOpen, setAddControlOpen] = useState(false);
@@ -156,6 +186,44 @@ export function FrameworkDetailLayout({ queryRef }: FrameworkDetailLayoutProps) 
   const selectedControl = controlId
     ? controls.find(control => control.id === controlId)
     : controls[0] ?? null;
+
+  // Relay reports a failed page through onComplete and leaves hasNext true.
+  // Remember the failure so neither the effect below nor the scroll trigger
+  // asks again until the user does.
+  const [hasLoadFailed, setHasLoadFailed] = useState(false);
+  const loadMoreControls = useCallback(() => {
+    loadNext(controlsPageSize, {
+      onComplete: (error) => {
+        if (error) {
+          setHasLoadFailed(true);
+        }
+      },
+    });
+  }, [loadNext]);
+  const retryLoadMoreControls = () => {
+    setHasLoadFailed(false);
+    loadMoreControls();
+  };
+
+  // A control opened by URL can sit past the pages loaded so far. Keep paging
+  // until it shows up so the sidebar can highlight it.
+  const isSelectedControlMissing = !!controlId && !selectedControl;
+  useEffect(() => {
+    if (
+      isSelectedControlMissing
+      && hasNext
+      && !isLoadingNext
+      && !hasLoadFailed
+    ) {
+      loadMoreControls();
+    }
+  }, [
+    isSelectedControlMissing,
+    hasNext,
+    isLoadingNext,
+    hasLoadFailed,
+    loadMoreControls,
+  ]);
 
   usePageTitle(
     selectedControl
@@ -194,6 +262,7 @@ export function FrameworkDetailLayout({ queryRef }: FrameworkDetailLayoutProps) 
     sidebar,
     sidebarHeader,
     sidebarList,
+    sidebarLoadError,
     sidebarFooter,
     addControlButton,
     content,
@@ -323,7 +392,7 @@ export function FrameworkDetailLayout({ queryRef }: FrameworkDetailLayoutProps) 
               {t("frameworkDetailPage.requirementCategories")}
             </Text>
             <Badge variant="soft" color="neutral" size={1}>
-              {controls.length}
+              {framework.allControls.totalCount}
             </Badge>
           </div>
           <Separator />
@@ -336,6 +405,28 @@ export function FrameworkDetailLayout({ queryRef }: FrameworkDetailLayoutProps) 
                 active={selectedControl?.id === control.id}
               />
             ))}
+            {hasNext && !hasLoadFailed && (
+              <InfiniteScrollTrigger
+                loading={isLoadingNext}
+                onView={loadMoreControls}
+              />
+            )}
+            {hasNext && hasLoadFailed && (
+              <div className={sidebarLoadError()}>
+                <Text size={2} color="faint">
+                  {t("frameworkDetailPage.errors.loadControls")}
+                </Text>
+                <Button
+                  type="button"
+                  variant="surface"
+                  color="neutral"
+                  size={2}
+                  onClick={retryLoadMoreControls}
+                >
+                  {t("common.actions.tryAgain")}
+                </Button>
+              </div>
+            )}
           </div>
           {framework.canCreateControl && (
             <>

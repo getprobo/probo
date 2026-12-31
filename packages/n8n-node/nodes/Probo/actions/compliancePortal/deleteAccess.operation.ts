@@ -18,29 +18,44 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package mcp_v1
+import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
+import { proboApiRequest } from '../../GenericFunctions';
 
-import (
-	"net/http"
+export const description: INodeProperties[] = [
+	{
+		displayName: 'Access ID',
+		name: 'id',
+		type: 'string',
+		displayOptions: {
+			show: {
+				resource: ['compliancePortal'],
+				operation: ['deleteAccess'],
+			},
+		},
+		default: '',
+		description: 'The ID of the compliance portal access to delete',
+		required: true,
+	},
+];
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.probo.inc/probo/pkg/server/api/clientip"
-)
+export async function execute(
+	this: IExecuteFunctions,
+	itemIndex: number,
+): Promise<INodeExecutionData> {
+	const id = this.getNodeParameter('id', itemIndex) as string;
 
-type signerMetadata struct {
-	IPAddr string
-	UA     string
-}
+	const query = `
+		mutation DeleteCompliancePortalAccess($input: DeleteCompliancePortalAccessInput!) {
+			deleteCompliancePortalAccess(input: $input) {
+				deletedCompliancePortalAccessId
+			}
+		}
+	`;
 
-func signerMetadataFromToolRequest(req *mcp.CallToolRequest) signerMetadata {
-	if req == nil || req.Extra == nil || req.Extra.Header == nil {
-		return signerMetadata{}
-	}
+	const responseData = await proboApiRequest.call(this, query, { input: { id } });
 
-	httpReq := &http.Request{Header: req.Extra.Header}
-
-	return signerMetadata{
-		IPAddr: clientip.Extract(httpReq),
-		UA:     req.Extra.Header.Get("User-Agent"),
-	}
+	return {
+		json: responseData,
+		pairedItem: { item: itemIndex },
+	};
 }

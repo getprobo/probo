@@ -25,6 +25,7 @@ const catalogs = {
   "es-ES": () => import("./_locales/es-ES.json"),
   "fr-FR": () => import("./_locales/fr-FR.json"),
   "nl-NL": () => import("./_locales/nl-NL.json"),
+  "tr-TR": () => import("./_locales/tr-TR.json"),
 } as const;
 
 export function registerTasksCatalogs(

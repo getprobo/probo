@@ -35,6 +35,7 @@ const roleOptions = [
 	{ name: 'Auditor', value: 'AUDITOR' },
 	{ name: 'Compliance Portal Manager', value: 'COMPLIANCE_PORTAL_MANAGER' },
 	{ name: 'Compliance Portal Access Manager', value: 'COMPLIANCE_PORTAL_ACCESS_MANAGER' },
+	{ name: 'Device Manager', value: 'DEVICE_MANAGER' },
 ];
 
 const kindOptions = [

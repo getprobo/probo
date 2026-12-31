@@ -28,11 +28,11 @@ const feed = {
 };
 
 describe("buildCalendarSubscribeUrl", () => {
-  it("builds a Google Calendar add-by-URL link with the encoded https feed URL", () => {
+  it("builds a Google Calendar add-by-URL link with the encoded webcal feed URL", () => {
     const url = new URL(buildCalendarSubscribeUrl("google", feed));
 
     expect(url.origin + url.pathname).toBe("https://calendar.google.com/calendar/render");
-    expect(url.searchParams.get("cid")).toBe(feed.feedUrl);
+    expect(url.searchParams.get("cid")).toBe(feed.webcalUrl);
   });
 
   it("builds an Outlook add-from-web link with the encoded https feed URL", () => {

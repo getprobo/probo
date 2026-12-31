@@ -75,6 +75,17 @@ func TestVetRequest_Validate(t *testing.T) {
 		assert.NotEmpty(t, validationErrors.ByField("website_url"))
 	})
 
+	t.Run("rejects a website url that is not http or https", func(t *testing.T) {
+		t.Parallel()
+
+		err := VetRequest{ID: validID, WebsiteURL: "javascript:alert(1)"}.Validate()
+		require.Error(t, err)
+
+		validationErrors, ok := errors.AsType[validator.ValidationErrors](err)
+		require.True(t, ok)
+		assert.NotEmpty(t, validationErrors.ByField("website_url"))
+	})
+
 	t.Run("rejects an invalid third party id", func(t *testing.T) {
 		t.Parallel()
 

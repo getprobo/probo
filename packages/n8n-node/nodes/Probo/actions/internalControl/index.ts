@@ -24,6 +24,7 @@ import * as updateOp from './update.operation';
 import * as deleteOp from './delete.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as importOp from './import.operation';
 import * as linkDocumentOp from './linkDocument.operation';
 import * as linkThirdPartyOp from './linkThirdParty.operation';
 import * as linkMitigationOp from './linkMitigation.operation';
@@ -66,6 +67,12 @@ export const description: INodeProperties[] = [
 				value: 'getAll',
 				description: 'Get many internal controls',
 				action: 'Get many internal controls',
+			},
+			{
+				name: 'Import',
+				value: 'import',
+				description: 'Import internal controls from a JSON file',
+				action: 'Import internal controls',
 			},
 			{
 				name: 'Link Document',
@@ -117,6 +124,7 @@ export const description: INodeProperties[] = [
 	...deleteOp.description,
 	...getOp.description,
 	...getAllOp.description,
+	...importOp.description,
 	...linkDocumentOp.description,
 	...linkThirdPartyOp.description,
 	...linkMitigationOp.description,
@@ -131,6 +139,7 @@ export {
 	deleteOp as delete,
 	getOp as get,
 	getAllOp as getAll,
+	importOp as import,
 	linkDocumentOp as linkDocument,
 	unlinkDocumentOp as unlinkDocument,
 	linkThirdPartyOp as linkThirdParty,

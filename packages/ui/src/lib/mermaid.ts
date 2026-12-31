@@ -15,6 +15,7 @@
 import mermaid from "mermaid";
 
 import { mermaidRenderConfig } from "./mermaidConfig";
+import { sanitizeMermaidSvg } from "./sanitizeMermaidSvg";
 
 export const mermaidRenderErrorToast = {
   title: "Unable to render Mermaid diagram",
@@ -26,7 +27,9 @@ export async function renderMermaidDiagram(id: string, source: string) {
   mermaid.initialize(mermaidRenderConfig);
 
   try {
-    return await mermaid.render(id, source);
+    const { svg } = await mermaid.render(id, source);
+
+    return { svg: sanitizeMermaidSvg(svg) };
   } catch (error) {
     document.getElementById(`d${id}`)?.remove();
     throw error;

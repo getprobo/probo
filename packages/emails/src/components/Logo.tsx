@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -18,16 +18,103 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Img } from 'react-email';
+import { Img, Link } from 'react-email';
 import * as React from 'react';
 
-export function Logo() {
+interface LogoProps {
+  brandMode?: 'organization' | 'probo';
+}
+
+function OrganizationLogoImage() {
   return (
     <Img
-      style={{ maxWidth: "220px" }}
       src="{{.SenderCompanyLogoURL}}"
       alt="{{.SenderCompanyName}}"
-      height="60"
+      height="28"
+      style={organizationLogoImg}
     />
   );
 }
+
+export function Logo({ brandMode = 'organization' }: LogoProps) {
+  if (brandMode === 'probo') {
+    return (
+      <span className="pe-logo-badge" style={logoBadge}>
+        <Link href="{{.SenderCompanyWebsiteURL}}" style={logoLink}>
+          <Img
+            src="{{.SenderCompanyLogoURL}}"
+            alt="Probo"
+            height="22"
+            style={proboLogoImg}
+          />
+        </Link>
+      </span>
+    );
+  }
+
+  return (
+    <>
+      {'{{if .SenderCompanyLogoURL}}'}
+      <span className="pe-logo-badge" style={logoBadge}>
+        {'{{if .SenderCompanyWebsiteURL}}'}
+        <Link href="{{.SenderCompanyWebsiteURL}}" style={logoLink}>
+          <OrganizationLogoImage />
+        </Link>
+        {'{{else}}'}
+        <OrganizationLogoImage />
+        {'{{end}}'}
+      </span>
+      {'{{else}}'}
+      <span className="pe-ink" style={organizationNameText}>
+        {'{{.SenderCompanyName}}'}
+      </span>
+      {'{{end}}'}
+    </>
+  );
+}
+
+const logoBadge: React.CSSProperties = {
+  display: 'inline-block',
+};
+
+const logoLink: React.CSSProperties = {
+  textDecoration: 'none',
+  display: 'inline-block',
+};
+
+const proboLogoImg: React.CSSProperties = {
+  display: 'block',
+  height: '22px',
+  width: 'auto',
+  border: 0,
+  outline: 'none',
+  fontSize: '16px',
+  fontWeight: '500',
+  letterSpacing: '-0.01em',
+  color: '#21201c',
+  lineHeight: '22px',
+};
+
+const organizationLogoImg: React.CSSProperties = {
+  display: 'block',
+  maxHeight: '28px',
+  maxWidth: '180px',
+  width: 'auto',
+  height: 'auto',
+  border: 0,
+  outline: 'none',
+  fontSize: '16px',
+  fontWeight: '500',
+  letterSpacing: '-0.01em',
+  color: '#21201c',
+  lineHeight: '22px',
+};
+
+const organizationNameText: React.CSSProperties = {
+  display: 'inline-block',
+  fontSize: '16px',
+  fontWeight: '500',
+  letterSpacing: '-0.01em',
+  color: '#21201c',
+  lineHeight: '22px',
+};

@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { matchesSearch } from "@probo/helpers";
 import { Callout } from "@probo/ui/src/v2/Callout/Callout";
 import { TextField } from "@probo/ui/src/v2/form/TextField";
 import { List } from "@probo/ui/src/v2/List/List";
@@ -76,13 +77,13 @@ export function OrganizationsPage({ queryRef }: OrganizationsPageProps) {
   const initialProfiles = viewer.profiles.edges;
 
   const profiles = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = search.trim();
     if (!query) {
       return initialProfiles;
     }
 
     return initialProfiles.filter(({ node }) =>
-      node.organization.name.toLowerCase().includes(query),
+      matchesSearch(node.organization.name, query),
     );
   }, [initialProfiles, search]);
 

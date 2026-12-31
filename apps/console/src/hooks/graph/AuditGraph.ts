@@ -33,6 +33,9 @@ export const auditsQuery = graphql`
       ... on Organization {
         canCreateAudit: permission(action: "core:audit:create")
         canListAuditPrograms: permission(action: "core:audit-program:list")
+        allAudits: audits(first: 0) {
+          totalCount
+        }
         ...AuditsPageFragment
       }
     }

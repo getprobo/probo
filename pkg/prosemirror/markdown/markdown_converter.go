@@ -447,13 +447,13 @@ func (c *converter) convertListItem(n ast.Node) ([]prosemirror.Node, error) {
 }
 
 func (c *converter) convertImage(n *ast.Image) ([]prosemirror.Node, error) {
-	src := string(n.Destination)
+	src := unescapeLinkText(n.Destination)
 	imgAttrs := prosemirror.ImageAttrs{
 		Src: src,
 	}
 
 	if n.Title != nil {
-		t := string(n.Title)
+		t := unescapeLinkText(n.Title)
 		imgAttrs.Title = &t
 	}
 
@@ -553,11 +553,11 @@ func (c *converter) convertCodeSpan(n ast.Node) ([]prosemirror.Node, error) {
 
 func (c *converter) convertLink(n *ast.Link) ([]prosemirror.Node, error) {
 	linkAttrs := prosemirror.LinkAttrs{
-		Href: urlsafe.LinkHref(string(n.Destination)),
+		Href: urlsafe.LinkHref(unescapeLinkText(n.Destination)),
 	}
 
 	if n.Title != nil {
-		t := string(n.Title)
+		t := unescapeLinkText(n.Title)
 		linkAttrs.Title = &t
 	}
 

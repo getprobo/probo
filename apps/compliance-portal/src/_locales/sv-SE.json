@@ -1,0 +1,122 @@
+{
+  "topBar": {
+    "tagline": "Efterlevnadsportal",
+    "getAccess": "Begär åtkomst",
+    "openMenu": "Öppna meny",
+    "closeMenu": "Stäng meny",
+    "menuTitle": "Meny",
+    "nav": {
+      "documents": "Dokument",
+      "subprocessors": "Underbiträden",
+      "updates": "Uppdateringar",
+      "requests": "Dataskyddsbegäranden"
+    }
+  },
+  "userMenu": {
+    "subscribe": "Prenumerera på uppdateringar",
+    "subscribed": "Prenumererar på uppdateringar",
+    "signOut": "Logga ut",
+    "signOutFailed": "Kunde inte logga ut",
+    "switchToDarkMode": "Byt till mörkt läge",
+    "switchToLightMode": "Byt till ljust läge"
+  },
+  "locale": {
+    "label": "Språk",
+    "updateFailed": "Kunde inte uppdatera språket",
+    "mismatch": {
+      "message": "Den här sidan visas i språkversionen {{language}}.",
+      "switchToMine": "Byt till {{language}}",
+      "useThis": "Använd {{language}} som mitt språk",
+      "dismiss": "Stäng"
+    }
+  },
+  "common": {
+    "error": "Något gick fel",
+    "previousPage": "Föregående sida",
+    "nextPage": "Nästa sida",
+    "pageOf": "Sida {{current}} av {{total}}",
+    "zoomOut": "Zooma ut",
+    "zoomIn": "Zooma in"
+  },
+  "auth": {
+    "requestAccess": {
+      "success": "Åtkomst begärd"
+    },
+    "fullName": {
+      "title": "Ange ditt namn",
+      "label": "Fullständigt namn",
+      "placeholder": "Anna Andersson",
+      "required": "Fullständigt namn är obligatoriskt",
+      "tooShort": "Fullständigt namn är för kort",
+      "submit": "Fortsätt"
+    },
+    "errors": {
+      "fullNameFailed": "Kunde inte spara ditt namn. Försök igen.",
+      "requestFailed": "Kunde inte slutföra din åtkomstbegäran. Försök igen."
+    }
+  },
+  "home": {
+    "heroTitle": "Efterlevnad hos {{name}}.",
+    "heroDescription": "Välkommen till vår efterlevnadsportal. Här hittar du vår säkerhetsdokumentation och våra certifieringar.",
+    "sections": {
+      "compliance": "Efterlevnad",
+      "securityCommitments": "Säkerhetsåtaganden",
+      "trustedBy": "De litar på oss",
+      "recentUpdates": "Senaste uppdateringar"
+    },
+    "compliance": {
+      "inProgress": "Pågår",
+      "viewDocuments": "Visa dokument"
+    },
+    "recentUpdates": {
+      "viewAll": "Visa alla"
+    }
+  },
+  "notFound": {
+    "title": "Sidan hittades inte",
+    "description": "Sidan du letar efter finns inte eller har flyttats.",
+    "backHome": "Tillbaka till startsidan"
+  },
+  "errors": {
+    "notFound": {
+      "title": "Sidan hittades inte",
+      "description": "Sidan du letar efter finns inte eller kan ha flyttats."
+    },
+    "forbidden": {
+      "title": "Åtkomst nekad",
+      "description": "Du har inte behörighet att visa den här sidan. Begär åtkomst eller gå tillbaka till efterlevnadsportalen."
+    },
+    "serverError": {
+      "title": "Något gick fel",
+      "description": "Något gick fel på vår sida. Försök igen, eller kontakta supporten om problemet kvarstår."
+    },
+    "generic": {
+      "title": "Kunde inte läsa in sidan",
+      "description": "Vi kunde inte läsa in den här sidan. Försök igen, eller kontakta supporten om problemet kvarstår."
+    },
+    "actions": {
+      "backToCompliancePortal": "Tillbaka till efterlevnadsportalen",
+      "tryAgain": "Försök igen",
+      "contactSupport": "Kontakta support",
+      "requestAccess": "Begär åtkomst"
+    },
+    "inline": {
+      "message": "Kunde inte läsa in innehållet",
+      "retry": "Försök igen"
+    }
+  },
+  "footer": {
+    "poweredBy": "Drivs av"
+  },
+  "pagination": {
+    "previous": "Föregående sida",
+    "next": "Nästa sida"
+  },
+  "nda": {
+    "unsignedBanner": {
+      "message": "Signera sekretessavtalet för att få åtkomst till privata dokument.",
+      "sign": "Granska och signera",
+      "dismiss": "Stäng"
+    }
+  }
+}

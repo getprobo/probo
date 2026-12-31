@@ -127,12 +127,36 @@ func (t eventStreamTransport) isMutation(w http.ResponseWriter, r *http.Request)
 	return operation != nil && operation.Operation == ast.Mutation, nil
 }
 
+// fetchMultipartTransport refuses multipart requests sent by an HTML form. A
+// form can post multipart/form-data with the session cookie, and one injected
+// into our own pages is same-origin, so the cross-origin protection allows it.
+// Browsers mark form submissions as navigations, and scripts cannot change
+// that. Clients that do not send the header, such as the CLI, are not affected.
+type fetchMultipartTransport struct {
+	transport.MultipartForm
+}
+
+func (t fetchMultipartTransport) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecutor) {
+	if r.Header.Get("Sec-Fetch-Mode") == "navigate" {
+		w.Header().Set("Content-Type", "application/json")
+		transport.SendErrorf(
+			w,
+			http.StatusForbidden,
+			"multipart requests cannot be sent by a form",
+		)
+
+		return
+	}
+
+	t.MultipartForm.Do(w, r, exec)
+}
+
 var (
 	mb int64 = 1024 * 1024
 
 	postTransport      = transport.POST{}
 	optionsTransport   = transport.Options{}
-	multipartTransport = transport.MultipartForm{
+	multipartTransport = fetchMultipartTransport{
 		MaxMemory:     32 * mb,
 		MaxUploadSize: 50 * mb,
 	}

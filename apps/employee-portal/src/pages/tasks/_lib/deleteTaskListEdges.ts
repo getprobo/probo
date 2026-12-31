@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import { type TaskDeadlineBounds, taskMatchesDeadline, taskStates } from "@probo/tasks";
 import { ConnectionHandler } from "react-relay";
 import type { RecordSourceSelectorProxy } from "relay-runtime";
@@ -104,5 +105,5 @@ function matchesTaskQuery(
     return true;
   }
   const name = task.getValue("name");
-  return typeof name === "string" && name.toLowerCase().includes(query.toLowerCase());
+  return typeof name === "string" && matchesSearch(name, query);
 }

@@ -60,7 +60,7 @@ func TestGenerateFileURL_PublicFile(t *testing.T) {
 		t.Fatalf("cannot parse base URL: %v", err)
 	}
 
-	svc := filemanager.NewService(nil, base, nil, log.NewLogger(log.WithOutput(io.Discard)))
+	svc := filemanager.NewService(nil, base, nil, "", log.NewLogger(log.WithOutput(io.Discard)))
 	file := &coredata.File{
 		ID:         gid.New(gid.NilTenant, coredata.FileEntityType),
 		Visibility: coredata.FileVisibilityPublic,
@@ -81,7 +81,7 @@ func TestGenerateFileURL_PrivateFile(t *testing.T) {
 		t.Fatalf("cannot parse base URL: %v", err)
 	}
 
-	svc := filemanager.NewService(nil, base, nil, log.NewLogger(log.WithOutput(io.Discard)))
+	svc := filemanager.NewService(nil, base, nil, "", log.NewLogger(log.WithOutput(io.Discard)))
 	file := &coredata.File{
 		ID:         gid.New(gid.NilTenant, coredata.FileEntityType),
 		Visibility: coredata.FileVisibilityPrivate,
@@ -103,7 +103,7 @@ func TestGeneratePresignedURL_EscapesContentDispositionFilename(t *testing.T) {
 			Credentials: credentials.NewStaticCredentialsProvider("access-key", "secret-key", ""),
 		},
 	)
-	svc := filemanager.NewService(nil, nil, s3Client, log.NewLogger(log.WithOutput(io.Discard)))
+	svc := filemanager.NewService(nil, nil, s3Client, "", log.NewLogger(log.WithOutput(io.Discard)))
 	file := &coredata.File{
 		BucketName: "uploads",
 		FileKey:    "tenant/file",
@@ -139,7 +139,7 @@ func TestGeneratePresignedURL_DoesNotSignChecksumMode(t *testing.T) {
 			ResponseChecksumValidation: aws.ResponseChecksumValidationWhenSupported,
 		},
 	)
-	svc := filemanager.NewService(nil, nil, s3Client, log.NewLogger(log.WithOutput(io.Discard)))
+	svc := filemanager.NewService(nil, nil, s3Client, "", log.NewLogger(log.WithOutput(io.Discard)))
 	file := &coredata.File{
 		BucketName: "uploads",
 		FileKey:    "tenant/file",
@@ -175,6 +175,7 @@ func TestGeneratePresignedURL_Endpoint(t *testing.T) {
 				nil,
 				nil,
 				newPathStyleS3Client("http://seaweedfs:8333"),
+				"",
 				log.NewLogger(log.WithOutput(io.Discard)),
 			)
 
@@ -199,6 +200,7 @@ func TestGeneratePresignedURL_Endpoint(t *testing.T) {
 				nil,
 				nil,
 				newPathStyleS3Client("http://seaweedfs:8333"),
+				"",
 				log.NewLogger(log.WithOutput(io.Discard)),
 				filemanager.WithPresignS3Client(newPathStyleS3Client("https://files.example.com")),
 			)

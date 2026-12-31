@@ -109,6 +109,7 @@ export const description: INodeProperties[] = [
 			{ name: 'Auditor', value: 'AUDITOR' },
 			{ name: 'Compliance Portal Access Manager', value: 'COMPLIANCE_PORTAL_ACCESS_MANAGER' },
 			{ name: 'Compliance Portal Manager', value: 'COMPLIANCE_PORTAL_MANAGER' },
+			{ name: 'Device Manager', value: 'DEVICE_MANAGER' },
 			{ name: 'Employee', value: 'EMPLOYEE' },
 			{ name: 'Owner', value: 'OWNER' },
 			{ name: 'Viewer', value: 'VIEWER' },

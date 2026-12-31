@@ -18,51 +18,113 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Text } from 'react-email';
+import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
-import { NotificationSettingsLink } from './components/NotificationSettingsLink';
-
-const sectionHeading = {
-  ...bodyText,
-  margin: '24px 0 8px 0',
-  fontWeight: 600,
-};
-
-const documentList = {
-  ...bodyText,
-  paddingLeft: '20px',
-};
-
-function styleAttribute(style: React.CSSProperties) {
-  return Object.entries(style)
-    .map(([name, value]) => `${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}:${value}`)
-    .join(';');
-}
-
-const headingStyle = styleAttribute(sectionHeading);
-const listStyle = styleAttribute(documentList);
+import EmailLayout, {
+  SafeSignInHint,
+  bodyText,
+  button,
+  buttonContainer,
+} from './components/EmailLayout';
+import {
+  ClickableItemRow,
+  DigestGroupHeader,
+  DigestGroupSpacer,
+  OverflowRow,
+} from './components/ItemList';
 
 export const NotificationDigest = () => {
   return (
-    <EmailLayout subject={'Your weekly Probo notifications at {{.OrganizationName}}'}>
-      <Text style={bodyText}>
-        Here is what is still waiting on you this week at <strong>{'{{.OrganizationName}}'}</strong>:
+    <EmailLayout
+      subject={'{{.OrganizationName}}: weekly compliance summary'}
+      preview={'{{if eq .TotalCount 1}}1 compliance item is{{else}}{{.TotalCount}} compliance items are{{end}} still waiting on you this week at {{.OrganizationName}}.'}
+      brandMode="organization"
+      contextEyebrow="Employee Portal"
+      showSecurityHelp
+      footerAction="notification-settings"
+      cardFooter={
+        <>
+          <DigestSections />
+          <SafeSignInHint />
+        </>
+      }
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} has {{if eq .TotalCount 1}}1 compliance item{{else}}{{.TotalCount}} compliance items{{end}} still waiting on you this week.'}
       </Text>
 
-      <div
-        dangerouslySetInnerHTML={{
-          __html:
-            `{{range .Organizations}}{{with .Signatures}}<p style="${headingStyle}">Signatures</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Approvals}}<p style="${headingStyle}">Approvals</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Tasks}}<p style="${headingStyle}">Tasks</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}</ul>{{end}}{{end}}`,
-        }}
-      />
-
-      <NotificationSettingsLink />
-      <Text style={footerText}>
-        Best regards,
-      </Text>
+      <Section style={buttonContainer}>
+        <Button className="pe-btn" style={button} href={'{{.BaseURL}}'}>
+          Open employee portal
+        </Button>
+      </Section>
     </EmailLayout>
   );
 };
+
+function DigestSections() {
+  return (
+    <>
+      {'{{range .Organizations}}'}
+      {'{{if .Signatures}}'}
+      <DigestGroupHeader label="Signatures" />
+      {'{{range .Signatures}}'}
+      <ClickableItemRow withType actionLabel="Sign" />
+      {'{{end}}'}
+      <OverflowRow
+        fieldName="RemainingSignatures"
+        singular="signature"
+        plural="signatures"
+      />
+      {'{{if or .Approvals .Tasks .DueTasks}}'}
+      <DigestGroupSpacer />
+      {'{{end}}'}
+      {'{{end}}'}
+
+      {'{{if .Approvals}}'}
+      <DigestGroupHeader label="Approvals" />
+      {'{{range .Approvals}}'}
+      <ClickableItemRow withType actionLabel="Review" />
+      {'{{end}}'}
+      <OverflowRow
+        fieldName="RemainingApprovals"
+        singular="approval"
+        plural="approvals"
+      />
+      {'{{if or .Tasks .DueTasks}}'}
+      <DigestGroupSpacer />
+      {'{{end}}'}
+      {'{{end}}'}
+
+      {'{{if .Tasks}}'}
+      <DigestGroupHeader label="Tasks" />
+      {'{{range .Tasks}}'}
+      <ClickableItemRow actionLabel="Open" />
+      {'{{end}}'}
+      <OverflowRow
+        fieldName="RemainingTasks"
+        singular="task"
+        plural="tasks"
+      />
+      {'{{end}}'}
+
+      {'{{if and .Tasks .DueTasks}}'}
+      <DigestGroupSpacer />
+      {'{{end}}'}
+      {'{{if .DueTasks}}'}
+      <DigestGroupHeader label="Tasks due this week" />
+      {'{{range .DueTasks}}'}
+      <ClickableItemRow withDueDate actionLabel="Open" />
+      {'{{end}}'}
+      <OverflowRow
+        fieldName="RemainingDueTasks"
+        singular="task due this week"
+        plural="tasks due this week"
+      />
+      {'{{end}}'}
+      {'{{end}}'}
+    </>
+  );
+}
 
 export default NotificationDigest;

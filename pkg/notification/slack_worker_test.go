@@ -72,6 +72,7 @@ func TestFormatSlackWeeklyDigest(t *testing.T) {
 		[]slackNotificationItem{{title: "NDA", url: "https://app.example.com/sig/1"}},
 		[]slackNotificationItem{{title: "SOC 2 Policy", url: "https://app.example.com/app/1"}},
 		[]slackNotificationItem{{title: "Enable MFA", url: "https://app.example.com/task/1"}},
+		[]slackNotificationItem{{title: "Rotate keys", url: "https://app.example.com/task/2", dueDate: "Dec 23, 2026"}},
 		"https://app.example.com/notification-settings",
 	)
 
@@ -82,8 +83,10 @@ func TestFormatSlackWeeklyDigest(t *testing.T) {
 	require.Contains(t, text, "• <https://app.example.com/app/1|SOC 2 Policy>")
 	require.Contains(t, text, "*Tasks*")
 	require.Contains(t, text, "• <https://app.example.com/task/1|Enable MFA>")
+	require.Contains(t, text, "*Tasks due this week*")
+	require.Contains(t, text, "• <https://app.example.com/task/2|Rotate keys> (due Dec 23, 2026)")
 	require.Contains(t, text, "⚙️ <https://app.example.com/notification-settings|Manage notification settings>")
-	require.Len(t, blocks, 10)
+	require.Len(t, blocks, 12)
 	require.Equal(t, "header", blocks[0].(map[string]any)["type"])
 	require.Equal(t, "context", blocks[1].(map[string]any)["type"])
 }
@@ -128,4 +131,44 @@ func TestFormatSlackNotificationMessageTruncatesAtBlockLimit(t *testing.T) {
 	require.Equal(t, "context", truncation["type"])
 	elements := truncation["elements"].([]any)
 	require.Contains(t, elements[0].(map[string]any)["text"], "only listed in Probo.")
+}
+
+func TestFormatSlackTaskDueMessage(t *testing.T) {
+	t.Parallel()
+
+	dueSoon := []slackNotificationItem{
+		{title: "Rotate keys", url: "https://app.example.com/task/1", dueDate: "Dec 23, 2026"},
+	}
+	overdue := []slackNotificationItem{
+		{title: "Review policy", url: "https://app.example.com/task/2", dueDate: "Dec 20, 2026"},
+	}
+
+	t.Run("due soon only", func(t *testing.T) {
+		t.Parallel()
+
+		text, _ := formatSlackTaskDueMessage("Acme", dueSoon, nil, "https://app.example.com/notification-settings")
+		require.Contains(t, text, "*Acme* — Tasks due soon")
+		require.Contains(t, text, "• <https://app.example.com/task/1|Rotate keys> (due Dec 23, 2026)")
+		require.NotContains(t, text, "*Overdue*")
+	})
+
+	t.Run("overdue only", func(t *testing.T) {
+		t.Parallel()
+
+		text, _ := formatSlackTaskDueMessage("Acme", nil, overdue, "https://app.example.com/notification-settings")
+		require.Contains(t, text, "*Acme* — Overdue tasks")
+		require.Contains(t, text, "• <https://app.example.com/task/2|Review policy> (due Dec 20, 2026)")
+		require.NotContains(t, text, "*Due soon*")
+	})
+
+	t.Run("both due soon and overdue", func(t *testing.T) {
+		t.Parallel()
+
+		text, _ := formatSlackTaskDueMessage("Acme", dueSoon, overdue, "https://app.example.com/notification-settings")
+		require.Contains(t, text, "*Acme* — Tasks due")
+		require.Contains(t, text, "*Due soon*")
+		require.Contains(t, text, "• <https://app.example.com/task/1|Rotate keys> (due Dec 23, 2026)")
+		require.Contains(t, text, "*Overdue*")
+		require.Contains(t, text, "• <https://app.example.com/task/2|Review policy> (due Dec 20, 2026)")
+	})
 }

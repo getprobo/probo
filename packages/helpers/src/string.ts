@@ -75,3 +75,20 @@ export function slugify(str: string): string {
         .replace(/[^a-z0-9 ]/g, "") // remove all chars not letters, numbers and spaces (to be replaced)
         .replace(/\s+/g, "-");
 }
+
+// "İ".toLowerCase() is an "i" plus a combining dot, which a typed "i" lacks.
+function lowerCase(value: string): string {
+    return value.toLowerCase().replace(/i\u0307/g, "i");
+}
+
+export function equalsIgnoringCase(a: string, b: string): boolean {
+    return lowerCase(a) === lowerCase(b);
+}
+
+// Turkish writes "ı" as "I" in capitals, which toLowerCase() turns into "i".
+// A search takes the two for one letter, so that "ırak" finds "Irak".
+export function matchesSearch(text: string, query: string): boolean {
+    const fold = (value: string) => lowerCase(value).replace(/ı/g, "i");
+
+    return fold(text).includes(fold(query));
+}

@@ -1,0 +1,79 @@
+{
+  "workspaceSettingsPage": {
+    "title": "Çalışma Alanı"
+  },
+  "identity": {
+    "title": "Kimlik",
+    "description": "Bu bilgiler konsolda, belgelerde ve dışa aktarımlarda kullanılır.",
+    "fields": {
+      "logo": "Logo",
+      "logoPlaceholder": "Sürükleyin veya tıklayın",
+      "horizontalLogo": "Yatay logo",
+      "horizontalLogoPlaceholder": "Sürükleyin veya tıklayın",
+      "acceptedFiles": "JPEG, PNG, SVG veya WebP. En fazla 5 MB.",
+      "name": "Ad",
+      "nameDescription": "Konsolda gösterilen işletme adı.",
+      "legalName": "Ticari unvan",
+      "legalNameDescription": "Tescilli ticari unvan. Girildiğinde beceriler (skills) yasal belgelerde bunu kullanır."
+    },
+    "actions": {
+      "save": "Kaydet",
+      "clearHorizontalLogo": "Yatay logoyu kaldır"
+    },
+    "messages": {
+      "updated": "Çalışma alanı güncellendi",
+      "horizontalLogoDeleted": "Yatay logo kaldırıldı"
+    },
+    "errors": {
+      "update": "Çalışma alanı güncellenemedi",
+      "deleteHorizontalLogo": "Yatay logo kaldırılamadı",
+      "nameRequired": "Bir ad girin",
+      "invalidFileType": {
+        "title": "Desteklenmeyen dosya türü",
+        "description": "JPEG, PNG, SVG veya WebP biçiminde bir görsel yükleyin."
+      },
+      "fileTooLarge": {
+        "title": "Dosya çok büyük",
+        "description": "5 MB'tan küçük bir görsel yükleyin."
+      },
+      "tooManyFiles": {
+        "title": "Çok fazla dosya",
+        "description": "Her seferinde bir görsel yükleyin."
+      }
+    },
+    "deleteHorizontalLogo": {
+      "title": "Yatay logoyu kaldır",
+      "description": "Yatay logo bu çalışma alanından kaldırılsın mı?",
+      "actions": {
+        "cancel": "İptal",
+        "confirm": "Kaldır"
+      }
+    }
+  },
+  "dangerZone": {
+    "title": "Tehlikeli Bölge",
+    "delete": {
+      "title": "Çalışma alanını sil",
+      "description": "Bu çalışma alanını ve tüm verilerini kalıcı olarak silin.",
+      "warning": "Bu işlem geri alınamaz.",
+      "action": "Çalışma alanını sil"
+    }
+  },
+  "deleteWorkspaceDialog": {
+    "title": "Çalışma alanını sil",
+    "description": "{{organizationName}} ve tüm verileri kalıcı olarak silinecek.",
+    "warning": "Bu işlem geri alınamaz.",
+    "confirmationLabel": "Onaylamak için \"{{organizationName}}\" yazın:",
+    "confirmationMismatch": "Ad eşleşmiyor.",
+    "actions": {
+      "cancel": "İptal",
+      "delete": "Çalışma alanını sil"
+    },
+    "messages": {
+      "deleted": "Çalışma alanı silindi"
+    },
+    "errors": {
+      "delete": "Çalışma alanı silinemedi"
+    }
+  }
+}

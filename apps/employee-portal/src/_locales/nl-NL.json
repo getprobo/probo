@@ -7,6 +7,7 @@
     "documentApprovalRequested": "{{title}} wacht op uw goedkeuring",
     "taskAssigned": "{{title}} is aan u toegewezen",
     "taskMentioned": "U bent vermeld in {{title}}",
+    "taskDue": "De deadline van {{title}} nadert",
     "settings": "Meldingsinstellingen",
     "markAllRead": "Alles als gelezen markeren"
   },

@@ -52,6 +52,7 @@ import (
 	"go.probo.inc/probo/pkg/resourcealias"
 	"go.probo.inc/probo/pkg/riskmanagement"
 	"go.probo.inc/probo/pkg/server/api/authn"
+	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/server"
 	"go.probo.inc/probo/pkg/server/gqlx"
@@ -131,6 +132,7 @@ func NewMux(
 		Resources: &mcp.ResourceCapabilities{ListChanged: false},
 	}
 	capabilities.AddExtension(skills.ExtensionID, nil)
+	capabilities.AddExtension(mcpfiles.FilesExtensionID, mcpfiles.FilesServerCapability(true, mcpFilesMaxInlineBytes))
 
 	mcpServer := server.New(
 		resolver,
@@ -145,6 +147,8 @@ func NewMux(
 	}
 
 	configureFeedbackTool(mcpServer, feedback)
+
+	registerFileTransferTool(mcpServer, resolver, mcpx.NewRecoverFunc(logger))
 
 	mcpServer.AddReceivingMiddleware(mcpx.LoggingMiddleware(logger))
 	mcpServer.AddReceivingMiddleware(mcpx.ListToolsCacheMiddleware(5 * time.Minute))
@@ -165,6 +169,7 @@ func NewMux(
 	r := chi.NewMux()
 	r.Use(authn.NewOAuth2AccessTokenMiddleware(iamSvc))
 	r.Use(authn.NewIdentityPresenceMiddleware(baseURL))
+	r.Put("/uploads/{token}", resolver.receiveFileUpload)
 	r.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		ctx := gqlx.WithHTTPContext(req.Context(), w, req)
 

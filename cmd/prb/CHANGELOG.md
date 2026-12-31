@@ -4,6 +4,17 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `DEVICE_MANAGER` membership role, filterable via `prb user list --role`
+
+## [0.290.1] - 2026-12-28
+
+### Fixed
+
+- Fix access review entry listing by querying and returning the
+  `roles` list, and show all accepted values in `--flag` help
+
 ## [0.290.0] - 2026-12-21
 
 ### Added

@@ -143,7 +143,7 @@ function EvidenceUpload({ internalControlId, connectionId }: Omit<Props, "ref">)
             ...acceptData,
             ...acceptImage,
           }}
-          maxSize={20}
+          maxSize={50}
         />
       </DialogContent>
     </>

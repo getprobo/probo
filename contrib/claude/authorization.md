@@ -321,7 +321,7 @@ WHERE token.client_id IS NULL
   AND token.expires_at > NOW();
 ```
 
-When you add a new `v1:<namespace>` pair, add labels in the console locale files. Put the keys `v1:<namespace>` and `v1:<namespace>:read` under `oauthScopes.api` in `apps/console/src/_locales/{en-US,fr-FR,nl-NL}.json`.
+When you add a new `v1:<namespace>` pair, add labels in the console locale files. Put the keys `v1:<namespace>` and `v1:<namespace>:read` under `oauthScopes.api` in `apps/console/src/_locales/{en-US,fr-FR,nl-NL,tr-TR}.json`.
 
 E2E MCP tests authenticate with OAuth2 access tokens. Keep each tool's IAM action in the package's OAuth2 scope mapping so those requests pass the scope gate.
 
@@ -351,6 +351,9 @@ Manual bearer tokens created from the console are stored in `iam_oauth2_access_t
 | `EMPLOYEE` | Can sign documents and view internal content |
 | `COMPLIANCE_PORTAL_MANAGER` | Full compliance portal management, related entity visibility, and employee portal policy signing |
 | `COMPLIANCE_PORTAL_ACCESS_MANAGER` | Manage visitor and document access requests, and sign policies in the employee portal |
+| `DEVICE_MANAGER` | Console shell access and full ITAM device management |
+
+Only `OWNER` and `ADMIN` can read or export the audit log.
 
 ## New entity IAM wiring
 

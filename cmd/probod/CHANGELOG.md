@@ -4,6 +4,86 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.383.2] - 2026-12-30
+
+### Changed
+
+- Reject cookie banner reports and OAuth client registration requests over
+  1 MiB
+
+### Fixed
+
+- Accept evidence files of up to 50 MB in the upload dialog, matching the
+  server limit
+- Keep the valid items of a cookie banner tracker report when one resource
+  URL is too long, instead of rejecting the whole report
+
+### Security
+
+- Limit audit log access to owners and admins
+- Require `http` or `https` for third party URLs, and clean up existing
+  values
+- Escape link destinations and titles in rendered Markdown
+- Remove query strings and credentials from browser telemetry
+
+## [0.383.1] - 2026-12-30
+
+### Added
+
+- `-cfg-stdin` reads the same YAML/JSON configuration document as `-cfg-file`
+  from standard input, so `probod-bootstrap exec` can start `probod` without
+  writing secrets to disk
+- `DEVICE_MANAGER` membership role, with console shell access and the same
+  ITAM permissions as an admin, so owners can delegate device management
+  without granting the rest of the console
+
+### Security
+
+- Sanitize HTML in rendered Markdown and Mermaid diagrams, and reject GraphQL
+  multipart requests submitted by an HTML form, fixing a privilege escalation
+  to Owner (GHSA-wq22-qpwg-qj4m)
+
+## [0.383.0] - 2026-12-29
+
+### Added
+
+- Add Audits and Programs tabs with count badges
+
+### Changed
+
+- Enable SCIM avatar sync for all organizations
+- Redesign notification and transactional emails
+
+### Fixed
+
+- Preserve the console display mode across reloads and sync it across
+  open tabs
+- Fix the Google Calendar add link for calendar feeds
+- Align the icon and label in the audit program delete menu item
+- Paginate framework controls in the sidebar so all controls are
+  reachable, while showing the full control count
+
+## [0.382.0] - 2026-12-28
+
+### Added
+
+- Deactivate or restore discovered assets for a specific cloud account
+  and region from the Regions page
+- Add MCP operations to configure access review sources and connector
+  organizations, disable connector accounts, delete connectors,
+  refresh asset inventory, and import common third parties
+
+### Changed
+
+- Use a shared, searchable third-party picker across assets, data,
+  business functions, and processing activities
+- Update the Deepgram icon to match its current branding
+
+### Fixed
+
+- Correct wording in the data list and statement of applicability
+  document templates
+
 ## [0.381.0] - 2026-12-23
 
 ### Added

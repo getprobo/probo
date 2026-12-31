@@ -26,7 +26,6 @@ package agent_v1
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -70,8 +69,8 @@ func (h *Handler) handleEnroll(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = r.Body.Close() }()
 
 	var req types.EnrollRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14)).Decode(&req); err != nil {
-		jsonx.RenderBadRequest(w, fmt.Errorf("cannot decode request body: %w", err))
+	if err := jsonx.DecodeBody(w, r, &req); err != nil {
+		jsonx.RenderBadRequest(w, err)
 		return
 	}
 
@@ -110,8 +109,8 @@ func (h *Handler) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req types.HeartbeatRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14)).Decode(&req); err != nil {
-		jsonx.RenderBadRequest(w, fmt.Errorf("cannot decode request body: %w", err))
+	if err := jsonx.DecodeBody(w, r, &req); err != nil {
+		jsonx.RenderBadRequest(w, err)
 		return
 	}
 
@@ -165,8 +164,8 @@ func (h *Handler) handlePostures(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req types.PostureRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
-		jsonx.RenderBadRequest(w, fmt.Errorf("cannot decode request body: %w", err))
+	if err := jsonx.DecodeBody(w, r, &req); err != nil {
+		jsonx.RenderBadRequest(w, err)
 		return
 	}
 

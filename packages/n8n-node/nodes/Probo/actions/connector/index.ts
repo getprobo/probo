@@ -25,6 +25,9 @@ import * as createAzureOp from './createAzure.operation';
 import * as createClientCredentialsOp from './createClientCredentials.operation';
 import * as createGcpOp from './createGcp.operation';
 import * as createOrgOp from './createOrg.operation';
+import * as configureOrganizationOp from './configureOrganization.operation';
+import * as deleteOp from './delete.operation';
+import * as disableAccountOp from './disableAccount.operation';
 import * as discoverOp from './discover.operation';
 import * as enableOp from './enable.operation';
 import * as getOp from './get.operation';
@@ -44,6 +47,12 @@ export const description: INodeProperties[] = [
 			},
 		},
 		options: [
+			{
+				name: 'Configure Organization',
+				value: 'configureOrganization',
+				description: 'Select the provider organization for a connector',
+				action: 'Configure a connector organization',
+			},
 			{
 				name: 'Create API Key',
 				value: 'createApiKey',
@@ -79,6 +88,18 @@ export const description: INodeProperties[] = [
 				value: 'createOrg',
 				description: 'Create an organization-scoped workload-identity connector',
 				action: 'Create an organization connector',
+			},
+			{
+				name: 'Delete',
+				value: 'delete',
+				description: 'Delete a connector',
+				action: 'Delete a connector',
+			},
+			{
+				name: 'Disable Account',
+				value: 'disableAccount',
+				description: 'Disable a connector account',
+				action: 'Disable a connector account',
 			},
 			{
 				name: 'Discover Accounts',
@@ -125,6 +146,9 @@ export const description: INodeProperties[] = [
 	...createGcpOp.description,
 	...createAzureOp.description,
 	...createOrgOp.description,
+	...configureOrganizationOp.description,
+	...deleteOp.description,
+	...disableAccountOp.description,
 	...discoverOp.description,
 	...enableOp.description,
 	...getOp.description,
@@ -140,6 +164,9 @@ export {
 	createGcpOp as createGcpWorkloadIdentity,
 	createAzureOp as createAzureWorkloadIdentity,
 	createOrgOp as createOrg,
+	configureOrganizationOp as configureOrganization,
+	deleteOp as delete,
+	disableAccountOp as disableAccount,
 	discoverOp as discover,
 	enableOp as enable,
 	getOp as get,

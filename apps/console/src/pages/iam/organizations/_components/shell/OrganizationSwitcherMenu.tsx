@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { matchesSearch } from "@probo/helpers";
 import { DropdownGroup } from "@probo/ui/src/v2/Dropdown/DropdownGroup";
 import { DropdownGroupLabel } from "@probo/ui/src/v2/Dropdown/DropdownGroupLabel";
 import { DropdownSeparator } from "@probo/ui/src/v2/Dropdown/DropdownSeparator";
@@ -76,18 +77,18 @@ export function OrganizationSwitcherMenu({ search, queryRef }: OrganizationSwitc
     },
   } = usePreloadedQuery<OrganizationSwitcherMenuQuery>(organizationSwitcherMenuQuery, queryRef);
 
-  const query = search.trim().toLowerCase();
+  const query = search.trim();
 
   const profiles = useMemo(
     () => (query
-      ? allProfiles.filter(({ node }) => node.organization.name.toLowerCase().includes(query))
+      ? allProfiles.filter(({ node }) => matchesSearch(node.organization.name, query))
       : allProfiles),
     [allProfiles, query],
   );
 
   const invitingOrganizations = useMemo(
     () => (query
-      ? allInvitingOrganizations.filter(org => org.name.toLowerCase().includes(query))
+      ? allInvitingOrganizations.filter(org => matchesSearch(org.name, query))
       : allInvitingOrganizations),
     [allInvitingOrganizations, query],
   );

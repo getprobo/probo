@@ -44,12 +44,15 @@ import (
 
 const (
 	MaxTrackerIdentifierLength = 255
-	MaxTCStringLength          = 16 * 1024
-	MaxConsentRequestBytes     = 64 * 1024
-	MaxConsentDataBytes        = 8 * 1024
-	MaxConsentDataKeys         = 32
-	MaxConsentDataKeyBytes     = 100
-	MaxVisitorIDBytes          = 64
+	// MaxTrackerResourceOriginLength and MaxTrackerResourcePathLength keep
+	// a resource within the PostgreSQL btree entry limit (~2.7 KB).
+	MaxTrackerResourceOriginLength = 300
+	MaxTrackerResourcePathLength   = 2048
+	MaxTCStringLength              = 16 * 1024
+	MaxConsentDataBytes            = 8 * 1024
+	MaxConsentDataKeys             = 32
+	MaxConsentDataKeyBytes         = 100
+	MaxVisitorIDBytes              = 64
 )
 
 type Service struct {
@@ -2918,6 +2921,11 @@ func (s *Service) ReportDetectedTrackers(
 				)
 				if err != nil {
 					return err
+				}
+
+				if len(resource.Origin) > MaxTrackerResourceOriginLength ||
+					len(resource.Path) > MaxTrackerResourcePathLength {
+					continue
 				}
 
 				resources = append(resources, resource)

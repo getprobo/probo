@@ -43,7 +43,8 @@ const faro = new FaroClient({
 });
 void faro.start(router);
 
-initDisplayMode();
+// Keep in sync with the key read by public/scripts/fouc-dark.js.
+initDisplayMode({ storageKey: "probo:console:display-mode" });
 
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>

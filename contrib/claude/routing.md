@@ -151,7 +151,7 @@ Build the href with `navHref`. Gate both copies with the same `isVisible` / `per
 
 Also update:
 
-- The `nav.<key>` label in [`apps/console/src/_locales/`](../../apps/console/src/_locales/) for `en-US`, `fr-FR`, and `nl-NL`. Group names live at `nav.groups.<key>`.
+- The `nav.<key>` label in [`apps/console/src/_locales/`](../../apps/console/src/_locales/) for `en-US`, `fr-FR`, `nl-NL`, and `tr-TR`. Group names live at `nav.groups.<key>`.
 - When the page introduces a permission: `NavPermission` in [`navigation.ts`](../../apps/console/src/pages/iam/organizations/_lib/navigation.ts), the `navPermissions_organization` fragment, **and** the panel query. Panels do not read the shared fragment, so a permission added to only one of them disagrees.
 - When that permission should reveal the product icon: the group's visibility helper in [`NavRail.tsx`](../../apps/console/src/pages/iam/organizations/_components/shell/NavRail.tsx). When the page can be the first page of the group, the group's landing href in the same file.
 - When the page starts a **new product group**: `NAV_GROUPS` in `navigation.ts`, `navPanels` in [`navPanels.ts`](../../apps/console/src/pages/iam/organizations/_components/shell/navPanels.ts), and a rail item.
@@ -247,6 +247,7 @@ function OrganizationIndex() {
     case Role.AUDITOR:  return <Navigate to="measures" />;
     case Role.COMPLIANCE_PORTAL_MANAGER: return <Navigate to="compliance-portals" />;
     case Role.COMPLIANCE_PORTAL_ACCESS_MANAGER: return <Navigate to="compliance-portals" />;
+    case Role.DEVICE_MANAGER: return <Navigate to="itam/devices" />;
     default:            return <Navigate to="tasks" />;
   }
 }

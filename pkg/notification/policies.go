@@ -58,5 +58,6 @@ func PolicySet() *iam.PolicySet {
 		AddRolePolicy("AUDITOR", AccessPolicy).
 		AddRolePolicy("EMPLOYEE", AccessPolicy).
 		AddRolePolicy("COMPLIANCE_PORTAL_MANAGER", AccessPolicy).
-		AddRolePolicy("COMPLIANCE_PORTAL_ACCESS_MANAGER", AccessPolicy)
+		AddRolePolicy("COMPLIANCE_PORTAL_ACCESS_MANAGER", AccessPolicy).
+		AddRolePolicy("DEVICE_MANAGER", AccessPolicy)
 }

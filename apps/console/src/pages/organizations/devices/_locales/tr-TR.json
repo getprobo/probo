@@ -1,0 +1,154 @@
+{
+  "devices": {
+    "title": "Cihazlar",
+    "detailsTitle": "Cihaz",
+    "description": "Probo güvenlik durumu aracısıyla kaydedilen bilgisayarları yönetin.",
+    "empty": "Henüz kayıtlı cihaz yok",
+    "actions": {
+      "add": "Cihaz ekle",
+      "new": "Yeni cihaz",
+      "reassign": "Yeniden ata",
+      "revoke": "Yetkisini kaldır",
+      "delete": "Sil",
+      "downloadAsEvidence": "Kanıt olarak indir",
+      "downloadAsEvidenceCount": "Kanıt olarak indir ({{count}})",
+      "clearSelection": "Seçimi temizle",
+      "selectAll": "Tümünü seç",
+      "menu": "Cihaz işlemleri",
+      "selectDevice": "Cihazı seç: {{owner}}"
+    },
+    "fields": {
+      "organization": "Kuruluş",
+      "owner": "Sahip",
+      "postures": "Güvenlik durumu",
+      "state": "Durum",
+      "platform": "Platform",
+      "osVersion": "İşletim sistemi sürümü",
+      "hardwareUuid": "Donanım UUID'si",
+      "serialNumber": "Seri numarası",
+      "agentVersion": "Aracı sürümü",
+      "enrolledAt": "Kayıt tarihi",
+      "lastSeen": "Son görülme"
+    },
+    "views": {
+      "allRegistered": "Tüm cihazlar",
+      "warningsOnly": "Yalnızca uyarılar",
+      "ariaLabel": "Cihaz listesi görünümü"
+    },
+    "filters": {
+      "allStates": "Tüm durumlar",
+      "pending": "Beklemede",
+      "active": "Aktif",
+      "revoked": "Yetkisi kaldırıldı",
+      "allAgentVersions": "Tüm aracı sürümleri",
+      "allPlatforms": "Tüm platformlar",
+      "selectedCount": "{{count}} seçildi",
+      "search": "Sahibe göre ara",
+      "empty": "Bu filtrelerle eşleşen cihaz yok"
+    },
+    "platforms": {
+      "darwin": "macOS",
+      "linux": "Linux",
+      "freebsd": "FreeBSD",
+      "windows": "Windows"
+    },
+    "values": {
+      "pending": "(beklemede)",
+      "never": "Hiçbir zaman",
+      "unassigned": "Atanmamış"
+    },
+    "messages": {
+      "ownerUpdated": "Cihaz sahibi güncellendi",
+      "revoked": "Cihazın yetkisi kaldırıldı",
+      "revokedMany": "{{count}} cihazın yetkisi kaldırıldı",
+      "revokedPartial_one": "{{total}} cihazdan {{count}} tanesinin yetkisi kaldırıldı",
+      "revokedPartial_other": "{{total}} cihazdan {{count}} tanesinin yetkisi kaldırıldı",
+      "deleted": "Cihaz silindi",
+      "deletedMany": "{{count}} cihaz silindi",
+      "deletedPartial_one": "{{total}} cihazdan {{count}} tanesi silindi",
+      "deletedPartial_other": "{{total}} cihazdan {{count}} tanesi silindi"
+    },
+    "errors": {
+      "create": "Cihaz oluşturulamadı",
+      "reassign": "Cihaz yeniden atanamadı",
+      "revoke": "Cihazın yetkisi kaldırılamadı",
+      "delete": "Cihaz silinemedi",
+      "downloadEvidence": "Kanıt indirilemedi"
+    },
+    "confirmations": {
+      "revoke": "\"{{owner}}\" cihazının yetkisi kaldırılsın mı?",
+      "revokeMany": "{{count}} cihazın yetkisi kaldırılsın mı?",
+      "revokeWarning": "Cihazdaki aracı raporlamayı durdurur ve yeniden kaydedilmesi gerekir.",
+      "revokeWarningMany": "Aracılar raporlamayı durdurur ve yeniden kaydedilmeleri gerekir.",
+      "delete": "\"{{owner}}\" cihazı silinsin mi?",
+      "deleteMany": "{{count}} cihaz silinsin mi?",
+      "deleteWarning": "Cihaz envanterden kalıcı olarak kaldırılır.",
+      "deleteWarningMany": "Cihazlar envanterden kalıcı olarak kaldırılır."
+    },
+    "postures": {
+      "currentTitle": "Geçerli güvenlik durumu",
+      "empty": "Kaydedilmiş güvenlik kontrolü yok",
+      "checks_one": "{{count}} kontrol",
+      "checks_other": "{{count}} kontrol",
+      "warnings_one": "{{count}} uyarı",
+      "warnings_other": "{{count}} uyarı",
+      "showWarnings_one": "{{count}} güvenlik durumu uyarısını göster",
+      "showWarnings_other": "{{count}} güvenlik durumu uyarısını göster",
+      "unknownHint": "Aracı bu kontrolü alamadı veya yorumlayamadı, bu nedenle bilinmiyor olarak bildirdi.",
+      "values": {
+        "on": "Açık",
+        "off": "Kapalı",
+        "immediate": "Hemen",
+        "seconds": "{{seconds}} sn",
+        "minPasswordLength": "En az {{length}} karakter",
+        "configured": "Yapılandırıldı",
+        "none": "Yok",
+        "unknown": "Bilinmiyor"
+      },
+      "checks": {
+        "diskEncryption": "Disk şifreleme",
+        "screenLock": "Ekran kilidi",
+        "firewallEnabled": "Güvenlik duvarı etkin",
+        "timeSync": "Zaman senkronizasyonu",
+        "osVersion": "İşletim sistemi sürümü",
+        "autoUpdate": "Otomatik güncelleme",
+        "passwordPolicy": "Parola politikası",
+        "remoteLogin": "Uzaktan giriş",
+        "malwareProtection": "Kötü amaçlı yazılım koruması"
+      }
+    },
+    "history": {
+      "title": "Rapor geçmişi",
+      "empty": "Henüz güvenlik durumu raporu yok",
+      "checkCount_one": "{{count}} kontrol raporlandı",
+      "checkCount_other": "{{count}} kontrol raporlandı",
+      "columns": {
+        "time": "Zaman",
+        "checks": "Kontroller",
+        "correlationId": "Korelasyon kimliği"
+      },
+      "actions": {
+        "copyCorrelationId": "Korelasyon kimliğini kopyala",
+        "correlationIdCopied": "Korelasyon kimliği kopyalandı"
+      },
+      "errors": {
+        "copyCorrelationId": "Korelasyon kimliği kopyalanamadı"
+      }
+    },
+    "selected_one": "{{count}} cihaz seçildi",
+    "selected_other": "{{count}} cihaz seçildi"
+  },
+  "deviceEnrollment": {
+    "token": {
+      "title": "Kayıt belirteci oluşturuldu",
+      "label": "Kayıt belirteci",
+      "description": "Bu kayıt belirtecini güvenli bir kanal üzerinden yalnızca cihazın sahibiyle paylaşın. Belirteç bir kez kullanılabilir ve yedi gün sonra süresi dolar."
+    },
+    "messages": {
+      "created": "Cihaz oluşturuldu. Kayıt belirtecini şimdi kopyalayın, bir daha gösterilmeyecek."
+    },
+    "errors": {
+      "copyToClipboard": "Panoya kopyalanamadı"
+    }
+  }
+}
