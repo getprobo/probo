@@ -24,8 +24,7 @@ import { graphql } from "react-relay";
 
 import type { InternalControlComboboxQuery } from "#/__generated__/core/InternalControlComboboxQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-
-import { useComboboxPage } from "../_lib/useComboboxPage";
+import { useComboboxPage } from "#/lib/useComboboxPage";
 
 const pageSize = 20;
 

@@ -25,9 +25,9 @@ import { graphql } from "react-relay";
 
 import type { LinearProjectComboboxQuery } from "#/__generated__/core/LinearProjectComboboxQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+import { useComboboxPage } from "#/lib/useComboboxPage";
 
 import type { LinearProjectOption } from "../_lib/linearProject";
-import { useComboboxPage } from "../_lib/useComboboxPage";
 
 const PAGE_SIZE = 20;
 const NO_PROJECT_ID = "__none__";

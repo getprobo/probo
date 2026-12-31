@@ -24,7 +24,7 @@ import { graphql } from "react-relay";
 
 import type { FindingRiskComboboxQuery } from "#/__generated__/core/FindingRiskComboboxQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-import { useComboboxPage } from "#/pages/organizations/tasks/_lib/useComboboxPage";
+import { useComboboxPage } from "#/lib/useComboboxPage";
 
 const pageSize = 20;
 

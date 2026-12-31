@@ -26,9 +26,9 @@ import { graphql } from "react-relay";
 
 import type { LinearIssueComboboxQuery } from "#/__generated__/core/LinearIssueComboboxQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+import { useComboboxPage } from "#/lib/useComboboxPage";
 
 import { linearIssueOption } from "../_lib/linearIssueOption";
-import { useComboboxPage } from "../_lib/useComboboxPage";
 
 const pageSize = 20;
 

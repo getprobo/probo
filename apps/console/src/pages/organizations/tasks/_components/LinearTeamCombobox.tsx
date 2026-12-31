@@ -25,9 +25,9 @@ import { graphql } from "react-relay";
 
 import type { LinearTeamComboboxQuery } from "#/__generated__/core/LinearTeamComboboxQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+import { useComboboxPage } from "#/lib/useComboboxPage";
 
 import { linearTeamLabel } from "../_lib/linearTeamLabel";
-import { useComboboxPage } from "../_lib/useComboboxPage";
 
 const PAGE_SIZE = 20;
 const NO_TEAM_ID = "__none__";

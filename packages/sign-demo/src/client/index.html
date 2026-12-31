@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@probo/sign — example</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: #fff;
+        font-family: system-ui, sans-serif;
+      }
+
+      :root {
+        --probo-font-family:    system-ui, sans-serif;
+        --probo-bg:             #ffffff;
+        --probo-text:           #1a1a1a;
+        --probo-text-secondary: #555555;
+        --probo-border:         #e0e0e0;
+        --probo-accent:         #1a1a1a;
+        --probo-accent-text:    #ffffff;
+        --probo-font-size:      14px;
+      }
+
+      /* ── Form scope — no visual container ─────────────────── */
+
+      .sign-form {
+        font-family: var(--probo-font-family);
+        font-size: var(--probo-font-size);
+        line-height: 1.5;
+        color: var(--probo-text);
+      }
+
+      /* ── Typography ────────────────────────────────────────── */
+
+      .sign-form h1 {
+        font-size: calc(var(--probo-font-size) + 6px);
+        font-weight: 600;
+        color: var(--probo-text);
+        margin: 0 0 4px;
+        letter-spacing: -0.01em;
+      }
+
+      .subtitle {
+        color: var(--probo-text-secondary);
+        margin: 0 0 24px;
+      }
+
+      /* ── Form inputs — matches ConfigForm.tsx exactly ─────── */
+
+      .sign-form label {
+        display: block;
+        margin-bottom: 4px;
+        font-weight: bold;
+      }
+
+      .sign-form input[type="text"],
+      .sign-form input[type="email"],
+      .sign-form input[type="password"] {
+        width: 100%;
+        padding: 6px 8px;
+        font-family: monospace;
+        font-size: 14px;
+        border: 1px solid #ccc;
+        box-sizing: border-box;
+        margin-bottom: 12px;
+      }
+
+      /* ── Divider ───────────────────────────────────────────── */
+
+      .divider {
+        height: 1px;
+        background: var(--probo-border);
+        margin: 20px 0;
+      }
+
+      /* ── Buttons ───────────────────────────────────────────── */
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 8px 16px;
+        font-weight: bold;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      .btn-primary {
+        background: var(--probo-accent);
+        color: var(--probo-accent-text);
+        border: 1px solid var(--probo-accent);
+      }
+
+      /* ── Terms section — no box, sits directly on the page ── */
+
+      .terms-box {
+        margin-bottom: 12px;
+      }
+
+      .terms-title {
+        font-weight: 600;
+        color: var(--probo-text);
+        margin: 0 0 10px;
+      }
+
+      .terms-version {
+        font-weight: 400;
+        color: var(--probo-text-secondary);
+      }
+
+      .terms-content {
+        font-size: calc(var(--probo-font-size) - 1px);
+        color: var(--probo-text-secondary);
+        max-height: 120px;
+        overflow-y: auto;
+        margin-bottom: 14px;
+        padding-right: 4px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--probo-border) transparent;
+      }
+
+      /* ── Consent checkbox ──────────────────────────────────── */
+
+      .consent-checkbox {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        cursor: pointer;
+      }
+
+      .consent-checkbox input[type="checkbox"] {
+        margin-top: 2px;
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+        accent-color: var(--probo-accent);
+        cursor: pointer;
+      }
+
+      .consent-checkbox input[type="checkbox"]:disabled {
+        cursor: not-allowed;
+      }
+
+      .consent-label {
+        color: var(--probo-text);
+        line-height: 1.5;
+      }
+
+      .consent-label a {
+        color: var(--probo-accent);
+        text-decoration: underline;
+      }
+
+      .consent-label a:hover { opacity: 0.7; }
+
+      /* ── Status badges ─────────────────────────────────────── */
+
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: calc(var(--probo-font-size) - 2px);
+        font-weight: 500;
+        background: color-mix(in srgb, var(--probo-text) 6%, var(--probo-bg));
+        color: var(--probo-text-secondary);
+      }
+
+      .status-accepted {
+        background: #dcfce7;
+        color: #15803d;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 5px 14px;
+      }
+
+      .status-required {
+        background: color-mix(in srgb, #ca8a04 12%, var(--probo-bg));
+        color: #a16207;
+      }
+
+      .status-error {
+        background: color-mix(in srgb, #dc2626 12%, var(--probo-bg));
+        color: #b91c1c;
+      }
+
+      /* ── Loading spinner ───────────────────────────────────── */
+
+      .spinner {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid color-mix(in srgb, var(--probo-accent-text) 30%, transparent);
+        border-top-color: var(--probo-accent-text);
+        border-radius: 50%;
+        animation: probo-spin 0.6s linear infinite;
+        flex-shrink: 0;
+      }
+
+      .spinner-muted {
+        border-color: var(--probo-border);
+        border-top-color: var(--probo-text-secondary);
+      }
+
+      @keyframes probo-spin { to { transform: rotate(360deg); } }
+
+      /* ── API attribution note ──────────────────────────────── */
+
+      .api-note {
+        font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+        font-size: calc(var(--probo-font-size) - 3px);
+        color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg));
+        margin: 0;
+      }
+
+      /* ── Error / helpers ───────────────────────────────────── */
+
+      .error-msg {
+        color: #b91c1c;
+        font-size: calc(var(--probo-font-size) - 1px);
+        margin: 0 0 12px;
+      }
+
+      .loading-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 0;
+        color: var(--probo-text-secondary);
+      }
+
+      .acceptance-detail  { margin-top: 10px; }
+      .acceptance-id      { margin-top: 6px !important; }
+
+      /* ── Success screen ────────────────────────────────────── */
+
+      .success-screen {
+        text-align: center;
+        padding: 12px 0;
+      }
+
+      .success-icon { font-size: 40px; margin-bottom: 12px; line-height: 1; }
+
+      .success-screen h2 {
+        font-size: calc(var(--probo-font-size) + 6px);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--probo-text);
+        margin: 0 0 8px;
+      }
+
+      .success-screen p { color: var(--probo-text-secondary); margin: 0; }
+
+      .success-meta {
+        margin-top: 24px !important;
+        font-size: calc(var(--probo-font-size) - 2px);
+        color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg)) !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

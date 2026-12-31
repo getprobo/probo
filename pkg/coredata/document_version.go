@@ -55,6 +55,8 @@ type (
 		// taken at: the version is a tag on that revision of the document
 		// history. Nil for a version that predates the link.
 		CollaborationHeads []byte     `db:"collaboration_heads"`
+		ContentSha256      *string    `db:"content_sha256"`
+		PresentableAt      *time.Time `db:"presentable_at"`
 		EffectiveDate      *time.Time `db:"effective_date"`
 		PublishedAt        *time.Time `db:"published_at"`
 		CreatedAt          time.Time  `db:"created_at"`
@@ -129,6 +131,8 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -188,6 +192,8 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -255,6 +261,8 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -316,6 +324,8 @@ INSERT INTO document_versions (
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -338,6 +348,8 @@ VALUES (
 	@file_id,
 	@pdf_attempt_count,
 	@collaboration_heads,
+	@content_sha256,
+	@presentable_at,
 	@effective_date,
 	@published_at,
 	@created_at,
@@ -361,6 +373,8 @@ VALUES (
 		"file_id":             dv.FileID,
 		"pdf_attempt_count":   dv.PdfAttemptCount,
 		"collaboration_heads": dv.CollaborationHeads,
+		"content_sha256":      dv.ContentSha256,
+		"presentable_at":      dv.PresentableAt,
 		"effective_date":      dv.EffectiveDate,
 		"published_at":        dv.PublishedAt,
 		"created_at":          dv.CreatedAt,
@@ -408,6 +422,8 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -475,6 +491,8 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -536,6 +554,8 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -599,6 +619,8 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -658,6 +680,8 @@ UPDATE document_versions SET
 	orientation = @orientation,
 	file_id = @file_id,
 	pdf_attempt_count = @pdf_attempt_count,
+	content_sha256 = @content_sha256,
+	presentable_at = @presentable_at,
 	updated_at = @updated_at
 WHERE %s
 	AND id = @document_version_id
@@ -680,6 +704,8 @@ WHERE %s
 		"orientation":         dv.Orientation,
 		"file_id":             dv.FileID,
 		"pdf_attempt_count":   dv.PdfAttemptCount,
+		"content_sha256":      dv.ContentSha256,
+		"presentable_at":      dv.PresentableAt,
 		"updated_at":          dv.UpdatedAt,
 	}
 	maps.Copy(args, scope.SQLArguments())
@@ -740,6 +766,8 @@ SELECT
 	dv.file_id,
 	dv.pdf_attempt_count,
 	dv.collaboration_heads,
+	dv.content_sha256,
+	dv.presentable_at,
 	dv.effective_date,
 	dv.published_at,
 	dv.created_at,
@@ -925,6 +953,8 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -982,6 +1012,8 @@ SELECT
 	file_id,
 	pdf_attempt_count,
 	collaboration_heads,
+	content_sha256,
+	presentable_at,
 	effective_date,
 	published_at,
 	created_at,
@@ -1014,6 +1046,76 @@ ORDER BY
 	}
 
 	*dv = versions
+
+	return nil
+}
+
+// LoadCurrentPresentable returns the most-recent PUBLISHED version for
+// documentID that has both file_id and content_sha256 set (i.e. is PRESENTABLE
+// per the signing spec). Returns ErrResourceNotFound when none exists.
+func (dv *DocumentVersion) LoadCurrentPresentable(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	documentID gid.GID,
+	status DocumentVersionStatus,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	document_id,
+	title,
+	major,
+	minor,
+	classification,
+	document_type,
+	content,
+	changelog,
+	status,
+	orientation,
+	file_id,
+	pdf_attempt_count,
+	collaboration_heads,
+	content_sha256,
+	presentable_at,
+	effective_date,
+	published_at,
+	created_at,
+	updated_at
+FROM document_versions
+WHERE %s
+	AND document_id = @document_id
+	AND status = @status
+	AND file_id IS NOT NULL
+	AND content_sha256 IS NOT NULL
+	AND presentable_at IS NOT NULL
+ORDER BY major DESC, minor DESC
+LIMIT 1
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"document_id": documentID,
+		"status":      status,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query current presentable version: %w", err)
+	}
+
+	version, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[DocumentVersion])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect current presentable version: %w", err)
+	}
+
+	*dv = version
 
 	return nil
 }

@@ -193,6 +193,11 @@ const (
 	AccessSourceSyncRunEntityType                    uint16 = 161
 	AccessInventorySettingsEntityType                uint16 = 162
 	AccessInventoryProviderSyncConfigEntityType      uint16 = 163
+	AgreementEntityType                              uint16 = 164
+	OrganizationSigningSecretEntityType              uint16 = 165
+	AgreementSubjectEntityType                       uint16 = 166
+	AgreementAcceptanceEntityType                    uint16 = 167
+	SignRequestLogEntityType                         uint16 = 168
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -491,6 +496,16 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &AccessInventorySettings{ID: id}, true
 	case AccessInventoryProviderSyncConfigEntityType:
 		return &AccessInventoryProviderSyncConfig{ID: id}, true
+	case AgreementEntityType:
+		return &Agreement{ID: id}, true
+	case OrganizationSigningSecretEntityType:
+		return &OrganizationSigningSecret{ID: id}, true
+	case AgreementSubjectEntityType:
+		return &AgreementSubject{ID: id}, true
+	case AgreementAcceptanceEntityType:
+		return &AgreementAcceptance{ID: id}, true
+	case SignRequestLogEntityType:
+		return &SignRequestLog{ID: id}, true
 	default:
 		return nil, false
 	}

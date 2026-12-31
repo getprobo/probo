@@ -25,8 +25,7 @@ import { graphql } from "react-relay";
 
 import type { AsanaTaskComboboxQuery } from "#/__generated__/core/AsanaTaskComboboxQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-
-import { useComboboxPage } from "../_lib/useComboboxPage";
+import { useComboboxPage } from "#/lib/useComboboxPage";
 
 const pageSize = 20;
 
