@@ -193,6 +193,11 @@ const (
 	AccessSourceSyncRunEntityType                    uint16 = 161
 	AccessInventorySettingsEntityType                uint16 = 162
 	AccessInventoryProviderSyncConfigEntityType      uint16 = 163
+	AccessInventorySnapshotEntityType                uint16 = 164
+	AccessInventorySnapshotCaptureEntityType         uint16 = 165
+	AccessInventorySnapshotPrincipalEntityType       uint16 = 166
+	AccessInventorySnapshotResourceEntityType        uint16 = 167
+	AccessInventorySnapshotGrantEntityType           uint16 = 168
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -491,6 +496,16 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &AccessInventorySettings{ID: id}, true
 	case AccessInventoryProviderSyncConfigEntityType:
 		return &AccessInventoryProviderSyncConfig{ID: id}, true
+	case AccessInventorySnapshotEntityType:
+		return &AccessInventorySnapshot{ID: id}, true
+	case AccessInventorySnapshotCaptureEntityType:
+		return &AccessInventorySnapshotCapture{ID: id}, true
+	case AccessInventorySnapshotPrincipalEntityType:
+		return &AccessInventorySnapshotPrincipal{ID: id}, true
+	case AccessInventorySnapshotResourceEntityType:
+		return &AccessInventorySnapshotResource{ID: id}, true
+	case AccessInventorySnapshotGrantEntityType:
+		return &AccessInventorySnapshotGrant{ID: id}, true
 	default:
 		return nil, false
 	}

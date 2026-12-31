@@ -49,6 +49,7 @@ type (
 		fetchWorker     *worker.Worker[coredata.AccessReviewCampaignSourceFetchAttempt]
 		syncWorker      *worker.Worker[coredata.AccessSourceSyncRun]
 		schedulerWorker *worker.Worker[coredata.AccessReviewSource]
+		captureWorker   *worker.Worker[coredata.AccessInventorySnapshotCapture]
 	}
 
 	Option func(*options)
@@ -57,6 +58,7 @@ type (
 		fetchInterval     time.Duration
 		syncInterval      time.Duration
 		schedulerInterval time.Duration
+		captureInterval   time.Duration
 		federation        *identityfederation.Issuer
 		registerer        prometheus.Registerer
 	}
@@ -89,6 +91,12 @@ func WithInventorySyncInterval(interval time.Duration) Option {
 func WithInventorySyncSchedulerInterval(interval time.Duration) Option {
 	return func(o *options) {
 		o.schedulerInterval = interval
+	}
+}
+
+func WithInventorySnapshotCaptureInterval(interval time.Duration) Option {
+	return func(o *options) {
+		o.captureInterval = interval
 	}
 }
 
@@ -185,6 +193,26 @@ func NewService(
 		schedulerWorkerOpts...,
 	)
 
+	var captureWorkerOpts []worker.Option
+	if o.captureInterval > 0 {
+		captureWorkerOpts = append(captureWorkerOpts, worker.WithInterval(o.captureInterval))
+	} else {
+		captureWorkerOpts = append(captureWorkerOpts, worker.WithInterval(30*time.Second))
+	}
+
+	captureWorkerOpts = append(captureWorkerOpts, worker.WithMaxConcurrency(10))
+
+	if o.registerer != nil {
+		captureWorkerOpts = append(captureWorkerOpts, worker.WithRegisterer(o.registerer))
+	}
+
+	s.captureWorker = NewInventorySnapshotCaptureWorker(
+		s,
+		pgClient,
+		logger,
+		captureWorkerOpts...,
+	)
+
 	return s
 }
 
@@ -221,6 +249,16 @@ func (s *Service) Run(ctx context.Context) error {
 		func() error {
 			if err := s.schedulerWorker.Run(gctx); err != nil {
 				return fmt.Errorf("inventory-sync-scheduler: %w", err)
+			}
+
+			return nil
+		},
+	)
+
+	g.Go(
+		func() error {
+			if err := s.captureWorker.Run(gctx); err != nil {
+				return fmt.Errorf("inventory-snapshot-capture-worker: %w", err)
 			}
 
 			return nil
