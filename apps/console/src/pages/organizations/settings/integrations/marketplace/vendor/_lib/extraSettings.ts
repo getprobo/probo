@@ -93,6 +93,9 @@ export function mapAPIKeyExtraSettingToField(
     case "UNIFI":
       if (settingKey === "consoleId") return "unifiConsoleId";
       break;
+    case "PLAIN":
+      if (settingKey === "region") return "plainRegion";
+      break;
   }
   return null;
 }

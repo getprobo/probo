@@ -191,6 +191,7 @@ func TestEveryCredentialPathLinksItsPage(t *testing.T) {
 		coredata.ConnectorProviderOkta:       "the admin console lives on the -admin host, not on the domain the form asks for",
 		coredata.ConnectorProviderOVHcloud:   "the Control Panel service-account page URL has not been verified",
 		coredata.ConnectorProviderOVHcloudUS: "the Control Panel service-account page URL has not been verified",
+		coredata.ConnectorProviderPlain:      "the page sits under the workspace id, which the form does not ask for",
 		coredata.ConnectorProviderQovery:     "the page sits under the organization id, which is not a URL",
 		coredata.ConnectorProviderRetool:     "Retool Cloud gives each org a host Probo never learns, and a self-hosted base URL may end in the API path",
 		coredata.ConnectorProviderSegment:    "the host follows the region, which is not a URL",

@@ -1598,6 +1598,122 @@ func TestProbeNewRelic(t *testing.T) {
 	require.NoError(t, probeNewRelic(t.Context(), probeStubClient(&okSeen, http.StatusOK, body), conn, Endpoints{}))
 }
 
+func TestPlainEndpointFromSettings(t *testing.T) {
+	t.Parallel()
+
+	us := &coredata.Connector{Provider: coredata.ConnectorProviderPlain}
+	require.NoError(t, us.SetSettings(&coredata.PlainConnectorSettings{Region: "us"}))
+
+	endpoint, err := plainEndpoint(us)
+	require.NoError(t, err)
+	assert.Equal(t, "https://core-api.us.plain.com/graphql/v1", endpoint)
+
+	// An unset region must not silently default to one host: a key from the
+	// other region is refused there, which reads as a dead credential rather
+	// than the misconfiguration it is.
+	missing := &coredata.Connector{Provider: coredata.ConnectorProviderPlain}
+	require.NoError(t, missing.SetSettings(&coredata.PlainConnectorSettings{}))
+
+	_, err = plainEndpoint(missing)
+	require.Error(t, err)
+}
+
+func TestProbePlain(t *testing.T) {
+	t.Parallel()
+
+	conn := &coredata.Connector{Provider: coredata.ConnectorProviderPlain}
+	require.NoError(t, conn.SetSettings(&coredata.PlainConnectorSettings{Region: "uk"}))
+
+	// A key missing a permission the roster needs is answered with 403: the
+	// key is good, the permission is not, and those are fixed differently.
+	var seen []*http.Request
+
+	err := probePlain(
+		t.Context(),
+		probeStubClient(&seen, http.StatusForbidden, `{"errors":[{"message":"x"}],"data":null}`),
+		conn,
+		Endpoints{},
+	)
+
+	rejected, ok := errors.AsType[*CredentialRejectedError](err)
+	require.Truef(t, ok, "a 403 should reject, got %v", err)
+	assert.True(t, rejected.OperationRefused)
+
+	require.Len(t, seen, 1)
+	// The region setting, not a fixed host.
+	assert.Equal(t, "https://core-api.uk.plain.com/graphql/v1", seen[0].URL.String())
+
+	// The same refusal delivered as 200 with an errors array.
+	var softSeen []*http.Request
+
+	err = probePlain(
+		t.Context(),
+		probeStubClient(&softSeen, http.StatusOK, `{"errors":[{"message":"x"}],"data":null}`),
+		conn,
+		Endpoints{},
+	)
+
+	rejected, ok = errors.AsType[*CredentialRejectedError](err)
+	require.Truef(t, ok, "a graphql errors array should reject, got %v", err)
+	assert.True(t, rejected.OperationRefused)
+
+	// A dead key is refused by every region, so the credential is blamed. The
+	// other region is asked before saying so.
+	var deadSeen []*http.Request
+
+	err = probePlain(t.Context(), probeStubClient(&deadSeen, http.StatusUnauthorized, `{"message":"Unauthorized"}`), conn, Endpoints{})
+	rejected, ok = errors.AsType[*CredentialRejectedError](err)
+	require.True(t, ok)
+	assert.Equal(t, http.StatusUnauthorized, rejected.StatusCode)
+	assert.False(t, rejected.OperationRefused)
+
+	require.Len(t, deadSeen, 2)
+	assert.Equal(t, "core-api.uk.plain.com", deadSeen[0].URL.Host)
+	assert.Equal(t, "core-api.us.plain.com", deadSeen[1].URL.Host)
+
+	// A key the configured region refuses and the other accepts is a wrong
+	// region, not a dead key: the setting is blamed and the key is left alone.
+	wrongRegion := &http.Client{
+		Transport: probeRoundTripFunc(func(req *http.Request) (*http.Response, error) {
+			status, body := http.StatusUnauthorized, `{"message":"Unauthorized"}`
+			if req.URL.Host == "core-api.us.plain.com" {
+				status, body = http.StatusOK, `{"data":{"myWorkspace":{"id":"w_1"}}}`
+			}
+
+			return &http.Response{
+				StatusCode: status,
+				Body:       io.NopCloser(strings.NewReader(body)),
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+			}, nil
+		}),
+	}
+
+	err = probePlain(t.Context(), wrongRegion, conn, Endpoints{})
+	setting, ok := errors.AsType[*drivers.SettingRejectedError](err)
+	require.Truef(t, ok, "a key from the other region should blame the region, got %v", err)
+	assert.Equal(t, drivers.PlainWrongRegion, setting.Code)
+	assert.Equal(t, plainRegionSetting, setting.Setting)
+	assert.Contains(t, setting.Message, "us")
+
+	// A key that can read the roster passes.
+	var okSeen []*http.Request
+
+	body := `{"data":{"users":{"edges":[]},"machineUsers":{"edges":[]}}}`
+	require.NoError(t, probePlain(t.Context(), probeStubClient(&okSeen, http.StatusOK, body), conn, Endpoints{}))
+
+	// A 200 with neither errors nor data is not a roster the driver could
+	// read, so it must not report the connector as connected.
+	for _, empty := range []string{`{}`, `{"data":null}`} {
+		var emptySeen []*http.Request
+
+		err = probePlain(t.Context(), probeStubClient(&emptySeen, http.StatusOK, empty), conn, Endpoints{})
+		require.Errorf(t, err, "body %s should not pass", empty)
+
+		_, ok = errors.AsType[*CredentialRejectedError](err)
+		assert.Falsef(t, ok, "body %s is not a rejected credential", empty)
+	}
+}
+
 func TestProbeSupabase(t *testing.T) {
 	t.Parallel()
 

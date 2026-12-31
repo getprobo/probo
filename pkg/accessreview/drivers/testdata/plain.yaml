@@ -1,0 +1,117 @@
+---
+version: 2
+interactions:
+    - id: 0
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 295
+        host: core-api.uk.plain.com
+        body: '{"query":"query($first: Int!, $after: String) {\n  users(first: $first, after: $after) {\n    pageInfo { hasNextPage endCursor }\n    edges { node {\n      id fullName email isDeleted\n      role { name key customRoleId }\n      createdAt { iso8601 }\n    } }\n  }\n}","variables":{"first":100}}'
+        headers:
+            Accept:
+                - application/json
+            Content-Type:
+                - application/json
+        url: https://core-api.uk.plain.com/graphql/v1
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 5412
+        uncompressed: true
+        body: '{"data":{"users":{"edges":[{"node":{"createdAt":{"iso8601":"2026-09-30T12:39:37.427Z"},"email":"member1@example.com","fullName":"Member1 Example","id":"plain-user-0001","isDeleted":false,"role":{"customRoleId":null,"key":"NONE","name":"None"}}},{"node":{"createdAt":{"iso8601":"2026-08-19T13:31:29.645Z"},"email":"member2@example.com","fullName":"Member2 Example","id":"plain-user-0002","isDeleted":false,"role":{"customRoleId":null,"key":"VIEWER","name":"Viewer"}}},{"node":{"createdAt":{"iso8601":"2026-09-30T12:39:37.432Z"},"email":"member3@example.com","fullName":"Member3 Example","id":"plain-user-0003","isDeleted":false,"role":{"customRoleId":null,"key":"NONE","name":"None"}}},{"node":{"createdAt":{"iso8601":"2026-04-14T19:22:18.475Z"},"email":"member4@example.com","fullName":"Member4 Example","id":"plain-user-0004","isDeleted":false,"role":{"customRoleId":null,"key":"SUPPORT","name":"Support"}}},{"node":{"createdAt":{"iso8601":"2026-04-14T19:22:15.176Z"},"email":"member5@example.com","fullName":"Member5 Example","id":"plain-user-0005","isDeleted":false,"role":{"customRoleId":null,"key":"OWNER","name":"Owner"}}},{"node":{"createdAt":{"iso8601":"2026-04-30T04:39:19.625Z"},"email":"member6@example.com","fullName":"Member6 Example","id":"plain-user-0006","isDeleted":false,"role":{"customRoleId":null,"key":"VIEWER","name":"Viewer"}}},{"node":{"createdAt":{"iso8601":"2026-09-30T12:39:37.386Z"},"email":"member7@example.com","fullName":"Member7 Example","id":"plain-user-0007","isDeleted":false,"role":{"customRoleId":null,"key":"NONE","name":"None"}}},{"node":{"createdAt":{"iso8601":"2026-04-16T13:32:49.173Z"},"email":"member8@example.com","fullName":"Member8 Example","id":"plain-user-0008","isDeleted":false,"role":{"customRoleId":null,"key":"SUPPORT","name":"Support"}}},{"node":{"createdAt":{"iso8601":"2026-10-27T15:02:30.690Z"},"email":"member9@example.com","fullName":"Member9 Example","id":"plain-user-0009","isDeleted":false,"role":{"customRoleId":null,"key":"VIEWER","name":"Viewer"}}},{"node":{"createdAt":{"iso8601":"2026-04-30T04:39:23.349Z"},"email":"member10@example.com","fullName":"Member10 Example","id":"plain-user-0010","isDeleted":false,"role":{"customRoleId":null,"key":"VIEWER","name":"Viewer"}}},{"node":{"createdAt":{"iso8601":"2026-05-04T14:24:30.345Z"},"email":"member11@example.com","fullName":"Member11 Example","id":"plain-user-0011","isDeleted":false,"role":{"customRoleId":null,"key":"VIEWER","name":"Viewer"}}},{"node":{"createdAt":{"iso8601":"2026-04-13T20:04:17.900Z"},"email":"member12@example.com","fullName":"Member12 Example","id":"plain-user-0012","isDeleted":false,"role":{"customRoleId":null,"key":"OWNER","name":"Owner"}}},{"node":{"createdAt":{"iso8601":"2026-05-07T14:41:28.685Z"},"email":"member13@example.com","fullName":"Member13 Example","id":"plain-user-0013","isDeleted":false,"role":{"customRoleId":null,"key":"SUPPORT","name":"Support"}}},{"node":{"createdAt":{"iso8601":"2026-09-30T12:39:37.346Z"},"email":"member14@example.com","fullName":"Member14 Example","id":"plain-user-0014","isDeleted":false,"role":{"customRoleId":null,"key":"NONE","name":"None"}}},{"node":{"createdAt":{"iso8601":"2026-04-15T04:38:25.388Z"},"email":"member15@example.com","fullName":"Member15 Example","id":"plain-user-0015","isDeleted":false,"role":{"customRoleId":null,"key":"SUPPORT","name":"Support"}}},{"node":{"createdAt":{"iso8601":"2026-11-04T05:36:12.220Z"},"email":"member16@example.com","fullName":"Member16 Example","id":"plain-user-0016","isDeleted":false,"role":{"customRoleId":null,"key":"SUPPORT","name":"Support"}}},{"node":{"createdAt":{"iso8601":"2026-04-21T16:11:58.724Z"},"email":"member17@example.com","fullName":"Member17 Example","id":"plain-user-0017","isDeleted":false,"role":{"customRoleId":null,"key":"VIEWER","name":"Viewer"}}},{"node":{"createdAt":{"iso8601":"2026-09-30T12:39:37.352Z"},"email":"member18@example.com","fullName":"Member18 Example","id":"plain-user-0018","isDeleted":false,"role":{"customRoleId":null,"key":"NONE","name":"None"}}},{"node":{"createdAt":{"iso8601":"2026-10-19T12:11:54.910Z"},"email":"member19@example.com","fullName":"Member19 Example","id":"plain-user-0019","isDeleted":false,"role":{"customRoleId":null,"key":"NONE","name":"None"}}},{"node":{"createdAt":{"iso8601":"2026-05-19T22:32:24.314Z"},"email":"member20@example.com","fullName":"Member20 Example","id":"plain-user-0020","isDeleted":false,"role":{"customRoleId":null,"key":"VIEWER","name":"Viewer"}}},{"node":{"createdAt":{"iso8601":"2026-04-14T19:23:45.841Z"},"email":"member21@example.com","fullName":"Member21 Example","id":"plain-user-0021","isDeleted":false,"role":{"customRoleId":null,"key":"OWNER","name":"Owner"}}},{"node":{"createdAt":{"iso8601":"2026-05-19T22:31:24.414Z"},"email":"member22@example.com","fullName":"Member22 Example","id":"plain-user-0022","isDeleted":false,"role":{"customRoleId":null,"key":"VIEWER","name":"Viewer"}}},{"node":{"createdAt":{"iso8601":"2026-09-30T12:39:37.402Z"},"email":"member23@example.com","fullName":"Member23 Example","id":"plain-user-0023","isDeleted":false,"role":{"customRoleId":null,"key":"NONE","name":"None"}}},{"node":{"createdAt":{"iso8601":"2026-09-03T02:31:40.714Z"},"email":"member24@example.com","fullName":"Member24 Example","id":"plain-user-0024","isDeleted":false,"role":{"customRoleId":null,"key":"VIEWER","name":"Viewer"}}}],"pageInfo":{"endCursor":"","hasNextPage":false}}}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cache-Control:
+                - no-store
+            Cf-Cache-Status:
+                - DYNAMIC
+            Content-Security-Policy:
+                - frame-ancestors 'none'
+                - frame-ancestors 'none'
+            Content-Type:
+                - application/json; charset=utf-8
+            Date:
+                - Tue, 22 Dec 2026 19:11:36 GMT
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=63072000
+            Timing-Allow-Origin:
+                - '*'
+            Vary:
+                - accept-encoding
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - DENY
+            X-Ratelimit-Limit:
+                - "1000"
+            X-Ratelimit-Remaining:
+                - "997"
+            X-Ratelimit-Reset:
+                - "2026-12-22T19:12:00.000Z"
+        status: 200 OK
+        code: 200
+        duration: 274.710389ms
+    - id: 1
+      request:
+        proto: HTTP/1.1
+        proto_major: 1
+        proto_minor: 1
+        content_length: 436
+        host: core-api.uk.plain.com
+        body: '{"query":"query($first: Int!, $after: String, $keysFirst: Int!) {\n  machineUsers(first: $first, after: $after) {\n    pageInfo { hasNextPage endCursor }\n    edges { node {\n      id fullName type isDeleted\n      createdAt { iso8601 }\n      apiKeys(first: $keysFirst) {\n        pageInfo { hasNextPage }\n        edges { node { isDeleted lastUsedAt { iso8601 } } }\n      }\n    } }\n  }\n}","variables":{"first":50,"keysFirst":100}}'
+        headers:
+            Accept:
+                - application/json
+            Content-Type:
+                - application/json
+        url: https://core-api.uk.plain.com/graphql/v1
+        method: POST
+      response:
+        proto: HTTP/2.0
+        proto_major: 2
+        proto_minor: 0
+        content_length: 1917
+        uncompressed: true
+        body: '{"data":{"machineUsers":{"edges":[{"node":{"apiKeys":{"edges":[],"pageInfo":{"hasNextPage":false}},"createdAt":{"iso8601":"2026-04-17T19:02:08.781Z"},"fullName":"Machine User 1","id":"plain-machine-user-0001","isDeleted":false,"type":"AI_AGENT"}},{"node":{"apiKeys":{"edges":[{"node":{"isDeleted":false,"lastUsedAt":null}},{"node":{"isDeleted":false,"lastUsedAt":null}}],"pageInfo":{"hasNextPage":false}},"createdAt":{"iso8601":"2026-04-16T04:47:38.525Z"},"fullName":"Machine User 2","id":"plain-machine-user-0002","isDeleted":false,"type":"API_USER"}},{"node":{"apiKeys":{"edges":[{"node":{"isDeleted":false,"lastUsedAt":null}},{"node":{"isDeleted":false,"lastUsedAt":{"iso8601":"2026-12-09T05:44:46.159Z"}}},{"node":{"isDeleted":false,"lastUsedAt":{"iso8601":"2026-12-22T18:53:45.514Z"}}},{"node":{"isDeleted":false,"lastUsedAt":null}}],"pageInfo":{"hasNextPage":false}},"createdAt":{"iso8601":"2026-06-06T04:27:39.588Z"},"fullName":"Machine User 3","id":"plain-machine-user-0003","isDeleted":false,"type":"API_USER"}},{"node":{"apiKeys":{"edges":[{"node":{"isDeleted":false,"lastUsedAt":{"iso8601":"2026-12-22T18:39:28.449Z"}}}],"pageInfo":{"hasNextPage":false}},"createdAt":{"iso8601":"2026-04-30T00:29:24.120Z"},"fullName":"Machine User 4","id":"plain-machine-user-0004","isDeleted":false,"type":"API_USER"}},{"node":{"apiKeys":{"edges":[{"node":{"isDeleted":false,"lastUsedAt":null}}],"pageInfo":{"hasNextPage":false}},"createdAt":{"iso8601":"2026-06-22T16:20:08.064Z"},"fullName":"Machine User 5","id":"plain-machine-user-0005","isDeleted":false,"type":"API_USER"}},{"node":{"apiKeys":{"edges":[{"node":{"isDeleted":false,"lastUsedAt":{"iso8601":"2026-12-22T19:00:55.373Z"}}}],"pageInfo":{"hasNextPage":false}},"createdAt":{"iso8601":"2026-12-22T18:58:44.138Z"},"fullName":"Machine User 6","id":"plain-machine-user-0006","isDeleted":false,"type":"API_USER"}}],"pageInfo":{"endCursor":"","hasNextPage":false}}}}'
+        headers:
+            Alt-Svc:
+                - h3=":443"; ma=86400
+            Cache-Control:
+                - no-store
+            Cf-Cache-Status:
+                - DYNAMIC
+            Content-Security-Policy:
+                - frame-ancestors 'none'
+                - frame-ancestors 'none'
+            Content-Type:
+                - application/json; charset=utf-8
+            Date:
+                - Tue, 22 Dec 2026 19:11:36 GMT
+            Server:
+                - cloudflare
+            Strict-Transport-Security:
+                - max-age=63072000
+            Timing-Allow-Origin:
+                - '*'
+            Vary:
+                - accept-encoding
+            X-Content-Type-Options:
+                - nosniff
+            X-Frame-Options:
+                - DENY
+            X-Ratelimit-Limit:
+                - "1000"
+            X-Ratelimit-Remaining:
+                - "996"
+            X-Ratelimit-Reset:
+                - "2026-12-22T19:12:00.000Z"
+        status: 200 OK
+        code: 200
+        duration: 147.152928ms

@@ -151,6 +151,7 @@ enum ConnectorProvider
     UNIFI @goEnum(value: "go.probo.inc/probo/pkg/coredata.ConnectorProviderUniFi")
     BITWARDEN
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.ConnectorProviderBitwarden")
+    PLAIN @goEnum(value: "go.probo.inc/probo/pkg/coredata.ConnectorProviderPlain")
 }
 
 enum AzureEnvironment
@@ -722,6 +723,11 @@ input CreateAPIKeyConnectorInput {
     retoolBaseUrl: String
     twingateNetwork: String
     unifiConsoleId: String
+    """
+    The Plain data region the API key belongs to: uk or us. Required for a
+    Plain connector.
+    """
+    plainRegion: String
 }
 
 type CreateAPIKeyConnectorPayload {

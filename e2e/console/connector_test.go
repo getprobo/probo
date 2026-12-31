@@ -434,6 +434,52 @@ func TestCreateAPIKeyConnectorSentryMissingSlug(t *testing.T) {
 	testutil.RequireErrorCode(t, err, "INVALID", "missing sentryOrganizationSlug must return INVALID not INTERNAL")
 }
 
+// TestCreateAPIKeyConnectorPlainRegion asserts that a Plain API-key connector
+// without a region it can resolve a host from returns a validation error, not
+// a 500. The region picks which of Plain's endpoints the key is sent to.
+func TestCreateAPIKeyConnectorPlainRegion(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	orgID := owner.GetOrganizationID().String()
+
+	const query = `
+		mutation($input: CreateAPIKeyConnectorInput!) {
+			createAPIKeyConnector(input: $input) {
+				connector { id }
+			}
+		}
+	`
+
+	t.Run("a missing region is refused", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner.Do(query, map[string]any{
+			"input": map[string]any{
+				"organizationId": orgID,
+				"name":           "Plain",
+				"provider":       "PLAIN",
+				"apiKey":         "test-key",
+			},
+		})
+		testutil.RequireErrorCode(t, err, "INVALID", "missing plainRegion must return INVALID not INTERNAL")
+	})
+
+	t.Run("an unknown region is refused", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner.Do(query, map[string]any{
+			"input": map[string]any{
+				"organizationId": orgID,
+				"name":           "Plain",
+				"provider":       "PLAIN",
+				"apiKey":         "test-key",
+				"plainRegion":    "eu",
+			},
+		})
+		testutil.RequireErrorCode(t, err, "INVALID", "an unknown plainRegion must return INVALID not INTERNAL")
+	})
+}
+
 // TestCreateAPIKeyConnectorMalformedKey asserts that a key whose shape its
 // provider could never have minted is refused before anything is written.
 // Langfuse pastes two keys as one colon-joined string and the transport

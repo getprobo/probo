@@ -77,6 +77,7 @@ import { OpenAI } from "./OpenAI";
 import { OpenRouter } from "./OpenRouter";
 import { OVHcloud } from "./OVHcloud";
 import { PagerDuty } from "./PagerDuty";
+import { Plain } from "./Plain";
 import { PlanetScale } from "./PlanetScale";
 import { PostHog } from "./PostHog";
 import { Pylon } from "./Pylon";
@@ -165,6 +166,7 @@ const thirdParties: Record<string, FC<ComponentProps<"svg">>> = {
   OVHCLOUD: OVHcloud,
   OVHCLOUD_US: OVHcloud,
   PAGERDUTY: PagerDuty,
+  PLAIN: Plain,
   PLANETSCALE: PlanetScale,
   POSTHOG: PostHog,
   PYLON: Pylon,
