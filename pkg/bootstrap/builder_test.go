@@ -39,6 +39,7 @@ import (
 	"go.probo.inc/probo/pkg/crypto/pem"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/probodconfig"
+	"sigs.k8s.io/yaml"
 )
 
 // The configuration decodes key material as it is read, so a test that reaches
@@ -100,10 +101,159 @@ func mockEnumerator(env map[string]string) EnvEnumerator {
 
 func requiredEnv() map[string]string {
 	return map[string]string{
-		"PROBOD_ENCRYPTION_KEY":            "test-encryption-key-32-bytes-long",
+		"PROBOD_ENCRYPTION_KEY":            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 		"PROBOD_AUTH_COOKIE_SECRET":        "test-cookie-secret-32-bytes-long!",
 		"PROBOD_AUTH_PASSWORD_PEPPER":      "test-password-pepper-32-bytes-lo",
 		"PROBOD_OAUTH2_SERVER_SIGNING_KEY": testSigningKeyPEM(),
+	}
+}
+
+func TestBuilder_Build_ResolvedEncryptionKeys(t *testing.T) {
+	t.Parallel()
+
+	env := requiredEnv()
+	delete(env, "PROBOD_ENCRYPTION_KEY")
+	env["PROBOD_ENCRYPTION_KEYS"] = "awssm://keys"
+	env["PROBOD_ENCRYPTION_WRITE_KEY"] = "awsps://writer"
+
+	resolver := NewResolver(mockEnv(env))
+	resolver.smCache = map[string]string{
+		"keys": `{"current":{"backend":"local","key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}}`,
+	}
+	resolver.psCache = map[string]string{"writer": "current"}
+
+	cfg, err := NewBuilder(resolver).Build()
+	require.NoError(t, err)
+	require.NoError(t, cfg.Probod.ValidateEncryption())
+}
+
+func TestBuilder_Build_EncryptionRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	const (
+		arn = "arn:aws:kms:eu-west-1:123456789012:key/12345678-1234-1234-1234-123456789012"
+		key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+	)
+
+	for _, named := range []bool{false, true} {
+		name := "legacy"
+		if named {
+			name = "named"
+		}
+
+		t.Run(
+			name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				env := requiredEnv()
+
+				var want *probodconfig.EncryptionConfig
+
+				if named {
+					delete(env, "PROBOD_ENCRYPTION_KEY")
+					env["PROBOD_ENCRYPTION_KEYS"] = `{
+						"v1": {"backend":"local","key":"` + key + `"},
+						"remote": {"backend":"aws-kms","key":"` + arn + `"}
+					}`
+					env["PROBOD_ENCRYPTION_WRITE_KEY"] = "remote"
+					want = &probodconfig.EncryptionConfig{
+						Keys: map[string]probodconfig.KeyConfig{
+							"v1":     {Backend: "local", Key: key},
+							"remote": {Backend: "aws-kms", Key: arn},
+						},
+						WriteKey: "remote",
+					}
+				}
+
+				cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+				require.NoError(t, err)
+
+				for _, format := range []Format{FormatJSON, FormatYAML} {
+					path := filepath.Join(t.TempDir(), "config")
+					require.NoError(t, WriteConfig(cfg, path, format))
+					data, err := os.ReadFile(path)
+					require.NoError(t, err)
+
+					var loaded probodconfig.FullConfig
+					require.NoError(t, yaml.Unmarshal(data, &loaded))
+					require.NoError(t, loaded.Probod.ValidateEncryption())
+					assert.Equal(t, want, loaded.Probod.Encryption)
+					assert.Equal(t, env["PROBOD_ENCRYPTION_KEY"], loaded.Probod.EncryptionKey)
+
+					if named {
+						assert.NotContains(t, string(data), "encryption-key")
+					}
+				}
+			},
+		)
+	}
+}
+
+func TestBuilder_Build_InvalidEncryption(t *testing.T) {
+	t.Parallel()
+
+	const (
+		key  = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		keys = `{"current":{"backend":"local","key":"` + key + `"}}`
+	)
+
+	tests := []struct {
+		name, legacy, keys, writer, want string
+	}{
+		{"invalid legacy key", "private!", "", "", "PROBOD_ENCRYPTION_KEY"},
+		{"mixed", key, keys, "current", "PROBOD_ENCRYPTION_KEY"},
+		{"legacy with writer", key, "", "current", "PROBOD_ENCRYPTION_KEY"},
+		{"unresolved keys", "", "awsps://", "current", "PROBOD_ENCRYPTION_KEYS"},
+		{"malformed keys", "", "private!", "current", "PROBOD_ENCRYPTION_KEYS"},
+		{"extra input", "", keys + "{}", "current", "PROBOD_ENCRYPTION_KEYS"},
+		{"null keys", "", "null", "current", "PROBOD_ENCRYPTION_KEYS"},
+		{"empty keys", "", "{}", "current", "PROBOD_ENCRYPTION_KEYS"},
+		{"unknown field", "", `{"current":{"private":"value"}}`, "current", "PROBOD_ENCRYPTION_KEYS"},
+		{"missing writer", "", keys, "", "PROBOD_ENCRYPTION_WRITE_KEY"},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				env := requiredEnv()
+				env["PROBOD_ENCRYPTION_KEY"] = tt.legacy
+				env["PROBOD_ENCRYPTION_KEYS"] = tt.keys
+				env["PROBOD_ENCRYPTION_WRITE_KEY"] = tt.writer
+				cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+				require.Error(t, err)
+				assert.Nil(t, cfg)
+				assert.ErrorContains(t, err, tt.want)
+				assert.NotContains(t, err.Error(), "private")
+				assert.NotContains(t, err.Error(), key)
+			},
+		)
+	}
+}
+
+func TestBuilder_Build_StrayEncryptionSettings(t *testing.T) {
+	t.Parallel()
+
+	for _, field := range []string{
+		"PROBOD_ENCRYPTION_BACKEND",
+		"PROBOD_KMS_KEY_ARN",
+	} {
+		t.Run(
+			field,
+			func(t *testing.T) {
+				t.Parallel()
+
+				env := requiredEnv()
+				env[field] = "private"
+				cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+				require.Error(t, err)
+				assert.Nil(t, cfg)
+				assert.NotContains(t, err.Error(), "private")
+			},
+		)
 	}
 }
 

@@ -398,7 +398,7 @@ build: $(PROBOD_BIN) bin/prb bin/probod-bootstrap bin/proboctl $(PROBO_AGENT_BIN
 CFG_DEV_OAUTH2_KEY       = cfg/.dev-oauth2-signing-key.pem
 CFG_DEV_IDENTITY_FEDERATION_KEY   = cfg/.dev-identity-federation-signing-key.pem
 CFG_DEV_ACME_ACCOUNT_KEY = cfg/.dev-acme-account-key.pem
-DEV_ENV                  = .env
+DEV_ENV                  = ./.env
 
 .PHONY: dev-config
 dev-config: cfg/dev.yaml ## Generate cfg/dev.yaml via probod-bootstrap (picks up edits to .env)
@@ -428,6 +428,8 @@ cfg/dev.yaml: bin/probod-bootstrap $(CFG_DEV_OAUTH2_KEY) $(CFG_DEV_IDENTITY_FEDE
 	PROBOD_BASE_URL=http://localhost:8080; \
 	PROBOD_API_ADDR=:8080; \
 	PROBOD_ENCRYPTION_KEY="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; \
+	PROBOD_ENCRYPTION_KEYS=""; \
+	PROBOD_ENCRYPTION_WRITE_KEY=""; \
 	PROBOD_AUTH_COOKIE_NAME=SSID; \
 	PROBOD_AUTH_COOKIE_DOMAIN=localhost; \
 	PROBOD_AUTH_COOKIE_SECRET="this-is-a-secure-secret-for-cookie-signing-at-least-32-bytes"; \

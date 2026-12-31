@@ -75,11 +75,21 @@ spec:
             # Application Configuration
             - name: PROBOD_BASE_URL
               value: {{ printf "https://%s" .Values.probo.baseUrl | quote }}
+            {{- if .Values.probo.encryptionKey }}
             - name: PROBOD_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ include "probo.fullname" . }}
                   key: encryption-key
+            {{- else }}
+            - name: PROBOD_ENCRYPTION_KEYS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "probo.fullname" . }}
+                  key: encryption-keys
+            - name: PROBOD_ENCRYPTION_WRITE_KEY
+              value: {{ .Values.probo.encryption.writeKey | quote }}
+            {{- end }}
             - name: PROBOD_CHROME_DP_ADDR
               value: {{ include "probo.chrome.addr" . | quote }}
             - name: PROBOD_BRANDING
@@ -699,6 +709,9 @@ spec:
             {{- with .Values.extraEnv }}
             {{- $seen := dict }}
             {{- range . }}
+            {{- if or (hasPrefix "PROBOD_ENCRYPTION_" .name) (eq .name "PROBOD_KMS_KEY_ARN") }}
+            {{- fail "extraEnv: configure encryption through probo.encryption or probo.encryptionKey instead" }}
+            {{- end }}
             {{- if hasKey $seen .name }}
             {{- fail (printf "extraEnv: environment variable %q is listed more than once" .name) }}
             {{- end }}

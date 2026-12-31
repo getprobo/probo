@@ -73,6 +73,7 @@ import (
 	"go.probo.inc/probo/pkg/crypto/passwdhash"
 	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
+	"go.probo.inc/probo/pkg/encryptionmigration"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/evidencedescriber"
 	"go.probo.inc/probo/pkg/filemanager"
@@ -155,7 +156,6 @@ func New() *Implm {
 				},
 				Cookie: CookieConfig{
 					Name:     "SSID",
-					Secret:   "this-is-a-secure-secret-for-cookie-signing-at-least-32-bytes",
 					Duration: 24,
 					Domain:   "localhost",
 					Secure:   true,
@@ -305,10 +305,10 @@ func (impl *Implm) Run(
 		return fmt.Errorf("cannot parse base URL: %w", err)
 	}
 
-	var encryptionKey cipher.EncryptionKey
-	if err := encryptionKey.UnmarshalText([]byte(impl.cfg.EncryptionKey)); err != nil {
+	encryptionKey, err := impl.cfg.LoadEncryption(ctx)
+	if err != nil {
 		rootSpan.RecordError(err)
-		return fmt.Errorf("cannot parse encryption key: %w", err)
+		return fmt.Errorf("cannot configure application encryption: %w", err)
 	}
 
 	wg := sync.WaitGroup{}
@@ -1213,6 +1213,29 @@ func (impl *Implm) Run(
 		return fmt.Errorf("notification weekly hour must be between 0 and 23")
 	}
 
+	stopEncryptionMigration := func() {}
+
+	// Named keyrings poll for an explicit database request matching their writer.
+	if migrationKeys, ok := encryptionKey.(encryptionmigration.Keyring); ok {
+		migrationWorker := encryptionmigration.NewWorker(
+			pgClient,
+			migrationKeys,
+			l.Named("encryption-migration"),
+			worker.WithRegisterer(r),
+			worker.WithTracerProvider(tp),
+		)
+		migrationCtx, stop := context.WithCancel(context.WithoutCancel(ctx))
+		stopEncryptionMigration = stop
+
+		wg.Go(
+			func() {
+				if err := migrationWorker.Run(migrationCtx); err != nil {
+					cancel(fmt.Errorf("encryption migration worker crashed: %w", err))
+				}
+			},
+		)
+	}
+
 	mailerCtx, stopMailer := context.WithCancel(context.Background())
 	sendingWorker := mailer.NewSendingWorker(
 		pgClient,
@@ -2071,6 +2094,7 @@ func (impl *Implm) Run(
 	<-ctx.Done()
 
 	stopApiServer()
+	stopEncryptionMigration()
 	stopNotifications()
 	stopCompliancePortalServer()
 	stopWebhookWorker()

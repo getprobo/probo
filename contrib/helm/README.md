@@ -174,7 +174,7 @@ HAProxy Ingress LoadBalancer
 
 All deployments require:
 
-- `probo.encryptionKey` - For data encryption at rest
+- [Encryption settings](#encryption-backends) for the selected backend
 - `probo.auth.cookieSecret` - For session management
 - `probo.auth.passwordPepper` - For password hashing
 - `probo.trustAuth.tokenSecret` - For trust center tokens
@@ -304,34 +304,11 @@ helm install my-probo ././charts/probo \
   --set s3.secretAccessKey="<spaces-secret>"
 ```
 
-### Using External Secrets Operator
-
-Example with AWS Secrets Manager:
-
-```yaml
-apiVersion: external-secrets.io/v1beta1
-kind: ExternalSecret
-metadata:
-  name: probo-secrets
-spec:
-  secretStoreRef:
-    name: aws-secrets-manager
-    kind: SecretStore
-  target:
-    name: probo
-  data:
-    - secretKey: encryption-key
-      remoteRef:
-        key: probo/encryption-key
-    - secretKey: db-password
-      remoteRef:
-        key: probo/db-password
-```
-
 ### Native AWS resolution (probod-bootstrap)
 
-Alternatively, `probod-bootstrap` can fetch secrets directly from AWS without
-External Secrets Operator. Point env vars at individual secrets or parameters
+When running `probod-bootstrap` directly, you can fetch secrets from AWS.
+The chart validates local encryption keys as base64, so these references
+are not Helm encryption values. Point env vars at individual secrets or parameters
 using `awssm://` or `aws://` (Secrets Manager) or `awsps://` (Parameter Store). Plain env
 values are also supported for non-sensitive config.
 
@@ -390,9 +367,20 @@ env:
     value: "awsps:///probo/probod/oauth2_signing_key"
 ```
 
-When `PROBOD_ENCRYPTION_KEY` is set (including `aws://`, `awssm://`, or
-`awsps://` references), the container entrypoint runs `probod-bootstrap` to
-regenerate the config from all `PROBOD_*` env vars.
+### Encryption backends
+
+Choose the single local `probo.encryptionKey` or named `probo.encryption`,
+never both. The chart stores the single key or the JSON map of named keys
+in the application Secret. Protect Helm values and release history because
+they also contain any local keys. For named keys, set `probo.encryption.keys`
+and `probo.encryption.writeKey`.
+
+Before upgrading, follow the [Slack preflight](../../pkg/encryptionmigration/README.md#slack-upgrade-preflight)
+and the [chart rollout and rollback steps](charts/probo/README.md#encryption-backends).
+After draining old writers, [start or stop backfill in PostgreSQL](../../pkg/encryptionmigration/README.md#control-backfill-in-postgresql)
+without a Helm upgrade. Follow the
+[retirement checks](../../pkg/encryptionmigration/README.md#before-retiring-a-reader)
+before removing any reader.
 
 ## Full Values
 
@@ -474,7 +462,9 @@ regenerate the config from all `PROBOD_*` env vars.
 | metrics.serviceMonitor.labels                           | object  | `{}`                                               | Labels for the ServiceMonitor                                                                       |
 | metrics.serviceMonitor.relabelings                      | list    | `[]`                                               | Relabeling configs for the ServiceMonitor                                                           |
 | probo.baseUrl                                           | string  | `"probo.example.com"`                              | Public hostname where Probo will be accessible                                                      |
-| probo.encryptionKey                                     | string  | `""`                                               | **REQUIRED** Base64-encoded encryption key (generate with: openssl rand -base64 32)                 |
+| probo.encryptionKey                                     | string  | `""`                                               | Legacy base64-encoded 32-byte local key; mutually exclusive with named keys                          |
+| probo.encryption.keys                                   | object  | `{}`                                               | Named descriptors: `local` with a base64-encoded 32-byte key or `aws-kms` with a full key ARN        |
+| probo.encryption.writeKey                               | string  | `""`                                               | Required key name for new writes when using named keys                                              |
 | probo.oauth2.signingKey                                 | string  | `""`                                               | **REQUIRED** PEM private key for OAuth2 signing (set with --set-file)                                |
 | probo.identityFederation.enabled                                | bool    | `false`                                            | Serve the outbound OIDC issuer used to federate into customer cloud accounts                        |
 | probo.identityFederation.issuerBaseUrl                          | string  | `""`                                               | Advertised issuer base; empty serves it at {baseUrl}/federation. Immutable once customers register it |

@@ -20,6 +20,12 @@
 
 package probodconfig
 
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+)
+
 type (
 	// FullConfig represents the complete configuration file structure.
 	// This is used by bootstrap to generate the YAML config file.
@@ -58,7 +64,8 @@ type (
 	// Config represents the probod application configuration.
 	Config struct {
 		BaseURL            string                   `json:"base-url,omitempty"`
-		EncryptionKey      string                   `json:"encryption-key"`
+		Encryption         *EncryptionConfig        `json:"encryption,omitempty"`
+		EncryptionKey      string                   `json:"encryption-key,omitempty"`
 		Pg                 PgConfig                 `json:"pg"`
 		Api                APIConfig                `json:"api"`
 		Auth               AuthConfig               `json:"auth"`
@@ -102,3 +109,25 @@ type (
 		ProxyProtocol ProxyProtocolConfig     `json:"proxy-protocol,omitzero"`
 	}
 )
+
+// Reject retired settings even in permissive decoders: ignoring them could
+// silently switch a deployment back to untagged local writes.
+func (c *Config) UnmarshalJSON(data []byte) error {
+	type plain Config
+
+	cfg := struct {
+		*plain
+		Backend json.RawMessage `json:"encryption-backend"`
+		ARN     json.RawMessage `json:"kms-key-arn"`
+	}{plain: (*plain)(c)}
+
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return fmt.Errorf("cannot decode probod config: %w", err)
+	}
+
+	if cfg.Backend != nil || cfg.ARN != nil {
+		return errors.New("encryption-backend and kms-key-arn are unsupported; configure encryption.keys")
+	}
+
+	return nil
+}

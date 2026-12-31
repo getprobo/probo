@@ -163,7 +163,7 @@ The following parameters **must** be configured:
 
 | Parameter | Description |
 |-----------|-------------|
-| `probo.encryptionKey` | Base64-encoded encryption key (32+ bytes) |
+| [Encryption settings](#encryption-backends) | Either `probo.encryptionKey` or named `probo.encryption` |
 | `probo.auth.cookieSecret` | Cookie signing secret (32+ bytes) |
 | `probo.auth.passwordPepper` | Password hashing pepper (32+ bytes) |
 | `probo.trustAuth.tokenSecret` | Trust token secret (32+ bytes) |
@@ -180,9 +180,68 @@ Identity or IRSA. In that mode, setting only one of the two keys fails at
 install time. Off AWS, set `seaweedfs.enabled=false`, set `s3.endpoint`, and
 set both keys; an empty pair is rejected when `s3.endpoint` is set.
 
+### Encryption Backends
+
+Keep `probo.encryptionKey` for a legacy local deployment. To use named keys,
+clear it and configure `probo.encryption` instead. Do not supply encryption
+settings via `extraEnv`.
+
+Example reader preparation for an existing local database:
+
+```yaml
+probo:
+  encryptionKey: ""
+  encryption:
+    keys:
+      v1: {backend: local, key: "<original base64-encoded 32-byte key>"}
+      v2: {backend: aws-kms, key: "arn:aws:kms:eu-west-1:123456789012:key/12345678-1234-1234-1234-123456789012"}
+    writeKey: v1
+```
+
+Each name identifies one key permanently. Use a full KMS key ARN, not an
+alias. Only the local key named `v1` can read original untagged AES data.
+For a new KMS-only database, omit `v1` and set `writeKey: v2`.
+
+KMS uses the AWS SDK's default credential chain, not `s3.accessKeyId` or
+`s3.secretAccessKey`. On EKS, grant the [required KMS permissions](../../../../pkg/encryptionmigration/README.md#aws-permissions-and-availability)
+to the pod's role through Pod Identity or IRSA.
+
+The chart stores `keys` as a JSON object in the application Secret.
+Protect Helm values and release history: both contain any local AES keys.
+When retiring a reader, supply the complete desired values without
+`--reuse-values` so Helm does not retain the old key. Previous revisions
+still contain the keys supplied to them.
+
+#### Upgrading and rolling back
+
+Complete the [Slack upgrade preflight](../../../../pkg/encryptionmigration/README.md#slack-upgrade-preflight)
+first. Old and new Slack handlers and workers must not run together.
+
+1. Upgrade all replicas to an image supporting named keys with the
+   original `probo.encryptionKey`.
+2. Prepare all readers with both keys, `writeKey: v1` and an empty `encryption_migration` table.
+   Keep the original local key under the name `v1`: upgraded replicas still
+   using `probo.encryptionKey` can read labelled `v1` writes; older binaries
+   cannot.
+3. Switch `writeKey` to `v2` everywhere. Drain all old
+   writers, including workers, before continuing.
+4. Run `INSERT INTO encryption_migration (target) VALUES ('v2');` on the primary.
+   Only replicas with a matching `writeKey` process it. Use the
+   [SQL controls](../../../../pkg/encryptionmigration/README.md#control-backfill-in-postgresql)
+   to inspect progress and stop backfill without restarting pods. Follow the
+   [retirement checks](../../../../pkg/encryptionmigration/README.md#before-retiring-a-reader)
+   before removing `v1`. A completed pass alone
+   does not prove readability. Retain keys needed to restore backups.
+5. To roll back, delete the request, ensure both keys are available everywhere,
+   switch writers to `v1`, drain `v2` writers, then run
+   `INSERT INTO encryption_migration (target) VALUES ('v1');`.
+   Repeat the retirement checks before removing `v2`. Keep a named-key-capable
+   configuration while labelled data exists.
+
 ### Secret Format Quick Reference
 
-- `probo.encryptionKey`, `probo.auth.cookieSecret`,
+- `probo.encryptionKey`: base64-encoded 32-byte key.
+- `probo.auth.cookieSecret`,
   `probo.auth.passwordPepper`, `probo.trustAuth.tokenSecret`:
   base64-encoded 32-byte secrets (for example: `openssl rand -base64 32`)
 - `probo.oauth2.signingKey`: PEM-encoded private key (`--set-file` strongly
