@@ -1,12 +1,12 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-{{.OrganizationName}} invited you to its employee portal on Probo to review company policies and assigned tasks.
+{{.T "invitation.body" "organization" .OrganizationName}}
 
-Open employee portal: {{.InvitationUrl}}
+{{.T "common.openEmployeePortal"}}: {{.InvitationUrl}}
 
-To activate your account, use the invitation link above. If you were not expecting this invitation, you can safely ignore this email.
+{{.T "invitation.activation"}}
 
 ---
-Questions or unexpected email? Check with your internal security or IT team.{{if .SenderCompanyHeadquarterAddress}}
+{{.T "common.securityHelp"}}{{if .SenderCompanyHeadquarterAddress}}
 {{.SenderCompanyHeadquarterAddress}}{{end}}{{if ne .SenderCompanyName "Probo"}}
-Sent via Probo{{end}}
+{{.T "common.sentVia" "brand" "Probo"}}{{end}}

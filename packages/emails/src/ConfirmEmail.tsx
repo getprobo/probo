@@ -26,26 +26,27 @@ import EmailLayout, {
   buttonContainer,
   footerText,
 } from './components/EmailLayout';
+import { t } from './components/i18n';
 
 export const ConfirmEmail = () => {
   return (
     <EmailLayout
-      subject="Confirm your email address"
-      preview="Confirm your email address to finish setting up your Probo account."
+      subject={t('confirmEmail.subject')}
+      preview={t('confirmEmail.body')}
       brandMode="probo"
     >
       <Text className="pe-ink" style={bodyText}>
-        Confirm your email address to finish setting up your Probo account.
+        {t('confirmEmail.body')}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.ConfirmationUrl}}'}>
-          Confirm email address
+          {t('confirmEmail.action')}
         </Button>
       </Section>
 
       <Text className="pe-muted" style={footerText}>
-        If you did not create a Probo account, you can safely ignore this email.
+        {t('confirmEmail.ignore')}
       </Text>
     </EmailLayout>
   );

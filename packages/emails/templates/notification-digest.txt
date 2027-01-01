@@ -1,28 +1,28 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-{{.OrganizationName}} has {{if eq .TotalCount 1}}1 compliance item{{else}}{{.TotalCount}} compliance items{{end}} still waiting on you this week.
+{{.TN "notificationDigest.body" .TotalCount "organization" .OrganizationName}}
 
-Open employee portal: {{.BaseURL}}
+{{.T "common.openEmployeePortal"}}: {{.BaseURL}}
 {{range .Organizations}}{{if .Signatures}}
-Signatures
+{{$.T "notificationDigest.signatures"}}
 {{range .Signatures}}- {{.Title}}{{if .Type}} ({{.Type}}){{end}}: {{.URL}}
-{{end}}{{if gt .RemainingSignatures 0}}+ {{.RemainingSignatures}} more {{if eq .RemainingSignatures 1}}signature{{else}}signatures{{end}}
+{{end}}{{if gt .RemainingSignatures 0}}{{$.TN "items.moreSignatures" .RemainingSignatures}}
 {{end}}{{end}}{{if .Approvals}}
-Approvals
+{{$.T "notificationDigest.approvals"}}
 {{range .Approvals}}- {{.Title}}{{if .Type}} ({{.Type}}){{end}}: {{.URL}}
-{{end}}{{if gt .RemainingApprovals 0}}+ {{.RemainingApprovals}} more {{if eq .RemainingApprovals 1}}approval{{else}}approvals{{end}}
+{{end}}{{if gt .RemainingApprovals 0}}{{$.TN "items.moreApprovals" .RemainingApprovals}}
 {{end}}{{end}}{{if .Tasks}}
-Tasks
+{{$.T "notificationDigest.tasks"}}
 {{range .Tasks}}- {{.Title}}: {{.URL}}
-{{end}}{{if gt .RemainingTasks 0}}+ {{.RemainingTasks}} more {{if eq .RemainingTasks 1}}task{{else}}tasks{{end}}
+{{end}}{{if gt .RemainingTasks 0}}{{$.TN "items.moreTasks" .RemainingTasks}}
 {{end}}{{end}}{{if .DueTasks}}
-Tasks due this week
-{{range .DueTasks}}- {{.Title}}{{if .DueDate}} (due {{.DueDate}}){{end}}: {{.URL}}
-{{end}}{{if gt .RemainingDueTasks 0}}+ {{.RemainingDueTasks}} more {{if eq .RemainingDueTasks 1}}task due this week{{else}}tasks due this week{{end}}
+{{$.T "notificationDigest.dueTasks"}}
+{{range .DueTasks}}- {{.Title}}{{if .DueDate}} ({{$.T "items.dueInline" "date" .DueDate}}){{end}}: {{.URL}}
+{{end}}{{if gt .RemainingDueTasks 0}}{{$.TN "items.moreDueTasks" .RemainingDueTasks}}
 {{end}}{{end}}{{end}}
-Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign in with your email.
+{{.T "common.signInHint" "url" .DisplayBaseURL}}
 
 ---
-Questions or unexpected email? Check with your internal security or IT team.
+{{.T "common.securityHelp"}}
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
-{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo · {{end}}Notification settings: {{.NotificationSettingsUrl}}
+{{end}}{{if ne .SenderCompanyName "Probo"}}{{.T "common.sentVia" "brand" "Probo"}} · {{end}}{{.T "common.notificationSettings"}}: {{.NotificationSettingsUrl}}

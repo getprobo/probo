@@ -1,9 +1,9 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-{{.OrganizationName}} removed your email address from its compliance updates list. You will no longer receive notifications when new information is published.
+{{.T "mailingListUnsubscription.body" "organization" .OrganizationName}}
 
-This email confirms your unsubscription request.
+{{.T "mailingListUnsubscription.confirmation"}}
 
 {{if or .SenderCompanyHeadquarterAddress (ne .SenderCompanyName "Probo")}}---
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}{{if ne .SenderCompanyName "Probo"}}
-{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}{{end}}
+{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}{{.T "common.sentVia" "brand" "Probo"}}{{end}}{{end}}

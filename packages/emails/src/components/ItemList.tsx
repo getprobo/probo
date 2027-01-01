@@ -20,6 +20,8 @@
 
 import { Column, Link, Row, Section, Text } from 'react-email';
 import * as React from 'react';
+import { endAlign } from './EmailLayout';
+import { byDirection, t, tn, type PluralKey } from './i18n';
 
 // Go template range fragments live in these composed lists so email
 // templates only declare which list they render, never the fragments.
@@ -33,11 +35,7 @@ export function DocumentRows({ actionLabel }: DocumentRowsProps) {
       {'{{range .Documents}}'}
       <ClickableItemRow withType actionLabel={actionLabel} />
       {'{{end}}'}
-      <OverflowRow
-        fieldName="RemainingCount"
-        singular="document"
-        plural="documents"
-      />
+      <OverflowRow fieldName="RemainingCount" messageKey="items.moreDocuments" />
     </>
   );
 }
@@ -46,13 +44,9 @@ export function TaskRows() {
   return (
     <>
       {'{{range .Tasks}}'}
-      <ClickableItemRow actionLabel="Open" />
+      <ClickableItemRow />
       {'{{end}}'}
-      <OverflowRow
-        fieldName="RemainingCount"
-        singular="task"
-        plural="tasks"
-      />
+      <OverflowRow fieldName="RemainingCount" messageKey="items.moreTasks" />
     </>
   );
 }
@@ -63,11 +57,7 @@ export function FileNameRows() {
       {'{{range .FileNames}}'}
       <PlainItemRow />
       {'{{end}}'}
-      <OverflowRow
-        fieldName="RemainingCount"
-        singular="file"
-        plural="files"
-      />
+      <OverflowRow fieldName="RemainingCount" messageKey="items.moreFiles" />
     </>
   );
 }
@@ -81,7 +71,7 @@ interface ClickableItemRowProps {
 export function ClickableItemRow({
   withType = false,
   withDueDate = false,
-  actionLabel = 'Open',
+  actionLabel = t('items.open'),
 }: ClickableItemRowProps) {
   return (
     <Section className="pe-row" style={rowSection}>
@@ -99,13 +89,13 @@ export function ClickableItemRow({
             {withDueDate && (
               <>
                 {'{{if .DueDate}}'}
-                <Text className="pe-muted" style={rowSubtitle}>{'Due {{.DueDate}}'}</Text>
+                <Text className="pe-muted" style={rowSubtitle}>{t('items.due', { date: '.DueDate' })}</Text>
                 {'{{end}}'}
               </>
             )}
           </Link>
         </Column>
-        <Column width="1" align="right" style={rowActionCol}>
+        <Column width="1" align={endAlign} style={rowActionCol}>
           <Link href="{{.URL}}" className="pe-row-action" style={rowActionButton}>
             {actionLabel}
           </Link>
@@ -125,17 +115,16 @@ export function PlainItemRow() {
 
 interface OverflowRowProps {
   fieldName: string;
-  singular: string;
-  plural: string;
+  messageKey: PluralKey;
 }
 
-export function OverflowRow({ fieldName, singular, plural }: OverflowRowProps) {
+export function OverflowRow({ fieldName, messageKey }: OverflowRowProps) {
   return (
     <>
       {`{{if gt .${fieldName} 0}}`}
       <Section className="pe-row" style={overflowSection}>
         <Text className="pe-muted" style={overflowText}>
-          {`+ {{.${fieldName}}} more {{if eq .${fieldName} 1}}${singular}{{else}}${plural}{{end}}`}
+          {tn(messageKey, `.${fieldName}`)}
         </Text>
       </Section>
       {'{{end}}'}
@@ -165,7 +154,7 @@ const rowSection: React.CSSProperties = {
 };
 
 const rowTitleCol: React.CSSProperties = {
-  paddingRight: '12px',
+  padding: byDirection('0 12px 0 0', '0 0 0 12px'),
   verticalAlign: 'middle',
 };
 

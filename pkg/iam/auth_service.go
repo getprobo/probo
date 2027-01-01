@@ -64,6 +64,8 @@ type (
 		Email    mail.Addr
 		Password string
 		FullName string
+		// AcceptLanguage picks the language of the confirmation email.
+		AcceptLanguage string
 	}
 
 	SendMagicLinkRequest struct {
@@ -73,6 +75,8 @@ type (
 		// OAuth2ClientIDRaw brands connect authorize magic-link emails.
 		OAuth2ClientIDRaw *string
 		MagicLinkBaseURL  *string
+		// AcceptLanguage picks the email language when the identity has no locale.
+		AcceptLanguage string
 	}
 
 	PasswordResetData struct {
@@ -541,9 +545,12 @@ func (s AuthService) ResetPassword(
 	return nil
 }
 
+// SendPasswordResetInstructionByEmail writes in the identity's locale, or in
+// the language of acceptLanguage when it has none.
 func (s AuthService) SendPasswordResetInstructionByEmail(
 	ctx context.Context,
 	email mail.Addr,
+	acceptLanguage string,
 ) error {
 	return s.pg.WithTx(
 		ctx,
@@ -580,7 +587,11 @@ func (s AuthService) SendPasswordResetInstructionByEmail(
 				return fmt.Errorf("cannot insert token: %w", err)
 			}
 
-			emailPresenter := emails.NewPresenter(s.baseURL, identity.FullName)
+			emailPresenter := emails.NewPresenter(
+				s.baseURL,
+				identity.FullName,
+				emails.MatchLocale(identity.Locale, &acceptLanguage),
+			)
 
 			subject, textBody, htmlBody, err := emailPresenter.RenderPasswordReset(
 				ctx,
@@ -649,7 +660,7 @@ func (s AuthService) CreateIdentityWithPassword(
 		return nil, fmt.Errorf("cannot generate confirmation token: %w", err)
 	}
 
-	emailPresenter := emails.NewPresenter(s.baseURL, req.FullName)
+	emailPresenter := emails.NewPresenter(s.baseURL, req.FullName, emails.MatchLocale(&req.AcceptLanguage))
 
 	subject, textBody, htmlBody, err := emailPresenter.RenderConfirmEmail(ctx, "/auth/verify-email", confirmationToken)
 	if err != nil {
@@ -881,7 +892,11 @@ func (s AuthService) SendMagicLink(ctx context.Context, req *SendMagicLinkReques
 				emailPresenterCfg.BaseURL = *req.MagicLinkBaseURL
 			}
 
-			emailPresenter := emails.NewPresenterFromConfig(emailPresenterCfg, fullName)
+			emailPresenter := emails.NewPresenterFromConfig(
+				emailPresenterCfg,
+				fullName,
+				emails.MatchLocale(identity.Locale, &req.AcceptLanguage),
+			)
 
 			subject, textBody, htmlBody, err := emailPresenter.RenderMagicLink(
 				ctx,

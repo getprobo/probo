@@ -1,0 +1,187 @@
+{
+  "common": {
+    "greeting": "{{name}}님, 안녕하세요.",
+    "greetingAnonymous": "안녕하세요.",
+    "securityHelp": "궁금한 점이 있거나 예상치 못한 이메일인가요? 사내 보안팀 또는 IT팀에 문의하세요.",
+    "sentVia": "{{brand}}을(를) 통해 발송됨",
+    "notificationSettings": "알림 설정",
+    "unsubscribe": "구독 취소",
+    "signInHint": "이메일의 링크를 클릭하고 싶지 않으신가요? {{url}}(으)로 직접 이동하여 이메일로 로그인하세요.",
+    "compliancePage": "컴플라이언스 포털",
+    "employeePortal": "직원 포털",
+    "openCompliancePage": "컴플라이언스 포털 열기",
+    "openEmployeePortal": "직원 포털 열기",
+    "downloadExport": "내보내기 파일 다운로드",
+    "downloadExpiry": "이 다운로드 링크는 24시간 후에 만료됩니다.",
+    "date": "{{year}}년 {{month}}월 {{day}}일",
+    "months": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "10": "10",
+      "11": "11",
+      "12": "12"
+    }
+  },
+  "items": {
+    "review": "검토",
+    "sign": "서명",
+    "open": "열기",
+    "due": "기한: {{date}}",
+    "dueInline": "기한: {{date}}",
+    "moreDocuments_other": "+ 문서 {{count}}개 더 있음",
+    "moreFiles_other": "+ 파일 {{count}}개 더 있음",
+    "moreTasks_other": "+ 작업 {{count}}개 더 있음",
+    "moreSignatures_other": "+ 서명 {{count}}건 더 있음",
+    "moreApprovals_other": "+ 승인 {{count}}건 더 있음",
+    "moreDueTasks_other": "+ 이번 주 마감 작업 {{count}}개 더 있음"
+  },
+  "documentTypes": {
+    "OTHER": "문서",
+    "GOVERNANCE": "거버넌스",
+    "POLICY": "정책",
+    "PROCEDURE": "절차",
+    "PLAN": "계획",
+    "REGISTER": "등록부",
+    "RECORD": "기록",
+    "REPORT": "보고서",
+    "TEMPLATE": "템플릿",
+    "STATEMENT_OF_APPLICABILITY": "적용 범위 선언서"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "비밀 유지 계약",
+    "DPA": "데이터 처리 계약",
+    "MSA": "기본 서비스 계약",
+    "SOW": "작업 기술서",
+    "SLA": "서비스 수준 계약",
+    "TOS": "서비스 약관",
+    "PRIVACY_POLICY": "개인정보 처리방침",
+    "GOVERNANCE": "거버넌스 문서"
+  },
+  "confirmEmail": {
+    "subject": "이메일 주소를 확인하세요",
+    "body": "Probo 계정 설정을 완료하려면 이메일 주소를 확인하세요.",
+    "action": "이메일 주소 확인",
+    "ignore": "Probo 계정을 만들지 않으셨다면 이 이메일을 무시하셔도 됩니다."
+  },
+  "passwordReset": {
+    "subject": "비밀번호를 재설정하세요",
+    "preview": "이 링크를 사용하여 Probo 계정 비밀번호를 재설정하세요.",
+    "body": "회원님의 Probo 계정 비밀번호 재설정 요청을 받았습니다.",
+    "action": "비밀번호 재설정",
+    "ignore": "비밀번호 재설정을 요청하지 않으셨다면 이 이메일을 무시하셔도 됩니다."
+  },
+  "invitation": {
+    "subject": "Probo의 {{organization}} 초대",
+    "preview": "Probo에서 {{organization}} 직원 포털 액세스를 활성화하세요.",
+    "body": "{{organization}}에서 회사 정책과 할당된 작업을 검토할 수 있도록 Probo의 직원 포털에 초대했습니다.",
+    "activation": "계정을 활성화하려면 위의 초대 링크를 사용하세요. 예상하지 못한 초대라면 이 이메일을 무시하셔도 됩니다."
+  },
+  "documentApproval": {
+    "subject": "{{organization}}: 승인을 기다리는 컴플라이언스 문서",
+    "preview": "게시 전에 {{organization}}의 컴플라이언스 문서를 검토하고 승인하세요.",
+    "body_other": "{{organization}}에서 게시 전에 업데이트된 문서 {{count}}개에 대한 승인을 요청했습니다.",
+    "action_other": "승인 대기 문서 검토"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}: 검토 및 서명할 컴플라이언스 문서",
+    "preview_other": "{{organization}}의 컴플라이언스 문서 {{count}}개를 검토하고 서명할 수 있습니다.",
+    "body_other": "{{organization}}에서 검토 및 서명할 컴플라이언스 문서 {{count}}개를 공유했습니다.",
+    "action_other": "문서 {{count}}개 검토"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}: 할당된 컴플라이언스 작업",
+    "preview_other": "{{organization}}에서 미완료 컴플라이언스 작업 {{count}}개가 할당되었습니다.",
+    "body_other": "{{organization}}에서 미완료 컴플라이언스 작업 {{count}}개를 할당했습니다.",
+    "action_other": "할당된 작업 열기"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}: 컴플라이언스 작업에서 회원님이 언급되었습니다",
+    "preview_other": "{{organization}}의 미완료 작업 {{count}}개에서 회원님이 언급되었습니다.",
+    "body_other": "{{organization}}의 컴플라이언스 작업 {{count}}개에서 회원님이 언급되었습니다.",
+    "action_other": "작업 열기"
+  },
+  "taskDue": {
+    "subject": "{{organization}}: 기한이 다가온 컴플라이언스 작업",
+    "preview_other": "{{organization}}에서 미완료 작업 {{count}}개를 확인해야 합니다.",
+    "bodyMixed_other": "{{organization}}에서 회원님에게 할당된 미완료 컴플라이언스 작업 {{count}}개를 확인해야 합니다.",
+    "bodyDueSoon_other": "{{organization}}에서 회원님에게 할당된 미완료 컴플라이언스 작업 {{count}}개의 기한이 곧 다가옵니다.",
+    "bodyOverdue_other": "{{organization}}에서 회원님에게 할당된 미완료 컴플라이언스 작업 {{count}}개의 기한이 되었습니다.",
+    "action_other": "작업 열기",
+    "dueSoon": "기한 임박",
+    "overdue": "기한 초과"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}: 주간 컴플라이언스 요약",
+    "preview_other": "{{organization}}에서 이번 주에 처리할 컴플라이언스 항목 {{count}}개가 남아 있습니다.",
+    "body_other": "{{organization}}에 이번 주에 회원님의 처리를 기다리는 컴플라이언스 항목이 {{count}}개 있습니다.",
+    "signatures": "서명",
+    "approvals": "승인",
+    "tasks": "작업",
+    "dueTasks": "이번 주 마감 작업"
+  },
+  "documentExport": {
+    "subject": "문서 내보내기가 준비되었습니다",
+    "body": "Probo 문서 내보내기가 완료되어 다운로드할 수 있습니다."
+  },
+  "frameworkExport": {
+    "subject": "프레임워크 내보내기가 준비되었습니다",
+    "body": "Probo 프레임워크 내보내기가 완료되어 다운로드할 수 있습니다."
+  },
+  "auditLogExport": {
+    "subject": "감사 로그 내보내기가 준비되었습니다",
+    "body": "Probo 감사 로그 내보내기가 완료되어 다운로드할 수 있습니다."
+  },
+  "scimEventExport": {
+    "subject": "SCIM 이벤트 내보내기가 준비되었습니다",
+    "body": "Probo SCIM 이벤트 내보내기가 완료되어 다운로드할 수 있습니다."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}: 컴플라이언스 포털 액세스가 준비되었습니다",
+    "preview": "이제 {{organization}}의 보안 및 컴플라이언스 문서에 액세스할 수 있습니다.",
+    "body": "{{organization}}에서 컴플라이언스 포털과 보안 문서에 대한 액세스 권한을 부여했습니다."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}: 컴플라이언스 문서 요청에 대한 안내",
+    "preview": "{{organization}}에서 요청하신 컴플라이언스 파일에 대한 액세스를 승인할 수 없었습니다.",
+    "body": "{{organization}}에서 다음 컴플라이언스 포털 파일에 대한 요청을 승인할 수 없었습니다."
+  },
+  "magicLink": {
+    "subject": "{{organization}}에 연결",
+    "preview_other": "{{organization}} 컴플라이언스 포털을 여는 일회용 링크({{count}}분 후 만료).",
+    "body": "{{organization}}에서 컴플라이언스 포털을 열 수 있는 일회용 링크를 보냈습니다.",
+    "expiry_other": "이 링크는 {{count}}분 후에 만료됩니다. 액세스를 요청하지 않으셨다면 이 이메일을 무시하셔도 됩니다."
+  },
+  "certificate": {
+    "subject": "{{document}}: 서명 완료 인증서",
+    "eyebrow": "서명 인증서",
+    "preview": "{{document}}의 완료 인증서가 PDF로 첨부되었습니다.",
+    "bodyFromSender": "{{sender}}에서 {{document}}의 완료 인증서를 PDF 문서로 첨부했습니다.",
+    "body": "{{document}}의 완료 인증서가 PDF 문서로 첨부되었습니다.",
+    "keep": "서명 기록을 위해 이 PDF를 보관하세요. 궁금한 점이 있으면 지원팀에 문의하세요."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – 컴플라이언스 업데이트 구독을 확인하세요",
+    "preview": "{{organization}}의 컴플라이언스 업데이트 수신을 원하는지 확인하세요.",
+    "body": "{{organization}}에서 컴플라이언스 포털 업데이트 구독 요청을 받았습니다.",
+    "action": "구독 확인",
+    "ignore": "이 구독을 요청하지 않으셨다면 이 이메일을 무시하셔도 됩니다."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – 구독이 취소되었습니다",
+    "preview": "더 이상 {{organization}}의 컴플라이언스 업데이트 이메일을 받지 않습니다.",
+    "body": "{{organization}}에서 컴플라이언스 업데이트 목록에서 회원님의 이메일 주소를 삭제했습니다. 새로운 정보가 게시되어도 더 이상 알림을 받지 않습니다.",
+    "confirmation": "이 이메일은 구독 취소 요청을 확인하는 메일입니다."
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}}에서 새로운 컴플라이언스 업데이트를 게시했습니다: {{title}}",
+    "body": "{{organization}}에서 새로운 컴플라이언스 업데이트를 게시했습니다.",
+    "action": "컴플라이언스 포털 보기"
+  }
+}

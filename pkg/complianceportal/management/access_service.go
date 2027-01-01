@@ -32,6 +32,7 @@ import (
 	"go.probo.inc/probo/pkg/bot"
 	portal "go.probo.inc/probo/pkg/complianceportal"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/mail"
@@ -379,12 +380,7 @@ func (s *Service) CreateAccess(
 						FileID:         *compliancePortal.NonDisclosureAgreementFileID,
 						SignerEmail:    identity.EmailAddress,
 						ConsentText:    NDAConsentText(ref.UnrefOrZero(compliancePortal.Email)),
-						EmailSubject: &esign.EmailSubject{
-							Text: fmt.Sprintf(
-								"Your signed %s - Certificate of Completion",
-								coredata.ElectronicSignatureDocumentTypeNDA.DisplayName(),
-							),
-						},
+						EmailSubject:   esign.DefaultEmailSubject(coredata.ElectronicSignatureDocumentTypeNDA),
 					},
 				)
 				if err != nil {
@@ -1173,7 +1169,12 @@ func (s *Service) sendAccessEmail(
 		return fmt.Errorf("cannot get compliance page email presenter config: %w", err)
 	}
 
-	emailPresenter := emails.NewPresenterFromConfig(emailPresenterCfg, recipientName)
+	locale, err := emaillocale.ForIdentity(ctx, tx, scope, organization.ID, identity)
+	if err != nil {
+		return fmt.Errorf("cannot resolve email locale: %w", err)
+	}
+
+	emailPresenter := emails.NewPresenterFromConfig(emailPresenterCfg, recipientName, locale)
 
 	subject, textBody, htmlBody, err := emailPresenter.RenderCompliancePortalAccess(ctx, organization.Name)
 	if err != nil {

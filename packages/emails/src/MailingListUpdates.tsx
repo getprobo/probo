@@ -25,18 +25,22 @@ import EmailLayout, {
   button,
   buttonContainer,
 } from './components/EmailLayout';
+import { t } from './components/i18n';
 
 export const MailingListUpdates = () => {
   return (
     <EmailLayout
       subject={'{{.OrganizationName}} – {{.NewsTitle}}'}
-      preview={'{{.OrganizationName}} published a new compliance update: {{.NewsTitle}}.'}
+      preview={t('mailingListUpdate.preview', {
+        organization: '.OrganizationName',
+        title: '.NewsTitle',
+      })}
       brandMode="organization"
-      contextEyebrow="Compliance Page"
+      contextEyebrow={t('common.compliancePage')}
       footerAction="unsubscribe"
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} published a new compliance update.'}
+        {t('mailingListUpdate.body', { organization: '.OrganizationName' })}
       </Text>
 
       <Text className="pe-ink" style={newsTitle}>
@@ -49,7 +53,7 @@ export const MailingListUpdates = () => {
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.CompliancePageURL}}'}>
-          View compliance page
+          {t('mailingListUpdate.action')}
         </Button>
       </Section>
     </EmailLayout>

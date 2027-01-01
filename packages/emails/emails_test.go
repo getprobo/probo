@@ -22,6 +22,7 @@ package emails_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,8 +34,12 @@ func TestPresenter_RenderTaskDue(t *testing.T) {
 
 	const url = "https://app.example.com/tasks"
 
-	soon := emails.TaskSummary{ID: "1", Title: "Rotate keys", URL: url, DueDate: "Dec 30, 2026"}
-	overdue := emails.TaskSummary{ID: "2", Title: "Renew evidence", URL: url, DueDate: "Dec 27, 2026"}
+	var (
+		soonDeadline    = time.Date(2026, time.December, 30, 0, 0, 0, 0, time.UTC)
+		overdueDeadline = time.Date(2026, time.December, 27, 0, 0, 0, 0, time.UTC)
+		soon            = emails.TaskSummary{ID: "1", Title: "Rotate keys", URL: url, Deadline: &soonDeadline}
+		overdue         = emails.TaskSummary{ID: "2", Title: "Renew evidence", URL: url, Deadline: &overdueDeadline}
+	)
 
 	tests := []struct {
 		name    string
@@ -71,7 +76,7 @@ func TestPresenter_RenderTaskDue(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			_, text, html, err := emails.NewPresenter("https://app.example.com", "Jane").
+			_, text, html, err := emails.NewPresenter("https://app.example.com", "Jane", emails.LocaleEnglish).
 				RenderTaskDue(t.Context(), url, "Acme", tt.dueSoon, tt.overdue, url)
 			require.NoError(t, err)
 			require.NotNil(t, html)
@@ -79,8 +84,8 @@ func TestPresenter_RenderTaskDue(t *testing.T) {
 			assert.Contains(t, text, tt.want)
 
 			if tt.split {
-				assert.Contains(t, text, "\nDue soon\n- Rotate keys")
-				assert.Contains(t, text, "\nOverdue\n- Renew evidence")
+				assert.Contains(t, text, "\nDue soon\n- Rotate keys (due Dec 30, 2026)")
+				assert.Contains(t, text, "\nOverdue\n- Renew evidence (due Dec 27, 2026)")
 			} else {
 				assert.NotContains(t, text, "\nDue soon\n")
 				assert.NotContains(t, text, "\nOverdue\n")
@@ -94,7 +99,7 @@ func TestPresenter_RenderNotificationDigest_CountsSharedTaskOnce(t *testing.T) {
 
 	task := emails.TaskSummary{ID: "1", Title: "Rotate keys", URL: "https://app.example.com/tasks/1"}
 
-	_, text, _, err := emails.NewPresenter("https://app.example.com", "Jane").
+	_, text, _, err := emails.NewPresenter("https://app.example.com", "Jane", emails.LocaleEnglish).
 		RenderNotificationDigest(
 			t.Context(),
 			emails.NotificationDigestOrganization{

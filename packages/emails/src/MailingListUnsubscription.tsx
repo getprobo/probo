@@ -21,21 +21,22 @@
 import { Text } from 'react-email';
 import * as React from 'react';
 import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
+import { t } from './components/i18n';
 
 export const MailingListUnsubscription = () => {
   return (
     <EmailLayout
-      subject={"{{.OrganizationName}} – You've been unsubscribed"}
-      preview={'You will no longer receive compliance update emails from {{.OrganizationName}}.'}
+      subject={t('mailingListUnsubscription.subject', { organization: '.OrganizationName' })}
+      preview={t('mailingListUnsubscription.preview', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Compliance Page"
+      contextEyebrow={t('common.compliancePage')}
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} removed your email address from its compliance updates list. You will no longer receive notifications when new information is published.'}
+        {t('mailingListUnsubscription.body', { organization: '.OrganizationName' })}
       </Text>
 
       <Text className="pe-muted" style={footerText}>
-        This email confirms your unsubscription request.
+        {t('mailingListUnsubscription.confirmation')}
       </Text>
     </EmailLayout>
   );

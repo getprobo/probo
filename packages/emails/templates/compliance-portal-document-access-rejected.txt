@@ -1,10 +1,10 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-{{.OrganizationName}} was unable to approve your request for the following compliance page files.
+{{.T "documentAccessRejected.body" "organization" .OrganizationName}}
 
 {{range .FileNames}}- {{.}}
-{{end}}{{if gt .RemainingCount 0}}+ {{.RemainingCount}} more {{if eq .RemainingCount 1}}file{{else}}files{{end}}
+{{end}}{{if gt .RemainingCount 0}}{{$.TN "items.moreFiles" .RemainingCount}}
 {{end}}
 {{if or .SenderCompanyHeadquarterAddress (ne .SenderCompanyName "Probo")}}---
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}{{if ne .SenderCompanyName "Probo"}}
-{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}{{end}}
+{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}{{.T "common.sentVia" "brand" "Probo"}}{{end}}{{end}}

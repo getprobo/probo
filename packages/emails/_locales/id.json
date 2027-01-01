@@ -1,0 +1,187 @@
+{
+  "common": {
+    "greeting": "Halo {{name}},",
+    "greetingAnonymous": "Halo,",
+    "securityHelp": "Ada pertanyaan atau menerima email yang tidak terduga? Hubungi tim keamanan atau TI internal Anda.",
+    "sentVia": "Dikirim melalui {{brand}}",
+    "notificationSettings": "Pengaturan notifikasi",
+    "unsubscribe": "Berhenti berlangganan",
+    "signInHint": "Lebih suka tidak mengeklik tautan di email? Buka langsung {{url}} dan masuk dengan email Anda.",
+    "compliancePage": "Portal Kepatuhan",
+    "employeePortal": "Portal Karyawan",
+    "openCompliancePage": "Buka portal kepatuhan",
+    "openEmployeePortal": "Buka portal karyawan",
+    "downloadExport": "Unduh ekspor",
+    "downloadExpiry": "Tautan unduhan ini kedaluwarsa dalam 24 jam.",
+    "date": "{{day}} {{month}} {{year}}",
+    "months": {
+      "1": "Jan",
+      "2": "Feb",
+      "3": "Mar",
+      "4": "Apr",
+      "5": "Mei",
+      "6": "Jun",
+      "7": "Jul",
+      "8": "Agu",
+      "9": "Sep",
+      "10": "Okt",
+      "11": "Nov",
+      "12": "Des"
+    }
+  },
+  "items": {
+    "review": "Tinjau",
+    "sign": "Tanda tangani",
+    "open": "Buka",
+    "due": "Tenggat {{date}}",
+    "dueInline": "tenggat {{date}}",
+    "moreDocuments_other": "+ {{count}} dokumen lainnya",
+    "moreFiles_other": "+ {{count}} file lainnya",
+    "moreTasks_other": "+ {{count}} tugas lainnya",
+    "moreSignatures_other": "+ {{count}} tanda tangan lainnya",
+    "moreApprovals_other": "+ {{count}} persetujuan lainnya",
+    "moreDueTasks_other": "+ {{count}} tugas lainnya yang jatuh tempo minggu ini"
+  },
+  "documentTypes": {
+    "OTHER": "Dokumen",
+    "GOVERNANCE": "Tata Kelola",
+    "POLICY": "Kebijakan",
+    "PROCEDURE": "Prosedur",
+    "PLAN": "Rencana",
+    "REGISTER": "Register",
+    "RECORD": "Catatan",
+    "REPORT": "Laporan",
+    "TEMPLATE": "Templat",
+    "STATEMENT_OF_APPLICABILITY": "Pernyataan Keberlakuan"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "Perjanjian Kerahasiaan",
+    "DPA": "Perjanjian Pemrosesan Data",
+    "MSA": "Perjanjian Layanan Induk",
+    "SOW": "Pernyataan Kerja",
+    "SLA": "Perjanjian Tingkat Layanan",
+    "TOS": "Ketentuan Layanan",
+    "PRIVACY_POLICY": "Kebijakan Privasi",
+    "GOVERNANCE": "Dokumen Tata Kelola"
+  },
+  "confirmEmail": {
+    "subject": "Konfirmasi alamat email Anda",
+    "body": "Konfirmasi alamat email Anda untuk menyelesaikan penyiapan akun Probo Anda.",
+    "action": "Konfirmasi alamat email",
+    "ignore": "Jika Anda tidak membuat akun Probo, Anda dapat mengabaikan email ini."
+  },
+  "passwordReset": {
+    "subject": "Atur ulang kata sandi Anda",
+    "preview": "Gunakan tautan ini untuk mengatur ulang kata sandi akun Probo Anda.",
+    "body": "Kami menerima permintaan untuk mengatur ulang kata sandi akun Probo Anda.",
+    "action": "Atur ulang kata sandi",
+    "ignore": "Jika Anda tidak meminta pengaturan ulang kata sandi, Anda dapat mengabaikan email ini."
+  },
+  "invitation": {
+    "subject": "Undangan untuk bergabung dengan {{organization}} di Probo",
+    "preview": "Aktifkan akses Anda ke portal karyawan {{organization}} di Probo.",
+    "body": "{{organization}} mengundang Anda ke portal karyawannya di Probo untuk meninjau kebijakan perusahaan dan tugas yang diberikan.",
+    "activation": "Untuk mengaktifkan akun Anda, gunakan tautan undangan di atas. Jika Anda tidak mengharapkan undangan ini, Anda dapat mengabaikan email ini."
+  },
+  "documentApproval": {
+    "subject": "{{organization}}: dokumen kepatuhan menunggu persetujuan Anda",
+    "preview": "Tinjau dan setujui dokumen kepatuhan {{organization}} sebelum dipublikasikan.",
+    "body_other": "{{organization}} meminta persetujuan Anda atas {{count}} dokumen yang diperbarui sebelum dipublikasikan.",
+    "action_other": "Tinjau persetujuan"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}: dokumen kepatuhan untuk ditinjau dan ditandatangani",
+    "preview_other": "{{count}} dokumen kepatuhan {{organization}} siap untuk Anda tinjau dan tanda tangani.",
+    "body_other": "{{organization}} membagikan {{count}} dokumen kepatuhan untuk Anda tinjau dan tanda tangani.",
+    "action_other": "Tinjau {{count}} dokumen"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}: tugas kepatuhan yang diberikan kepada Anda",
+    "preview_other": "{{count}} tugas kepatuhan terbuka diberikan kepada Anda di {{organization}}.",
+    "body_other": "{{organization}} memberi Anda {{count}} tugas kepatuhan terbuka.",
+    "action_other": "Buka tugas yang diberikan"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}: Anda disebut dalam tugas kepatuhan",
+    "preview_other": "Anda disebut dalam {{count}} tugas terbuka di {{organization}}.",
+    "body_other": "{{organization}} menyebut Anda dalam {{count}} tugas kepatuhan.",
+    "action_other": "Buka tugas"
+  },
+  "taskDue": {
+    "subject": "{{organization}}: tugas kepatuhan yang jatuh tempo",
+    "preview_other": "{{count}} tugas terbuka memerlukan perhatian Anda di {{organization}}.",
+    "bodyMixed_other": "{{count}} tugas kepatuhan terbuka yang diberikan kepada Anda di {{organization}} memerlukan perhatian Anda.",
+    "bodyDueSoon_other": "{{count}} tugas kepatuhan terbuka yang diberikan kepada Anda di {{organization}} akan segera jatuh tempo.",
+    "bodyOverdue_other": "{{count}} tugas kepatuhan terbuka yang diberikan kepada Anda di {{organization}} telah jatuh tempo.",
+    "action_other": "Buka tugas",
+    "dueSoon": "Segera jatuh tempo",
+    "overdue": "Terlambat"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}: ringkasan kepatuhan mingguan",
+    "preview_other": "{{count}} item kepatuhan masih menunggu Anda minggu ini di {{organization}}.",
+    "body_other": "{{organization}} memiliki {{count}} item kepatuhan yang masih menunggu Anda minggu ini.",
+    "signatures": "Tanda tangan",
+    "approvals": "Persetujuan",
+    "tasks": "Tugas",
+    "dueTasks": "Tugas yang jatuh tempo minggu ini"
+  },
+  "documentExport": {
+    "subject": "Ekspor dokumen Anda sudah siap",
+    "body": "Ekspor dokumen Probo Anda telah selesai dibuat dan siap diunduh."
+  },
+  "frameworkExport": {
+    "subject": "Ekspor kerangka kerja Anda sudah siap",
+    "body": "Ekspor kerangka kerja Probo Anda telah selesai dibuat dan siap diunduh."
+  },
+  "auditLogExport": {
+    "subject": "Ekspor log audit Anda sudah siap",
+    "body": "Ekspor log audit Probo Anda telah selesai dibuat dan siap diunduh."
+  },
+  "scimEventExport": {
+    "subject": "Ekspor peristiwa SCIM Anda sudah siap",
+    "body": "Ekspor peristiwa SCIM Probo Anda telah selesai dibuat dan siap diunduh."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}: akses portal kepatuhan Anda sudah siap",
+    "preview": "Anda sekarang memiliki akses ke dokumentasi keamanan dan kepatuhan {{organization}}.",
+    "body": "{{organization}} memberi Anda akses ke portal kepatuhan dan dokumentasi keamanannya."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}: pembaruan tentang permintaan dokumen kepatuhan Anda",
+    "preview": "{{organization}} tidak dapat menyetujui akses ke file kepatuhan yang Anda minta.",
+    "body": "{{organization}} tidak dapat menyetujui permintaan Anda untuk file portal kepatuhan berikut."
+  },
+  "magicLink": {
+    "subject": "Hubungkan ke {{organization}}",
+    "preview_other": "Tautan sekali pakai untuk membuka portal kepatuhan {{organization}} (kedaluwarsa dalam {{count}} menit).",
+    "body": "{{organization}} mengirimi Anda tautan sekali pakai untuk membuka portal kepatuhannya.",
+    "expiry_other": "Tautan ini kedaluwarsa dalam {{count}} menit. Jika Anda tidak meminta akses, Anda dapat mengabaikan email ini."
+  },
+  "certificate": {
+    "subject": "{{document}}: sertifikat penyelesaian tanda tangan Anda",
+    "eyebrow": "Sertifikat Tanda Tangan",
+    "preview": "Sertifikat penyelesaian untuk {{document}} terlampir sebagai PDF.",
+    "bodyFromSender": "{{sender}} melampirkan sertifikat penyelesaian Anda untuk {{document}} sebagai dokumen PDF.",
+    "body": "Sertifikat penyelesaian Anda untuk {{document}} terlampir sebagai dokumen PDF.",
+    "keep": "Simpan PDF ini untuk catatan penandatanganan Anda. Jika ada pertanyaan, silakan hubungi dukungan."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – Konfirmasi langganan pembaruan kepatuhan Anda",
+    "preview": "Konfirmasi bahwa Anda ingin menerima pembaruan kepatuhan dari {{organization}}.",
+    "body": "{{organization}} menerima permintaan Anda untuk berlangganan pembaruan portal kepatuhannya.",
+    "action": "Konfirmasi langganan",
+    "ignore": "Jika Anda tidak meminta langganan ini, Anda dapat mengabaikan email ini."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – Anda telah berhenti berlangganan",
+    "preview": "Anda tidak akan lagi menerima email pembaruan kepatuhan dari {{organization}}.",
+    "body": "{{organization}} menghapus alamat email Anda dari daftar pembaruan kepatuhannya. Anda tidak akan lagi menerima notifikasi saat informasi baru dipublikasikan.",
+    "confirmation": "Email ini mengonfirmasi permintaan berhenti berlangganan Anda."
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} memublikasikan pembaruan kepatuhan baru: {{title}}.",
+    "body": "{{organization}} memublikasikan pembaruan kepatuhan baru.",
+    "action": "Lihat portal kepatuhan"
+  }
+}

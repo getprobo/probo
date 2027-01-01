@@ -38,6 +38,7 @@ import (
 	"go.probo.inc/probo/pkg/awsconfig"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/document"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/html2pdf"
 	"go.probo.inc/probo/pkg/mail"
@@ -838,7 +839,12 @@ func (s FrameworkService) SendExportEmail(
 				return fmt.Errorf("cannot generate download URL: %w", err)
 			}
 
-			emailPresenter := emails.NewPresenter(s.svc.baseURL, recipientName)
+			locale, err := emaillocale.ForAddress(ctx, tx, scope, file.OrganizationID, recipientEmail)
+			if err != nil {
+				return fmt.Errorf("cannot resolve email locale: %w", err)
+			}
+
+			emailPresenter := emails.NewPresenter(s.svc.baseURL, recipientName, locale)
 
 			subject, textBody, htmlBody, err := emailPresenter.RenderFrameworkExport(
 				ctx,

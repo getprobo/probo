@@ -71,6 +71,7 @@ type Client struct {
 	organizationID  gid.GID
 	email           string
 	password        string
+	acceptLanguage  string
 }
 
 func NewClient(t testing.TB, role TestRole) *Client {
@@ -950,6 +951,12 @@ func (c *Client) ForTest(t testing.TB) *Client {
 	bound.T = t
 
 	return &bound
+}
+
+// SetAcceptLanguage makes later GraphQL requests look like they come from a
+// browser in that language.
+func (c *Client) SetAcceptLanguage(value string) {
+	c.acceptLanguage = value
 }
 
 func (c *Client) GetEmail() string {

@@ -27,30 +27,31 @@ import EmailLayout, {
   buttonContainer,
 } from './components/EmailLayout';
 import { DocumentRows } from './components/ItemList';
+import { t, tn } from './components/i18n';
 
 export const DocumentSigning = () => {
   return (
     <EmailLayout
-      subject={'{{.OrganizationName}}: compliance documents to review and sign'}
-      preview={'{{if eq .TotalCount 1}}1 {{.OrganizationName}} compliance document is{{else}}{{.TotalCount}} {{.OrganizationName}} compliance documents are{{end}} ready for your review and signature.'}
+      subject={t('documentSigning.subject', { organization: '.OrganizationName' })}
+      preview={tn('documentSigning.preview', '.TotalCount', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Employee Portal"
+      contextEyebrow={t('common.employeePortal')}
       showSecurityHelp
       footerAction="notification-settings"
       cardFooter={
         <>
-          <DocumentRows actionLabel="Sign" />
+          <DocumentRows actionLabel={t('items.sign')} />
           <SafeSignInHint />
         </>
       }
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} shared {{if eq .TotalCount 1}}1 compliance document{{else}}{{.TotalCount}} compliance documents{{end}} for your review and signature.'}
+        {tn('documentSigning.body', '.TotalCount', { organization: '.OrganizationName' })}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.SigningUrl}}'}>
-          {'{{if eq .TotalCount 1}}Review document{{else}}Review {{.TotalCount}} documents{{end}}'}
+          {tn('documentSigning.action', '.TotalCount')}
         </Button>
       </Section>
     </EmailLayout>

@@ -26,26 +26,27 @@ import EmailLayout, {
   buttonContainer,
   footerText,
 } from './components/EmailLayout';
+import { t } from './components/i18n';
 
 export const DocumentExport = () => {
   return (
     <EmailLayout
-      subject="Your document export is ready"
-      preview="Your Probo document export finished generating and is ready to download."
+      subject={t('documentExport.subject')}
+      preview={t('documentExport.body')}
       brandMode="probo"
     >
       <Text className="pe-ink" style={bodyText}>
-        Your Probo document export finished generating and is ready to download.
+        {t('documentExport.body')}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.DownloadUrl}}'}>
-          Download export
+          {t('common.downloadExport')}
         </Button>
       </Section>
 
       <Text className="pe-muted" style={footerText}>
-        This download link expires in 24 hours.
+        {t('common.downloadExpiry')}
       </Text>
     </EmailLayout>
   );

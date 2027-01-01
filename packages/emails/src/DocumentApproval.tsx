@@ -27,30 +27,31 @@ import EmailLayout, {
   buttonContainer,
 } from './components/EmailLayout';
 import { DocumentRows } from './components/ItemList';
+import { t, tn } from './components/i18n';
 
 export const DocumentApproval = () => {
   return (
     <EmailLayout
-      subject={'{{.OrganizationName}}: compliance documents awaiting your approval'}
-      preview={'Review and approve {{.OrganizationName}} compliance documents before publication.'}
+      subject={t('documentApproval.subject', { organization: '.OrganizationName' })}
+      preview={t('documentApproval.preview', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Employee Portal"
+      contextEyebrow={t('common.employeePortal')}
       showSecurityHelp
       footerAction="notification-settings"
       cardFooter={
         <>
-          <DocumentRows actionLabel="Review" />
+          <DocumentRows actionLabel={t('items.review')} />
           <SafeSignInHint />
         </>
       }
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} requested your approval on {{if eq .TotalCount 1}}1 updated document{{else}}{{.TotalCount}} updated documents{{end}} before publication.'}
+        {tn('documentApproval.body', '.TotalCount', { organization: '.OrganizationName' })}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.ApprovalUrl}}'}>
-          {'{{if eq .TotalCount 1}}Review document{{else}}Review approval queue{{end}}'}
+          {tn('documentApproval.action', '.TotalCount')}
         </Button>
       </Section>
     </EmailLayout>

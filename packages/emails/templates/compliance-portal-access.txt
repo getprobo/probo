@@ -1,9 +1,9 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-{{.OrganizationName}} granted you access to its compliance page and security documentation.
+{{.T "compliancePortalAccess.body" "organization" .OrganizationName}}
 
-Open compliance page: {{.BaseURL}}
+{{.T "common.openCompliancePage"}}: {{.BaseURL}}
 
 {{if or .SenderCompanyHeadquarterAddress (ne .SenderCompanyName "Probo")}}---
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}{{if ne .SenderCompanyName "Probo"}}
-{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}{{end}}
+{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}{{.T "common.sentVia" "brand" "Probo"}}{{end}}{{end}}

@@ -32,30 +32,27 @@ import {
   DigestGroupSpacer,
   OverflowRow,
 } from './components/ItemList';
+import { t, tn } from './components/i18n';
 
 export const TaskDue = () => {
   return (
     <EmailLayout
-      subject={'{{.OrganizationName}}: compliance tasks due'}
-      preview={'{{if eq .TotalCount 1}}1 open task needs{{else}}{{.TotalCount}} open tasks need{{end}} your attention at {{.OrganizationName}}.'}
+      subject={t('taskDue.subject', { organization: '.OrganizationName' })}
+      preview={tn('taskDue.preview', '.TotalCount', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Employee Portal"
+      contextEyebrow={t('common.employeePortal')}
       showSecurityHelp
       footerAction="notification-settings"
       cardFooter={
         <>
           {'{{if .DueSoonTasks}}'}
           {'{{if .OverdueTasks}}'}
-          <DigestGroupHeader label="Due soon" />
+          <DigestGroupHeader label={t('taskDue.dueSoon')} />
           {'{{end}}'}
           {'{{range .DueSoonTasks}}'}
-          <ClickableItemRow withDueDate actionLabel="Open" />
+          <ClickableItemRow withDueDate />
           {'{{end}}'}
-          <OverflowRow
-            fieldName="RemainingDueSoonTasks"
-            singular="task"
-            plural="tasks"
-          />
+          <OverflowRow fieldName="RemainingDueSoonTasks" messageKey="items.moreTasks" />
           {'{{end}}'}
 
           {'{{if and .DueSoonTasks .OverdueTasks}}'}
@@ -63,28 +60,24 @@ export const TaskDue = () => {
           {'{{end}}'}
           {'{{if .OverdueTasks}}'}
           {'{{if .DueSoonTasks}}'}
-          <DigestGroupHeader label="Overdue" />
+          <DigestGroupHeader label={t('taskDue.overdue')} />
           {'{{end}}'}
           {'{{range .OverdueTasks}}'}
-          <ClickableItemRow withDueDate actionLabel="Open" />
+          <ClickableItemRow withDueDate />
           {'{{end}}'}
-          <OverflowRow
-            fieldName="RemainingOverdueTasks"
-            singular="task"
-            plural="tasks"
-          />
+          <OverflowRow fieldName="RemainingOverdueTasks" messageKey="items.moreTasks" />
           {'{{end}}'}
           <SafeSignInHint />
         </>
       }
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{if eq .TotalCount 1}}1 open compliance task{{else}}{{.TotalCount}} open compliance tasks{{end}} assigned to you at {{.OrganizationName}} {{if and .DueSoonTasks .OverdueTasks}}need your attention.{{else if .DueSoonTasks}}will soon reach {{if eq .TotalCount 1}}its{{else}}their{{end}} due date.{{else}}{{if eq .TotalCount 1}}has reached its{{else}}have reached their{{end}} due date.{{end}}'}
+        {`{{if and .DueSoonTasks .OverdueTasks}}${tn('taskDue.bodyMixed', '.TotalCount', { organization: '.OrganizationName' })}{{else if .DueSoonTasks}}${tn('taskDue.bodyDueSoon', '.TotalCount', { organization: '.OrganizationName' })}{{else}}${tn('taskDue.bodyOverdue', '.TotalCount', { organization: '.OrganizationName' })}{{end}}`}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.TasksUrl}}'}>
-          {'{{if eq .TotalCount 1}}Open task{{else}}Open tasks{{end}}'}
+          {tn('taskDue.action', '.TotalCount')}
         </Button>
       </Section>
     </EmailLayout>

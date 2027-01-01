@@ -32,6 +32,7 @@ import (
 	"go.gearno.de/kit/worker"
 	"go.probo.inc/probo/packages/emails"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/server/web/employeeportal"
@@ -543,7 +544,12 @@ func (h *notificationEmailHandler) processWeekly(
 		return fmt.Errorf("cannot build weekly notification settings link: %w", err)
 	}
 
-	presenter := emails.NewPresenter(h.baseURL, profile.FullName)
+	locale, err := emaillocale.ForProfile(ctx, tx, profile)
+	if err != nil {
+		return fmt.Errorf("cannot resolve weekly notification email locale: %w", err)
+	}
+
+	presenter := emails.NewPresenter(h.baseURL, profile.FullName, locale)
 
 	subject, textBody, htmlBody, err := presenter.RenderNotificationDigest(
 		ctx,
@@ -726,7 +732,7 @@ func (h *notificationEmailHandler) weeklyDocuments(
 
 		items = append(items, emails.DocumentSummary{
 			Title: document.Title,
-			Type:  document.DocumentType.Label(),
+			Type:  document.DocumentType.String(),
 		})
 	}
 
@@ -860,10 +866,10 @@ func (h *notificationEmailHandler) linkTaskSummaries(
 
 	for i, task := range tasks {
 		items = append(items, emails.TaskSummary{
-			ID:      task.ID.String(),
-			Title:   task.Name,
-			URL:     links[i],
-			DueDate: emails.FormatDueDate(task.Deadline),
+			ID:       task.ID.String(),
+			Title:    task.Name,
+			URL:      links[i],
+			Deadline: task.Deadline,
 		})
 	}
 

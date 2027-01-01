@@ -27,14 +27,15 @@ import EmailLayout, {
   buttonContainer,
 } from './components/EmailLayout';
 import { TaskRows } from './components/ItemList';
+import { t, tn } from './components/i18n';
 
 export const TaskAssigned = () => {
   return (
     <EmailLayout
-      subject={'{{.OrganizationName}}: compliance tasks assigned to you'}
-      preview={'{{if eq .TotalCount 1}}1 open compliance task was{{else}}{{.TotalCount}} open compliance tasks were{{end}} assigned to you at {{.OrganizationName}}.'}
+      subject={t('taskAssigned.subject', { organization: '.OrganizationName' })}
+      preview={tn('taskAssigned.preview', '.TotalCount', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Employee Portal"
+      contextEyebrow={t('common.employeePortal')}
       showSecurityHelp
       footerAction="notification-settings"
       cardFooter={
@@ -45,12 +46,12 @@ export const TaskAssigned = () => {
       }
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} assigned you {{if eq .TotalCount 1}}1 open compliance task{{else}}{{.TotalCount}} open compliance tasks{{end}}.'}
+        {tn('taskAssigned.body', '.TotalCount', { organization: '.OrganizationName' })}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.TasksUrl}}'}>
-          {'{{if eq .TotalCount 1}}Open task{{else}}Open assigned tasks{{end}}'}
+          {tn('taskAssigned.action', '.TotalCount')}
         </Button>
       </Section>
     </EmailLayout>

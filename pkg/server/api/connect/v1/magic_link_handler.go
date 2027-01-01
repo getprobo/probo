@@ -124,6 +124,7 @@ func (h *MagicLinkHandler) SendHandler(w http.ResponseWriter, r *http.Request) {
 		URLPath:          magicLinkConfirmPath,
 		MagicLinkBaseURL: &proboURL,
 		Continue:         &safeContinue,
+		AcceptLanguage:   r.Header.Get("Accept-Language"),
 	}
 
 	if clientID := oauth2ClientIDFromContinueURL(safeContinue); clientID != "" {

@@ -1,10 +1,10 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-Confirm your email address to finish setting up your Probo account.
+{{.T "confirmEmail.body"}}
 
-Confirm email address: {{.ConfirmationUrl}}
+{{.T "confirmEmail.action"}}: {{.ConfirmationUrl}}
 
-If you did not create a Probo account, you can safely ignore this email.
+{{.T "confirmEmail.ignore"}}
 
 ---
 {{.SenderCompanyHeadquarterAddress}}

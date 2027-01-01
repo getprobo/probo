@@ -100,6 +100,14 @@ type (
 	}
 )
 
+// DefaultEmailSubject names the document type. The certificate worker
+// recognizes this subject and sends it in the signer's language.
+func DefaultEmailSubject(documentType coredata.ElectronicSignatureDocumentType) *EmailSubject {
+	return &EmailSubject{
+		Text: fmt.Sprintf("Your signed %s - Certificate of Completion", documentType.DisplayName()),
+	}
+}
+
 func (s EmailSubject) Validate() error {
 	v := validator.New()
 

@@ -1,0 +1,239 @@
+{
+  "common": {
+    "greeting": "Dzień dobry, {{name}},",
+    "greetingAnonymous": "Dzień dobry,",
+    "securityHelp": "Masz pytania lub nie spodziewasz się tej wiadomości? Skontaktuj się z wewnętrznym zespołem ds. bezpieczeństwa lub IT.",
+    "sentVia": "Wysłano przez {{brand}}",
+    "notificationSettings": "Ustawienia powiadomień",
+    "unsubscribe": "Anuluj subskrypcję",
+    "signInHint": "Wolisz nie klikać linków w wiadomościach e-mail? Przejdź bezpośrednio do {{url}} i zaloguj się za pomocą swojego adresu e-mail.",
+    "compliancePage": "Portal Zgodności",
+    "employeePortal": "Portal pracownika",
+    "openCompliancePage": "Otwórz portal zgodności",
+    "openEmployeePortal": "Otwórz portal pracownika",
+    "downloadExport": "Pobierz eksport",
+    "downloadExpiry": "Ten link do pobrania wygaśnie za 24 godziny.",
+    "date": "{{day}} {{month}} {{year}}",
+    "months": {
+      "1": "stycznia",
+      "2": "lutego",
+      "3": "marca",
+      "4": "kwietnia",
+      "5": "maja",
+      "6": "czerwca",
+      "7": "lipca",
+      "8": "sierpnia",
+      "9": "września",
+      "10": "października",
+      "11": "listopada",
+      "12": "grudnia"
+    }
+  },
+  "items": {
+    "review": "Sprawdź",
+    "sign": "Podpisz",
+    "open": "Otwórz",
+    "due": "Termin: {{date}}",
+    "dueInline": "termin: {{date}}",
+    "moreDocuments_one": "+ jeszcze {{count}} dokument",
+    "moreDocuments_few": "+ jeszcze {{count}} dokumenty",
+    "moreDocuments_many": "+ jeszcze {{count}} dokumentów",
+    "moreFiles_one": "+ jeszcze {{count}} plik",
+    "moreFiles_few": "+ jeszcze {{count}} pliki",
+    "moreFiles_many": "+ jeszcze {{count}} plików",
+    "moreTasks_one": "+ jeszcze {{count}} zadanie",
+    "moreTasks_few": "+ jeszcze {{count}} zadania",
+    "moreTasks_many": "+ jeszcze {{count}} zadań",
+    "moreSignatures_one": "+ jeszcze {{count}} podpis",
+    "moreSignatures_few": "+ jeszcze {{count}} podpisy",
+    "moreSignatures_many": "+ jeszcze {{count}} podpisów",
+    "moreApprovals_one": "+ jeszcze {{count}} zatwierdzenie",
+    "moreApprovals_few": "+ jeszcze {{count}} zatwierdzenia",
+    "moreApprovals_many": "+ jeszcze {{count}} zatwierdzeń",
+    "moreDueTasks_one": "+ jeszcze {{count}} zadanie z terminem w tym tygodniu",
+    "moreDueTasks_few": "+ jeszcze {{count}} zadania z terminem w tym tygodniu",
+    "moreDueTasks_many": "+ jeszcze {{count}} zadań z terminem w tym tygodniu"
+  },
+  "documentTypes": {
+    "OTHER": "Dokument",
+    "GOVERNANCE": "Zarządzanie",
+    "POLICY": "Polityka",
+    "PROCEDURE": "Procedura",
+    "PLAN": "Plan",
+    "REGISTER": "Rejestr",
+    "RECORD": "Zapis",
+    "REPORT": "Raport",
+    "TEMPLATE": "Szablon",
+    "STATEMENT_OF_APPLICABILITY": "Deklaracja stosowania"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "Umowa o zachowaniu poufności",
+    "DPA": "Umowa powierzenia przetwarzania danych",
+    "MSA": "Ramowa umowa o świadczenie usług",
+    "SOW": "Zakres prac",
+    "SLA": "Umowa o gwarantowanym poziomie usług",
+    "TOS": "Warunki świadczenia usług",
+    "PRIVACY_POLICY": "Polityka prywatności",
+    "GOVERNANCE": "Dokument zarządczy"
+  },
+  "confirmEmail": {
+    "subject": "Potwierdź swój adres e-mail",
+    "body": "Potwierdź swój adres e-mail, aby dokończyć konfigurację konta Probo.",
+    "action": "Potwierdź adres e-mail",
+    "ignore": "Jeśli konto Probo nie zostało utworzone przez Ciebie, możesz zignorować tę wiadomość."
+  },
+  "passwordReset": {
+    "subject": "Zresetuj hasło",
+    "preview": "Użyj tego linku, aby zresetować hasło do konta Probo.",
+    "body": "Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta Probo.",
+    "action": "Zresetuj hasło",
+    "ignore": "Jeśli prośba o zresetowanie hasła nie pochodzi od Ciebie, możesz zignorować tę wiadomość."
+  },
+  "invitation": {
+    "subject": "Zaproszenie do {{organization}} w Probo",
+    "preview": "Aktywuj dostęp do portalu pracownika {{organization}} w Probo.",
+    "body": "Organizacja {{organization}} zaprosiła Cię do swojego portalu pracownika w Probo, aby umożliwić Ci zapoznanie się z politykami firmy i przypisanymi zadaniami.",
+    "activation": "Aby aktywować konto, użyj powyższego linku z zaproszenia. Jeśli nie spodziewasz się tego zaproszenia, możesz zignorować tę wiadomość."
+  },
+  "documentApproval": {
+    "subject": "{{organization}}: dokumenty zgodności oczekują na Twoje zatwierdzenie",
+    "preview": "Sprawdź i zatwierdź dokumenty zgodności {{organization}} przed publikacją.",
+    "body_one": "Organizacja {{organization}} prosi o zatwierdzenie {{count}} zaktualizowanego dokumentu przed publikacją.",
+    "body_few": "Organizacja {{organization}} prosi o zatwierdzenie {{count}} zaktualizowanych dokumentów przed publikacją.",
+    "body_many": "Organizacja {{organization}} prosi o zatwierdzenie {{count}} zaktualizowanych dokumentów przed publikacją.",
+    "action_one": "Sprawdź dokument",
+    "action_few": "Sprawdź oczekujące zatwierdzenia",
+    "action_many": "Sprawdź oczekujące zatwierdzenia"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}: dokumenty zgodności do sprawdzenia i podpisania",
+    "preview_one": "{{count}} dokument zgodności {{organization}} jest gotowy do sprawdzenia i podpisania.",
+    "preview_few": "{{count}} dokumenty zgodności {{organization}} są gotowe do sprawdzenia i podpisania.",
+    "preview_many": "{{count}} dokumentów zgodności {{organization}} jest gotowych do sprawdzenia i podpisania.",
+    "body_one": "Organizacja {{organization}} udostępniła {{count}} dokument zgodności do sprawdzenia i podpisania.",
+    "body_few": "Organizacja {{organization}} udostępniła {{count}} dokumenty zgodności do sprawdzenia i podpisania.",
+    "body_many": "Organizacja {{organization}} udostępniła {{count}} dokumentów zgodności do sprawdzenia i podpisania.",
+    "action_one": "Sprawdź dokument",
+    "action_few": "Sprawdź {{count}} dokumenty",
+    "action_many": "Sprawdź {{count}} dokumentów"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}: przypisane Ci zadania dotyczące zgodności",
+    "preview_one": "W organizacji {{organization}} przypisano Ci {{count}} otwarte zadanie dotyczące zgodności.",
+    "preview_few": "W organizacji {{organization}} przypisano Ci {{count}} otwarte zadania dotyczące zgodności.",
+    "preview_many": "W organizacji {{organization}} przypisano Ci {{count}} otwartych zadań dotyczących zgodności.",
+    "body_one": "Organizacja {{organization}} przypisała Ci {{count}} otwarte zadanie dotyczące zgodności.",
+    "body_few": "Organizacja {{organization}} przypisała Ci {{count}} otwarte zadania dotyczące zgodności.",
+    "body_many": "Organizacja {{organization}} przypisała Ci {{count}} otwartych zadań dotyczących zgodności.",
+    "action_one": "Otwórz zadanie",
+    "action_few": "Otwórz przypisane zadania",
+    "action_many": "Otwórz przypisane zadania"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}: wspomniano o Tobie w zadaniach dotyczących zgodności",
+    "preview_one": "Wspomniano o Tobie w {{count}} otwartym zadaniu w organizacji {{organization}}.",
+    "preview_few": "Wspomniano o Tobie w {{count}} otwartych zadaniach w organizacji {{organization}}.",
+    "preview_many": "Wspomniano o Tobie w {{count}} otwartych zadaniach w organizacji {{organization}}.",
+    "body_one": "Organizacja {{organization}} wspomniała o Tobie w {{count}} zadaniu dotyczącym zgodności.",
+    "body_few": "Organizacja {{organization}} wspomniała o Tobie w {{count}} zadaniach dotyczących zgodności.",
+    "body_many": "Organizacja {{organization}} wspomniała o Tobie w {{count}} zadaniach dotyczących zgodności.",
+    "action_one": "Otwórz zadanie",
+    "action_few": "Otwórz zadania",
+    "action_many": "Otwórz zadania"
+  },
+  "taskDue": {
+    "subject": "{{organization}}: zadania dotyczące zgodności z upływającym terminem",
+    "preview_one": "{{count}} otwarte zadanie wymaga Twojej uwagi w organizacji {{organization}}.",
+    "preview_few": "{{count}} otwarte zadania wymagają Twojej uwagi w organizacji {{organization}}.",
+    "preview_many": "{{count}} otwartych zadań wymaga Twojej uwagi w organizacji {{organization}}.",
+    "bodyMixed_one": "{{count}} otwarte zadanie dotyczące zgodności przypisane Ci w organizacji {{organization}} wymaga Twojej uwagi.",
+    "bodyMixed_few": "{{count}} otwarte zadania dotyczące zgodności przypisane Ci w organizacji {{organization}} wymagają Twojej uwagi.",
+    "bodyMixed_many": "{{count}} otwartych zadań dotyczących zgodności przypisanych Ci w organizacji {{organization}} wymaga Twojej uwagi.",
+    "bodyDueSoon_one": "Wkrótce upłynie termin {{count}} otwartego zadania dotyczącego zgodności przypisanego Ci w organizacji {{organization}}.",
+    "bodyDueSoon_few": "Wkrótce upłynie termin {{count}} otwartych zadań dotyczących zgodności przypisanych Ci w organizacji {{organization}}.",
+    "bodyDueSoon_many": "Wkrótce upłynie termin {{count}} otwartych zadań dotyczących zgodności przypisanych Ci w organizacji {{organization}}.",
+    "bodyOverdue_one": "Upłynął termin {{count}} otwartego zadania dotyczącego zgodności przypisanego Ci w organizacji {{organization}}.",
+    "bodyOverdue_few": "Upłynął termin {{count}} otwartych zadań dotyczących zgodności przypisanych Ci w organizacji {{organization}}.",
+    "bodyOverdue_many": "Upłynął termin {{count}} otwartych zadań dotyczących zgodności przypisanych Ci w organizacji {{organization}}.",
+    "action_one": "Otwórz zadanie",
+    "action_few": "Otwórz zadania",
+    "action_many": "Otwórz zadania",
+    "dueSoon": "Zbliżający się termin",
+    "overdue": "Po terminie"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}: cotygodniowe podsumowanie zgodności",
+    "preview_one": "W tym tygodniu w organizacji {{organization}} nadal czeka na Ciebie {{count}} element dotyczący zgodności.",
+    "preview_few": "W tym tygodniu w organizacji {{organization}} nadal czekają na Ciebie {{count}} elementy dotyczące zgodności.",
+    "preview_many": "W tym tygodniu w organizacji {{organization}} nadal czeka na Ciebie {{count}} elementów dotyczących zgodności.",
+    "body_one": "W organizacji {{organization}} nadal czeka na Ciebie w tym tygodniu {{count}} element dotyczący zgodności.",
+    "body_few": "W organizacji {{organization}} nadal czekają na Ciebie w tym tygodniu {{count}} elementy dotyczące zgodności.",
+    "body_many": "W organizacji {{organization}} nadal czeka na Ciebie w tym tygodniu {{count}} elementów dotyczących zgodności.",
+    "signatures": "Podpisy",
+    "approvals": "Zatwierdzenia",
+    "tasks": "Zadania",
+    "dueTasks": "Zadania z terminem w tym tygodniu"
+  },
+  "documentExport": {
+    "subject": "Twój eksport dokumentów jest gotowy",
+    "body": "Twój eksport dokumentów z Probo został wygenerowany i jest gotowy do pobrania."
+  },
+  "frameworkExport": {
+    "subject": "Twój eksport frameworku jest gotowy",
+    "body": "Twój eksport frameworku z Probo został wygenerowany i jest gotowy do pobrania."
+  },
+  "auditLogExport": {
+    "subject": "Twój eksport dziennika audytu jest gotowy",
+    "body": "Twój eksport dziennika audytu z Probo został wygenerowany i jest gotowy do pobrania."
+  },
+  "scimEventExport": {
+    "subject": "Twój eksport zdarzeń SCIM jest gotowy",
+    "body": "Twój eksport zdarzeń SCIM z Probo został wygenerowany i jest gotowy do pobrania."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}: Twój dostęp do portalu zgodności jest gotowy",
+    "preview": "Masz teraz dostęp do dokumentacji bezpieczeństwa i zgodności {{organization}}.",
+    "body": "Organizacja {{organization}} przyznała Ci dostęp do swojego portalu zgodności i dokumentacji bezpieczeństwa."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}: aktualizacja dotycząca Twojej prośby o dokumenty zgodności",
+    "preview": "Organizacja {{organization}} nie mogła zatwierdzić dostępu do żądanych plików zgodności.",
+    "body": "Organizacja {{organization}} nie mogła zatwierdzić Twojej prośby o następujące pliki z portalu zgodności."
+  },
+  "magicLink": {
+    "subject": "Połącz się z {{organization}}",
+    "preview_one": "Jednorazowy link do portalu zgodności {{organization}} (wygasa za {{count}} minutę).",
+    "preview_few": "Jednorazowy link do portalu zgodności {{organization}} (wygasa za {{count}} minuty).",
+    "preview_many": "Jednorazowy link do portalu zgodności {{organization}} (wygasa za {{count}} minut).",
+    "body": "Organizacja {{organization}} wysłała Ci jednorazowy link do swojego portalu zgodności.",
+    "expiry_one": "Ten link wygaśnie za {{count}} minutę. Jeśli prośba o dostęp nie pochodzi od Ciebie, możesz zignorować tę wiadomość.",
+    "expiry_few": "Ten link wygaśnie za {{count}} minuty. Jeśli prośba o dostęp nie pochodzi od Ciebie, możesz zignorować tę wiadomość.",
+    "expiry_many": "Ten link wygaśnie za {{count}} minut. Jeśli prośba o dostęp nie pochodzi od Ciebie, możesz zignorować tę wiadomość."
+  },
+  "certificate": {
+    "subject": "{{document}}: Twój certyfikat ukończenia podpisu",
+    "eyebrow": "Certyfikat podpisu",
+    "preview": "Certyfikat ukończenia dla dokumentu {{document}} jest załączony w formacie PDF.",
+    "bodyFromSender": "Organizacja {{sender}} załączyła Twój certyfikat ukończenia dla dokumentu {{document}} w formacie PDF.",
+    "body": "Twój certyfikat ukończenia dla dokumentu {{document}} jest załączony w formacie PDF.",
+    "keep": "Zachowaj ten plik PDF w swojej dokumentacji podpisów. W razie pytań skontaktuj się z pomocą techniczną."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – Potwierdź subskrypcję aktualizacji dotyczących zgodności",
+    "preview": "Potwierdź, że chcesz otrzymywać aktualizacje dotyczące zgodności od {{organization}}.",
+    "body": "Organizacja {{organization}} otrzymała Twoją prośbę o subskrypcję aktualizacji swojego portalu zgodności.",
+    "action": "Potwierdź subskrypcję",
+    "ignore": "Jeśli prośba o subskrypcję nie pochodzi od Ciebie, możesz zignorować tę wiadomość."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – Subskrypcja została anulowana",
+    "preview": "Nie będziesz już otrzymywać wiadomości e-mail z aktualizacjami dotyczącymi zgodności od {{organization}}.",
+    "body": "Organizacja {{organization}} usunęła Twój adres e-mail ze swojej listy aktualizacji dotyczących zgodności. Nie będziesz już otrzymywać powiadomień o publikacji nowych informacji.",
+    "confirmation": "Ta wiadomość potwierdza Twoją prośbę o anulowanie subskrypcji."
+  },
+  "mailingListUpdate": {
+    "preview": "Organizacja {{organization}} opublikowała nową aktualizację dotyczącą zgodności: {{title}}.",
+    "body": "Organizacja {{organization}} opublikowała nową aktualizację dotyczącą zgodności.",
+    "action": "Zobacz portal zgodności"
+  }
+}

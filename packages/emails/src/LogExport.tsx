@@ -25,21 +25,22 @@ import EmailLayout, {
   button,
   buttonContainer,
 } from './components/EmailLayout';
+import { t } from './components/i18n';
 
 export const LogExport = () => {
   return (
     <EmailLayout
       subject={'{{.Subject}}'}
-      preview={'Your Probo {{.ExportLabel}} export finished generating and is ready to download.'}
+      preview={'{{.Body}}'}
       brandMode="probo"
     >
       <Text className="pe-ink" style={bodyText}>
-        {'Your Probo {{.ExportLabel}} export finished generating and is ready to download.'}
+        {'{{.Body}}'}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.DownloadUrl}}'}>
-          Download export
+          {t('common.downloadExport')}
         </Button>
       </Section>
     </EmailLayout>

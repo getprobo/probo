@@ -26,26 +26,27 @@ import EmailLayout, {
   buttonContainer,
   footerText,
 } from './components/EmailLayout';
+import { t } from './components/i18n';
 
 export const PasswordReset = () => {
   return (
     <EmailLayout
-      subject="Reset your password"
-      preview="Use this link to reset your Probo account password."
+      subject={t('passwordReset.subject')}
+      preview={t('passwordReset.preview')}
       brandMode="probo"
     >
       <Text className="pe-ink" style={bodyText}>
-        We received a request to reset the password for your Probo account.
+        {t('passwordReset.body')}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.ResetUrl}}'}>
-          Reset password
+          {t('passwordReset.action')}
         </Button>
       </Section>
 
       <Text className="pe-muted" style={footerText}>
-        If you did not request a password reset, you can safely ignore this email.
+        {t('passwordReset.ignore')}
       </Text>
     </EmailLayout>
   );

@@ -1,9 +1,9 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-{{if and .SenderCompanyName (ne .SenderCompanyName "Probo")}}{{.SenderCompanyName}} attached your Certificate of Completion for {{.DocumentName}} as a PDF document.{{else}}Your Certificate of Completion for {{.DocumentName}} is attached as a PDF document.{{end}}
+{{if and .SenderCompanyName (ne .SenderCompanyName "Probo")}}{{.T "certificate.bodyFromSender" "sender" .SenderCompanyName "document" .DocumentName}}{{else}}{{.T "certificate.body" "document" .DocumentName}}{{end}}
 
-Keep this PDF for your signing records. If you have any questions, please contact support.
+{{.T "certificate.keep"}}
 
 {{if or .SenderCompanyHeadquarterAddress (ne .SenderCompanyName "Probo")}}---
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}{{if ne .SenderCompanyName "Probo"}}
-{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}{{end}}
+{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}{{.T "common.sentVia" "brand" "Probo"}}{{end}}{{end}}

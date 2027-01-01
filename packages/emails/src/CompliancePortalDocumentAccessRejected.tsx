@@ -22,18 +22,19 @@ import { Text } from 'react-email';
 import * as React from 'react';
 import EmailLayout, { bodyText } from './components/EmailLayout';
 import { FileNameRows } from './components/ItemList';
+import { t } from './components/i18n';
 
 export const CompliancePortalDocumentAccessRejected = () => {
   return (
     <EmailLayout
-      subject={'{{.OrganizationName}}: update on your compliance document request'}
-      preview={'{{.OrganizationName}} was unable to approve access to your requested compliance files.'}
+      subject={t('documentAccessRejected.subject', { organization: '.OrganizationName' })}
+      preview={t('documentAccessRejected.preview', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Compliance Page"
+      contextEyebrow={t('common.compliancePage')}
       cardFooter={<FileNameRows />}
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} was unable to approve your request for the following compliance page files.'}
+        {t('documentAccessRejected.body', { organization: '.OrganizationName' })}
       </Text>
     </EmailLayout>
   );

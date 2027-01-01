@@ -1,11 +1,11 @@
-{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
+{{if .RecipientFullName}}{{.T "common.greeting" "name" .RecipientFullName}}{{else}}{{.T "common.greetingAnonymous"}}{{end}}
 
-{{.OrganizationName}} sent you a one-time link to open its compliance page.
+{{.T "magicLink.body" "organization" .OrganizationName}}
 
-Open compliance page: {{.MagicLinkURL}}
+{{.T "common.openCompliancePage"}}: {{.MagicLinkURL}}
 
-This link expires in {{.DurationInMinutes}} minutes. If you did not request access, you can safely ignore this email.
+{{.TN "magicLink.expiry" .DurationInMinutes}}
 
 {{if or .SenderCompanyHeadquarterAddress (ne .SenderCompanyName "Probo")}}---
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}{{if ne .SenderCompanyName "Probo"}}
-{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}{{end}}
+{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}{{.T "common.sentVia" "brand" "Probo"}}{{end}}{{end}}

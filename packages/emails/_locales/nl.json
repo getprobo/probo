@@ -1,0 +1,213 @@
+{
+  "common": {
+    "greeting": "Hallo {{name}},",
+    "greetingAnonymous": "Hallo,",
+    "securityHelp": "Vragen of een onverwachte e-mail? Neem contact op met uw interne beveiligings- of IT-team.",
+    "sentVia": "Verzonden via {{brand}}",
+    "notificationSettings": "Meldingsinstellingen",
+    "unsubscribe": "Afmelden",
+    "signInHint": "Klikt u liever niet op links in e-mails? Ga rechtstreeks naar {{url}} en log in met uw e-mailadres.",
+    "compliancePage": "Complianceportaal",
+    "employeePortal": "Medewerkersportaal",
+    "openCompliancePage": "Complianceportaal openen",
+    "openEmployeePortal": "Medewerkersportaal openen",
+    "downloadExport": "Export downloaden",
+    "downloadExpiry": "Deze downloadlink verloopt over 24 uur.",
+    "date": "{{day}} {{month}} {{year}}",
+    "months": {
+      "1": "jan",
+      "2": "feb",
+      "3": "mrt",
+      "4": "apr",
+      "5": "mei",
+      "6": "jun",
+      "7": "jul",
+      "8": "aug",
+      "9": "sep",
+      "10": "okt",
+      "11": "nov",
+      "12": "dec"
+    }
+  },
+  "items": {
+    "review": "Beoordelen",
+    "sign": "Ondertekenen",
+    "open": "Openen",
+    "due": "Deadline: {{date}}",
+    "dueInline": "deadline: {{date}}",
+    "moreDocuments_one": "+ nog {{count}} document",
+    "moreDocuments_other": "+ nog {{count}} documenten",
+    "moreFiles_one": "+ nog {{count}} bestand",
+    "moreFiles_other": "+ nog {{count}} bestanden",
+    "moreTasks_one": "+ nog {{count}} taak",
+    "moreTasks_other": "+ nog {{count}} taken",
+    "moreSignatures_one": "+ nog {{count}} handtekening",
+    "moreSignatures_other": "+ nog {{count}} handtekeningen",
+    "moreApprovals_one": "+ nog {{count}} goedkeuring",
+    "moreApprovals_other": "+ nog {{count}} goedkeuringen",
+    "moreDueTasks_one": "+ nog {{count}} taak met een deadline deze week",
+    "moreDueTasks_other": "+ nog {{count}} taken met een deadline deze week"
+  },
+  "documentTypes": {
+    "OTHER": "Document",
+    "GOVERNANCE": "Governance",
+    "POLICY": "Beleid",
+    "PROCEDURE": "Procedure",
+    "PLAN": "Plan",
+    "REGISTER": "Register",
+    "RECORD": "Vastlegging",
+    "REPORT": "Rapport",
+    "TEMPLATE": "Sjabloon",
+    "STATEMENT_OF_APPLICABILITY": "Verklaring van toepasselijkheid"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "Geheimhoudingsovereenkomst",
+    "DPA": "Verwerkersovereenkomst",
+    "MSA": "Raamovereenkomst voor diensten",
+    "SOW": "Werkomschrijving",
+    "SLA": "Service Level Agreement",
+    "TOS": "Servicevoorwaarden",
+    "PRIVACY_POLICY": "Privacybeleid",
+    "GOVERNANCE": "Governancedocument"
+  },
+  "confirmEmail": {
+    "subject": "Bevestig uw e-mailadres",
+    "body": "Bevestig uw e-mailadres om het instellen van uw Probo-account te voltooien.",
+    "action": "E-mailadres bevestigen",
+    "ignore": "Als u geen Probo-account hebt aangemaakt, kunt u deze e-mail negeren."
+  },
+  "passwordReset": {
+    "subject": "Stel uw wachtwoord opnieuw in",
+    "preview": "Gebruik deze link om het wachtwoord van uw Probo-account opnieuw in te stellen.",
+    "body": "We hebben een verzoek ontvangen om het wachtwoord van uw Probo-account opnieuw in te stellen.",
+    "action": "Wachtwoord opnieuw instellen",
+    "ignore": "Als u niet hebt gevraagd om uw wachtwoord opnieuw in te stellen, kunt u deze e-mail negeren."
+  },
+  "invitation": {
+    "subject": "Uitnodiging voor {{organization}} op Probo",
+    "preview": "Activeer uw toegang tot het medewerkersportaal van {{organization}} op Probo.",
+    "body": "{{organization}} heeft u uitgenodigd voor het medewerkersportaal op Probo om bedrijfsbeleid en toegewezen taken te bekijken.",
+    "activation": "Gebruik de uitnodigingslink hierboven om uw account te activeren. Als u deze uitnodiging niet verwachtte, kunt u deze e-mail negeren."
+  },
+  "documentApproval": {
+    "subject": "{{organization}}: compliancedocumenten wachten op uw goedkeuring",
+    "preview": "Beoordeel en keur compliancedocumenten van {{organization}} goed vóór publicatie.",
+    "body_one": "{{organization}} vraagt uw goedkeuring voor {{count}} bijgewerkt document vóór publicatie.",
+    "body_other": "{{organization}} vraagt uw goedkeuring voor {{count}} bijgewerkte documenten vóór publicatie.",
+    "action_one": "Document beoordelen",
+    "action_other": "Openstaande goedkeuringen beoordelen"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}: compliancedocumenten om te beoordelen en te ondertekenen",
+    "preview_one": "Er staat {{count}} compliancedocument van {{organization}} klaar om te beoordelen en te ondertekenen.",
+    "preview_other": "Er staan {{count}} compliancedocumenten van {{organization}} klaar om te beoordelen en te ondertekenen.",
+    "body_one": "{{organization}} heeft {{count}} compliancedocument gedeeld om te beoordelen en te ondertekenen.",
+    "body_other": "{{organization}} heeft {{count}} compliancedocumenten gedeeld om te beoordelen en te ondertekenen.",
+    "action_one": "Document beoordelen",
+    "action_other": "{{count}} documenten beoordelen"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}: compliancetaken aan u toegewezen",
+    "preview_one": "Er is {{count}} openstaande compliancetaak aan u toegewezen bij {{organization}}.",
+    "preview_other": "Er zijn {{count}} openstaande compliancetaken aan u toegewezen bij {{organization}}.",
+    "body_one": "{{organization}} heeft {{count}} openstaande compliancetaak aan u toegewezen.",
+    "body_other": "{{organization}} heeft {{count}} openstaande compliancetaken aan u toegewezen.",
+    "action_one": "Taak openen",
+    "action_other": "Toegewezen taken openen"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}: u bent genoemd in compliancetaken",
+    "preview_one": "U bent genoemd in {{count}} openstaande taak bij {{organization}}.",
+    "preview_other": "U bent genoemd in {{count}} openstaande taken bij {{organization}}.",
+    "body_one": "{{organization}} heeft u genoemd in {{count}} compliancetaak.",
+    "body_other": "{{organization}} heeft u genoemd in {{count}} compliancetaken.",
+    "action_one": "Taak openen",
+    "action_other": "Taken openen"
+  },
+  "taskDue": {
+    "subject": "{{organization}}: compliancetaken met een deadline",
+    "preview_one": "{{count}} openstaande taak vraagt uw aandacht bij {{organization}}.",
+    "preview_other": "{{count}} openstaande taken vragen uw aandacht bij {{organization}}.",
+    "bodyMixed_one": "{{count}} openstaande compliancetaak die aan u is toegewezen bij {{organization}} vraagt uw aandacht.",
+    "bodyMixed_other": "{{count}} openstaande compliancetaken die aan u zijn toegewezen bij {{organization}} vragen uw aandacht.",
+    "bodyDueSoon_one": "{{count}} openstaande compliancetaak die aan u is toegewezen bij {{organization}} bereikt binnenkort de deadline.",
+    "bodyDueSoon_other": "{{count}} openstaande compliancetaken die aan u zijn toegewezen bij {{organization}} bereiken binnenkort de deadline.",
+    "bodyOverdue_one": "{{count}} openstaande compliancetaak die aan u is toegewezen bij {{organization}} heeft de deadline bereikt.",
+    "bodyOverdue_other": "{{count}} openstaande compliancetaken die aan u zijn toegewezen bij {{organization}} hebben de deadline bereikt.",
+    "action_one": "Taak openen",
+    "action_other": "Taken openen",
+    "dueSoon": "Deadline nadert",
+    "overdue": "Te laat"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}: wekelijks complianceoverzicht",
+    "preview_one": "Er wacht deze week nog {{count}} compliance-item op u bij {{organization}}.",
+    "preview_other": "Er wachten deze week nog {{count}} compliance-items op u bij {{organization}}.",
+    "body_one": "{{organization}} heeft deze week nog {{count}} compliance-item dat op u wacht.",
+    "body_other": "{{organization}} heeft deze week nog {{count}} compliance-items die op u wachten.",
+    "signatures": "Handtekeningen",
+    "approvals": "Goedkeuringen",
+    "tasks": "Taken",
+    "dueTasks": "Taken met een deadline deze week"
+  },
+  "documentExport": {
+    "subject": "Uw documentexport is klaar",
+    "body": "Uw Probo-documentexport is gegenereerd en klaar om te downloaden."
+  },
+  "frameworkExport": {
+    "subject": "Uw frameworkexport is klaar",
+    "body": "Uw Probo-frameworkexport is gegenereerd en klaar om te downloaden."
+  },
+  "auditLogExport": {
+    "subject": "Uw auditlogexport is klaar",
+    "body": "Uw Probo-auditlogexport is gegenereerd en klaar om te downloaden."
+  },
+  "scimEventExport": {
+    "subject": "Uw export van SCIM-gebeurtenissen is klaar",
+    "body": "Uw Probo-export van SCIM-gebeurtenissen is gegenereerd en klaar om te downloaden."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}: uw toegang tot het complianceportaal is klaar",
+    "preview": "U hebt nu toegang tot de beveiligings- en compliancedocumentatie van {{organization}}.",
+    "body": "{{organization}} heeft u toegang gegeven tot het complianceportaal en de beveiligingsdocumentatie."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}: update over uw aanvraag voor compliancedocumenten",
+    "preview": "{{organization}} kon de toegang tot de aangevraagde compliancebestanden niet goedkeuren.",
+    "body": "{{organization}} kon uw aanvraag voor de volgende bestanden van het complianceportaal niet goedkeuren."
+  },
+  "magicLink": {
+    "subject": "Inloggen bij {{organization}}",
+    "preview_one": "Eenmalige link om het complianceportaal van {{organization}} te openen (verloopt over {{count}} minuut).",
+    "preview_other": "Eenmalige link om het complianceportaal van {{organization}} te openen (verloopt over {{count}} minuten).",
+    "body": "{{organization}} heeft u een eenmalige link gestuurd om het complianceportaal te openen.",
+    "expiry_one": "Deze link verloopt over {{count}} minuut. Als u geen toegang hebt aangevraagd, kunt u deze e-mail negeren.",
+    "expiry_other": "Deze link verloopt over {{count}} minuten. Als u geen toegang hebt aangevraagd, kunt u deze e-mail negeren."
+  },
+  "certificate": {
+    "subject": "{{document}} ondertekend – uw voltooiingscertificaat",
+    "eyebrow": "Handtekeningcertificaat",
+    "preview": "Het voltooiingscertificaat voor {{document}} is bijgevoegd als pdf.",
+    "bodyFromSender": "{{sender}} heeft uw voltooiingscertificaat voor {{document}} bijgevoegd als pdf-document.",
+    "body": "Uw voltooiingscertificaat voor {{document}} is bijgevoegd als pdf-document.",
+    "keep": "Bewaar deze pdf voor uw administratie. Neem bij vragen contact op met support."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – Bevestig uw abonnement op compliance-updates",
+    "preview": "Bevestig dat u compliance-updates van {{organization}} wilt ontvangen.",
+    "body": "{{organization}} heeft uw verzoek ontvangen om u te abonneren op updates van het complianceportaal.",
+    "action": "Abonnement bevestigen",
+    "ignore": "Als u dit abonnement niet hebt aangevraagd, kunt u deze e-mail negeren."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – U bent afgemeld",
+    "preview": "U ontvangt geen e-mails met compliance-updates van {{organization}} meer.",
+    "body": "{{organization}} heeft uw e-mailadres verwijderd van de lijst voor compliance-updates. U ontvangt geen meldingen meer wanneer er nieuwe informatie wordt gepubliceerd.",
+    "confirmation": "Deze e-mail bevestigt uw afmelding."
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} heeft een nieuwe compliance-update gepubliceerd: {{title}}.",
+    "body": "{{organization}} heeft een nieuwe compliance-update gepubliceerd.",
+    "action": "Complianceportaal bekijken"
+  }
+}

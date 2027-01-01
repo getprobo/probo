@@ -31,6 +31,7 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/packages/emails"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/emaillocale"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/mail"
@@ -187,7 +188,12 @@ func (s *LogExportService) SendExportEmail(
 
 			downloadURL := s.fm.GenerateFileURL(file)
 
-			emailPresenter := emails.NewPresenter(s.baseURL, recipientName)
+			locale, err := emaillocale.ForAddress(ctx, tx, scope, file.OrganizationID, recipientEmail)
+			if err != nil {
+				return fmt.Errorf("cannot resolve email locale: %w", err)
+			}
+
+			emailPresenter := emails.NewPresenter(s.baseURL, recipientName, locale)
 
 			isSCIMEvent := strings.HasPrefix(file.FileName, "scim-event-export")
 

@@ -25,22 +25,23 @@ import EmailLayout, {
   button,
   buttonContainer,
 } from './components/EmailLayout';
+import { t } from './components/i18n';
 
 export const CompliancePortalAccess = () => {
   return (
     <EmailLayout
-      subject={'{{.OrganizationName}}: your compliance page access is ready'}
-      preview={'You now have access to {{.OrganizationName}} security and compliance documentation.'}
+      subject={t('compliancePortalAccess.subject', { organization: '.OrganizationName' })}
+      preview={t('compliancePortalAccess.preview', { organization: '.OrganizationName' })}
       brandMode="organization"
-      contextEyebrow="Compliance Page"
+      contextEyebrow={t('common.compliancePage')}
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} granted you access to its compliance page and security documentation.'}
+        {t('compliancePortalAccess.body', { organization: '.OrganizationName' })}
       </Text>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.BaseURL}}'}>
-          Open compliance page
+          {t('common.openCompliancePage')}
         </Button>
       </Section>
     </EmailLayout>

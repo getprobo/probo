@@ -1,0 +1,213 @@
+{
+  "common": {
+    "greeting": "Hi {{name}},",
+    "greetingAnonymous": "Hi,",
+    "securityHelp": "Questions or unexpected email? Check with your internal security or IT team.",
+    "sentVia": "Sent via {{brand}}",
+    "notificationSettings": "Notification settings",
+    "unsubscribe": "Unsubscribe",
+    "signInHint": "Prefer not to click links in emails? Go directly to {{url}} and sign in with your email.",
+    "compliancePage": "Compliance Page",
+    "employeePortal": "Employee Portal",
+    "openCompliancePage": "Open compliance page",
+    "openEmployeePortal": "Open employee portal",
+    "downloadExport": "Download export",
+    "downloadExpiry": "This download link expires in 24 hours.",
+    "date": "{{month}} {{day}}, {{year}}",
+    "months": {
+      "1": "Jan",
+      "2": "Feb",
+      "3": "Mar",
+      "4": "Apr",
+      "5": "May",
+      "6": "Jun",
+      "7": "Jul",
+      "8": "Aug",
+      "9": "Sep",
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Dec"
+    }
+  },
+  "items": {
+    "review": "Review",
+    "sign": "Sign",
+    "open": "Open",
+    "due": "Due {{date}}",
+    "dueInline": "due {{date}}",
+    "moreDocuments_one": "+ {{count}} more document",
+    "moreDocuments_other": "+ {{count}} more documents",
+    "moreFiles_one": "+ {{count}} more file",
+    "moreFiles_other": "+ {{count}} more files",
+    "moreTasks_one": "+ {{count}} more task",
+    "moreTasks_other": "+ {{count}} more tasks",
+    "moreSignatures_one": "+ {{count}} more signature",
+    "moreSignatures_other": "+ {{count}} more signatures",
+    "moreApprovals_one": "+ {{count}} more approval",
+    "moreApprovals_other": "+ {{count}} more approvals",
+    "moreDueTasks_one": "+ {{count}} more task due this week",
+    "moreDueTasks_other": "+ {{count}} more tasks due this week"
+  },
+  "documentTypes": {
+    "OTHER": "Document",
+    "GOVERNANCE": "Governance",
+    "POLICY": "Policy",
+    "PROCEDURE": "Procedure",
+    "PLAN": "Plan",
+    "REGISTER": "Register",
+    "RECORD": "Record",
+    "REPORT": "Report",
+    "TEMPLATE": "Template",
+    "STATEMENT_OF_APPLICABILITY": "Statement of Applicability"
+  },
+  "signatureDocumentTypes": {
+    "NDA": "Non-Disclosure Agreement",
+    "DPA": "Data Processing Agreement",
+    "MSA": "Master Service Agreement",
+    "SOW": "Statement of Work",
+    "SLA": "Service Level Agreement",
+    "TOS": "Terms of Service",
+    "PRIVACY_POLICY": "Privacy Policy",
+    "GOVERNANCE": "Governance Document"
+  },
+  "confirmEmail": {
+    "subject": "Confirm your email address",
+    "body": "Confirm your email address to finish setting up your Probo account.",
+    "action": "Confirm email address",
+    "ignore": "If you did not create a Probo account, you can safely ignore this email."
+  },
+  "passwordReset": {
+    "subject": "Reset your password",
+    "preview": "Use this link to reset your Probo account password.",
+    "body": "We received a request to reset the password for your Probo account.",
+    "action": "Reset password",
+    "ignore": "If you did not request a password reset, you can safely ignore this email."
+  },
+  "invitation": {
+    "subject": "Invitation to join {{organization}} on Probo",
+    "preview": "Activate your {{organization}} employee portal access on Probo.",
+    "body": "{{organization}} invited you to its employee portal on Probo to review company policies and assigned tasks.",
+    "activation": "To activate your account, use the invitation link above. If you were not expecting this invitation, you can safely ignore this email."
+  },
+  "documentApproval": {
+    "subject": "{{organization}}: compliance documents awaiting your approval",
+    "preview": "Review and approve {{organization}} compliance documents before publication.",
+    "body_one": "{{organization}} requested your approval on {{count}} updated document before publication.",
+    "body_other": "{{organization}} requested your approval on {{count}} updated documents before publication.",
+    "action_one": "Review document",
+    "action_other": "Review approval queue"
+  },
+  "documentSigning": {
+    "subject": "{{organization}}: compliance documents to review and sign",
+    "preview_one": "{{count}} {{organization}} compliance document is ready for your review and signature.",
+    "preview_other": "{{count}} {{organization}} compliance documents are ready for your review and signature.",
+    "body_one": "{{organization}} shared {{count}} compliance document for your review and signature.",
+    "body_other": "{{organization}} shared {{count}} compliance documents for your review and signature.",
+    "action_one": "Review document",
+    "action_other": "Review {{count}} documents"
+  },
+  "taskAssigned": {
+    "subject": "{{organization}}: compliance tasks assigned to you",
+    "preview_one": "{{count}} open compliance task was assigned to you at {{organization}}.",
+    "preview_other": "{{count}} open compliance tasks were assigned to you at {{organization}}.",
+    "body_one": "{{organization}} assigned you {{count}} open compliance task.",
+    "body_other": "{{organization}} assigned you {{count}} open compliance tasks.",
+    "action_one": "Open task",
+    "action_other": "Open assigned tasks"
+  },
+  "taskMentioned": {
+    "subject": "{{organization}}: you were mentioned in compliance tasks",
+    "preview_one": "You were mentioned in {{count}} open task at {{organization}}.",
+    "preview_other": "You were mentioned in {{count}} open tasks at {{organization}}.",
+    "body_one": "{{organization}} mentioned you in {{count}} compliance task.",
+    "body_other": "{{organization}} mentioned you in {{count}} compliance tasks.",
+    "action_one": "Open task",
+    "action_other": "Open tasks"
+  },
+  "taskDue": {
+    "subject": "{{organization}}: compliance tasks due",
+    "preview_one": "{{count}} open task needs your attention at {{organization}}.",
+    "preview_other": "{{count}} open tasks need your attention at {{organization}}.",
+    "bodyMixed_one": "{{count}} open compliance task assigned to you at {{organization}} needs your attention.",
+    "bodyMixed_other": "{{count}} open compliance tasks assigned to you at {{organization}} need your attention.",
+    "bodyDueSoon_one": "{{count}} open compliance task assigned to you at {{organization}} will soon reach its due date.",
+    "bodyDueSoon_other": "{{count}} open compliance tasks assigned to you at {{organization}} will soon reach their due date.",
+    "bodyOverdue_one": "{{count}} open compliance task assigned to you at {{organization}} has reached its due date.",
+    "bodyOverdue_other": "{{count}} open compliance tasks assigned to you at {{organization}} have reached their due date.",
+    "action_one": "Open task",
+    "action_other": "Open tasks",
+    "dueSoon": "Due soon",
+    "overdue": "Overdue"
+  },
+  "notificationDigest": {
+    "subject": "{{organization}}: weekly compliance summary",
+    "preview_one": "{{count}} compliance item is still waiting on you this week at {{organization}}.",
+    "preview_other": "{{count}} compliance items are still waiting on you this week at {{organization}}.",
+    "body_one": "{{organization}} has {{count}} compliance item still waiting on you this week.",
+    "body_other": "{{organization}} has {{count}} compliance items still waiting on you this week.",
+    "signatures": "Signatures",
+    "approvals": "Approvals",
+    "tasks": "Tasks",
+    "dueTasks": "Tasks due this week"
+  },
+  "documentExport": {
+    "subject": "Your document export is ready",
+    "body": "Your Probo document export finished generating and is ready to download."
+  },
+  "frameworkExport": {
+    "subject": "Your framework export is ready",
+    "body": "Your Probo framework export finished generating and is ready to download."
+  },
+  "auditLogExport": {
+    "subject": "Your audit log export is ready",
+    "body": "Your Probo audit log export finished generating and is ready to download."
+  },
+  "scimEventExport": {
+    "subject": "Your SCIM event export is ready",
+    "body": "Your Probo SCIM event export finished generating and is ready to download."
+  },
+  "compliancePortalAccess": {
+    "subject": "{{organization}}: your compliance page access is ready",
+    "preview": "You now have access to {{organization}} security and compliance documentation.",
+    "body": "{{organization}} granted you access to its compliance page and security documentation."
+  },
+  "documentAccessRejected": {
+    "subject": "{{organization}}: update on your compliance document request",
+    "preview": "{{organization}} was unable to approve access to your requested compliance files.",
+    "body": "{{organization}} was unable to approve your request for the following compliance page files."
+  },
+  "magicLink": {
+    "subject": "Connect to {{organization}}",
+    "preview_one": "One-time link to open the {{organization}} compliance page (expires in {{count}} minute).",
+    "preview_other": "One-time link to open the {{organization}} compliance page (expires in {{count}} minutes).",
+    "body": "{{organization}} sent you a one-time link to open its compliance page.",
+    "expiry_one": "This link expires in {{count}} minute. If you did not request access, you can safely ignore this email.",
+    "expiry_other": "This link expires in {{count}} minutes. If you did not request access, you can safely ignore this email."
+  },
+  "certificate": {
+    "subject": "Your signed {{document}} - Certificate of Completion",
+    "eyebrow": "Signature Certificate",
+    "preview": "Certificate of Completion for {{document}} is attached as a PDF.",
+    "bodyFromSender": "{{sender}} attached your Certificate of Completion for {{document}} as a PDF document.",
+    "body": "Your Certificate of Completion for {{document}} is attached as a PDF document.",
+    "keep": "Keep this PDF for your signing records. If you have any questions, please contact support."
+  },
+  "mailingListSubscription": {
+    "subject": "{{organization}} – Confirm Your Compliance Updates Subscription",
+    "preview": "Confirm that you want to receive compliance updates from {{organization}}.",
+    "body": "{{organization}} received your request to subscribe to its compliance page updates.",
+    "action": "Confirm subscription",
+    "ignore": "If you did not request this subscription, you can safely ignore this email."
+  },
+  "mailingListUnsubscription": {
+    "subject": "{{organization}} – You've been unsubscribed",
+    "preview": "You will no longer receive compliance update emails from {{organization}}.",
+    "body": "{{organization}} removed your email address from its compliance updates list. You will no longer receive notifications when new information is published.",
+    "confirmation": "This email confirms your unsubscription request."
+  },
+  "mailingListUpdate": {
+    "preview": "{{organization}} published a new compliance update: {{title}}.",
+    "body": "{{organization}} published a new compliance update.",
+    "action": "View compliance page"
+  }
+}
