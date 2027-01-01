@@ -2005,10 +2005,6 @@ func (s *Service) ApproveConsent(
 				return fmt.Errorf("cannot load client: %w", err)
 			}
 
-			if err := s.requirePrivateClientMembership(ctx, tx, &client, req.IdentityID); err != nil {
-				return err
-			}
-
 			isDeviceFlow := consent.DeviceCodeID != nil
 			redirectURI := string(ref.UnrefOrZero(consent.RedirectURI))
 
@@ -2043,6 +2039,10 @@ func (s *Service) ApproveConsent(
 				result.State = consent.State
 
 				return nil
+			}
+
+			if err := s.requirePrivateClientMembership(ctx, tx, &client, req.IdentityID); err != nil {
+				return err
 			}
 
 			consent.Approved = true

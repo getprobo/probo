@@ -28,6 +28,10 @@ func (r *mutationResolver) CreateOAuth2AccessToken(ctx context.Context, input ty
 		return nil, err
 	}
 
+	if err := r.requireMembershipOnPrivateInstance(ctx, identity.ID, "create an access token"); err != nil {
+		return nil, err
+	}
+
 	scopes, err := input.ParsedScopes()
 	if err != nil {
 		return nil, gqlx.Invalid(ctx, err)

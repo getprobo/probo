@@ -22,9 +22,12 @@ package console_test
 
 import (
 	"fmt"
+	"net/http"
 	"testing"
+	"time"
 
 	"go.probo.inc/probo/e2e/internal/testutil"
+	"go.probo.inc/probo/pkg/cli/config"
 )
 
 const (
@@ -39,6 +42,23 @@ const (
 	membershipAccessConsoleProbeQuery = `
 		query {
 			__typename
+		}
+	`
+
+	membershipAccessCreateAccessTokenMutation = `
+		mutation($input: CreateOAuth2AccessTokenInput!) {
+			createOAuth2AccessToken(input: $input) {
+				token
+			}
+		}
+	`
+
+	membershipAccessAuthorizeDeviceMutation = `
+		mutation($input: AuthorizeDeviceInput!) {
+			authorizeDevice(input: $input) {
+				success
+				consentId
+			}
 		}
 	`
 
@@ -134,6 +154,157 @@ func deactivateUser(
 
 	if !result.DeactivateUser.Success {
 		return fmt.Errorf("deactivate user returned success=false")
+	}
+
+	return nil
+}
+
+func membershipAccessAccessTokenVariables() map[string]any {
+	return map[string]any{
+		"input": map[string]any{
+			"name":      "Membership access token",
+			"expiresAt": time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339),
+			"scopes":    []string{"v1:org:read"},
+		},
+	}
+}
+
+func createAccessTokenAs(t *testing.T, client *testutil.Client) (string, error) {
+	t.Helper()
+
+	var result struct {
+		CreateOAuth2AccessToken struct {
+			Token string `json:"token"`
+		} `json:"createOAuth2AccessToken"`
+	}
+
+	err := client.ExecuteConnect(
+		membershipAccessCreateAccessTokenMutation,
+		membershipAccessAccessTokenVariables(),
+		&result,
+	)
+	if err != nil {
+		return "", err
+	}
+
+	return result.CreateOAuth2AccessToken.Token, nil
+}
+
+func createAccessTokenShouldFail(t *testing.T, client *testutil.Client) error {
+	t.Helper()
+
+	return client.ExecuteConnectShouldFail(
+		membershipAccessCreateAccessTokenMutation,
+		membershipAccessAccessTokenVariables(),
+	)
+}
+
+func startCLIDeviceFlow(
+	t *testing.T,
+	client *testutil.Client,
+) (*testutil.OAuth2DeviceAuthResponse, error) {
+	t.Helper()
+
+	deviceResp, raw, err := testutil.OAuth2DeviceAuth(
+		client,
+		config.CLIClientID,
+		config.CLIClientScopes,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot start device flow: %w", err)
+	}
+
+	if deviceResp == nil {
+		return nil, fmt.Errorf(
+			"device authorization returned %d: %s",
+			raw.StatusCode,
+			string(raw.Body),
+		)
+	}
+
+	return deviceResp, nil
+}
+
+func authorizeDeviceShouldFail(
+	t *testing.T,
+	client *testutil.Client,
+	userCode string,
+) error {
+	t.Helper()
+
+	return client.ExecuteConnectShouldFail(
+		membershipAccessAuthorizeDeviceMutation,
+		map[string]any{
+			"input": map[string]any{"userCode": userCode},
+		},
+	)
+}
+
+func requireDeviceFlowPending(
+	t *testing.T,
+	client *testutil.Client,
+	deviceCode string,
+) error {
+	t.Helper()
+
+	tokenResp, errResp, raw, err := testutil.OAuth2TokenWithDeviceCode(
+		client,
+		config.CLIClientID,
+		deviceCode,
+	)
+	if err != nil {
+		return fmt.Errorf("cannot poll device token: %w", err)
+	}
+
+	if tokenResp != nil {
+		return fmt.Errorf("device flow issued a token")
+	}
+
+	if errResp == nil || errResp.Code != "authorization_pending" {
+		return fmt.Errorf(
+			"expected authorization_pending, got %d: %s",
+			raw.StatusCode,
+			string(raw.Body),
+		)
+	}
+
+	return nil
+}
+
+func completeCLIDeviceFlow(t *testing.T, client *testutil.Client) error {
+	t.Helper()
+
+	deviceResp, err := startCLIDeviceFlow(t, client)
+	if err != nil {
+		return err
+	}
+
+	verifyResp, err := testutil.OAuth2DeviceVerify(client, deviceResp.UserCode)
+	if err != nil {
+		return fmt.Errorf("cannot verify device: %w", err)
+	}
+
+	if verifyResp.StatusCode != http.StatusOK {
+		return fmt.Errorf("device verification failed: %s", string(verifyResp.Body))
+	}
+
+	time.Sleep(time.Duration(deviceResp.Interval+1) * time.Second)
+
+	tokenResp, _, raw, err := testutil.OAuth2TokenWithDeviceCode(
+		client,
+		config.CLIClientID,
+		deviceResp.DeviceCode,
+	)
+	if err != nil {
+		return fmt.Errorf("cannot poll device token: %w", err)
+	}
+
+	if tokenResp == nil || tokenResp.AccessToken == "" {
+		return fmt.Errorf(
+			"device flow did not issue a token, got %d: %s",
+			raw.StatusCode,
+			string(raw.Body),
+		)
 	}
 
 	return nil

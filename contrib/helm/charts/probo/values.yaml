@@ -333,8 +333,10 @@ probo:
   auth:
     # When true, only identities that belong to an organization can use the
     # console: password signup is rejected, and a magic-link or OIDC identity
-    # with no membership is refused by the console API (compliance-portal
-    # access is unaffected). Invited people keep normal access.
+    # with no membership is refused by the console API and cannot create an
+    # access token, authorize a device or approve an OAuth2 consent
+    # (compliance-portal access is unaffected). Invited people keep normal
+    # access.
     disableSignup: false
     invitationTokenValidity: 3600
     # Email confirmation token validity in seconds (default: 3600 = 1 hour)

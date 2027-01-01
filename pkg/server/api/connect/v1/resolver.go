@@ -85,6 +85,36 @@ type (
 	}
 )
 
+// requireMembershipOnPrivateInstance refuses identities without an active
+// organization membership when signup is disabled. Magic-link and OIDC
+// sign-in still create such identities there, for compliance-portal visitors.
+func (r *Resolver) requireMembershipOnPrivateInstance(
+	ctx context.Context,
+	identityID gid.GID,
+	action string,
+) error {
+	if r.iam.IsSignUpEnabled() {
+		return nil
+	}
+
+	hasMembership, err := r.iam.IdentityHasMembership(ctx, identityID, nil)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot check identity membership", log.Error(err))
+
+		return gqlx.Internal(ctx)
+	}
+
+	if !hasMembership {
+		return gqlx.MembershipRequiredf(
+			ctx,
+			"an organization membership is required to %s",
+			action,
+		)
+	}
+
+	return nil
+}
+
 func NewMux(
 	logger *log.Logger,
 	svc *iam.Service,
