@@ -366,3 +366,22 @@ func TestTrackerPatternFilter_Identifiers(t *testing.T) {
 		assert.Empty(t, load(t, []string{}, true))
 	})
 }
+
+func TestTrackerPatternFilter_SQLArguments_EscapesLikeWildcards(t *testing.T) {
+	t.Parallel()
+
+	query := `a%b_c\`
+	keyword := `_ga%100\`
+	filter := coredata.NewTrackerPatternFilter(nil, nil, nil).
+		WithQuery(&query).
+		WithPatternKeyword(&keyword)
+	args := filter.SQLArguments()
+
+	assert.Equal(t, `a\%b\_c\\`, args["filter_query"])
+	assert.Equal(t, `\_ga\%100\\`, args["filter_pattern_keyword"])
+
+	fragment := filter.SQLFragment()
+	assert.Contains(t, fragment, `pattern ILIKE '%' || @filter_query || '%' ESCAPE '\'`)
+	assert.Contains(t, fragment, `description ILIKE '%' || @filter_query || '%' ESCAPE '\'`)
+	assert.Contains(t, fragment, `pattern ILIKE '%' || @filter_pattern_keyword || '%' ESCAPE '\'`)
+}
