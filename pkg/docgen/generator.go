@@ -299,9 +299,17 @@ type (
 		Matrix           RiskAnalysisMatrix
 		MaxScore         int
 		ScoreBands       string
+		Likelihoods      []RiskAnalysisScaleLevel
+		Impacts          []RiskAnalysisScaleLevel
 		TotalPlans       int
 		Rows             []RiskAnalysisRow
 		Diagrams         []RiskAnalysisDiagram
+	}
+
+	RiskAnalysisScaleLevel struct {
+		Value       int
+		Label       string
+		Description string
 	}
 
 	RiskAnalysisMatrix struct {

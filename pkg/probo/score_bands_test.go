@@ -86,3 +86,30 @@ func TestRiskScoreLevelLabel_UsesHighestMatchingMinimum(t *testing.T) {
 	assert.Equal(t, "Medium", riskScoreLevelLabel(7, levels))
 	assert.Equal(t, "", riskScoreLevelLabel(1, nil))
 }
+
+func TestRiskScaleLevels_FollowMatrixSize(t *testing.T) {
+	t.Parallel()
+
+	levels := buildRiskScaleLevels(riskLikelihoodScales, riskLikelihoodDescriptions, 4)
+	assert.Len(t, levels, 4)
+	assert.Equal(t, "Almost certain", levels[3].Label)
+	assert.Empty(t, levels[3].Description)
+
+	levels = buildRiskScaleLevels(riskImpactScales, riskImpactDescriptions, 5)
+	assert.Len(t, levels, 5)
+	assert.Equal(t, "Catastrophic", levels[4].Label)
+	assert.NotEmpty(t, levels[4].Description)
+
+	assert.Equal(t, "Likely", riskLikelihoodLabel(2, 2))
+	assert.Equal(t, "Remote", riskLikelihoodLabel(2, 5))
+	assert.Equal(t, "Medium", riskImpactLabel(2, 4))
+	assert.Equal(t, "Unknown", riskImpactLabel(5, 4))
+}
+
+func TestBuildRiskAnalysisScales_LikelihoodRowsImpactColumns(t *testing.T) {
+	t.Parallel()
+
+	likelihoods, impacts := buildRiskAnalysisScales(3, 4)
+	assert.Len(t, likelihoods, 3)
+	assert.Len(t, impacts, 4)
+}
