@@ -47,7 +47,7 @@ const (
 	gcpActivityTimeout = 20 * time.Second
 	gcpMFATimeout      = 20 * time.Second
 
-	gcpActivityLogID               = "cloudaudit.googleapis.com%2Factivity"
+	gcpActivityLogID               = "cloudaudit.googleapis.com/activity"
 	gcpActivityTypeSALastAuth      = "serviceAccountLastAuthentication"
 	gcpActivityTypeSAKeyLastAuth   = "serviceAccountKeyLastAuthentication"
 	gcpLoggingPageSize             = 1000
@@ -312,7 +312,7 @@ func queryGCPAdminActivity(
 
 	found := make(map[string]time.Time, len(emails))
 
-	for _, filter := range gcpEmailFilterBatches(session.AccountID(), since, emails, gcpLoggingFilterMaxLen) {
+	for _, filter := range gcpEmailFilterBatches(since, emails, gcpLoggingFilterMaxLen) {
 		if err := listGCPAdminActivity(
 			ctx,
 			svc,
@@ -515,7 +515,7 @@ func foldGCPActivityTimestamp(found map[string]time.Time, id string, at time.Tim
 	found[key] = at
 }
 
-func gcpEmailFilterBatches(project string, since time.Time, emails []string, maxLen int) []string {
+func gcpEmailFilterBatches(since time.Time, emails []string, maxLen int) []string {
 	if len(emails) == 0 {
 		return nil
 	}
@@ -528,9 +528,9 @@ func gcpEmailFilterBatches(project string, since time.Time, emails []string, max
 	for _, email := range emails {
 		trial := append(append([]string{}, batch...), email)
 
-		filter := gcpAdminActivityFilter(project, since, trial)
+		filter := gcpAdminActivityFilter(since, trial)
 		if len(batch) > 0 && len(filter) > maxLen {
-			batches = append(batches, gcpAdminActivityFilter(project, since, batch))
+			batches = append(batches, gcpAdminActivityFilter(since, batch))
 			batch = []string{email}
 
 			continue
@@ -540,17 +540,20 @@ func gcpEmailFilterBatches(project string, since time.Time, emails []string, max
 	}
 
 	if len(batch) > 0 {
-		batches = append(batches, gcpAdminActivityFilter(project, since, batch))
+		batches = append(batches, gcpAdminActivityFilter(since, batch))
 	}
 
 	return batches
 }
 
-func gcpAdminActivityFilter(project string, since time.Time, emails []string) string {
+func gcpAdminActivityFilter(since time.Time, emails []string) string {
 	var b strings.Builder
 
-	b.WriteString("logName=")
-	b.WriteString(gcpLoggingQuote(gcpActivityLogName(project)))
+	// The requested log view already scopes the query to one project. Log
+	// names contain the project ID, while the session stores the project number.
+	b.WriteString("log_id(")
+	b.WriteString(gcpLoggingQuote(gcpActivityLogID))
+	b.WriteString(")")
 	b.WriteString(" AND timestamp>=")
 	b.WriteString(gcpLoggingQuote(since.UTC().Format(time.RFC3339)))
 
@@ -572,10 +575,6 @@ func gcpAdminActivityFilter(project string, since time.Time, emails []string) st
 	b.WriteByte(')')
 
 	return b.String()
-}
-
-func gcpActivityLogName(project string) string {
-	return "projects/" + url.PathEscape(project) + "/logs/" + gcpActivityLogID
 }
 
 func gcpRequiredLogViewName(project string) (string, error) {

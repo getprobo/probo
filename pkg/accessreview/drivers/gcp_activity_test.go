@@ -287,6 +287,23 @@ func TestGcpRequiredLogViewName(t *testing.T) {
 	)
 }
 
+func TestGcpAdminActivityFilter_UsesLogID(t *testing.T) {
+	t.Parallel()
+
+	since := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+
+	assert.Equal(
+		t,
+		`log_id("cloudaudit.googleapis.com/activity") AND timestamp>="2026-06-01T00:00:00Z" AND (protoPayload.authenticationInfo.principalEmail="alice@example.com")`,
+		gcpAdminActivityFilter(since, []string{"alice@example.com"}),
+	)
+	assert.Equal(
+		t,
+		`log_id("cloudaudit.googleapis.com/activity") AND timestamp>="2026-06-01T00:00:00Z"`,
+		gcpAdminActivityFilter(since, nil),
+	)
+}
+
 func TestGcpEmailFilterBatches(t *testing.T) {
 	t.Parallel()
 
@@ -298,9 +315,9 @@ func TestGcpEmailFilterBatches(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			batches := gcpEmailFilterBatches("123456789012", since, emails, gcpLoggingFilterMaxLen)
+			batches := gcpEmailFilterBatches(since, emails, gcpLoggingFilterMaxLen)
 			require.Len(t, batches, 1)
-			assert.Contains(t, batches[0], "cloudaudit.googleapis.com%2Factivity")
+			assert.Contains(t, batches[0], `log_id("cloudaudit.googleapis.com/activity")`)
 			assert.NotContains(t, batches[0], "data_access")
 			assert.Contains(t, batches[0], "alice@example.com")
 			assert.Contains(t, batches[0], "bob@example.com")
@@ -312,8 +329,8 @@ func TestGcpEmailFilterBatches(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			first := gcpAdminActivityFilter("123456789012", since, emails[:1])
-			batches := gcpEmailFilterBatches("123456789012", since, emails, len(first)+1)
+			first := gcpAdminActivityFilter(since, emails[:1])
+			batches := gcpEmailFilterBatches(since, emails, len(first)+1)
 			require.Len(t, batches, 2)
 			assert.Contains(t, batches[0], "alice@example.com")
 			assert.NotContains(t, batches[0], "bob@example.com")
