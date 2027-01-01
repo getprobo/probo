@@ -31,12 +31,21 @@ export function accessReviewSourceLabel(source: AccessReviewSourceLabelSource): 
   return source.accountName;
 }
 
+export interface CampaignSourceLabelSource extends AccessReviewSourceLabelSource {
+  providerName?: string | null;
+}
+
 export function campaignSourceLabel(campaignSource: {
   name: string;
-  source?: AccessReviewSourceLabelSource | null;
+  source?: CampaignSourceLabelSource | null;
 }): string {
   if (campaignSource.source == null) {
     return campaignSource.name;
+  }
+
+  const { providerName, accountName } = campaignSource.source;
+  if (providerName && accountName && providerName !== accountName) {
+    return `${providerName} · ${accountName}`;
   }
 
   return accessReviewSourceLabel(campaignSource.source);

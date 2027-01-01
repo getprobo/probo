@@ -40,6 +40,7 @@ const accessEntrySectionFragment = graphql`
       name
       connector {
         provider
+        displayName
       }
       connectorAccount {
         name
@@ -120,6 +121,7 @@ export function AccessEntrySection({
               ? null
               : {
                   name: source.source.name,
+                  providerName: source.source.connector?.displayName,
                   accountName: source.source.connectorAccount?.name,
                 },
           })}
