@@ -715,6 +715,24 @@ func DiffAssetChange(
 		&changed,
 		beforeMap,
 		afterMap,
+		"acknowledged_at",
+		!sameTime(before.AcknowledgedAt, after.AcknowledgedAt),
+		timeValue(before.AcknowledgedAt),
+		timeValue(after.AcknowledgedAt),
+	)
+	recordChange(
+		&changed,
+		beforeMap,
+		afterMap,
+		"acknowledged_by_profile_id",
+		!sameGID(before.AcknowledgedByProfileID, after.AcknowledgedByProfileID),
+		gidValue(before.AcknowledgedByProfileID),
+		gidValue(after.AcknowledgedByProfileID),
+	)
+	recordChange(
+		&changed,
+		beforeMap,
+		afterMap,
 		"last_seen_at",
 		input.RecordLastSeen || !sameTime(before.LastSeenAt, after.LastSeenAt),
 		timeValue(before.LastSeenAt),

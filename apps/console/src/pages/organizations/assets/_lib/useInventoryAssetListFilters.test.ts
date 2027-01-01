@@ -22,6 +22,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   inventoryAssetListOrder,
+  inventoryAssetListView,
   sameInventoryAssetListFilter,
   selectedProviders,
   writeInventoryAssetListOrder,
@@ -42,6 +43,23 @@ describe("sameInventoryAssetListFilter", () => {
       { providers: ["AWS"], kinds: ["instance"] },
       { providers: ["AWS", "GCP"], kinds: ["instance"] },
     )).toBe(false);
+  });
+
+  it("sees the not-viewed filter", () => {
+    expect(sameInventoryAssetListFilter(
+      { unacknowledged: true },
+      { unacknowledged: null },
+    )).toBe(false);
+  });
+});
+
+describe("inventoryAssetListView", () => {
+  it("reads the not-viewed list", () => {
+    expect(inventoryAssetListView("not-viewed")).toBe("not-viewed");
+  });
+
+  it("falls back to the active list", () => {
+    expect(inventoryAssetListView("discovered")).toBe("active");
   });
 });
 

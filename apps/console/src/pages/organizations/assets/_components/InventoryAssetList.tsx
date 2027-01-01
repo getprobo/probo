@@ -71,6 +71,7 @@ interface InventoryAssetListProps {
   loadedPagination: CursorPaginationVariables;
   loadOnMount: boolean;
   hasFilter: boolean;
+  notViewed?: boolean;
   onTotalCount: (count: number) => void;
   selection?: InventoryAssetListSelection;
 }
@@ -87,6 +88,7 @@ export function InventoryAssetList(props: InventoryAssetListProps) {
       {...listProps}
       connectionKey={organization.inventoryAssets}
       deactivated={false}
+      notViewed={props.notViewed === true}
       refetch={(variables, options) => {
         refetch(variables, options);
       }}

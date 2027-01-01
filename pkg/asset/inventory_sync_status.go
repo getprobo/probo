@@ -23,6 +23,7 @@ package asset
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
@@ -53,4 +54,30 @@ func (s *Service) InventorySyncStatus(
 	}
 
 	return sync, nil
+}
+
+// LastSuccessfulAssetSyncStartedAt is the start of the latest succeeded
+// sync. Nil when the organization has never finished one successfully.
+func (s *Service) LastSuccessfulAssetSyncStartedAt(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+) (*time.Time, error) {
+	var startedAt *time.Time
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		loaded, err := coredata.LoadLastSuccessfulAssetSyncStartedAt(ctx, conn, scope, organizationID)
+		if err != nil {
+			return fmt.Errorf("cannot load last successful asset sync: %w", err)
+		}
+
+		startedAt = loaded
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return startedAt, nil
 }

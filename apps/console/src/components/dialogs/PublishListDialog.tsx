@@ -60,7 +60,9 @@ export type PublishListDialogInput = {
 };
 
 type Props = {
-  children: ReactElement;
+  children?: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   organizationId: string;
   defaultApprovers: PublishListDialogApprovers;
   title: string;
@@ -72,12 +74,25 @@ type Props = {
   onPublished?: (documentId: string) => void;
 };
 
-export function PublishListDialog({ children, ...formProps }: Props) {
-  const [open, setOpen] = useState(false);
+export function PublishListDialog({
+  children,
+  open: openProp,
+  onOpenChange,
+  ...formProps
+}: Props) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+
+  function setOpen(next: boolean) {
+    if (openProp == null) {
+      setUncontrolledOpen(next);
+    }
+    onOpenChange?.(next);
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={children} />
+      {children != null && <DialogTrigger render={children} />}
       <DialogPopup>
         <PublishListForm
           {...formProps}
@@ -88,7 +103,7 @@ export function PublishListDialog({ children, ...formProps }: Props) {
   );
 }
 
-type FormProps = Omit<Props, "children"> & {
+type FormProps = Omit<Props, "children" | "open" | "onOpenChange"> & {
   onDone: () => void;
 };
 

@@ -57,7 +57,9 @@ const publishMutation = graphql`
 `;
 
 interface PublishAssetListDialogProps {
-  children: ReactElement;
+  children?: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   organizationKey: PublishAssetListDialog_organization$key;
   assetIds?: readonly string[];
   // Names the set this dialog will file. The button uses the same words.
@@ -67,6 +69,8 @@ interface PublishAssetListDialogProps {
 
 export function PublishAssetListDialog({
   children,
+  open,
+  onOpenChange,
   organizationKey,
   assetIds,
   title,
@@ -92,6 +96,8 @@ export function PublishAssetListDialog({
 
   return (
     <PublishListDialog
+      open={open}
+      onOpenChange={onOpenChange}
       organizationId={organizationId}
       defaultApprovers={organization.assetListDocument?.defaultApprovers ?? []}
       isPublishing={isPublishing}

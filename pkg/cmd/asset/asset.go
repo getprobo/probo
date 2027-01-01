@@ -22,6 +22,7 @@ package asset
 
 import (
 	"github.com/spf13/cobra"
+	"go.probo.inc/probo/pkg/cmd/asset/acknowledge"
 	"go.probo.inc/probo/pkg/cmd/asset/change"
 	"go.probo.inc/probo/pkg/cmd/asset/create"
 	"go.probo.inc/probo/pkg/cmd/asset/delete"
@@ -49,6 +50,8 @@ func NewCmdAsset(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(region.NewCmdDeactivateRegion(f))
 	cmd.AddCommand(region.NewCmdRestoreRegion(f))
 	cmd.AddCommand(remove.NewCmdRemove(f))
+	cmd.AddCommand(acknowledge.NewCmdAcknowledge(f))
+	cmd.AddCommand(acknowledge.NewCmdAcknowledgeAll(f))
 	cmd.AddCommand(publish.NewCmdPublish(f))
 
 	return cmd

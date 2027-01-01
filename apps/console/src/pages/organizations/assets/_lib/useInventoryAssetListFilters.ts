@@ -55,7 +55,7 @@ export function InventoryAssetProvidersProvider(props: {
   );
 }
 
-const inventoryAssetListViews = ["active", "deactivated"] as const;
+const inventoryAssetListViews = ["active", "not-viewed", "deactivated"] as const;
 export type InventoryAssetListView = (typeof inventoryAssetListViews)[number];
 
 export type InventoryAssetListFilter = {
@@ -63,6 +63,7 @@ export type InventoryAssetListFilter = {
   providers: ConnectorProvider[] | null;
   kinds: string[] | null;
   ownerId: string | null;
+  unacknowledged: boolean | null;
 };
 
 export const inventoryAssetListSort = "lastSeen";
@@ -114,10 +115,22 @@ type ComparableInventoryAssetListFilter = {
   providers?: readonly string[] | null;
   kinds?: readonly string[] | null;
   ownerId?: string | null;
+  unacknowledged?: boolean | null;
 };
 
 export function isInventoryAssetListView(value: string): value is InventoryAssetListView {
   return (inventoryAssetListViews as readonly string[]).includes(value);
+}
+
+export function inventoryAssetListView(value: string | null): InventoryAssetListView {
+  if (value != null && isInventoryAssetListView(value)) {
+    return value;
+  }
+  return "active";
+}
+
+export function isActiveInventoryAssetListView(view: InventoryAssetListView): boolean {
+  return view !== "deactivated";
 }
 
 export function inventoryAssetListQuery(query: string): string | null {
@@ -135,6 +148,9 @@ export function sameInventoryAssetListFilter(
     return false;
   }
   if ((left?.ownerId?.trim() || null) !== (right?.ownerId?.trim() || null)) {
+    return false;
+  }
+  if ((left?.unacknowledged === true) !== (right?.unacknowledged === true)) {
     return false;
   }
   return sameStringList(left?.providers, right?.providers)
@@ -181,9 +197,7 @@ export function useInventoryAssetListFilters() {
     resetPagination,
   } = useAssetListCursors(ASSET_PAGE_SIZE);
   const query = searchParams.get("q") ?? "";
-  const view: InventoryAssetListView = searchParams.get("view") === "deactivated"
-    ? "deactivated"
-    : "active";
+  const view = inventoryAssetListView(searchParams.get("view"));
   const providerKey = searchParams.getAll("provider").join("\0");
   const kindKey = searchParams.getAll("kind").join("\0");
   const ownerId = searchParams.get("owner")?.trim() || null;
@@ -205,8 +219,9 @@ export function useInventoryAssetListFilters() {
       providers: providers.length === 0 ? null : providers,
       kinds: kinds.length === 0 ? null : kinds,
       ownerId,
+      unacknowledged: view === "not-viewed" ? true : null,
     };
-  }, [assetQuery, kindKey, knownProviders, ownerId, providerKey]);
+  }, [assetQuery, kindKey, knownProviders, ownerId, providerKey, view]);
   const providers = filter.providers ?? noProviders;
   const kinds = filter.kinds ?? noKinds;
 
@@ -233,10 +248,10 @@ export function useInventoryAssetListFilters() {
   const setView = useCallback((value: InventoryAssetListView) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
-      if (value === "deactivated") {
-        next.set("view", "deactivated");
-      } else {
+      if (value === "active") {
         next.delete("view");
+      } else {
+        next.set("view", value);
       }
       clearAssetListPagination(next);
       return next;
@@ -274,7 +289,10 @@ export function useInventoryAssetListFilters() {
     ownerId,
     filter,
     order,
-    hasFilter: assetQuery != null || providers.length > 0 || kinds.length > 0 || ownerId != null,
+    hasFilter: assetQuery != null
+      || providers.length > 0
+      || kinds.length > 0
+      || ownerId != null,
     setQuery,
     setView,
     setProviders,

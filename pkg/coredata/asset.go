@@ -41,25 +41,27 @@ var (
 
 type (
 	Asset struct {
-		ID                 gid.GID         `db:"id"`
-		Name               string          `db:"name"`
-		DisplayName        *string         `db:"display_name"`
-		Amount             int             `db:"amount"`
-		OwnerID            *gid.GID        `db:"owner_profile_id"`
-		OrganizationID     gid.GID         `db:"organization_id"`
-		AssetType          AssetType       `db:"asset_type"`
-		DataTypesStored    *string         `db:"data_types_stored"`
-		Kind               *string         `db:"kind"`
-		ExternalID         *string         `db:"external_id"`
-		Region             *string         `db:"region"`
-		Configuration      json.RawMessage `db:"configuration"`
-		SchemaVersion      *int            `db:"schema_version"`
-		LastSeenAt         *time.Time      `db:"last_seen_at"`
-		Status             AssetStatus     `db:"status"`
-		ConnectorID        *gid.GID        `db:"connector_id"`
-		ConnectorAccountID *gid.GID        `db:"connector_account_id"`
-		CreatedAt          time.Time       `db:"created_at"`
-		UpdatedAt          time.Time       `db:"updated_at"`
+		ID                      gid.GID         `db:"id"`
+		Name                    string          `db:"name"`
+		DisplayName             *string         `db:"display_name"`
+		Amount                  int             `db:"amount"`
+		OwnerID                 *gid.GID        `db:"owner_profile_id"`
+		OrganizationID          gid.GID         `db:"organization_id"`
+		AssetType               AssetType       `db:"asset_type"`
+		DataTypesStored         *string         `db:"data_types_stored"`
+		Kind                    *string         `db:"kind"`
+		ExternalID              *string         `db:"external_id"`
+		Region                  *string         `db:"region"`
+		Configuration           json.RawMessage `db:"configuration"`
+		SchemaVersion           *int            `db:"schema_version"`
+		LastSeenAt              *time.Time      `db:"last_seen_at"`
+		Status                  AssetStatus     `db:"status"`
+		ConnectorID             *gid.GID        `db:"connector_id"`
+		ConnectorAccountID      *gid.GID        `db:"connector_account_id"`
+		AcknowledgedAt          *time.Time      `db:"acknowledged_at"`
+		AcknowledgedByProfileID *gid.GID        `db:"acknowledged_by_profile_id"`
+		CreatedAt               time.Time       `db:"created_at"`
+		UpdatedAt               time.Time       `db:"updated_at"`
 	}
 
 	Assets []*Asset
@@ -181,6 +183,8 @@ SELECT
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -239,6 +243,8 @@ SELECT
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -339,6 +345,8 @@ SELECT
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -455,6 +463,8 @@ SELECT
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -583,6 +593,8 @@ INSERT INTO assets (
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 ) VALUES (
@@ -604,32 +616,36 @@ INSERT INTO assets (
 	@status,
 	@connector_id,
 	@connector_account_id,
+	@acknowledged_at,
+	@acknowledged_by_profile_id,
 	@created_at,
 	@updated_at
 )
 `
 
 	args := pgx.StrictNamedArgs{
-		"id":                   a.ID,
-		"tenant_id":            scope.GetTenantID(),
-		"organization_id":      a.OrganizationID,
-		"name":                 a.Name,
-		"display_name":         a.DisplayName,
-		"owner_profile_id":     a.OwnerID,
-		"amount":               a.Amount,
-		"asset_type":           a.AssetType,
-		"data_types_stored":    a.DataTypesStored,
-		"kind":                 a.Kind,
-		"external_id":          a.ExternalID,
-		"region":               a.Region,
-		"configuration":        a.Configuration,
-		"schema_version":       a.SchemaVersion,
-		"last_seen_at":         a.LastSeenAt,
-		"status":               a.Status,
-		"connector_id":         a.ConnectorID,
-		"connector_account_id": a.ConnectorAccountID,
-		"created_at":           a.CreatedAt,
-		"updated_at":           a.UpdatedAt,
+		"id":                         a.ID,
+		"tenant_id":                  scope.GetTenantID(),
+		"organization_id":            a.OrganizationID,
+		"name":                       a.Name,
+		"display_name":               a.DisplayName,
+		"owner_profile_id":           a.OwnerID,
+		"amount":                     a.Amount,
+		"asset_type":                 a.AssetType,
+		"data_types_stored":          a.DataTypesStored,
+		"kind":                       a.Kind,
+		"external_id":                a.ExternalID,
+		"region":                     a.Region,
+		"configuration":              a.Configuration,
+		"schema_version":             a.SchemaVersion,
+		"last_seen_at":               a.LastSeenAt,
+		"status":                     a.Status,
+		"connector_id":               a.ConnectorID,
+		"connector_account_id":       a.ConnectorAccountID,
+		"acknowledged_at":            a.AcknowledgedAt,
+		"acknowledged_by_profile_id": a.AcknowledgedByProfileID,
+		"created_at":                 a.CreatedAt,
+		"updated_at":                 a.UpdatedAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
@@ -721,6 +737,8 @@ SELECT
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -979,6 +997,8 @@ RETURNING
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 `
@@ -1042,6 +1062,8 @@ SELECT
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -1117,6 +1139,8 @@ RETURNING
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 `
@@ -1182,6 +1206,8 @@ RETURNING
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 `
@@ -1304,6 +1330,8 @@ SELECT
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -1368,6 +1396,8 @@ SELECT
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 FROM
@@ -1641,6 +1671,8 @@ RETURNING
 	status,
 	connector_id,
 	connector_account_id,
+	acknowledged_at,
+	acknowledged_by_profile_id,
 	created_at,
 	updated_at
 `

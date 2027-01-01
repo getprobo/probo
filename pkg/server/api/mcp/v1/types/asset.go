@@ -27,17 +27,19 @@ import (
 
 func NewAsset(a *coredata.Asset) *Asset {
 	return &Asset{
-		ID:              a.ID,
-		Name:            a.Name,
-		DisplayName:     a.DisplayName,
-		Amount:          a.Amount,
-		OwnerID:         a.OwnerID,
-		OrganizationID:  a.OrganizationID,
-		AssetType:       a.AssetType,
-		DataTypesStored: a.DataTypesStored,
-		Status:          a.Status,
-		CreatedAt:       a.CreatedAt,
-		UpdatedAt:       a.UpdatedAt,
+		ID:                      a.ID,
+		Name:                    a.Name,
+		DisplayName:             a.DisplayName,
+		Amount:                  a.Amount,
+		OwnerID:                 a.OwnerID,
+		OrganizationID:          a.OrganizationID,
+		AssetType:               a.AssetType,
+		DataTypesStored:         a.DataTypesStored,
+		Status:                  a.Status,
+		CreatedAt:               a.CreatedAt,
+		UpdatedAt:               a.UpdatedAt,
+		AcknowledgedAt:          a.AcknowledgedAt,
+		AcknowledgedByProfileID: a.AcknowledgedByProfileID,
 	}
 }
 
