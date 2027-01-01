@@ -183,10 +183,11 @@ func New() *Implm {
 				DeviceEnrollmentTokenValidity: 604800,
 			},
 			CompliancePortal: CompliancePortalConfig{
-				HTTPAddr:   ":80",
-				HTTPSAddr:  ":443",
-				BaseDomain: "probopage.localhost",
-				TLSMode:    CompliancePortalTLSModeDirect,
+				HTTPAddr:        ":80",
+				HTTPSAddr:       ":443",
+				BaseDomain:      "probopage.localhost",
+				TLSMode:         CompliancePortalTLSModeDirect,
+				TrustCenterJSON: false,
 			},
 			AWS: AWSConfig{
 				Region: "us-east-1",
@@ -1167,6 +1168,7 @@ func (impl *Implm) Run(
 			Cookie:                  authCookie,
 			TokenSecret:             impl.cfg.Auth.Cookie.Secret,
 			ExternallyTerminatedTLS: impl.cfg.CompliancePortal.TLSMode.IsExternal(),
+			TrustCenterJSON:         impl.cfg.CompliancePortal.TrustCenterJSON,
 			GraphQLLimits: gqlx.Limits{
 				ParserTokenLimit:  impl.cfg.Api.GraphQL.ParserTokenLimit,
 				ComplexityLimit:   impl.cfg.Api.GraphQL.ComplexityLimit,

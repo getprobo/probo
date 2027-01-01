@@ -55,6 +55,8 @@ type MuxConfig struct {
 	TokenSecret             string
 	GraphQLLimits           gqlx.Limits
 	ExternallyTerminatedTLS bool
+	// TrustCenterJSON enables /.well-known/trust-center.json on portal hosts.
+	TrustCenterJSON bool
 }
 
 func NewMux(cfg MuxConfig) (http.Handler, error) {
@@ -106,6 +108,12 @@ func NewMux(cfg MuxConfig) (http.Handler, error) {
 	r.Get("/llms.txt", markdownHandler.HandleLLMsTxt)
 	r.Get("/robots.txt", markdownHandler.HandleRobotsTxt)
 	r.Get("/sitemap.xml", markdownHandler.HandleSitemap)
+
+	r.Method(
+		http.MethodGet,
+		complianceportal.TrustCenterJSONPath,
+		complianceportal.NewTrustCenterJSONHandler(cfg.TrustCenterJSON),
+	)
 
 	allowedHost := saferedirect.Any(
 		saferedirect.Origins(cfg.AllowedOrigins...),
