@@ -317,7 +317,7 @@ jobs:
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
-      - uses: golangci/golangci-lint-action@v9.3.0
+      - uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.14.0
           install-only: true
