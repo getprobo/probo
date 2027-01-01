@@ -208,6 +208,8 @@ probo:
     # {slug}.<baseDomain> or a domain already stored in Probo.
     # Creating custom domains is unsupported and leaves them pending.
     tlsMode: "direct"
+    # Serve the draft trust-center.json document at /.well-known/trust-center.json.
+    trustCenterJSON: false
 
   # OpenTelemetry tracing. Set enabled to false to keep the exporter
   # from starting. Inbound W3C trace ids still reach the logs.

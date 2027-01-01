@@ -88,6 +88,10 @@ spec:
               value: {{ .Values.probo.cookieBanner.tcfCmpId | default 4095 | quote }}
             - name: PROBOD_TRUST_CENTER_TLS_MODE
               value: {{ .Values.probo.trustCenter.tlsMode | quote }}
+            {{- if .Values.probo.trustCenter.trustCenterJSON }}
+            - name: PROBOD_TRUST_CENTER_JSON
+              value: "true"
+            {{- end }}
             # API Configuration
             - name: PROBOD_API_ADDR
               value: ":{{ .Values.service.port }}"

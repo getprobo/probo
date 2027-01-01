@@ -428,6 +428,7 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_TRUST_CENTER_HTTPS_ADDR":  trustHTTPSAddr,
 		"PROBOD_TRUST_CENTER_BASE_DOMAIN": "probopage.localhost",
 		"PROBOD_TRUST_CENTER_TLS_MODE":    "direct",
+		"PROBOD_TRUST_CENTER_JSON":        "false",
 
 		// Keep certificate provisioning snappy so trust-center e2e flows do not
 		// wait on the default 30s poll (step-ca validates HTTP-01 via port 80).

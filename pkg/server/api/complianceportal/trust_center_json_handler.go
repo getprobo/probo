@@ -135,8 +135,8 @@ func buildTrustCenterJSON(portal *coredata.CompliancePortal, baseURL string) (tr
 
 	if portal.Email != nil {
 		if email := strings.TrimSpace(*portal.Email); email != "" {
-			if addr, err := mail.ParseAddress(email); err == nil && addr.Address == email {
-				doc.SecurityContact = &trustCenterJSONSecurityContact{Email: email}
+			if addr, err := mail.ParseAddress(email); err == nil {
+				doc.SecurityContact = &trustCenterJSONSecurityContact{Email: addr.Address}
 			}
 		}
 	}
@@ -148,8 +148,12 @@ func httpsURL(raw string) string {
 	raw = strings.TrimSpace(raw)
 
 	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.Host == "" {
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" {
 		return ""
+	}
+
+	if !strings.HasPrefix(raw, "https://") {
+		return u.String()
 	}
 
 	return raw

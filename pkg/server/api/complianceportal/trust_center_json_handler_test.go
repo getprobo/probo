@@ -76,7 +76,7 @@ func TestTrustCenterJSONHandler_ServesPortalData(t *testing.T) {
 		Active:     true,
 		WebsiteURL: strPtr("https://example.com"),
 		Email:      strPtr("security@example.com"),
-		UpdatedAt:  time.Date(2026, time.December, 30, 23, 30, 0, 0, time.FixedZone("IST", 19800)),
+		UpdatedAt:  time.Date(2026, time.December, 30, 0, 30, 0, 0, time.FixedZone("IST", 19800)),
 	}
 
 	rec := httptest.NewRecorder()
@@ -84,13 +84,14 @@ func TestTrustCenterJSONHandler_ServesPortalData(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	assert.Equal(t, "public, max-age=3600", rec.Header().Get("Cache-Control"))
 	assert.Equal(t, "*", rec.Header().Get("Access-Control-Allow-Origin"))
 
 	var doc map[string]any
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &doc))
 	assert.Equal(t, "0.1", doc["trust_center_version"])
 	assert.Equal(t, map[string]any{"name": "Example Corp", "url": "https://example.com"}, doc["organization"])
-	assert.Equal(t, "2026-12-30", doc["last_updated"])
+	assert.Equal(t, "2026-12-29", doc["last_updated"])
 	assert.Equal(t, "https://trust.example.com/", doc["trust_center"])
 	assert.Equal(t, "https://trust.example.com/.well-known/trust-center.json", doc["canonical"])
 	assert.Equal(t, map[string]any{"email": "security@example.com"}, doc["security_contact"])
@@ -129,4 +130,69 @@ func TestBuildTrustCenterJSON(t *testing.T) {
 			assert.False(t, ok)
 		},
 	)
+}
+
+func TestBuildTrustCenterJSON_ContactEmail(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		email string
+		want  *trustCenterJSONSecurityContact
+	}{
+		{name: "bare address", email: "security@example.com", want: &trustCenterJSONSecurityContact{Email: "security@example.com"}},
+		{name: "display name", email: "Security Team <security@example.com>", want: &trustCenterJSONSecurityContact{Email: "security@example.com"}},
+		{name: "angle brackets", email: "<security@example.com>", want: &trustCenterJSONSecurityContact{Email: "security@example.com"}},
+		{name: "surrounding whitespace", email: "  security@example.com  ", want: &trustCenterJSONSecurityContact{Email: "security@example.com"}},
+		{name: "invalid address", email: "not an email"},
+		{name: "multiple addresses", email: "a@example.com, b@example.com"},
+		{name: "empty address", email: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				doc, ok := buildTrustCenterJSON(
+					&coredata.CompliancePortal{EntityName: "Example Corp", Email: strPtr(tt.email)},
+					"",
+				)
+				require.True(t, ok)
+				assert.Equal(t, tt.want, doc.SecurityContact)
+			},
+		)
+	}
+}
+
+func TestHTTPSURL(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{name: "https", raw: "https://example.com/security", want: "https://example.com/security"},
+		{name: "uppercase scheme", raw: "HTTPS://Example.com/Security", want: "https://Example.com/Security"},
+		{name: "mixed case scheme", raw: "HtTpS://example.com", want: "https://example.com"},
+		{name: "ipv6", raw: "https://[::1]:443/", want: "https://[::1]:443/"},
+		{name: "port without hostname", raw: "https://:443"},
+		{name: "port and path without hostname", raw: "https://:443/security"},
+		{name: "user and port without hostname", raw: "https://user@:443"},
+		{name: "missing host", raw: "https:///security"},
+		{name: "http", raw: "http://example.com"},
+		{name: "invalid", raw: "https://%zz"},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+				assert.Equal(t, tt.want, httpsURL(tt.raw))
+			},
+		)
+	}
 }
