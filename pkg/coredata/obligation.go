@@ -609,7 +609,7 @@ INSERT INTO obligations (
 		"updated_at":                o.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "obligations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert obligation: %w", err)
 	}
@@ -658,7 +658,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "obligations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update obligation: %w", err)
 	}
@@ -683,7 +683,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": o.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "obligations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete obligation: %w", err)
 	}

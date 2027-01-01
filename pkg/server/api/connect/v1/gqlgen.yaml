@@ -47,6 +47,9 @@ models:
   EmailAddr:
     model:
       - "go.probo.inc/probo/pkg/server/gqlx/types/mail.AddrScalar"
+  JSON:
+    model:
+      - "go.probo.inc/probo/pkg/server/gqlx/types/json.JSONScalar"
   OAuth2Scope:
     model:
       - go.probo.inc/probo/pkg/server/gqlx/types/oauth2scope.OAuth2ScopeScalar

@@ -150,7 +150,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	tag, err := conn.Exec(ctx, q, args)
+	tag, err := execRecorded(ctx, conn, scope, "mailing_lists", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update mailing list: %w", err)
 	}
@@ -195,7 +195,7 @@ VALUES (
 		"updated_at":      ml.UpdatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "mailing_lists", q, args); err != nil {
 		return fmt.Errorf("cannot insert mailing list: %w", err)
 	}
 
@@ -220,7 +220,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "mailing_lists", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete mailing list: %w", err)
 	}

@@ -80,7 +80,7 @@ ON CONFLICT (internal_control_id, third_party_id) DO NOTHING;
 		"created_at":          mtp.CreatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "internal_controls_third_parties", q, args); err != nil {
 		return fmt.Errorf("cannot upsert internal control third party: %w", err)
 	}
 
@@ -112,7 +112,7 @@ WHERE
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "internal_controls_third_parties", q, args)
 
 	return err
 }

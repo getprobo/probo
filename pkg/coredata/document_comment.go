@@ -312,7 +312,7 @@ VALUES (
 		"updated_at":        c.UpdatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_comments", q, args); err != nil {
 		return fmt.Errorf("cannot insert document comment: %w", err)
 	}
 
@@ -344,7 +344,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "document_comments", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update document comment: %w", err)
 	}
@@ -374,7 +374,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"comment_id": c.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_comments", q, args); err != nil {
 		return fmt.Errorf("cannot delete document comment: %w", err)
 	}
 

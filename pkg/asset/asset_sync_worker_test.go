@@ -128,7 +128,7 @@ func TestAssetSync_ImportsAWSTags(t *testing.T) {
 		TagID:          kept.ID,
 		CreatedAt:      now,
 	}
-	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+	require.NoError(t, seeded.pg.WithTx(t.Context(), func(ctx context.Context, conn pg.Tx) error {
 		if err := kept.Insert(ctx, conn, seeded.scope); err != nil {
 			return err
 		}
@@ -1871,7 +1871,7 @@ func insertOwner(t *testing.T, seeded seededAWS) gid.GID {
 			UpdatedAt:      now,
 		}
 
-		return profile.Insert(ctx, tx)
+		return profile.Insert(ctx, tx, coredata.NewNoScope())
 	}))
 
 	return profileID

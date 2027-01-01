@@ -361,7 +361,7 @@ INSERT INTO data (
 		"updated_at":          d.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "data", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert data: %w", err)
 	}
@@ -405,7 +405,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "data", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update data: %w", err)
 	}
@@ -437,7 +437,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": d.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "data", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete data: %w", err)
 	}

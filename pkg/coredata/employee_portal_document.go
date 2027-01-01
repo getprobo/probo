@@ -431,7 +431,7 @@ RETURNING
 		"updated_at":         d.UpdatedAt,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "employee_portal_documents", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot upsert employee portal document: %w", err)
 	}
@@ -464,7 +464,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"document_ids": documentIDs}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "employee_portal_documents", q, args); err != nil {
 		return fmt.Errorf("cannot delete employee portal documents by document ids: %w", err)
 	}
 
@@ -489,7 +489,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": linkID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "employee_portal_documents", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete employee portal document: %w", err)
 	}

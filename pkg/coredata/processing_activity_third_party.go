@@ -43,7 +43,7 @@ type (
 
 func (pav ProcessingActivityThirdParties) Merge(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	processingActivityID gid.GID,
 	organizationID gid.GID,
@@ -79,7 +79,7 @@ WHEN NOT MATCHED
 		"third_party_ids":        thirdPartyIDs,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "processing_activity_third_parties", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot merge processing activity thirdParties: %w", err)
 	}
@@ -117,7 +117,7 @@ FROM third_party_ids
 		"third_party_ids":        thirdPartyIDs,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "processing_activity_third_parties", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert processing activity thirdParties: %w", err)
 	}

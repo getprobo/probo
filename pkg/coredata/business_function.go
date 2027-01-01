@@ -401,7 +401,7 @@ RETURNING reference_id
 		"updated_at":       bf.UpdatedAt,
 	}
 
-	err := conn.QueryRow(ctx, q, args).Scan(&bf.ReferenceID)
+	err := queryRowRecorded(ctx, conn, scope, "business_functions", q, args).Scan(&bf.ReferenceID)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "business_functions_organization_id_reference_id_key" {
@@ -455,7 +455,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "business_functions", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "business_functions_organization_id_reference_id_key" {
@@ -490,7 +490,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": bf.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "business_functions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete business function: %w", err)
 	}

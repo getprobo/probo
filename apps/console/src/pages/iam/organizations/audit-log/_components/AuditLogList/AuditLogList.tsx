@@ -28,9 +28,10 @@ import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
-import { useRefetchableFragment } from "react-relay";
+import { useQueryLoader, useRefetchableFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
+import type { AuditLogEntryChangesQuery } from "#/__generated__/iam/AuditLogEntryChangesQuery.graphql";
 import type { AuditLogEntryDialog_entry$key } from "#/__generated__/iam/AuditLogEntryDialog_entry.graphql";
 import type { AuditLogList_organization$key } from "#/__generated__/iam/AuditLogList_organization.graphql";
 import type { AuditLogListRefetchQuery } from "#/__generated__/iam/AuditLogListRefetchQuery.graphql";
@@ -40,6 +41,7 @@ import { useCursorPagination } from "#/lib/relay/useCursorPagination";
 import { auditLogFilterKey, useAuditLogListFilters } from "../../_lib/useAuditLogListFilters";
 import { auditLogList, auditLogPage } from "../variants";
 
+import { auditLogEntryChangesQuery } from "./AuditLogEntryChanges";
 import { AuditLogEntryDialog } from "./AuditLogEntryDialog";
 import { AuditLogListEmpty } from "./AuditLogListEmpty";
 import { AuditLogListFilters } from "./AuditLogListFilters";
@@ -98,6 +100,8 @@ export function AuditLogList({ organizationKey, loadedFilterKey }: AuditLogListP
   const skipFirstRefetch = useRef(true);
   const [selected, setSelected] = useState<AuditLogEntryDialog_entry$key | null>(null);
   const [entryOpen, setEntryOpen] = useState(false);
+  const [changesQueryRef, loadChanges]
+    = useQueryLoader<AuditLogEntryChangesQuery>(auditLogEntryChangesQuery);
   const [organization, refetch] = useRefetchableFragment<
     AuditLogListRefetchQuery,
     AuditLogList_organization$key
@@ -203,6 +207,7 @@ export function AuditLogList({ organizationKey, loadedFilterKey }: AuditLogListP
                           key={node.id}
                           entryKey={node}
                           onOpen={() => {
+                            loadChanges({ entryId: node.id });
                             setSelected(node);
                             setEntryOpen(true);
                           }}
@@ -229,6 +234,7 @@ export function AuditLogList({ organizationKey, loadedFilterKey }: AuditLogListP
       {selected != null && (
         <AuditLogEntryDialog
           entryKey={selected}
+          changesQueryRef={changesQueryRef}
           open={entryOpen}
           onOpenChange={setEntryOpen}
         />

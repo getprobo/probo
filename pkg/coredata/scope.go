@@ -33,6 +33,18 @@ type (
 		SQLFragment() string
 		GetTenantID() gid.TenantID
 		PrincipalID() gid.GID
+		// IsAudited reports whether the scope comes from an authorization
+		// that wrote an audit log entry.
+		IsAudited() bool
+		// AuditLogEntryID returns the entry a write belongs to: the one that
+		// authorized the first of these resources to have one, or the
+		// default one when the write reaches other resources only, such as a
+		// new child.
+		AuditLogEntryID(resourceIDs ...gid.GID) gid.GID
+		// ForResource returns the scope to use for the part of a bulk write
+		// that belongs to the resource, so that its children are recorded
+		// under the entry that authorized it.
+		ForResource(resourceID gid.GID) Scoper
 	}
 
 	NoScope struct{}
@@ -40,6 +52,9 @@ type (
 	Scope struct {
 		tenantID    gid.TenantID
 		principalID gid.GID
+
+		auditLogEntryID  gid.GID
+		auditLogEntryIDs map[gid.GID]gid.GID
 	}
 )
 
@@ -66,6 +81,18 @@ func (*NoScope) GetTenantID() gid.TenantID {
 
 func (*NoScope) PrincipalID() gid.GID {
 	return gid.Nil
+}
+
+func (*NoScope) IsAudited() bool {
+	return false
+}
+
+func (*NoScope) AuditLogEntryID(...gid.GID) gid.GID {
+	return gid.Nil
+}
+
+func (s *NoScope) ForResource(gid.GID) Scoper {
+	return s
 }
 
 func NewScope(tenantID gid.TenantID, principalID gid.GID) *Scope {
@@ -95,4 +122,85 @@ func (s *Scope) GetTenantID() gid.TenantID {
 
 func (s *Scope) PrincipalID() gid.GID {
 	return s.principalID
+}
+
+// WithAuditLogEntries returns a copy of the scope whose writes are recorded
+// under the entries that allowed them.
+func (s *Scope) WithAuditLogEntries(entries AuditLogEntries) *Scope {
+	audited := &Scope{
+		tenantID:         s.tenantID,
+		principalID:      s.principalID,
+		auditLogEntryIDs: make(map[gid.GID]gid.GID, len(entries)),
+	}
+
+	for _, entry := range entries {
+		if entry == nil || entry.Outcome != AuditLogOutcomeAllowed {
+			continue
+		}
+
+		if audited.auditLogEntryID == gid.Nil {
+			audited.auditLogEntryID = entry.ID
+		}
+
+		if _, ok := audited.auditLogEntryIDs[entry.ResourceID]; !ok {
+			audited.auditLogEntryIDs[entry.ResourceID] = entry.ID
+		}
+	}
+
+	return audited
+}
+
+func (s *Scope) IsAudited() bool {
+	return s.auditLogEntryID != gid.Nil
+}
+
+func (s *Scope) AuditLogEntryID(resourceIDs ...gid.GID) gid.GID {
+	for _, resourceID := range resourceIDs {
+		if id, ok := s.auditLogEntryIDs[resourceID]; ok {
+			return id
+		}
+	}
+
+	return s.auditLogEntryID
+}
+
+func (s *Scope) ForResource(resourceID gid.GID) Scoper {
+	narrowed := *s
+	narrowed.auditLogEntryID = s.AuditLogEntryID(resourceID)
+
+	return &narrowed
+}
+
+// MergeScopes combines the scopes of resources that were authorized one by
+// one, so that a single bulk write is recorded under each resource's own
+// entry. The tenant, the principal, and the default entry come from the first
+// scope. A nil scope is skipped.
+func MergeScopes(scopes ...*Scope) *Scope {
+	var merged *Scope
+
+	for _, scope := range scopes {
+		if scope == nil {
+			continue
+		}
+
+		if merged == nil {
+			merged = &Scope{
+				tenantID:         scope.tenantID,
+				principalID:      scope.principalID,
+				auditLogEntryIDs: make(map[gid.GID]gid.GID, len(scopes)),
+			}
+		}
+
+		if merged.auditLogEntryID == gid.Nil {
+			merged.auditLogEntryID = scope.auditLogEntryID
+		}
+
+		for resourceID, entryID := range scope.auditLogEntryIDs {
+			if _, ok := merged.auditLogEntryIDs[resourceID]; !ok {
+				merged.auditLogEntryIDs[resourceID] = entryID
+			}
+		}
+	}
+
+	return merged
 }

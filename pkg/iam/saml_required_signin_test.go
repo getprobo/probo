@@ -187,7 +187,7 @@ func seedSAMLSignInFixture(
 			CreatedAt:      now,
 			UpdatedAt:      now,
 		}
-		if err := profile.Insert(ctx, tx); err != nil {
+		if err := profile.Insert(ctx, tx, coredata.NewScope(tenantID, gid.Nil)); err != nil {
 			return fmt.Errorf("cannot insert profile: %w", err)
 		}
 

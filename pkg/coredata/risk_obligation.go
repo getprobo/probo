@@ -69,7 +69,7 @@ INSERT INTO risks_obligations (
 		"created_at":      ro.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risks_obligations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert risk obligation: %w", err)
 	}
@@ -98,7 +98,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risks_obligations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete risk obligation: %w", err)
 	}

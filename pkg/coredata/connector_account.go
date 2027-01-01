@@ -493,7 +493,7 @@ RETURNING
 		"updated_at":                a.UpdatedAt,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "connector_accounts", q, args)
 	if err != nil {
 		return false, fmt.Errorf("cannot upsert connector_account: %w", err)
 	}
@@ -652,7 +652,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "connector_accounts", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_connector_accounts_connector_external" {
@@ -686,7 +686,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": a.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "connector_accounts", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23503" {
@@ -731,7 +731,7 @@ RETURNING name_sync_attempts, name_sync_next_attempt_at
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	err := conn.QueryRow(ctx, q, args).Scan(&a.NameSyncAttempts, &a.NameSyncNextAttemptAt)
+	err := queryRowRecorded(ctx, conn, scope, "connector_accounts", q, args).Scan(&a.NameSyncAttempts, &a.NameSyncNextAttemptAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
@@ -784,7 +784,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "connector_accounts", q, args)
 	if err != nil {
 		return false, fmt.Errorf("cannot mark connector account name synced: %w", err)
 	}
@@ -833,7 +833,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "connector_accounts", q, args); err != nil {
 		return fmt.Errorf("cannot clear connector account name sync: %w", err)
 	}
 
@@ -870,7 +870,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "connector_accounts", q, args); err != nil {
 		return fmt.Errorf("cannot clear connector account name sync: %w", err)
 	}
 

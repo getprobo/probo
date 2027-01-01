@@ -244,7 +244,7 @@ VALUES (
 		"updated_at":                 cns.UpdatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "mailing_list_subscribers", q, args); err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "mailing_list_subscribers_mailing_list_id_email_key" {
 			return ErrResourceAlreadyExists
 		}
@@ -279,7 +279,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	tag, err := conn.Exec(ctx, q, args)
+	tag, err := execRecorded(ctx, conn, scope, "mailing_list_subscribers", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update mailing list subscriber: %w", err)
 	}
@@ -309,7 +309,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"mailing_list_subscriber_id": cns.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "mailing_list_subscribers", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete mailing list subscriber: %w", err)
 	}

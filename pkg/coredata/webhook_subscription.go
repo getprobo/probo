@@ -325,7 +325,7 @@ VALUES (
 		"updated_at":               w.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "webhook_subscriptions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert webhook subscription: %w", err)
 	}
@@ -358,7 +358,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "webhook_subscriptions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update webhook subscription: %w", err)
 	}
@@ -433,7 +433,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "webhook_subscriptions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete webhook subscription: %w", err)
 	}

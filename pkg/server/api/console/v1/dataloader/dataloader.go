@@ -1541,7 +1541,7 @@ func (f *batchFetcher) fetchAuthorizes(
 		multiParams.Session = &session.ID
 	}
 
-	scope, decisions, err := f.iam.Authorizer.AuthorizeMulti(ctx, multiParams)
+	scopes, decisions, err := f.iam.Authorizer.AuthorizeMulti(ctx, multiParams)
 	if err != nil {
 		return f.fetchAuthorizesIndividually(ctx, keys, identity.ID, session)
 	}
@@ -1555,7 +1555,7 @@ func (f *batchFetcher) fetchAuthorizes(
 			continue
 		}
 
-		result[key] = AuthorizeResult{Scope: scope}
+		result[key] = AuthorizeResult{Scope: scopes[i]}
 	}
 
 	if len(perKeyErrs) > 0 {

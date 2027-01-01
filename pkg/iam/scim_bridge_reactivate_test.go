@@ -57,7 +57,7 @@ func TestReactivateSCIMBridge(t *testing.T) {
 			scope, organizationID := seedResetBridgeOrg(t, ctx, client)
 			bridge := insertResetBridge(t, ctx, client, scope, organizationID, state)
 
-			reactivated, err := svc.ReactivateSCIMBridge(ctx, bridge.ID)
+			reactivated, err := svc.ReactivateSCIMBridge(ctx, coredata.NewScopeFromObjectID(bridge.ID), bridge.ID)
 			require.NoError(t, err)
 
 			assert.Equal(t, coredata.SCIMBridgeStateActive, reactivated.State)
@@ -91,7 +91,7 @@ func TestReactivateSCIMBridge(t *testing.T) {
 		scope, _ := seedResetBridgeOrg(t, ctx, client)
 		missingID := gid.New(scope.GetTenantID(), coredata.SCIMBridgeEntityType)
 
-		_, err := svc.ReactivateSCIMBridge(ctx, missingID)
+		_, err := svc.ReactivateSCIMBridge(ctx, coredata.NewScopeFromObjectID(missingID), missingID)
 
 		var notFound *ErrSCIMBridgeNotFound
 		require.ErrorAs(t, err, &notFound)

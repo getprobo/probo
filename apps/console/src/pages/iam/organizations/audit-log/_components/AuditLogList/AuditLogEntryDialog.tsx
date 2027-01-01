@@ -28,13 +28,16 @@ import { DialogFooter } from "@probo/ui/src/v2/Dialog/DialogFooter";
 import { DialogHeader } from "@probo/ui/src/v2/Dialog/DialogHeader";
 import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
 import { DialogTitle } from "@probo/ui/src/v2/Dialog/DialogTitle";
+import { ErrorBoundary } from "@probo/ui/src/v2/ErrorBoundary/ErrorBoundary";
+import { Spinner } from "@probo/ui/src/v2/Spinner/Spinner";
 import { Code } from "@probo/ui/src/v2/typography/Code";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { useTranslation } from "react-i18next";
-import { useFragment } from "react-relay";
+import { type PreloadedQuery, useFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
+import type { AuditLogEntryChangesQuery } from "#/__generated__/iam/AuditLogEntryChangesQuery.graphql";
 import type { AuditLogEntryDialog_entry$key } from "#/__generated__/iam/AuditLogEntryDialog_entry.graphql";
 
 import {
@@ -43,6 +46,8 @@ import {
   auditLogOutcomeColor,
 } from "../../_lib/auditLogEntry";
 import { auditLogEntryDialog } from "../variants";
+
+import { AuditLogEntryChanges } from "./AuditLogEntryChanges";
 
 const auditLogEntryDialogFragment = graphql`
   fragment AuditLogEntryDialog_entry on AuditLogEntry {
@@ -67,12 +72,14 @@ const AUDIT_LOG_NS = "iam/organizations/audit-log";
 
 interface AuditLogEntryDialogProps {
   entryKey: AuditLogEntryDialog_entry$key;
+  changesQueryRef: PreloadedQuery<AuditLogEntryChangesQuery> | null | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function AuditLogEntryDialog({
   entryKey,
+  changesQueryRef,
   open,
   onOpenChange,
 }: AuditLogEntryDialogProps) {
@@ -94,7 +101,7 @@ export function AuditLogEntryDialog({
     createdAt,
     recordedAt,
   } = entry;
-  const { details, actor, target } = auditLogEntryDialog();
+  const { details, actor, target, loading } = auditLogEntryDialog();
   const label = auditLogActorLabel({ actorEmail, actorName, actorId });
 
   return (
@@ -157,6 +164,23 @@ export function AuditLogEntryDialog({
                 : <Code size={2} variant="ghost">{requestId}</Code>}
             </Detail>
           </dl>
+          {changesQueryRef != null && (
+            <ErrorBoundary
+              fallback={(
+                <Text size={2} color="faint">{t("auditLogPage.entry.changesError")}</Text>
+              )}
+            >
+              <Suspense
+                fallback={(
+                  <div className={loading()}>
+                    <Spinner />
+                  </div>
+                )}
+              >
+                <AuditLogEntryChanges queryRef={changesQueryRef} />
+              </Suspense>
+            </ErrorBoundary>
+          )}
         </DialogBody>
         <DialogFooter>
           <DialogClose

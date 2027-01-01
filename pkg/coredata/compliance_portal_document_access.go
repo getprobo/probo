@@ -363,7 +363,7 @@ INSERT INTO cp_document_accesses (
 		"updated_at":                    tcda.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" {
@@ -405,7 +405,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update compliance portal document access: %w", err)
 	}
@@ -432,7 +432,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete compliance portal document access: %w", err)
 	}
@@ -635,7 +635,7 @@ WHERE
 // compliancePortalDocumentIDs are catalog link IDs (cp_documents.id).
 func RerequestByCompliancePortalDocumentIDs(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	compliancePortalDocumentIDs []gid.GID,
@@ -675,7 +675,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot rerequest compliance portal document accesses: %w", err)
 	}
@@ -685,7 +685,7 @@ WHERE
 
 func GrantByCompliancePortalDocumentIDs(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	compliancePortalDocumentIDs []gid.GID,
@@ -709,7 +709,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot grant compliance portal document accesses: %w", err)
 	}
@@ -719,7 +719,7 @@ WHERE
 
 func RejectOrRevokeByCompliancePortalDocumentIDs(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	compliancePortalDocumentIDs []gid.GID,
@@ -748,7 +748,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot reject compliance portal document accesses: %w", err)
 	}
@@ -762,7 +762,7 @@ WHERE
 // RerequestByCompliancePortalDocumentIDs.
 func RerequestByCompliancePortalAuditIDs(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	compliancePortalAuditIDs []gid.GID,
@@ -802,7 +802,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot rerequest compliance portal report accesses: %w", err)
 	}
@@ -812,7 +812,7 @@ WHERE
 
 func GrantByCompliancePortalAuditIDs(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	compliancePortalAuditIDs []gid.GID,
@@ -836,7 +836,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot grant compliance portal audit accesses: %w", err)
 	}
@@ -846,7 +846,7 @@ WHERE
 
 func RejectOrRevokeByCompliancePortalAuditIDs(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	compliancePortalAuditIDs []gid.GID,
@@ -875,7 +875,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot reject compliance portal audit accesses: %w", err)
 	}
@@ -890,7 +890,7 @@ type UpsertCompliancePortalDocumentAccessesData struct {
 
 func (tcdas CompliancePortalDocumentAccesses) UpsertDocumentAccesses(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	organizationID gid.GID,
 	compliancePortalAccessID gid.GID,
@@ -948,7 +948,7 @@ ON CONFLICT (compliance_portal_access_id, compliance_portal_document_id) DO UPDA
 		"data":                        data,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args); err != nil {
 		return fmt.Errorf("cannot upsert document accesses: %w", err)
 	}
 
@@ -957,7 +957,7 @@ ON CONFLICT (compliance_portal_access_id, compliance_portal_document_id) DO UPDA
 
 func (tcdas CompliancePortalDocumentAccesses) BulkInsertDocumentAccesses(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	organizationID gid.GID,
@@ -1012,7 +1012,7 @@ ON CONFLICT DO NOTHING
 		"updated_at": createdAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args); err != nil {
 		return fmt.Errorf("cannot bulk insert compliance portal document accesses: %w", err)
 	}
 
@@ -1021,7 +1021,7 @@ ON CONFLICT DO NOTHING
 
 func (tcdas CompliancePortalDocumentAccesses) UpsertCompliancePortalAuditAccesses(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	organizationID gid.GID,
 	compliancePortalAccessID gid.GID,
@@ -1079,7 +1079,7 @@ ON CONFLICT (compliance_portal_access_id, compliance_portal_audit_id) DO UPDATE 
 		"data":                        data,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args); err != nil {
 		return fmt.Errorf("cannot upsert compliance portal audit accesses: %w", err)
 	}
 
@@ -1088,7 +1088,7 @@ ON CONFLICT (compliance_portal_access_id, compliance_portal_audit_id) DO UPDATE 
 
 func (tcdas CompliancePortalDocumentAccesses) BulkInsertCompliancePortalAuditAccesses(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	organizationID gid.GID,
@@ -1143,7 +1143,7 @@ ON CONFLICT DO NOTHING
 		"updated_at":                                    createdAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args); err != nil {
 		return fmt.Errorf("cannot bulk insert compliance portal audit accesses: %w", err)
 	}
 
@@ -1375,7 +1375,7 @@ WHERE
 // RerequestByCompliancePortalDocumentIDs.
 func RerequestByCompliancePortalFileIDs(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	compliancePortalFileIDs []gid.GID,
@@ -1415,7 +1415,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot rerequest compliance portal file accesses: %w", err)
 	}
@@ -1425,7 +1425,7 @@ WHERE
 
 func GrantByCompliancePortalFileIDs(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	compliancePortalFileIDs []gid.GID,
@@ -1449,7 +1449,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot grant compliance portal document accesses by compliance portal file IDs: %w", err)
 	}
@@ -1459,7 +1459,7 @@ WHERE
 
 func RejectOrRevokeByCompliancePortalFileIDs(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	compliancePortalFileIDs []gid.GID,
@@ -1488,7 +1488,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot reject compliance portal document accesses by compliance portal file IDs: %w", err)
 	}
@@ -1498,7 +1498,7 @@ WHERE
 
 func (tcdas CompliancePortalDocumentAccesses) UpsertCompliancePortalFileAccesses(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	organizationID gid.GID,
 	compliancePortalAccessID gid.GID,
@@ -1556,7 +1556,7 @@ ON CONFLICT (compliance_portal_access_id, compliance_portal_file_id) DO UPDATE S
 		"data":                        data,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args); err != nil {
 		return fmt.Errorf("cannot upsert compliance portal file accesses: %w", err)
 	}
 
@@ -1565,7 +1565,7 @@ ON CONFLICT (compliance_portal_access_id, compliance_portal_file_id) DO UPDATE S
 
 func (tcdas CompliancePortalDocumentAccesses) BulkInsertCompliancePortalFileAccesses(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	compliancePortalAccessID gid.GID,
 	organizationID gid.GID,
@@ -1616,7 +1616,7 @@ ON CONFLICT DO NOTHING
 		"updated_at":                                    createdAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "cp_document_accesses", q, args); err != nil {
 		return fmt.Errorf("cannot bulk insert compliance portal file accesses: %w", err)
 	}
 

@@ -132,18 +132,18 @@ func sourcePromotionRelevant(info detectedTrackerInfo) bool {
 func (s *Service) ensureCMPDomain(
 	ctx context.Context,
 	tx pg.Tx,
+	scope coredata.Scoper,
 	organizationID gid.GID,
-	tenantID gid.TenantID,
 	origin string,
 	now time.Time,
 ) (*coredata.CMPDomain, error) {
 	domain := coredata.CMPDomain{
-		ID: gid.New(tenantID, coredata.CMPDomainEntityType),
+		ID: gid.New(scope.GetTenantID(), coredata.CMPDomainEntityType),
 	}
 	if err := domain.UpsertByOrganizationAndDomain(
 		ctx,
 		tx,
-		tenantID,
+		scope,
 		organizationID,
 		domainNameForOrigin(origin),
 		now,

@@ -319,7 +319,7 @@ INSERT INTO access_inventory_provider_sync_configs (
 		"updated_at":      c.UpdatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "access_inventory_provider_sync_configs", q, args); err != nil {
 		return fmt.Errorf("cannot insert access inventory provider sync config: %w", err)
 	}
 
@@ -376,7 +376,7 @@ RETURNING
 		"updated_at":      c.UpdatedAt,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "access_inventory_provider_sync_configs", q, args)
 	if err != nil {
 		return false, fmt.Errorf("cannot upsert access inventory provider sync config: %w", err)
 	}
@@ -418,7 +418,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "access_inventory_provider_sync_configs", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update access inventory provider sync config: %w", err)
 	}
@@ -446,7 +446,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": c.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "access_inventory_provider_sync_configs", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete access inventory provider sync config: %w", err)
 	}

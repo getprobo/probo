@@ -456,7 +456,7 @@ INSERT INTO cookie_categories (
 		"updated_at":        c.UpdatedAt,
 	}
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cookie_categories", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_cookie_categories_unique_slug_per_banner" {
@@ -504,7 +504,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "cookie_categories", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_cookie_categories_unique_slug_per_banner" {
@@ -563,7 +563,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "cookie_categories", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update cookie category rank: %w", err)
 	}
@@ -592,7 +592,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": c.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cookie_categories", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete cookie category: %w", err)
 	}
@@ -625,7 +625,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cookie_categories", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot clear posthog consent: %w", err)
 	}

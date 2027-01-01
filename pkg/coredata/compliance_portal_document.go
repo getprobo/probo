@@ -336,7 +336,7 @@ RETURNING
 		"updated_at":           cpd.UpdatedAt,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "cp_documents", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot upsert trust center document: %w", err)
 	}
@@ -369,7 +369,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": id}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_documents", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete trust center document: %w", err)
 	}
@@ -395,7 +395,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"document_ids": documentIDs}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_documents", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete trust center documents: %w", err)
 	}

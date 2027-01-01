@@ -282,7 +282,7 @@ INSERT INTO cookie_banner_translations (
 		"updated_at":       t.UpdatedAt,
 	}
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cookie_banner_translations", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_cookie_banner_translations_unique_language_per_banner" {
@@ -320,7 +320,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "cookie_banner_translations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update cookie banner translation: %w", err)
 	}
@@ -349,7 +349,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": t.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cookie_banner_translations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete cookie banner translation: %w", err)
 	}

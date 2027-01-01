@@ -223,7 +223,7 @@ INSERT INTO cmp_domains (
 		"updated_at":      d.UpdatedAt,
 	}
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cmp_domains", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "cmp_domains_organization_id_domain_key" {
@@ -243,7 +243,7 @@ INSERT INTO cmp_domains (
 func (d *CMPDomain) UpsertByOrganizationAndDomain(
 	ctx context.Context,
 	tx pg.Tx,
-	tenantID gid.TenantID,
+	scope Scoper,
 	organizationID gid.GID,
 	domain string,
 	now time.Time,
@@ -285,14 +285,14 @@ RETURNING
 
 	args := pgx.StrictNamedArgs{
 		"id":              d.ID,
-		"tenant_id":       tenantID,
+		"tenant_id":       scope.GetTenantID(),
 		"organization_id": organizationID,
 		"domain":          domain,
 		"created_at":      now,
 		"updated_at":      now,
 	}
 
-	rows, err := tx.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, tx, scope, "cmp_domains", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot upsert cmp domain: %w", err)
 	}
@@ -324,7 +324,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": d.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "cmp_domains", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete cmp domain: %w", err)
 	}

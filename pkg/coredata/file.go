@@ -250,7 +250,7 @@ VALUES (
 		"deleted_at":      f.DeletedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "files", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "files_file_key_key" {
@@ -426,7 +426,7 @@ WHERE %s
 	args := pgx.StrictNamedArgs{"file_id": f.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "files", q, args)
 
 	return err
 }
@@ -452,7 +452,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"organization_id": organizationID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "files", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot soft delete files: %w", err)
 	}

@@ -47,7 +47,7 @@ type (
 // an existing pair is a no-op.
 func (l CookieBannerGVLVendor) Upsert(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -77,7 +77,7 @@ ON CONFLICT (cookie_banner_id, iab_vendor_id) DO NOTHING
 		"created_at":       l.CreatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "cookie_banner_gvl_vendors", q, args); err != nil {
 		return fmt.Errorf("cannot upsert cookie banner gvl vendor: %w", err)
 	}
 
@@ -86,7 +86,7 @@ ON CONFLICT (cookie_banner_id, iab_vendor_id) DO NOTHING
 
 func (l CookieBannerGVLVendor) Delete(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	cookieBannerID gid.GID,
 	iabVendorID int,
@@ -109,7 +109,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "cookie_banner_gvl_vendors", q, args); err != nil {
 		return fmt.Errorf("cannot delete cookie banner gvl vendor: %w", err)
 	}
 

@@ -445,7 +445,7 @@ INSERT INTO audits (
 		"updated_at":         a.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "audits", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert audit: %w", err)
 	}
@@ -493,7 +493,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "audits", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update audit: %w", err)
 	}
@@ -522,7 +522,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": a.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "audits", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete audit: %w", err)
 	}
@@ -1217,7 +1217,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"framework_id": frameworkID}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "audits", q, args); err != nil {
 		return fmt.Errorf("cannot clear audit program roles: %w", err)
 	}
 

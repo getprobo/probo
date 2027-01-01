@@ -43,6 +43,22 @@ func (r *auditLogEntryResolver) Organization(ctx context.Context, obj *types.Aud
 	return types.NewOrganization(organization), nil
 }
 
+// Changes is the resolver for the changes field.
+func (r *auditLogEntryResolver) Changes(ctx context.Context, obj *types.AuditLogEntry) ([]*types.AuditLogChange, error) {
+	scope, err := r.authorize(ctx, obj.ID, iam.ActionAuditLogEntryGet)
+	if err != nil {
+		return nil, err
+	}
+
+	changes, err := r.iam.OrganizationService.ListAuditLogChanges(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list audit log changes", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAuditLogChanges(changes), nil
+}
+
 // Permission is the resolver for the permission field.
 func (r *auditLogEntryResolver) Permission(ctx context.Context, obj *types.AuditLogEntry, action string) (bool, error) {
 	return r.Resolver.Permission(ctx, obj, action)

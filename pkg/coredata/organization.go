@@ -388,7 +388,7 @@ WHERE
 
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "organizations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update organization: %w", err)
 	}

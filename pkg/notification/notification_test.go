@@ -143,7 +143,7 @@ func seedMentionFixture(t *testing.T, ctx context.Context, client *pg.Client) me
 				CreatedAt:      now,
 				UpdatedAt:      now,
 			}
-			if err := profile.Insert(ctx, tx); err != nil {
+			if err := profile.Insert(ctx, tx, coredata.NewScope(tenantID, gid.Nil)); err != nil {
 				return fmt.Errorf("cannot insert membership profile: %w", err)
 			}
 		}

@@ -367,7 +367,7 @@ VALUES (
 		"updated_at":          dv.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_versions", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" {
@@ -684,7 +684,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_versions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update document version: %w", err)
 	}
@@ -710,7 +710,7 @@ WHERE %s
 
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "document_versions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete document version: %w", err)
 	}
@@ -842,7 +842,7 @@ WHERE
 
 func (dv DocumentVersion) UpdateCollaborationHeads(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -862,7 +862,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "document_versions", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update document version collaboration heads: %w", err)
 	}

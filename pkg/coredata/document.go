@@ -648,7 +648,7 @@ VALUES (
 		"created_at":              p.CreatedAt,
 		"updated_at":              p.UpdatedAt,
 	}
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "documents", q, args)
 
 	return err
 }
@@ -667,7 +667,7 @@ UPDATE documents SET deleted_at = @deleted_at WHERE %s AND id = @document_id
 	args := pgx.StrictNamedArgs{"document_id": p.ID, "deleted_at": time.Now()}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "documents", q, args)
 
 	return err
 }
@@ -713,7 +713,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "documents", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update document: %w", err)
 	}
@@ -750,7 +750,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "documents", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update document content: %w", err)
 	}
@@ -1076,14 +1076,14 @@ UPDATE documents SET deleted_at = @deleted_at WHERE %s AND id = ANY(@document_id
 		"deleted_at":   time.Now()}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "documents", q, args)
 
 	return err
 }
 
 func (p *Documents) BulkArchive(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -1106,7 +1106,7 @@ WHERE %s AND id = ANY(@document_ids)
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "documents", q, args); err != nil {
 		return fmt.Errorf("cannot bulk archive documents: %w", err)
 	}
 
@@ -1115,7 +1115,7 @@ WHERE %s AND id = ANY(@document_ids)
 
 func (p *Documents) BulkUnarchive(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -1134,7 +1134,7 @@ UPDATE documents SET status = 'ACTIVE', archived_at = NULL, updated_at = @update
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "documents", q, args); err != nil {
 		return fmt.Errorf("cannot bulk unarchive documents: %w", err)
 	}
 

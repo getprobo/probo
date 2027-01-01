@@ -394,7 +394,7 @@ INSERT INTO iam_scim_bridges (
 		"updated_at":            s.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_scim_bridges", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert scim_bridge: %w", err)
 	}
@@ -443,7 +443,7 @@ WHERE
 
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_scim_bridges", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update scim_bridge: %w", err)
 	}
@@ -528,7 +528,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": s.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_scim_bridges", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete scim_bridge: %w", err)
 	}

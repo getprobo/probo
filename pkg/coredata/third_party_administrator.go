@@ -176,7 +176,7 @@ WHEN NOT MATCHED BY SOURCE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "third_party_administrators", q, args); err != nil {
 		return fmt.Errorf("cannot merge third party administrators: %w", err)
 	}
 

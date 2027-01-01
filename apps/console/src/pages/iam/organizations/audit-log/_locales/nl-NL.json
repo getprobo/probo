@@ -26,6 +26,11 @@
       "API_KEY": "API-sleutel",
       "SYSTEM": "Systeem"
     },
+    "changeTypes": {
+      "CREATED": "Aangemaakt",
+      "UPDATED": "Bijgewerkt",
+      "DELETED": "Verwijderd"
+    },
     "outcomes": {
       "ALLOWED": "Toegestaan",
       "DENIED": "Geweigerd"
@@ -65,6 +70,10 @@
       "userAgent": "User-agent",
       "requestId": "Verzoek-ID",
       "denialReason": "Reden van weigering",
+      "changes": "Wijzigingen",
+      "changesError": "Kan wijzigingen niet laden",
+      "before": "Voorheen",
+      "after": "Nadien",
       "close": "Sluiten"
     },
     "export": {

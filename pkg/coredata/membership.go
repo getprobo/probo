@@ -186,7 +186,7 @@ VALUES (
 		"updated_at":      m.UpdatedAt,
 	}
 
-	result, err := conn.Exec(ctx, query, args)
+	result, err := execRecorded(ctx, conn, scope, "iam_memberships", query, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "authz_memberships_user_id_organization_id_key" {
 			return ErrResourceAlreadyExists
@@ -383,7 +383,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, query, args)
+	result, err := execRecorded(ctx, conn, scope, "iam_memberships", query, args)
 	if err != nil {
 		return fmt.Errorf("cannot update membership: %w", err)
 	}
@@ -411,7 +411,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, query, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_memberships", query, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23503" || pgErr.Code == "23001" {

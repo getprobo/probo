@@ -153,6 +153,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewEmployeePortal(employeePortal), nil
 		}
+	case coredata.AuditLogEntryEntityType:
+		action = iam.ActionAuditLogEntryGet
+		loadNode = func(ctx context.Context, id gid.GID) (types.Node, error) {
+			entry, err := r.iam.OrganizationService.GetAuditLogEntry(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAuditLogEntry(entry), nil
+		}
 	default:
 		return nil, gqlx.Invalidf(ctx, "unsupported entity type: %d", id.EntityType())
 	}

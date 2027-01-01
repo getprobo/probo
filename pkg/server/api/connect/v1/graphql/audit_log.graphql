@@ -63,6 +63,35 @@ input AuditLogEntryFilter {
   createdTo: Datetime
 }
 
+enum AuditLogChangeType
+  @goModel(
+    model: "go.probo.inc/probo/pkg/coredata.AuditLogChangeType"
+  ) {
+  CREATED
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.AuditLogChangeTypeCreated"
+    )
+  UPDATED
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.AuditLogChangeTypeUpdated"
+    )
+  DELETED
+    @goEnum(
+      value: "go.probo.inc/probo/pkg/coredata.AuditLogChangeTypeDeleted"
+    )
+}
+
+type AuditLogChange {
+  changeType: AuditLogChangeType!
+  resourceType: String!
+  resourceId: ID!
+  "Changed fields before the write. Null when the resource was created."
+  before: JSON
+  "Changed fields after the write. Null when the resource was deleted."
+  after: JSON
+  createdAt: Datetime!
+}
+
 type AuditLogEntry implements Node {
   id: ID!
   organization: Organization @goField(forceResolver: true)
@@ -81,6 +110,10 @@ type AuditLogEntry implements Node {
   requestId: String
   createdAt: Datetime!
   recordedAt: Datetime!
+  "Resources written by the action, in write order."
+  changes: [AuditLogChange!]
+    @goField(forceResolver: true)
+    @authentication(required: PRESENT)
 
   permission(action: String!): Boolean!
     @goField(forceResolver: true)

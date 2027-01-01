@@ -46,7 +46,7 @@ type (
 
 func (t *ResourceAlias) Upsert(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	resourceID gid.GID,
 	alias string,
@@ -87,7 +87,7 @@ RETURNING
 		"updated_at":  now,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "resource_aliases", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "resource_aliases_tenant_id_alias_key" {
@@ -245,7 +245,7 @@ WHERE
 
 func (t *ResourceAlias) Delete(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -260,7 +260,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"resource_id": t.ResourceID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "resource_aliases", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete resource alias: %w", err)
 	}

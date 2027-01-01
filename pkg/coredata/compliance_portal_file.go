@@ -294,7 +294,7 @@ VALUES (
 		"updated_at":                   t.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_files", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert compliance portal file: %w", err)
 	}
@@ -340,7 +340,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "cp_files", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update compliance portal file: %w", err)
 	}
@@ -373,7 +373,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": t.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_files", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete compliance portal file: %w", err)
 	}

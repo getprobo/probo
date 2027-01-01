@@ -189,7 +189,7 @@ RETURNING rank;
 		"updated_at":           c.UpdatedAt,
 	}
 
-	if err := conn.QueryRow(ctx, q, args).Scan(&c.Rank); err != nil {
+	if err := queryRowRecorded(ctx, conn, scope, "compliance_custom_links", q, args).Scan(&c.Rank); err != nil {
 		return fmt.Errorf("cannot insert compliance custom link: %w", err)
 	}
 
@@ -221,7 +221,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "compliance_custom_links", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update compliance custom link: %w", err)
 	}
@@ -272,7 +272,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "compliance_custom_links", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update compliance custom link rank: %w", err)
 	}
@@ -297,7 +297,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": c.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "compliance_custom_links", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete compliance custom link: %w", err)
 	}

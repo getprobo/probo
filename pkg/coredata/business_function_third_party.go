@@ -44,7 +44,7 @@ type (
 
 func (bftp BusinessFunctionThirdParties) Merge(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 	businessFunctionID gid.GID,
 	organizationID gid.GID,
@@ -80,7 +80,7 @@ WHEN NOT MATCHED
 		"third_party_ids":      thirdPartyIDs,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "business_function_third_parties", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot merge business function third parties: %w", err)
 	}
@@ -118,7 +118,7 @@ FROM third_party_ids
 		"third_party_ids":      thirdPartyIDs,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "business_function_third_parties", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert business function third parties: %w", err)
 	}

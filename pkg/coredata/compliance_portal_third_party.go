@@ -119,7 +119,7 @@ ON CONFLICT (compliance_portal_id, third_party_id) DO NOTHING
 		"updated_at":           cptp.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_third_parties", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert trust center third party: %w", err)
 	}
@@ -145,7 +145,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": id}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_third_parties", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete trust center third party: %w", err)
 	}

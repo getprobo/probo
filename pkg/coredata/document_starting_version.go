@@ -118,7 +118,7 @@ INSERT INTO document_starting_versions (
 		"created_at":      v.CreatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "document_starting_versions", q, args); err != nil {
 		return fmt.Errorf("cannot insert document starting version: %w", err)
 	}
 

@@ -228,7 +228,9 @@ func (a *Authorizer) AuthorizeBatch(ctx context.Context, params AuthorizeBatchPa
 
 // AuthorizeMulti evaluates each item independently and returns one decision
 // per item: a nil entry means allowed, a non-nil entry carries the iam
-// error explaining the denial (typically *ErrInsufficientPermissions).
+// error explaining the denial (typically *ErrInsufficientPermissions). The
+// scopes are per item too, so that a write is recorded under the audit log
+// entry of the item that allowed it.
 //
 // Audit log entries for non-dry-run items are written in a single bulk
 // insert, including denials. Use AuthorizeBatch instead when callers want
@@ -236,7 +238,7 @@ func (a *Authorizer) AuthorizeBatch(ctx context.Context, params AuthorizeBatchPa
 func (a *Authorizer) AuthorizeMulti(
 	ctx context.Context,
 	params AuthorizeMultiParams,
-) (*coredata.Scope, []error, error) {
+) ([]*coredata.Scope, []error, error) {
 	if params.Principal.EntityType() != coredata.IdentityEntityType {
 		return nil, nil, NewUnsupportedPrincipalTypeError(params.Principal.EntityType())
 	}
@@ -246,7 +248,7 @@ func (a *Authorizer) AuthorizeMulti(
 	}
 
 	var (
-		scope     *coredata.Scope
+		scopes    = make([]*coredata.Scope, len(params.Items))
 		decisions []error
 	)
 
@@ -258,11 +260,15 @@ func (a *Authorizer) AuthorizeMulti(
 				return err
 			}
 
-			if err := a.insertAuditEntries(ctx, tx, s, params, itemAttrs, d, false); err != nil {
+			entries, err := a.insertAuditEntries(ctx, tx, s, params, itemAttrs, d, false)
+			if err != nil {
 				return err
 			}
 
-			scope = s
+			for i := range entries {
+				scopes[i] = s.WithAuditLogEntries(coredata.AuditLogEntries{entries[i]})
+			}
+
 			decisions = d
 
 			return nil
@@ -271,7 +277,7 @@ func (a *Authorizer) AuthorizeMulti(
 		return nil, nil, err
 	}
 
-	return scope, decisions, nil
+	return scopes, decisions, nil
 }
 
 func (a *Authorizer) authorizeMulti(
@@ -299,7 +305,8 @@ func (a *Authorizer) authorizeMulti(
 		}
 	}
 
-	if err := a.insertAuditEntries(ctx, tx, scope, params, itemAttrs, decisions, denial != nil); err != nil {
+	entries, err := a.insertAuditEntries(ctx, tx, scope, params, itemAttrs, decisions, denial != nil)
+	if err != nil {
 		return nil, err
 	}
 
@@ -308,7 +315,7 @@ func (a *Authorizer) authorizeMulti(
 		return nil, pg.NoRollback(denial)
 	}
 
-	return scope, nil
+	return scope.WithAuditLogEntries(entries), nil
 }
 
 // evaluateMultiInTx evaluates every item in params against the loaded
@@ -826,6 +833,8 @@ type auditActor struct {
 	name  string
 }
 
+// insertAuditEntries returns the inserted entries parallel to params.Items,
+// with nil for an item that has none.
 func (a *Authorizer) insertAuditEntries(
 	ctx context.Context,
 	tx pg.Tx,
@@ -834,7 +843,8 @@ func (a *Authorizer) insertAuditEntries(
 	itemAttrs []policy.Attributes,
 	decisions []error,
 	denialsOnly bool,
-) error {
+) (coredata.AuditLogEntries, error) {
+	itemEntries := make(coredata.AuditLogEntries, len(params.Items))
 	indexes := make([]int, 0, len(params.Items))
 
 	for i, item := range params.Items {
@@ -850,12 +860,12 @@ func (a *Authorizer) insertAuditEntries(
 	}
 
 	if len(indexes) == 0 {
-		return nil
+		return itemEntries, nil
 	}
 
 	actor, err := a.loadAuditActor(ctx, tx, params.Principal)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	now := time.Now()
@@ -884,17 +894,18 @@ func (a *Authorizer) insertAuditEntries(
 		}
 
 		entries = append(entries, entry)
+		itemEntries[i] = entry
 	}
 
 	if len(entries) == 0 {
-		return nil
+		return itemEntries, nil
 	}
 
 	if err := entries.BulkInsert(ctx, tx, scope); err != nil {
-		return fmt.Errorf("cannot bulk insert audit log entries: %w", err)
+		return nil, fmt.Errorf("cannot bulk insert audit log entries: %w", err)
 	}
 
-	return nil
+	return itemEntries, nil
 }
 
 func (a *Authorizer) loadAuditActor(

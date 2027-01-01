@@ -244,7 +244,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "access_review_entries", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update access_entry: %w", err)
 	}
@@ -473,7 +473,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "access_review_entries", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update access entry flags: %w", err)
 	}
@@ -598,7 +598,7 @@ ON CONFLICT (access_review_campaign_source_id, account_key) DO UPDATE SET
 		"updated_at":                       e.UpdatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "access_review_entries", q, args); err != nil {
 		return fmt.Errorf("cannot upsert access entry: %w", err)
 	}
 

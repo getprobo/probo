@@ -244,7 +244,7 @@ VALUES (
 		"updated_at":       p.UpdatedAt,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "treatment_plans", q, args); err != nil {
 		return fmt.Errorf("cannot insert treatment plan: %w", err)
 	}
 
@@ -283,7 +283,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "treatment_plans", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update treatment plan: %w", err)
 	}
@@ -312,7 +312,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": p.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "treatment_plans", q, args); err != nil {
 		return fmt.Errorf("cannot delete treatment plan: %w", err)
 	}
 
@@ -578,6 +578,7 @@ WHERE
 func (p TreatmentPlan) ClearDocumentIDByDocumentIDs(
 	ctx context.Context,
 	conn pg.Tx,
+	scope Scoper,
 	documentIDs []gid.GID,
 ) error {
 	ids := make([]string, len(documentIDs))
@@ -585,8 +586,11 @@ func (p TreatmentPlan) ClearDocumentIDByDocumentIDs(
 		ids[i] = id.String()
 	}
 
-	_, err := conn.Exec(
+	_, err := execRecorded(
 		ctx,
+		conn,
+		scope,
+		"treatment_plans",
 		`
 UPDATE
 	treatment_plans

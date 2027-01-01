@@ -175,10 +175,10 @@ func (s *Service) LinkVersionHeads(
 
 		version.CollaborationHeads = links[i].Heads
 
-		err = s.pg.WithConn(
+		err = s.pg.WithTx(
 			ctx,
-			func(ctx context.Context, conn pg.Querier) error {
-				return version.UpdateCollaborationHeads(ctx, conn, scope)
+			func(ctx context.Context, tx pg.Tx) error {
+				return version.UpdateCollaborationHeads(ctx, tx, scope)
 			},
 		)
 		if err != nil {

@@ -395,7 +395,7 @@ VALUES (
 		"updated_at":       tc.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "task_comments", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert task comment: %w", err)
 	}
@@ -430,7 +430,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "task_comments", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update task comment: %w", err)
 	}
@@ -460,7 +460,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"task_comment_id": tc.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "task_comments", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete task comment: %w", err)
 	}

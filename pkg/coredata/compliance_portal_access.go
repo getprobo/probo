@@ -419,7 +419,7 @@ INSERT INTO cp_accesses (
 		"updated_at":              tca.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_accesses", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "cp_accesses_identity_id_compliance_portal_id_key" {
@@ -460,7 +460,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "cp_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update compliance portal access: %w", err)
 	}
@@ -491,7 +491,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_accesses", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete compliance portal access: %w", err)
 	}

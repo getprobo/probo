@@ -438,7 +438,7 @@ RETURNING reference_id
 		"updated_at":          f.UpdatedAt,
 	}
 
-	err := conn.QueryRow(ctx, q, args).Scan(&f.ReferenceID)
+	err := queryRowRecorded(ctx, conn, scope, "findings", q, args).Scan(&f.ReferenceID)
 	if err != nil {
 		return fmt.Errorf("cannot insert finding: %w", err)
 	}
@@ -492,7 +492,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "findings", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update finding: %w", err)
 	}
@@ -517,7 +517,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": f.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "findings", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete finding: %w", err)
 	}

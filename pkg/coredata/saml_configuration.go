@@ -366,7 +366,7 @@ INSERT INTO iam_saml_configurations (
 		"updated_at":                s.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_saml_configurations", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_saml_config_domain_org_unique" {
@@ -427,7 +427,7 @@ WHERE
 
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_saml_configurations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update saml_configuration: %w", err)
 	}
@@ -452,7 +452,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": s.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_saml_configurations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete saml_configuration: %w", err)
 	}

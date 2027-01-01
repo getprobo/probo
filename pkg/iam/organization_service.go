@@ -529,10 +529,10 @@ func (s *OrganizationService) DeactivateUser(
 
 func (s *OrganizationService) InviteUser(
 	ctx context.Context,
+	scope coredata.Scoper,
 	req *CreateInvitationRequest,
 ) (*coredata.Invitation, error) {
 	var (
-		scope      = coredata.NewScopeFromObjectID(req.OrganizationID)
 		now        = time.Now()
 		invitation = &coredata.Invitation{
 			ID:             gid.New(req.OrganizationID.TenantID(), coredata.InvitationEntityType),
@@ -796,7 +796,7 @@ func (s *OrganizationService) CreateOrganization(
 				organization.HorizontalLogoFileID = &horizontalLogoFile.ID
 			}
 
-			err = profile.Insert(ctx, tx)
+			err = profile.Insert(ctx, tx, scope)
 			if err != nil {
 				return fmt.Errorf("cannot insert profile: %w", err)
 			}
@@ -861,7 +861,7 @@ func (s *OrganizationService) CreateOrganization(
 	return organization, profile, nil
 }
 
-func (s *OrganizationService) UpdateOrganization(ctx context.Context, organizationID gid.GID, req *UpdateOrganizationRequest) (*coredata.Organization, error) {
+func (s *OrganizationService) UpdateOrganization(ctx context.Context, scope coredata.Scoper, organizationID gid.GID, req *UpdateOrganizationRequest) (*coredata.Organization, error) {
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid request: %w", err)
 	}
@@ -871,7 +871,6 @@ func (s *OrganizationService) UpdateOrganization(ctx context.Context, organizati
 		logoFile           *coredata.File
 		horizontalLogoFile *coredata.File
 		tenantID           = organizationID.TenantID()
-		scope              = coredata.NewScopeFromObjectID(organizationID)
 		organization       = &coredata.Organization{}
 	)
 
@@ -1186,7 +1185,7 @@ func (s *OrganizationService) CreateUser(ctx context.Context, scope coredata.Sco
 				profile.ContractEndDate = *req.ContractEndDate
 			}
 
-			if err := profile.Insert(ctx, conn); err != nil {
+			if err := profile.Insert(ctx, conn, scope); err != nil {
 				if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 					return NewUserAlreadyExistsError(identity.ID, req.OrganizationID)
 				}
@@ -1584,9 +1583,9 @@ func (s OrganizationService) HorizontalLogoFile(
 
 func (s OrganizationService) DeleteHorizontalLogo(
 	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
 ) (*coredata.Organization, error) {
-	scope := coredata.NewScopeFromObjectID(organizationID)
 	organization := &coredata.Organization{}
 
 	err := s.pg.WithTx(
@@ -1623,10 +1622,10 @@ func (s OrganizationService) DeleteHorizontalLogo(
 
 func (s OrganizationService) DeleteSAMLConfiguration(
 	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
 	configID gid.GID,
 ) error {
-	scope := coredata.NewScopeFromObjectID(organizationID)
 
 	return s.pg.WithTx(
 		ctx,
@@ -1801,6 +1800,7 @@ func (s OrganizationService) GetSCIMConfiguration(
 // bridgeless configuration that would block every retry.
 func (s OrganizationService) CreateSCIMConfiguration(
 	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
 	connectorID *gid.GID,
 ) (*coredata.SCIMConfiguration, *coredata.SCIMBridge, string, error) {
@@ -1821,7 +1821,6 @@ func (s OrganizationService) CreateSCIMConfiguration(
 	}
 
 	var (
-		scope  = coredata.NewScopeFromObjectID(organizationID)
 		bridge *coredata.SCIMBridge
 	)
 
@@ -1919,10 +1918,10 @@ func connectorAuditSourceCount(
 
 func (s OrganizationService) DeleteSCIMConfiguration(
 	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
 	configID gid.GID,
 ) error {
-	scope := coredata.NewScopeFromObjectID(configID)
 
 	return s.pg.WithTx(
 		ctx,
@@ -1977,6 +1976,7 @@ func (s OrganizationService) DeleteSCIMConfiguration(
 
 func (s OrganizationService) RegenerateSCIMToken(
 	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
 	configID gid.GID,
 ) (*coredata.SCIMConfiguration, string, error) {
@@ -1987,8 +1987,6 @@ func (s OrganizationService) RegenerateSCIMToken(
 
 	hashedToken := scim.HashToken(token)
 	config := &coredata.SCIMConfiguration{}
-	scope := coredata.NewScopeFromObjectID(configID)
-
 	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
@@ -2025,13 +2023,12 @@ func (s OrganizationService) RegenerateSCIMToken(
 
 func (s OrganizationService) UpdateSCIMBridge(
 	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
 	bridgeID gid.GID,
 	excludedUserNames []string,
 ) (*coredata.SCIMBridge, error) {
 	bridge := &coredata.SCIMBridge{}
-	scope := coredata.NewScopeFromObjectID(bridgeID)
-
 	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
@@ -2068,11 +2065,10 @@ func (s OrganizationService) UpdateSCIMBridge(
 
 func (s OrganizationService) ReactivateSCIMBridge(
 	ctx context.Context,
+	scope coredata.Scoper,
 	bridgeID gid.GID,
 ) (*coredata.SCIMBridge, error) {
 	bridge := &coredata.SCIMBridge{}
-	scope := coredata.NewScopeFromObjectID(bridgeID)
-
 	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
@@ -2170,12 +2166,12 @@ func (s OrganizationService) CountSCIMEventsByConfigID(
 
 func (s OrganizationService) CreateSAMLConfiguration(
 	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
 	req *CreateSAMLConfigurationRequest,
 ) (*coredata.SAMLConfiguration, error) {
 	var (
 		now                     = time.Now()
-		scope                   = coredata.NewScopeFromObjectID(organizationID)
 		domainVerificationToken = uuid.MustNewV4().String()
 		enforcementPolicy       = coredata.SAMLEnforcementPolicyOptional
 		config                  = &coredata.SAMLConfiguration{
@@ -2248,12 +2244,12 @@ func (s OrganizationService) CreateSAMLConfiguration(
 
 func (s OrganizationService) UpdateSAMLConfiguration(
 	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
 	configID gid.GID,
 	req *UpdateSAMLConfigurationRequest,
 ) (*coredata.SAMLConfiguration, error) {
 	var (
-		scope  = coredata.NewScopeFromObjectID(organizationID)
 		config = &coredata.SAMLConfiguration{}
 	)
 
@@ -2466,6 +2462,26 @@ func (s *OrganizationService) GetAuditLogEntry(
 	}
 
 	return entry, nil
+}
+
+func (s *OrganizationService) ListAuditLogChanges(
+	ctx context.Context,
+	scope coredata.Scoper,
+	auditLogEntryID gid.GID,
+) (coredata.AuditLogChanges, error) {
+	changes := coredata.AuditLogChanges{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return changes.LoadByAuditLogEntryID(ctx, conn, scope, auditLogEntryID)
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot list audit log changes: %w", err)
+	}
+
+	return changes, nil
 }
 
 func (s *OrganizationService) ListAuditLogEntries(

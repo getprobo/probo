@@ -301,7 +301,7 @@ RETURNING
 		"updated_at":              s.UpdatedAt,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "slackbot_installations", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "slackbot_installations_team_id_key" {
@@ -331,7 +331,7 @@ RETURNING
 
 func (s *SlackbotInstallation) UpdateTeamName(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) (bool, error) {
 	q := `
@@ -354,7 +354,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "slackbot_installations", q, args)
 	if err != nil {
 		return false, fmt.Errorf("cannot update Slackbot installation team name: %w", err)
 	}
@@ -400,7 +400,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "slackbot_installations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update Slackbot installation credentials: %w", err)
 	}
@@ -437,7 +437,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "slackbot_installations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update Slackbot installation status: %w", err)
 	}
@@ -478,7 +478,7 @@ func (s *SlackbotInstallation) Delete(ctx context.Context, conn pg.Tx, scope Sco
 	args := pgx.StrictNamedArgs{"id": s.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "slackbot_installations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete Slackbot installation: %w", err)
 	}

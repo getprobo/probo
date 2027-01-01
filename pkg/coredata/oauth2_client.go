@@ -426,7 +426,7 @@ INSERT INTO iam_oauth2_clients (
 		"updated_at":                 c.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_oauth2_clients", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert oauth2_client: %w", err)
 	}
@@ -581,7 +581,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_oauth2_clients", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update oauth2_client: %w", err)
 	}
@@ -606,7 +606,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": c.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "iam_oauth2_clients", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete oauth2_client: %w", err)
 	}

@@ -43,7 +43,7 @@ func TestCreateSCIMConfiguration_RefusesUnsupportedProvider(t *testing.T) {
 	svc := OrganizationService{Service: &Service{pg: client}}
 	scope, organizationID, connectorID := seedConnector(t, ctx, client, coredata.ConnectorProviderBrex)
 
-	_, _, _, err := svc.CreateSCIMConfiguration(ctx, organizationID, &connectorID)
+	_, _, _, err := svc.CreateSCIMConfiguration(ctx, coredata.NewScopeFromObjectID(organizationID), organizationID, &connectorID)
 	unsupported, ok := errors.AsType[*ErrSCIMBridgeProviderNotSupported](err)
 	require.True(t, ok)
 	require.Equal(t, coredata.ConnectorProviderBrex, unsupported.Provider)
@@ -64,7 +64,7 @@ func TestCreateSCIMConfiguration_RefusesAuditConnector(t *testing.T) {
 	svc := OrganizationService{Service: &Service{pg: client}}
 	scope, organizationID, connectorID := seedAuditConnector(t, ctx, client)
 
-	_, _, _, err := svc.CreateSCIMConfiguration(ctx, organizationID, &connectorID)
+	_, _, _, err := svc.CreateSCIMConfiguration(ctx, coredata.NewScopeFromObjectID(organizationID), organizationID, &connectorID)
 	require.ErrorIs(t, err, coredata.ErrResourceInUse)
 	require.ErrorContains(t, err, "access review source")
 
@@ -83,10 +83,10 @@ func TestDeleteSCIMConfiguration_KeepsConnector(t *testing.T) {
 	svc := OrganizationService{Service: &Service{pg: client}}
 	scope, organizationID, connectorID := seedPlainConnector(t, ctx, client)
 
-	config, _, _, err := svc.CreateSCIMConfiguration(ctx, organizationID, &connectorID)
+	config, _, _, err := svc.CreateSCIMConfiguration(ctx, coredata.NewScopeFromObjectID(organizationID), organizationID, &connectorID)
 	require.NoError(t, err)
 
-	require.NoError(t, svc.DeleteSCIMConfiguration(ctx, organizationID, config.ID))
+	require.NoError(t, svc.DeleteSCIMConfiguration(ctx, coredata.NewScopeFromObjectID(organizationID), organizationID, config.ID))
 
 	loaded := &coredata.Connector{}
 

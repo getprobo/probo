@@ -314,7 +314,7 @@ VALUES (
 		"updated_at":                    s.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "statements_of_applicability", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 			switch pgErr.ConstraintName {
@@ -356,7 +356,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "statements_of_applicability", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 			switch pgErr.ConstraintName {
@@ -394,7 +394,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "statements_of_applicability", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete statement_of_applicability: %w", err)
 	}
@@ -405,6 +405,7 @@ WHERE
 func (s StatementOfApplicability) ClearDocumentIDByDocumentIDs(
 	ctx context.Context,
 	conn pg.Tx,
+	scope Scoper,
 	documentIDs []gid.GID,
 ) error {
 	ids := make([]string, len(documentIDs))
@@ -412,8 +413,11 @@ func (s StatementOfApplicability) ClearDocumentIDByDocumentIDs(
 		ids[i] = id.String()
 	}
 
-	_, err := conn.Exec(
+	_, err := execRecorded(
 		ctx,
+		conn,
+		scope,
+		"statements_of_applicability",
 		`
 UPDATE
 	statements_of_applicability

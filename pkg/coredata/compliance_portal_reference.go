@@ -254,7 +254,7 @@ RETURNING rank;
 		"updated_at":           t.UpdatedAt,
 	}
 
-	err := conn.QueryRow(ctx, q, args).Scan(&t.Rank)
+	err := queryRowRecorded(ctx, conn, scope, "cp_references", q, args).Scan(&t.Rank)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "cp_references_compliance_portal_id_rank_key" {
@@ -298,7 +298,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "cp_references", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update compliance portal reference: %w", err)
 	}
@@ -352,7 +352,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_references", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update compliance portal reference rank: %w", err)
 	}
@@ -378,7 +378,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": t.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "cp_references", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete compliance portal reference: %w", err)
 	}

@@ -478,7 +478,7 @@ INSERT INTO tracker_patterns (
 		"updated_at":                tp.UpdatedAt,
 	}
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "tracker_patterns", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_tracker_patterns_unique_pattern_per_banner" {
@@ -558,7 +558,7 @@ ON CONFLICT (cookie_banner_id, tracker_type, pattern, COALESCE(max_age_seconds, 
 		"updated_at":                tp.UpdatedAt,
 	}
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "tracker_patterns", q, args)
 	if err != nil {
 		return false, fmt.Errorf("cannot insert tracker pattern: %w", err)
 	}
@@ -608,7 +608,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "tracker_patterns", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_tracker_patterns_unique_pattern_per_banner" {
@@ -666,7 +666,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "tracker_patterns", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update tracker pattern mapping: %w", err)
 	}
@@ -695,7 +695,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": tp.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "tracker_patterns", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete tracker pattern: %w", err)
 	}
@@ -983,7 +983,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := tx.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, tx, scope, "tracker_patterns", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot move tracker patterns to category: %w", err)
 	}
@@ -1212,7 +1212,7 @@ WHERE id IN (
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "tracker_patterns", q, args)
 	if err != nil {
 		return 0, fmt.Errorf("cannot request mapping for unmapped siblings: %w", err)
 	}
@@ -1440,7 +1440,7 @@ WHERE
 	maps.Copy(args, scope.SQLArguments())
 	maps.Copy(args, filter.SQLArguments())
 
-	result, err := tx.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, tx, scope, "tracker_patterns", q, args)
 	if err != nil {
 		return 0, fmt.Errorf("cannot reset and request mapping by cookie category: %w", err)
 	}

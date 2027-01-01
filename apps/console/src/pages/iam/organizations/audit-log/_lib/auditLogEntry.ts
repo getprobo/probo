@@ -18,6 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import type { AuditLogChangeType } from "#/__generated__/iam/AuditLogEntryChangesQuery.graphql";
+
 import type { AuditLogActorType, AuditLogOutcome } from "./useAuditLogListFilters";
 
 export function auditLogActorLabel(entry: {
@@ -54,6 +56,19 @@ export function auditLogOutcomeColor(
     case "ALLOWED":
       return "green";
     case "DENIED":
+      return "red";
+  }
+}
+
+export function auditLogChangeColor(
+  changeType: AuditLogChangeType,
+): "green" | "sky" | "red" {
+  switch (changeType) {
+    case "CREATED":
+      return "green";
+    case "UPDATED":
+      return "sky";
+    case "DELETED":
       return "red";
   }
 }

@@ -48,7 +48,7 @@ type (
 
 func (co ControlObligation) Upsert(
 	ctx context.Context,
-	conn pg.Querier,
+	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
@@ -74,7 +74,7 @@ ON CONFLICT (control_id, obligation_id) DO NOTHING;
 		"tenant_id":     scope.GetTenantID(),
 		"created_at":    co.CreatedAt,
 	}
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "controls_obligations", q, args)
 
 	return err
 }
@@ -103,7 +103,7 @@ WHERE
 	maps.Copy(args, scope.SQLArguments())
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "controls_obligations", q, args)
 
 	return err
 }

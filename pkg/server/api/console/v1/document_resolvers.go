@@ -1393,9 +1393,7 @@ func (r *mutationResolver) BulkPublishDocuments(ctx context.Context, input types
 			return nil, err
 		}
 
-		if scope == nil {
-			scope = authorized
-		}
+		scope = coredata.MergeScopes(scope, authorized)
 	}
 
 	versions, documents, err := r.document.Approvals.BulkPublishVersions(
@@ -1485,9 +1483,7 @@ func (r *mutationResolver) BulkDeleteDocuments(ctx context.Context, input types.
 			return nil, err
 		}
 
-		if scope == nil {
-			scope = authorized
-		}
+		scope = coredata.MergeScopes(scope, authorized)
 	}
 
 	if err := r.document.BulkSoftDelete(ctx, scope, input.DocumentIds); err != nil {
@@ -1516,9 +1512,7 @@ func (r *mutationResolver) BulkArchiveDocuments(ctx context.Context, input types
 			return nil, err
 		}
 
-		if scope == nil {
-			scope = authorized
-		}
+		scope = coredata.MergeScopes(scope, authorized)
 	}
 
 	if err := r.document.BulkArchive(ctx, scope, input.DocumentIds); err != nil {
@@ -1547,9 +1541,7 @@ func (r *mutationResolver) BulkUnarchiveDocuments(ctx context.Context, input typ
 			return nil, err
 		}
 
-		if scope == nil {
-			scope = authorized
-		}
+		scope = coredata.MergeScopes(scope, authorized)
 	}
 
 	if err := r.document.BulkUnarchive(ctx, scope, input.DocumentIds); err != nil {
@@ -1578,9 +1570,7 @@ func (r *mutationResolver) BulkExportDocuments(ctx context.Context, input types.
 			return nil, err
 		}
 
-		if scope == nil {
-			scope = authorized
-		}
+		scope = coredata.MergeScopes(scope, authorized)
 	}
 
 	identity := authn.IdentityFromContext(ctx)
@@ -1678,9 +1668,7 @@ func (r *mutationResolver) BulkRequestSignatures(ctx context.Context, input type
 			return nil, err
 		}
 
-		if scope == nil {
-			scope = authorized
-		}
+		scope = coredata.MergeScopes(scope, authorized)
 	}
 
 	documentVersionSignatures, err := r.document.BulkRequestSignatures(

@@ -1462,7 +1462,7 @@ RETURNING inherent_risk_score, residual_risk_score
 		"updated_at":          tp.UpdatedAt,
 	}
 
-	err := conn.QueryRow(ctx, q, args).Scan(&tp.InherentRiskScore, &tp.ResidualRiskScore)
+	err := queryRowRecorded(ctx, conn, scope, "mitigations", q, args).Scan(&tp.InherentRiskScore, &tp.ResidualRiskScore)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "mitigations_risk_analysis_unique" {
 			return ErrResourceAlreadyExists
@@ -1507,7 +1507,7 @@ RETURNING inherent_risk_score, residual_risk_score
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	err := conn.QueryRow(ctx, q, args).Scan(&tp.InherentRiskScore, &tp.ResidualRiskScore)
+	err := queryRowRecorded(ctx, conn, scope, "mitigations", q, args).Scan(&tp.InherentRiskScore, &tp.ResidualRiskScore)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrResourceNotFound
@@ -1533,7 +1533,7 @@ DELETE FROM mitigations WHERE %s AND id = @id
 	args := pgx.StrictNamedArgs{"id": id}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "mitigations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete mitigation: %w", err)
 	}

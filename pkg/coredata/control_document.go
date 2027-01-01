@@ -76,7 +76,7 @@ VALUES (
 		"created_at":      cp.CreatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "controls_documents", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "controls_policies_pkey" {
@@ -115,7 +115,7 @@ WHERE
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "controls_documents", q, args)
 
 	return err
 }
@@ -142,7 +142,7 @@ WHERE
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "controls_documents", q, args); err != nil {
 		return fmt.Errorf("cannot delete control document mappings by document ids: %w", err)
 	}
 

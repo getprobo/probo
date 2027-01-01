@@ -847,7 +847,7 @@ func (s *Service) CreateCookieBanner(
 				UpdatedAt:            now,
 			}
 
-			domain, err := s.ensureCMPDomain(ctx, tx, banner.OrganizationID, scope.GetTenantID(), banner.Origin, now)
+			domain, err := s.ensureCMPDomain(ctx, tx, scope, banner.OrganizationID, banner.Origin, now)
 			if err != nil {
 				return err
 			}

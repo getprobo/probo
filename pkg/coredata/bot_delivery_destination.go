@@ -181,7 +181,7 @@ RETURNING
 		"updated_at":              d.UpdatedAt,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "bot_delivery_destinations", q, args)
 	if err != nil {
 		return false, fmt.Errorf("cannot upsert bot delivery destination: %w", err)
 	}
@@ -245,7 +245,7 @@ RETURNING
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "bot_delivery_destinations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update bot delivery destination: %w", err)
 	}
@@ -296,7 +296,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "bot_delivery_destinations", q, args); err != nil {
 		return fmt.Errorf("cannot delete bot delivery destination: %w", err)
 	}
 
@@ -324,7 +324,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "bot_delivery_destinations", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot verify bot delivery destination: %w", err)
 	}
@@ -356,7 +356,7 @@ WHERE %s
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "bot_delivery_destinations", q, args); err != nil {
 		return fmt.Errorf("cannot delete bot delivery destinations: %w", err)
 	}
 
@@ -369,7 +369,7 @@ func (d *BotDeliveryDestination) Delete(ctx context.Context, conn pg.Tx, scope S
 	args := pgx.StrictNamedArgs{"id": d.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "bot_delivery_destinations", q, args); err != nil {
 		return fmt.Errorf("cannot delete bot delivery destination: %w", err)
 	}
 

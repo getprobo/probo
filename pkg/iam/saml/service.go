@@ -331,7 +331,7 @@ func (s *Service) HandleAssertion(
 					UpdatedAt:      now,
 				}
 
-				err = profile.Insert(ctx, tx)
+				err = profile.Insert(ctx, tx, scope)
 				if err != nil {
 					return fmt.Errorf("cannot insert membership profile: %w", err)
 				}

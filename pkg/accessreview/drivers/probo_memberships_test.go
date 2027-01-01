@@ -115,7 +115,7 @@ func insertProboMembers(
 					CreatedAt:      now,
 					UpdatedAt:      now,
 				}
-				if err := profile.Insert(ctx, tx); err != nil {
+				if err := profile.Insert(ctx, tx, scope); err != nil {
 					return err
 				}
 			}

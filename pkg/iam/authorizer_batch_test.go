@@ -504,7 +504,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 			policy.Allow(action).WithSID("allow-evaluate-multi-all"),
 		)
 
-		scope, decisions, err := authorizer.AuthorizeMulti(
+		scopes, decisions, err := authorizer.AuthorizeMulti(
 			context.Background(),
 			iam.AuthorizeMultiParams{
 				Principal: fixture.identityID,
@@ -521,8 +521,15 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 			},
 		)
 		require.NoError(t, err)
-		require.NotNil(t, scope)
-		assert.Equal(t, fixture.tenantID, scope.GetTenantID())
+		require.Len(t, scopes, 2)
+		assert.Equal(t, fixture.tenantID, scopes[0].GetTenantID())
+		assert.True(t, scopes[0].IsAudited())
+		assert.True(t, scopes[1].IsAudited())
+		assert.NotEqual(
+			t,
+			scopes[0].AuditLogEntryID(fixture.frameworkID1),
+			scopes[1].AuditLogEntryID(fixture.frameworkID2),
+		)
 		require.Len(t, decisions, 2)
 		assert.NoError(t, decisions[0])
 		assert.NoError(t, decisions[1])
@@ -542,7 +549,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 				When(policy.Equals("resource.id", fixture.frameworkID1.String())),
 		)
 
-		scope, decisions, err := authorizer.AuthorizeMulti(
+		scopes, decisions, err := authorizer.AuthorizeMulti(
 			context.Background(),
 			iam.AuthorizeMultiParams{
 				Principal: fixture.identityID,
@@ -559,8 +566,8 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 			},
 		)
 		require.NoError(t, err)
-		require.NotNil(t, scope)
-		assert.Equal(t, fixture.tenantID, scope.GetTenantID())
+		require.NotEmpty(t, scopes)
+		assert.Equal(t, fixture.tenantID, scopes[0].GetTenantID())
 		require.Len(t, decisions, 2)
 		assert.NoError(t, decisions[0])
 		require.Error(t, decisions[1])
@@ -598,7 +605,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 				When(policy.Equals("resource.id", "missing")),
 		)
 
-		scope, decisions, err := authorizer.AuthorizeMulti(
+		scopes, decisions, err := authorizer.AuthorizeMulti(
 			context.Background(),
 			iam.AuthorizeMultiParams{
 				Principal: fixture.identityID,
@@ -615,7 +622,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 			},
 		)
 		require.NoError(t, err)
-		require.NotNil(t, scope)
+		require.NotEmpty(t, scopes)
 		require.Len(t, decisions, 2)
 		require.Error(t, decisions[0])
 		require.Error(t, decisions[1])
@@ -674,7 +681,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 			policy.Allow(action).WithSID("allow-evaluate-mixed-org"),
 		)
 
-		scope, decisions, err := authorizer.AuthorizeMulti(
+		scopes, decisions, err := authorizer.AuthorizeMulti(
 			context.Background(),
 			iam.AuthorizeMultiParams{
 				Principal: fixture.identityID,
@@ -691,7 +698,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 			},
 		)
 		require.Error(t, err)
-		assert.Nil(t, scope)
+		assert.Nil(t, scopes)
 		assert.Nil(t, decisions)
 
 		_, ok := errors.AsType[*iam.ErrMixedOrganizationBatch](err)
@@ -703,14 +710,14 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 
 		authorizer := iam.NewAuthorizer(nil, log.NewLogger(log.WithOutput(io.Discard)), oauth2scope.NewRegistry())
 
-		scope, decisions, err := authorizer.AuthorizeMulti(
+		scopes, decisions, err := authorizer.AuthorizeMulti(
 			context.Background(),
 			iam.AuthorizeMultiParams{
 				Principal: gid.New(gid.NilTenant, coredata.IdentityEntityType),
 			},
 		)
 		require.Error(t, err)
-		assert.Nil(t, scope)
+		assert.Nil(t, scopes)
 		assert.Nil(t, decisions)
 
 		_, ok := errors.AsType[*iam.ErrEmptyResourceBatch](err)
@@ -722,7 +729,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 
 		authorizer := iam.NewAuthorizer(nil, log.NewLogger(log.WithOutput(io.Discard)), oauth2scope.NewRegistry())
 
-		scope, decisions, err := authorizer.AuthorizeMulti(
+		scopes, decisions, err := authorizer.AuthorizeMulti(
 			context.Background(),
 			iam.AuthorizeMultiParams{
 				Principal: gid.New(gid.NewTenantID(), coredata.OrganizationEntityType),
@@ -735,7 +742,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 			},
 		)
 		require.Error(t, err)
-		assert.Nil(t, scope)
+		assert.Nil(t, scopes)
 		assert.Nil(t, decisions)
 
 		_, ok := errors.AsType[*iam.ErrUnsupportedPrincipalType](err)
@@ -754,7 +761,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 		)
 		sessionID := gid.New(gid.NilTenant, coredata.SessionEntityType)
 
-		scope, decisions, err := authorizer.AuthorizeMulti(
+		scopes, decisions, err := authorizer.AuthorizeMulti(
 			context.Background(),
 			iam.AuthorizeMultiParams{
 				Principal: fixture.identityID,
@@ -773,7 +780,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 			},
 		)
 		require.NoError(t, err)
-		require.NotNil(t, scope)
+		require.NotEmpty(t, scopes)
 		require.Len(t, decisions, 2)
 		assert.NoError(t, decisions[0])
 		require.Error(t, decisions[1])
@@ -810,7 +817,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 				When(policy.Equals("resource.flag", "on")),
 		)
 
-		scope, decisions, err := authorizer.AuthorizeMulti(
+		scopes, decisions, err := authorizer.AuthorizeMulti(
 			context.Background(),
 			iam.AuthorizeMultiParams{
 				Principal: fixture.identityID,
@@ -829,7 +836,7 @@ func TestAuthorizer_AuthorizeMulti(t *testing.T) {
 			},
 		)
 		require.NoError(t, err)
-		require.NotNil(t, scope)
+		require.NotEmpty(t, scopes)
 		require.Len(t, decisions, 2)
 		assert.NoError(t, decisions[0])
 		require.Error(t, decisions[1])
@@ -962,7 +969,7 @@ func seedBatchAuthorizeFixture(t *testing.T, ctx context.Context, client *pg.Cli
 			CreatedAt:      now,
 			UpdatedAt:      now,
 		}
-		if err := profile.Insert(ctx, tx); err != nil {
+		if err := profile.Insert(ctx, tx, scope); err != nil {
 			return fmt.Errorf("cannot insert membership profile: %w", err)
 		}
 

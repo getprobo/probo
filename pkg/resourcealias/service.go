@@ -94,10 +94,10 @@ func (s *Service) Create(
 
 	alias := &coredata.ResourceAlias{}
 
-	err := s.pg.WithConn(
+	err := s.pg.WithTx(
 		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			if err := alias.Upsert(ctx, conn, scope, req.ResourceID, req.Alias); err != nil {
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := alias.Upsert(ctx, tx, scope, req.ResourceID, req.Alias); err != nil {
 				return fmt.Errorf("cannot create resource alias: %w", err)
 			}
 
@@ -116,11 +116,11 @@ func (s *Service) Remove(
 	scope coredata.Scoper,
 	resourceID gid.GID,
 ) error {
-	return s.pg.WithConn(
+	return s.pg.WithTx(
 		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
+		func(ctx context.Context, tx pg.Tx) error {
 			alias := &coredata.ResourceAlias{ResourceID: resourceID}
-			if err := alias.Delete(ctx, conn, scope); err != nil {
+			if err := alias.Delete(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot remove resource alias: %w", err)
 			}
 

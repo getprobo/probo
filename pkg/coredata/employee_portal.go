@@ -376,7 +376,7 @@ INSERT INTO employee_portals (
 		"updated_at":        p.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "employee_portals", q, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "idx_employee_portals_organization_id" {
@@ -422,7 +422,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "employee_portals", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update employee portal: %w", err)
 	}

@@ -388,7 +388,7 @@ INSERT INTO document_version_approval_quorums (
 		"updated_at":        q.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, query, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_approval_quorums", query, args)
 	if err != nil {
 		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 			if pgErr.Code == "23505" && pgErr.ConstraintName == "document_one_pending_quorum_idx" {
@@ -419,7 +419,7 @@ WHERE
 	args := pgx.StrictNamedArgs{"id": q.ID}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, query, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_approval_quorums", query, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete approval quorum: %w", err)
 	}
@@ -452,7 +452,7 @@ WHERE
 
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, query, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_approval_quorums", query, args)
 	if err != nil {
 		return fmt.Errorf("cannot update approval quorum: %w", err)
 	}
@@ -628,7 +628,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	commandTag, err := conn.Exec(ctx, query, args)
+	commandTag, err := execRecorded(ctx, conn, scope, "document_version_approval_quorums", query, args)
 	if err != nil {
 		return false, fmt.Errorf("cannot attach approval quorum PDF: %w", err)
 	}
@@ -674,7 +674,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, query, args)
+	_, err := execRecorded(ctx, conn, scope, "document_version_approval_quorums", query, args)
 	if err != nil {
 		return fmt.Errorf("cannot release approval quorum PDF claim: %w", err)
 	}

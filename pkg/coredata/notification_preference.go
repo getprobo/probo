@@ -106,7 +106,7 @@ RETURNING
 		"updated_at":           p.UpdatedAt,
 	}
 
-	rows, err := conn.Query(ctx, q, args)
+	rows, err := queryRecorded(ctx, conn, scope, "notification_preferences", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot upsert notification preference: %w", err)
 	}

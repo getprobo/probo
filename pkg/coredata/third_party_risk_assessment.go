@@ -146,7 +146,7 @@ VALUES (
 		"created_at":       r.CreatedAt,
 		"updated_at":       r.UpdatedAt,
 	}
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "third_party_risk_assessments", q, args)
 
 	return err
 }

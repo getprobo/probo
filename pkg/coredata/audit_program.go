@@ -368,7 +368,7 @@ INSERT INTO audit_programs (
 		"updated_at":      a.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "audit_programs", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot insert audit program: %w", err)
 	}
@@ -406,7 +406,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "audit_programs", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update audit program: %w", err)
 	}
@@ -436,7 +436,7 @@ WHERE
 
 	clearRoles = fmt.Sprintf(clearRoles, scope.SQLFragment())
 
-	if _, err := conn.Exec(ctx, clearRoles, args); err != nil {
+	if _, err := execRecorded(ctx, conn, scope, "audits", clearRoles, args); err != nil {
 		return fmt.Errorf("cannot clear audit program roles: %w", err)
 	}
 
@@ -449,7 +449,7 @@ WHERE
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	result, err := conn.Exec(ctx, q, args)
+	result, err := execRecorded(ctx, conn, scope, "audit_programs", q, args)
 	if err != nil {
 		return fmt.Errorf("cannot delete audit program: %w", err)
 	}

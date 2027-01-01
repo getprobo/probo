@@ -73,7 +73,7 @@ VALUES (
 		"tenant_id":           scope.GetTenantID(),
 		"created_at":          rm.CreatedAt,
 	}
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risks_internal_controls", q, args)
 
 	return err
 }
@@ -103,7 +103,7 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	_, err := execRecorded(ctx, conn, scope, "risks_internal_controls", q, args)
 
 	return err
 }
