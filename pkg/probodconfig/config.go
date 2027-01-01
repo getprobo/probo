@@ -95,10 +95,14 @@ type (
 
 	// CompliancePortalConfig contains compliance portal server configuration.
 	CompliancePortalConfig struct {
-		HTTPAddr      string                  `json:"http-addr,omitempty"`
-		HTTPSAddr     string                  `json:"https-addr,omitempty"`
-		BaseDomain    string                  `json:"base-domain,omitempty"`
-		TLSMode       CompliancePortalTLSMode `json:"tls-mode,omitempty"`
-		ProxyProtocol ProxyProtocolConfig     `json:"proxy-protocol,omitzero"`
+		HTTPAddr   string                  `json:"http-addr,omitempty"`
+		HTTPSAddr  string                  `json:"https-addr,omitempty"`
+		BaseDomain string                  `json:"base-domain,omitempty"`
+		TLSMode    CompliancePortalTLSMode `json:"tls-mode,omitempty"`
+		// TrustCenterJSON serves a trust-center.json document (draft
+		// specification version 0.1) at /.well-known/trust-center.json on each
+		// active compliance portal host. Disabled by default.
+		TrustCenterJSON bool                `json:"trust-center-json,omitempty"`
+		ProxyProtocol   ProxyProtocolConfig `json:"proxy-protocol,omitzero"`
 	}
 )

@@ -1167,6 +1167,7 @@ func (impl *Implm) Run(
 			Cookie:                  authCookie,
 			TokenSecret:             impl.cfg.Auth.Cookie.Secret,
 			ExternallyTerminatedTLS: impl.cfg.CompliancePortal.TLSMode.IsExternal(),
+			TrustCenterJSON:         impl.cfg.CompliancePortal.TrustCenterJSON,
 			GraphQLLimits: gqlx.Limits{
 				ParserTokenLimit:  impl.cfg.Api.GraphQL.ParserTokenLimit,
 				ComplexityLimit:   impl.cfg.Api.GraphQL.ComplexityLimit,
