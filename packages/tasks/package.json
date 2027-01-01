@@ -15,17 +15,17 @@
     "@probo/helpers": "1.0.0",
     "@probo/i18n": "1.0.0",
     "@probo/ui": "1.0.0",
-    "@tanstack/react-virtual": "^3.14.21",
-    "tailwind-variants": "^3.3.1"
+    "@tanstack/react-virtual": "^3.15.4",
+    "tailwind-variants": "^4.2.1"
   },
   "peerDependencies": {
-    "i18next": "^26.4.7",
+    "i18next": "^27.2.17",
     "react": "^19.2.7",
-    "react-i18next": "^17.0.19",
-    "react-router": "^8.4.0"
+    "react-i18next": "^18.0.5",
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
-    "@types/react": "^19.2.18",
-    "typescript": "6.0.3"
+    "@types/react": "^19.3.4",
+    "typescript": "7.1.2"
   }
 }

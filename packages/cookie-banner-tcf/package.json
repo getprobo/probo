@@ -51,13 +51,13 @@
     "@probo/cookie-banner": ">=0.18.0"
   },
   "dependencies": {
-    "@iabtechlabtcf/cmpapi": "1.5.22",
-    "@iabtechlabtcf/core": "1.5.22"
+    "@iabtechlabtcf/cmpapi": "1.5.23",
+    "@iabtechlabtcf/core": "1.5.23"
   },
   "devDependencies": {
     "@probo/cookie-banner": "*",
     "esbuild": "^0.28.2",
-    "typescript": "6.0.3",
-    "vitest": "^5.0.5"
+    "typescript": "7.1.2",
+    "vitest": "^5.1.2"
   }
 }
