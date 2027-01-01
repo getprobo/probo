@@ -31,6 +31,25 @@ func NewCompliancePortalCapabilities(c coredata.CompliancePortalCapabilities) *C
 	}
 }
 
+func NewCompliancePortalTheme(t coredata.CompliancePortalTheme) *CompliancePortalTheme {
+	return &CompliancePortalTheme{
+		NeutralPalette:       t.NeutralPalette,
+		AccentColor:          t.AccentColor,
+		DarkAccentColor:      t.DarkAccentColor,
+		LightBackgroundColor: t.LightBackgroundColor,
+		LightSurfaceColor:    t.LightSurfaceColor,
+		LightTextColor:       t.LightTextColor,
+		DarkBackgroundColor:  t.DarkBackgroundColor,
+		DarkSurfaceColor:     t.DarkSurfaceColor,
+		DarkTextColor:        t.DarkTextColor,
+		PrimaryButtonStyle:   t.PrimaryButtonStyle,
+		HeaderStyle:          t.HeaderStyle,
+		ActiveNavAccent:      t.ActiveNavAccent,
+		AccentFocusRing:      t.AccentFocusRing,
+		Radius:               t.Radius,
+	}
+}
+
 func NewCompliancePortal(tc *coredata.CompliancePortal) *CompliancePortal {
 	return &CompliancePortal{
 		ID:                   tc.ID,
@@ -38,11 +57,13 @@ func NewCompliancePortal(tc *coredata.CompliancePortal) *CompliancePortal {
 		Active:               tc.Active,
 		SearchEngineIndexing: tc.SearchEngineIndexing,
 		Capabilities:         NewCompliancePortalCapabilities(tc.Capabilities),
+		Theme:                NewCompliancePortalTheme(tc.Theme),
 		EntityName:           tc.EntityName,
 		Description:          tc.Description,
 		WebsiteURL:           tc.WebsiteURL,
 		Email:                tc.Email,
 		HeadquarterAddress:   tc.HeadquarterAddress,
+		CustomCSS:            tc.CustomCSS,
 		CreatedAt:            tc.CreatedAt,
 		UpdatedAt:            tc.UpdatedAt,
 	}

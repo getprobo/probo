@@ -971,9 +971,125 @@
       "files": "Files"
     }
   },
+  "appearancePage": {
+    "title": "Appearance",
+    "description": "Customize the theme, colors, and styling served on your public compliance portal.",
+    "unsavedChanges": "You have unsaved appearance changes.",
+    "savedHint": "Theme choices are compiled into a stylesheet served on your compliance portal.",
+    "messages": {
+      "updated": "Compliance portal appearance updated successfully"
+    },
+    "errors": {
+      "update": "Failed to update compliance portal appearance"
+    },
+    "actions": {
+      "save": "Save appearance",
+      "saving": "Saving...",
+      "discard": "Discard",
+      "resetDefault": "Reset to default"
+    },
+    "preview": {
+      "title": "Live preview",
+      "description": "Preview how your theme looks in light and dark modes.",
+      "light": "Light",
+      "dark": "Dark",
+      "tagline": "Compliance Portal",
+      "navDocuments": "Documents",
+      "navSubprocessors": "Subprocessors",
+      "navUpdates": "Updates",
+      "getAccess": "Request Access",
+      "heroTitle": "Compliance at {{entityName}}.",
+      "heroFallbackDescription": "Review our security posture, certifications, policies, and subprocessors.",
+      "compliantStatus": "Compliant",
+      "sampleDocument": "Information Security Policy",
+      "sampleDocumentMeta": "Policy · Updated recently",
+      "publicBadge": "Public"
+    },
+    "theme": {
+      "title": "Theme",
+      "description": "Choose a theme palette, then optionally override accent or surface colors.",
+      "customized": "Customized"
+    },
+    "presets": {
+      "items": {
+        "proboDefault": "Probo Default",
+        "slateBlue": "Slate Blue",
+        "midnightIndigo": "Midnight Indigo",
+        "emeraldTrust": "Emerald Trust",
+        "monochrome": "Monochrome"
+      }
+    },
+    "colors": {
+      "auto": "Auto",
+      "invalidHex": "Expected a hex color (e.g. {{example}})",
+      "accentColor": {
+        "label": "Accent color",
+        "description": "Used for icons, highlights, focus rings, and optional primary buttons in light mode."
+      },
+      "darkAccentColor": {
+        "label": "Dark mode accent color (optional)",
+        "description": "Leave empty to automatically derive a dark-mode accessible shade from your accent color."
+      }
+    },
+    "surfaces": {
+      "customOverridesTitle": "Surface color overrides",
+      "customOverridesDescription": "Optionally override individual light and dark background, card, and text colors.",
+      "showOverrides": "Customize colors",
+      "hideOverrides": "Hide overrides",
+      "background": "Page background",
+      "surface": "Card & header surface",
+      "text": "Primary text"
+    },
+    "components": {
+      "title": "Header, navigation & controls",
+      "description": "Configure how interactive elements and surfaces appear across the portal.",
+      "primaryButtonStyle": {
+        "label": "Primary button style",
+        "options": {
+          "DEFAULT": "Neutral",
+          "ACCENT": "Brand accent"
+        }
+      },
+      "headerStyle": {
+        "label": "Header divider",
+        "options": {
+          "DEFAULT": "Default",
+          "BORDERED": "Crisp border",
+          "ELEVATED": "Elevated shadow"
+        }
+      },
+      "radius": {
+        "label": "Corner radius",
+        "options": {
+          "DEFAULT": "Default",
+          "NONE": "Sharp",
+          "SMALL": "Compact",
+          "LARGE": "Rounded"
+        }
+      },
+      "activeNavAccent": {
+        "label": "Highlight active navigation item with accent color",
+        "description": "Tint the active navigation tab using your brand accent palette."
+      },
+      "accentFocusRing": {
+        "label": "Use accent color for keyboard focus outlines",
+        "description": "Apply your brand accent color to :focus-visible outlines."
+      }
+    },
+    "customCss": {
+      "title": "Advanced: Custom CSS",
+      "description": "Optionally append raw CSS rules after the generated theme stylesheet.",
+      "fieldLabel": "Additional CSS",
+      "placeholder": "/* Optional extra CSS rules appended after generated theme tokens */\nheader { letter-spacing: -0.01em; }",
+      "hint": "Served alongside your theme settings at /brand/theme.css after the base portal stylesheet.",
+      "tooLong": "Custom CSS exceeds the maximum size of {{max}} bytes.",
+      "characterCount": "{{count}} / {{max}} bytes"
+    }
+  },
   "landingLayout": {
     "tabs": {
       "branding": "Branding",
+      "appearance": "Appearance",
       "content": "Content"
     }
   }

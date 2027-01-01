@@ -158,6 +158,7 @@ export function TopBarMobileNav({ identityKey, compliancePortalKey }: TopBarMobi
                   color="neutral"
                   size={3}
                   active={isActive(pathname, to)}
+                  data-portal-nav-link=""
                   className="w-full justify-start"
                   onClick={close}
                 >
@@ -183,6 +184,7 @@ export function TopBarMobileNav({ identityKey, compliancePortalKey }: TopBarMobi
                   color="neutral"
                   highContrast
                   size={3}
+                  data-portal-primary-cta=""
                   className="w-full"
                   iconStart={<LockSimpleIcon />}
                   onClick={() => {

@@ -33,6 +33,7 @@ type (
 		Description  string
 		OGURL        string
 		FaviconURL   string
+		ThemeCSSURL  string
 		HTMLLang     string
 		CanonicalURL string
 		Hreflang     []HreflangLink

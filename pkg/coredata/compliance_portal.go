@@ -44,6 +44,7 @@ type (
 		Slug                         string                       `db:"slug"`
 		SearchEngineIndexing         SearchEngineIndexing         `db:"search_engine_indexing"`
 		Capabilities                 CompliancePortalCapabilities `db:"capabilities"`
+		Theme                        CompliancePortalTheme        `db:"theme"`
 		MailingListID                gid.GID                      `db:"mailing_list_id"`
 		LogoFileID                   *gid.GID                     `db:"logo_file_id"`
 		DarkLogoFileID               *gid.GID                     `db:"dark_logo_file_id"`
@@ -55,6 +56,7 @@ type (
 		WebsiteURL                   *string                      `db:"website_url"`
 		Email                        *string                      `db:"email"`
 		HeadquarterAddress           *string                      `db:"headquarter_address"`
+		CustomCSS                    *string                      `db:"custom_css"`
 		CreatedAt                    time.Time                    `db:"created_at"`
 		UpdatedAt                    time.Time                    `db:"updated_at"`
 	}
@@ -128,6 +130,7 @@ SELECT
 	slug,
 	search_engine_indexing,
 	capabilities,
+	theme,
 	non_disclosure_agreement_file_id,
 	default_domain_id,
 	custom_domain_id,
@@ -136,6 +139,7 @@ SELECT
 	website_url,
 	email,
 	headquarter_address,
+	custom_css,
 	created_at,
 	updated_at
 FROM
@@ -188,6 +192,7 @@ SELECT
 	slug,
 	search_engine_indexing,
 	capabilities,
+	theme,
 	non_disclosure_agreement_file_id,
 	default_domain_id,
 	custom_domain_id,
@@ -196,6 +201,7 @@ SELECT
 	website_url,
 	email,
 	headquarter_address,
+	custom_css,
 	created_at,
 	updated_at
 FROM
@@ -249,6 +255,7 @@ SELECT
 	slug,
 	search_engine_indexing,
 	capabilities,
+	theme,
 	non_disclosure_agreement_file_id,
 	default_domain_id,
 	custom_domain_id,
@@ -257,6 +264,7 @@ SELECT
 	website_url,
 	email,
 	headquarter_address,
+	custom_css,
 	created_at,
 	updated_at
 FROM
@@ -337,6 +345,7 @@ SELECT
 	slug,
 	search_engine_indexing,
 	capabilities,
+	theme,
 	non_disclosure_agreement_file_id,
 	default_domain_id,
 	custom_domain_id,
@@ -345,6 +354,7 @@ SELECT
 	website_url,
 	email,
 	headquarter_address,
+	custom_css,
 	created_at,
 	updated_at
 FROM
@@ -397,6 +407,7 @@ SELECT
 	slug,
 	search_engine_indexing,
 	capabilities,
+	theme,
 	non_disclosure_agreement_file_id,
 	default_domain_id,
 	custom_domain_id,
@@ -405,6 +416,7 @@ SELECT
 	website_url,
 	email,
 	headquarter_address,
+	custom_css,
 	created_at,
 	updated_at
 FROM
@@ -453,6 +465,7 @@ INSERT INTO compliance_portals (
 	slug,
 	search_engine_indexing,
 	capabilities,
+	theme,
 	non_disclosure_agreement_file_id,
 	default_domain_id,
 	custom_domain_id,
@@ -461,6 +474,7 @@ INSERT INTO compliance_portals (
 	website_url,
 	email,
 	headquarter_address,
+	custom_css,
 	created_at,
 	updated_at
 ) VALUES (
@@ -474,6 +488,7 @@ INSERT INTO compliance_portals (
 	@slug,
 	@search_engine_indexing,
 	@capabilities,
+	@theme,
 	@non_disclosure_agreement_file_id,
 	@default_domain_id,
 	@custom_domain_id,
@@ -482,6 +497,7 @@ INSERT INTO compliance_portals (
 	@website_url,
 	@email,
 	@headquarter_address,
+	@custom_css,
 	@created_at,
 	@updated_at
 )
@@ -498,6 +514,7 @@ INSERT INTO compliance_portals (
 		"slug":                             tc.Slug,
 		"search_engine_indexing":           tc.SearchEngineIndexing,
 		"capabilities":                     tc.Capabilities,
+		"theme":                            tc.Theme,
 		"non_disclosure_agreement_file_id": tc.NonDisclosureAgreementFileID,
 		"default_domain_id":                tc.DefaultDomainID,
 		"custom_domain_id":                 tc.CustomDomainID,
@@ -506,6 +523,7 @@ INSERT INTO compliance_portals (
 		"website_url":                      tc.WebsiteURL,
 		"email":                            tc.Email,
 		"headquarter_address":              tc.HeadquarterAddress,
+		"custom_css":                       tc.CustomCSS,
 		"created_at":                       tc.CreatedAt,
 		"updated_at":                       tc.UpdatedAt,
 	}
@@ -536,6 +554,7 @@ SET
 	slug = @slug,
 	search_engine_indexing = @search_engine_indexing,
 	capabilities = @capabilities,
+	theme = @theme,
 	logo_file_id = @logo_file_id,
 	dark_logo_file_id = @dark_logo_file_id,
 	non_disclosure_agreement_file_id = @non_disclosure_agreement_file_id,
@@ -546,6 +565,7 @@ SET
 	website_url = @website_url,
 	email = @email,
 	headquarter_address = @headquarter_address,
+	custom_css = @custom_css,
 	updated_at = @updated_at
 WHERE
 	%s
@@ -562,6 +582,7 @@ WHERE
 		"slug":                             tc.Slug,
 		"search_engine_indexing":           tc.SearchEngineIndexing,
 		"capabilities":                     tc.Capabilities,
+		"theme":                            tc.Theme,
 		"non_disclosure_agreement_file_id": tc.NonDisclosureAgreementFileID,
 		"default_domain_id":                tc.DefaultDomainID,
 		"custom_domain_id":                 tc.CustomDomainID,
@@ -570,6 +591,7 @@ WHERE
 		"website_url":                      tc.WebsiteURL,
 		"email":                            tc.Email,
 		"headquarter_address":              tc.HeadquarterAddress,
+		"custom_css":                       tc.CustomCSS,
 		"updated_at":                       tc.UpdatedAt,
 	}
 	maps.Copy(args, scope.SQLArguments())

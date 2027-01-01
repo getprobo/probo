@@ -40,6 +40,7 @@ const updateCompliancePortalMutation = graphql`
         websiteUrl
         email
         headquarterAddress
+        customCss
         updatedAt
       }
     }

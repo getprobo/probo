@@ -562,7 +562,74 @@
   "documentsLayout": {
     "tabs": { "audits": "Audits", "documents": "Documenten", "files": "Bestanden" }
   },
+  "appearancePage": {
+    "title": "Uiterlijk",
+    "description": "Pas het thema, de kleuren en de stijl van uw publieke compliancepagina aan.",
+    "unsavedChanges": "U heeft niet-opgeslagen wijzigingen in het uiterlijk.",
+    "savedHint": "Uw themakeuzes worden gecompileerd naar een stylesheet die op uw compliancepagina wordt geserveerd.",
+    "messages": { "updated": "Uiterlijk van compliancepagina succesvol bijgewerkt" },
+    "errors": { "update": "Bijwerken van uiterlijk van compliancepagina mislukt" },
+    "actions": { "save": "Uiterlijk opslaan", "saving": "Opslaan...", "discard": "Annuleren", "resetDefault": "Herstellen naar standaard" },
+    "preview": {
+      "title": "Live voorbeeld",
+      "description": "Bekijk hoe uw thema eruitziet in lichte en donkere modus.",
+      "light": "Licht",
+      "dark": "Donker",
+      "tagline": "Complianceportaal",
+      "navDocuments": "Documenten",
+      "navSubprocessors": "Subverwerkers",
+      "navUpdates": "Updates",
+      "getAccess": "Toegang vragen",
+      "heroTitle": "Compliance bij {{entityName}}.",
+      "heroFallbackDescription": "Bekijk onze beveiligingsmaatregelen, certificeringen, beleid en subverwerkers.",
+      "compliantStatus": "Conform",
+      "sampleDocument": "Informatiebeveiligingsbeleid",
+      "sampleDocumentMeta": "Beleid · Recent bijgewerkt",
+      "publicBadge": "Publiek"
+    },
+    "theme": {
+      "title": "Thema",
+      "description": "Kies een themapalet en overschrijf optioneel de accent- of oppervlaktekleuren.",
+      "customized": "Aangepast"
+    },
+    "presets": {
+      "items": { "proboDefault": "Probo Standaard", "slateBlue": "Leisteen Blauw", "midnightIndigo": "Middernacht Indigo", "emeraldTrust": "Smaragd", "monochrome": "Monochroom" }
+    },
+    "colors": {
+      "auto": "Auto",
+      "invalidHex": "Verwacht een hex-kleur (bijv. {{example}})",
+      "accentColor": { "label": "Accentkleur", "description": "Gebruikt voor iconen, accenten, focusranden en optionele primaire knoppen in lichte modus." },
+      "darkAccentColor": { "label": "Accentkleur in donkere modus (optioneel)", "description": "Laat leeg om automatisch een goed leesbare donkere tint af te leiden." }
+    },
+    "surfaces": {
+      "customOverridesTitle": "Aangepaste oppervlaktekleuren",
+      "customOverridesDescription": "Overschrijf optioneel afzonderlijke achtergrond-, kaart- en tekstkleuren voor lichte en donkere modus.",
+      "showOverrides": "Kleuren aanpassen",
+      "hideOverrides": "Verberg overschrijvingen",
+      "background": "Pagina-achtergrond",
+      "surface": "Kaart- en headeroppervlak",
+      "text": "Primaire tekst"
+    },
+    "components": {
+      "title": "Header, navigatie en bedieningselementen",
+      "description": "Bepaal hoe interactieve elementen en oppervlakken op de pagina worden weergegeven.",
+      "primaryButtonStyle": { "label": "Stijl van primaire knop", "options": { "DEFAULT": "Neutraal", "ACCENT": "Merkaccent" } },
+      "headerStyle": { "label": "Header-scheiding", "options": { "DEFAULT": "Standaard", "BORDERED": "Strakke rand", "ELEVATED": "Schaduw" } },
+      "radius": { "label": "Hoekradius", "options": { "DEFAULT": "Standaard", "NONE": "Scherp", "SMALL": "Compact", "LARGE": "Afgerond" } },
+      "activeNavAccent": { "label": "Actief navigatie-item markeren met accentkleur", "description": "Tint het actieve navigatietabblad met uw merkaccent." },
+      "accentFocusRing": { "label": "Accentkleur gebruiken voor toetsenbordfocus", "description": "Past uw merkaccent toe op :focus-visible randen." }
+    },
+    "customCss": {
+      "title": "Geavanceerd: Aangepaste CSS",
+      "description": "Voeg optioneel extra CSS-regels toe na de gegenereerde themastylesheet.",
+      "fieldLabel": "Aanvullende CSS",
+      "placeholder": "/* Optionele extra CSS-regels */\nheader { letter-spacing: -0.01em; }",
+      "hint": "Wordt samen met uw thema-instellingen geserveerd op /brand/theme.css na de standaardstylesheet.",
+      "tooLong": "Aangepaste CSS overschrijdt de maximale grootte van {{max}} bytes.",
+      "characterCount": "{{count}} / {{max}} bytes"
+    }
+  },
   "landingLayout": {
-    "tabs": { "branding": "Huisstijl", "content": "Inhoud" }
+    "tabs": { "branding": "Huisstijl", "appearance": "Uiterlijk", "content": "Inhoud" }
   }
 }

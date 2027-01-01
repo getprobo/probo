@@ -39,6 +39,23 @@ query CompliancePortalView($id: ID!) {
       active
       searchEngineIndexing
       publicUrl
+      theme {
+        neutralPalette
+        accentColor
+        darkAccentColor
+        lightBackgroundColor
+        lightSurfaceColor
+        lightTextColor
+        darkBackgroundColor
+        darkSurfaceColor
+        darkTextColor
+        primaryButtonStyle
+        headerStyle
+        activeNavAccent
+        accentFocusRing
+        radius
+      }
+      customCss
       logo { fileName downloadUrl }
       darkLogo { fileName downloadUrl }
       nda { fileName downloadUrl }
@@ -85,15 +102,32 @@ type (
 
 	viewResponse struct {
 		Node *struct {
-			Typename             string      `json:"__typename"`
-			ID                   string      `json:"id"`
-			Active               bool        `json:"active"`
-			SearchEngineIndexing string      `json:"searchEngineIndexing"`
-			PublicURL            string      `json:"publicUrl"`
-			Logo                 *portalFile `json:"logo"`
-			DarkLogo             *portalFile `json:"darkLogo"`
-			Nda                  *portalFile `json:"nda"`
-			CustomDomain         *struct {
+			Typename             string `json:"__typename"`
+			ID                   string `json:"id"`
+			Active               bool   `json:"active"`
+			SearchEngineIndexing string `json:"searchEngineIndexing"`
+			PublicURL            string `json:"publicUrl"`
+			Theme                struct {
+				NeutralPalette       string  `json:"neutralPalette"`
+				AccentColor          *string `json:"accentColor"`
+				DarkAccentColor      *string `json:"darkAccentColor"`
+				LightBackgroundColor *string `json:"lightBackgroundColor"`
+				LightSurfaceColor    *string `json:"lightSurfaceColor"`
+				LightTextColor       *string `json:"lightTextColor"`
+				DarkBackgroundColor  *string `json:"darkBackgroundColor"`
+				DarkSurfaceColor     *string `json:"darkSurfaceColor"`
+				DarkTextColor        *string `json:"darkTextColor"`
+				PrimaryButtonStyle   string  `json:"primaryButtonStyle"`
+				HeaderStyle          string  `json:"headerStyle"`
+				ActiveNavAccent      bool    `json:"activeNavAccent"`
+				AccentFocusRing      bool    `json:"accentFocusRing"`
+				Radius               string  `json:"radius"`
+			} `json:"theme"`
+			CustomCSS    *string     `json:"customCss"`
+			Logo         *portalFile `json:"logo"`
+			DarkLogo     *portalFile `json:"darkLogo"`
+			Nda          *portalFile `json:"nda"`
+			CustomDomain *struct {
 				Domain     string      `json:"domain"`
 				DNSRecords []dnsRecord `json:"dnsRecords"`
 			} `json:"customDomain"`
@@ -230,6 +264,61 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 
 			if tc.DarkLogo != nil && tc.DarkLogo.DownloadURL != "" {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Dark Logo URL:"), tc.DarkLogo.DownloadURL)
+			}
+
+			if tc.Theme.NeutralPalette != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Neutral Palette:"), tc.Theme.NeutralPalette)
+			}
+
+			if tc.Theme.AccentColor != nil && *tc.Theme.AccentColor != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Accent Color:"), *tc.Theme.AccentColor)
+			}
+
+			if tc.Theme.DarkAccentColor != nil && *tc.Theme.DarkAccentColor != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Dark Accent Color:"), *tc.Theme.DarkAccentColor)
+			}
+
+			if tc.Theme.LightBackgroundColor != nil && *tc.Theme.LightBackgroundColor != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Light Background:"), *tc.Theme.LightBackgroundColor)
+			}
+
+			if tc.Theme.LightSurfaceColor != nil && *tc.Theme.LightSurfaceColor != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Light Surface:"), *tc.Theme.LightSurfaceColor)
+			}
+
+			if tc.Theme.LightTextColor != nil && *tc.Theme.LightTextColor != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Light Text:"), *tc.Theme.LightTextColor)
+			}
+
+			if tc.Theme.DarkBackgroundColor != nil && *tc.Theme.DarkBackgroundColor != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Dark Background:"), *tc.Theme.DarkBackgroundColor)
+			}
+
+			if tc.Theme.DarkSurfaceColor != nil && *tc.Theme.DarkSurfaceColor != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Dark Surface:"), *tc.Theme.DarkSurfaceColor)
+			}
+
+			if tc.Theme.DarkTextColor != nil && *tc.Theme.DarkTextColor != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Dark Text:"), *tc.Theme.DarkTextColor)
+			}
+
+			if tc.Theme.PrimaryButtonStyle != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Primary Button Style:"), tc.Theme.PrimaryButtonStyle)
+			}
+
+			if tc.Theme.HeaderStyle != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Header Style:"), tc.Theme.HeaderStyle)
+			}
+
+			if tc.Theme.Radius != "" {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Corner Radius:"), tc.Theme.Radius)
+			}
+
+			_, _ = fmt.Fprintf(out, "%s%t\n", label.Render("Active Nav Accent:"), tc.Theme.ActiveNavAccent)
+			_, _ = fmt.Fprintf(out, "%s%t\n", label.Render("Accent Focus Ring:"), tc.Theme.AccentFocusRing)
+
+			if tc.CustomCSS != nil && *tc.CustomCSS != "" {
+				_, _ = fmt.Fprintf(out, "%s%d bytes\n", label.Render("Custom CSS:"), len(*tc.CustomCSS))
 			}
 
 			_, _ = fmt.Fprintln(out)

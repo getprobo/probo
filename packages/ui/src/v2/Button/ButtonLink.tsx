@@ -43,6 +43,7 @@ export function ButtonLink(props: ButtonLinkProps) {
 
   return (
     <RouterLink
+      aria-current={active ? "page" : undefined}
       className={button({ size, density, variant, color, highContrast, active, className })}
       {...rest}
     >

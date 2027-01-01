@@ -117,6 +117,7 @@ export function TopBar({ queryKey }: TopBarProps) {
                 color="neutral"
                 size={2}
                 active={isActive(pathname, to)}
+                data-portal-nav-link=""
               >
                 {t(item.labelKey)}
               </ButtonLink>
@@ -130,6 +131,7 @@ export function TopBar({ queryKey }: TopBarProps) {
                     variant="solid"
                     color="neutral"
                     highContrast
+                    data-portal-primary-cta=""
                     iconStart={<LockSimpleIcon />}
                     onClick={() => {
                       redirectToInitiate(getSafeContinueUrl(window.location.href));

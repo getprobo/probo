@@ -28,6 +28,7 @@ import (
 	"mime"
 	"net/mail"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -50,12 +51,14 @@ type (
 		Slug                         *string
 		SearchEngineIndexing         *coredata.SearchEngineIndexing
 		Capabilities                 *coredata.CompliancePortalCapabilitiesPatch
+		Theme                        *coredata.CompliancePortalThemePatch
 		NonDisclosureAgreementFileID *gid.GID
 		EntityName                   *string
 		Description                  **string
 		WebsiteURL                   **string
 		Email                        **string
 		HeadquarterAddress           **string
+		CustomCSS                    **string
 	}
 
 	UploadNDARequest struct {
@@ -98,6 +101,76 @@ func (utcr *UpdateRequest) Validate() error {
 
 	if utcr.HeadquarterAddress != nil {
 		v.Check(*utcr.HeadquarterAddress, "headquarter_address", validator.SafeText(2048))
+	}
+
+	if utcr.CustomCSS != nil {
+		v.Check(*utcr.CustomCSS, "custom_css", validator.SafeCSS(CustomCSSMaxLength))
+	}
+
+	if utcr.Theme != nil {
+		if utcr.Theme.NeutralPalette != nil {
+			v.Check(
+				*utcr.Theme.NeutralPalette,
+				"theme.neutral_palette",
+				validator.OneOfSlice(coredata.CompliancePortalNeutralPalettes()),
+			)
+		}
+
+		if utcr.Theme.AccentColor != nil {
+			v.Check(*utcr.Theme.AccentColor, "theme.accent_color", validator.HexColor())
+		}
+
+		if utcr.Theme.DarkAccentColor != nil {
+			v.Check(*utcr.Theme.DarkAccentColor, "theme.dark_accent_color", validator.HexColor())
+		}
+
+		if utcr.Theme.LightBackgroundColor != nil {
+			v.Check(*utcr.Theme.LightBackgroundColor, "theme.light_background_color", validator.HexColor())
+		}
+
+		if utcr.Theme.LightSurfaceColor != nil {
+			v.Check(*utcr.Theme.LightSurfaceColor, "theme.light_surface_color", validator.HexColor())
+		}
+
+		if utcr.Theme.LightTextColor != nil {
+			v.Check(*utcr.Theme.LightTextColor, "theme.light_text_color", validator.HexColor())
+		}
+
+		if utcr.Theme.DarkBackgroundColor != nil {
+			v.Check(*utcr.Theme.DarkBackgroundColor, "theme.dark_background_color", validator.HexColor())
+		}
+
+		if utcr.Theme.DarkSurfaceColor != nil {
+			v.Check(*utcr.Theme.DarkSurfaceColor, "theme.dark_surface_color", validator.HexColor())
+		}
+
+		if utcr.Theme.DarkTextColor != nil {
+			v.Check(*utcr.Theme.DarkTextColor, "theme.dark_text_color", validator.HexColor())
+		}
+
+		if utcr.Theme.PrimaryButtonStyle != nil {
+			v.Check(
+				*utcr.Theme.PrimaryButtonStyle,
+				"theme.primary_button_style",
+				validator.OneOfSlice(coredata.CompliancePortalButtonStyles()),
+			)
+		}
+
+		if utcr.Theme.HeaderStyle != nil {
+			v.Check(
+				*utcr.Theme.HeaderStyle,
+				"theme.header_style",
+				validator.OneOfSlice(coredata.CompliancePortalHeaderStyles()),
+			)
+		}
+
+		if utcr.Theme.Radius != nil {
+			v.Check(
+				*utcr.Theme.Radius,
+				"theme.radius",
+				validator.OneOfSlice(coredata.CompliancePortalRadii()),
+			)
+		}
 	}
 
 	return v.Error()
@@ -215,6 +288,7 @@ func (s *Service) Create(
 				EntityName:           req.EntityName,
 				SearchEngineIndexing: coredata.SearchEngineIndexingNotIndexable,
 				Capabilities:         coredata.DefaultCompliancePortalCapabilities(),
+				Theme:                coredata.DefaultCompliancePortalTheme(),
 				MailingListID:        mailingList.ID,
 				CreatedAt:            now,
 				UpdatedAt:            now,
@@ -408,6 +482,10 @@ func (s *Service) Update(
 				portal.Capabilities = req.Capabilities.Apply(portal.Capabilities)
 			}
 
+			if req.Theme != nil {
+				portal.Theme = req.Theme.Apply(portal.Theme)
+			}
+
 			if req.EntityName != nil {
 				portal.EntityName = *req.EntityName
 			}
@@ -432,6 +510,14 @@ func (s *Service) Update(
 
 			if req.HeadquarterAddress != nil {
 				portal.HeadquarterAddress = *req.HeadquarterAddress
+			}
+
+			if req.CustomCSS != nil {
+				if *req.CustomCSS != nil && strings.TrimSpace(**req.CustomCSS) == "" {
+					portal.CustomCSS = nil
+				} else {
+					portal.CustomCSS = *req.CustomCSS
+				}
 			}
 
 			portal.UpdatedAt = time.Now()
