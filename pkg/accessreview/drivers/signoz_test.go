@@ -813,17 +813,4 @@ func TestSigNozNameResolver(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "acme", name)
 	})
-
-	t.Run("returns empty without error on terminal failure", func(t *testing.T) {
-		t.Parallel()
-
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusForbidden)
-		}))
-		defer srv.Close()
-
-		name, err := NewSigNozNameResolver(srv.Client(), srv.URL).ResolveInstanceName(context.Background())
-		require.NoError(t, err)
-		assert.Empty(t, name)
-	})
 }

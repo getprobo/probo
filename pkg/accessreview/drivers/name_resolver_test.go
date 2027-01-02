@@ -23,6 +23,7 @@ package drivers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -61,43 +62,81 @@ func TestNameStatusError(t *testing.T) {
 	}
 }
 
-// TestNameResolversTerminalOnClientError guards the fix that makes the
-// grafana, metabase and tailscale name resolvers surface a permanent 4xx as
-// ErrTerminalNameResolution. Without it a revoked-credential source hot-loops
-// the source-name worker, which never marks such a source synced.
-func TestNameResolversTerminalOnClientError(t *testing.T) {
+// TestNameResolversClassifyRefusals checks that each resolver reports a refusal
+// through the shared rule: a revoked credential is terminal, an outage is not.
+func TestNameResolversClassifyRefusals(t *testing.T) {
 	t.Parallel()
 
-	srv := httptest.NewServer(
-		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusUnauthorized)
-			_, _ = w.Write([]byte(`{"message":"unauthorized"}`))
-		}),
-	)
-	t.Cleanup(srv.Close)
-
-	cases := []struct {
-		name     string
-		resolver NameResolver
-	}{
-		{name: "attio", resolver: NewAttioNameResolver(srv.Client(), srv.URL)},
-		{name: "grafana", resolver: NewGrafanaNameResolver(srv.Client(), srv.URL)},
-		{name: "metabase", resolver: NewMetabaseNameResolver(srv.Client(), srv.URL)},
-		{name: "tally", resolver: NewTallyNameResolver(srv.Client(), srv.URL)},
-		{name: "tailscale", resolver: NewTailscaleNameResolver(&http.Client{Transport: &hostRewriter{target: srv.URL}}, "https://api.tailscale.com/api/v2")},
+	resolvers := map[string]func(client *http.Client, baseURL string) NameResolver{
+		"anthropic": NewAnthropicNameResolver,
+		"attio":     NewAttioNameResolver,
+		"authentik": NewAuthentikNameResolver,
+		"crisp": func(client *http.Client, baseURL string) NameResolver {
+			return NewCrispNameResolver(client, "website-id", baseURL)
+		},
+		"docusign": func(client *http.Client, baseURL string) NameResolver {
+			return NewDocuSignNameResolver(client, "account-id", baseURL)
+		},
+		"google analytics": func(client *http.Client, baseURL string) NameResolver {
+			return NewGoogleAnalyticsNameResolver(client, "123456", baseURL)
+		},
+		"grafana":  NewGrafanaNameResolver,
+		"intercom": NewIntercomNameResolver,
+		"metabase": NewMetabaseNameResolver,
+		"neon": func(client *http.Client, baseURL string) NameResolver {
+			return NewNeonNameResolver(client, "org-id", baseURL)
+		},
+		"nuki": NewNukiNameResolver,
+		"okta": func(client *http.Client, _ string) NameResolver {
+			return NewOktaNameResolver(client, "example.okta.com")
+		},
+		"openai":  NewOpenAINameResolver,
+		"posthog": NewPostHogNameResolver,
+		"posthog region": func(client *http.Client, _ string) NameResolver {
+			return NewPostHogNameResolver(client, "")
+		},
+		"qovery": func(client *http.Client, baseURL string) NameResolver {
+			return NewQoveryNameResolver(client, "org-id", baseURL)
+		},
+		"railway": NewRailwayNameResolver,
+		"render": func(client *http.Client, baseURL string) NameResolver {
+			return NewRenderNameResolver(client, "owner-id", baseURL)
+		},
+		"sendgrid":  NewSendGridNameResolver,
+		"signoz":    NewSigNozNameResolver,
+		"square":    NewSquareNameResolver,
+		"tally":     NewTallyNameResolver,
+		"tailscale": NewTailscaleNameResolver,
 	}
 
-	for _, tc := range cases {
-		t.Run(
-			tc.name,
-			func(t *testing.T) {
-				t.Parallel()
-
-				_, err := tc.resolver.ResolveInstanceName(context.Background())
-				require.Error(t, err)
-				assert.ErrorIs(t, err, ErrTerminalNameResolution)
-			},
+	for _, tc := range []struct {
+		status   int
+		terminal bool
+	}{
+		{status: http.StatusUnauthorized, terminal: true},
+		{status: http.StatusServiceUnavailable, terminal: false},
+	} {
+		srv := httptest.NewServer(
+			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tc.status)
+			}),
 		)
+		t.Cleanup(srv.Close)
+
+		client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
+
+		for name, newResolver := range resolvers {
+			t.Run(
+				fmt.Sprintf("%s %d", name, tc.status),
+				func(t *testing.T) {
+					t.Parallel()
+
+					_, err := newResolver(client, srv.URL).ResolveInstanceName(context.Background())
+					require.Error(t, err)
+					assert.Equal(t, tc.terminal, errors.Is(err, ErrTerminalNameResolution), "%v", err)
+				},
+			)
+		}
 	}
 }
 
@@ -277,58 +316,23 @@ func TestQoveryNameResolver(t *testing.T) {
 		assert.Empty(t, got)
 	})
 
-	cases := []struct {
-		name   string
-		status int
-		body   string
-		want   string
-	}{
-		{
-			name:   "200 returns name",
-			status: http.StatusOK,
-			body:   `{"id":"26ac87db-ae79-4be4-bd33-7f839f0e1647","name":"Acme Inc"}`,
-			want:   "Acme Inc",
-		},
-		{
-			name:   "401 is terminal (no error, no name)",
-			status: http.StatusUnauthorized,
-			body:   `{"error":"unauthorized"}`,
-			want:   "",
-		},
-		{
-			name:   "404 is terminal (no error, no name)",
-			status: http.StatusNotFound,
-			body:   `{"error":"not found"}`,
-			want:   "",
-		},
-		{
-			name:   "500 is terminal (no error, no name)",
-			status: http.StatusInternalServerError,
-			body:   `{"error":"boom"}`,
-			want:   "",
-		},
-	}
+	t.Run("200 returns name", func(t *testing.T) {
+		t.Parallel()
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, http.MethodGet, r.Method)
+			assert.Equal(t, "/organization/26ac87db-ae79-4be4-bd33-7f839f0e1647", r.URL.Path)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"id":"26ac87db-ae79-4be4-bd33-7f839f0e1647","name":"Acme Inc"}`))
+		}))
+		defer srv.Close()
 
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				assert.Equal(t, http.MethodGet, r.Method)
-				assert.Equal(t, "/organization/26ac87db-ae79-4be4-bd33-7f839f0e1647", r.URL.Path)
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(tc.status)
-				_, _ = w.Write([]byte(tc.body))
-			}))
-			defer srv.Close()
+		client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
 
-			client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
-
-			got, err := NewQoveryNameResolver(client, "26ac87db-ae79-4be4-bd33-7f839f0e1647", "https://api.qovery.com").ResolveInstanceName(context.Background())
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
+		got, err := NewQoveryNameResolver(client, "26ac87db-ae79-4be4-bd33-7f839f0e1647", "https://api.qovery.com").ResolveInstanceName(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, "Acme Inc", got)
+	})
 }
 
 func TestRenderNameResolver(t *testing.T) {
@@ -347,58 +351,23 @@ func TestRenderNameResolver(t *testing.T) {
 		assert.Empty(t, got)
 	})
 
-	cases := []struct {
-		name   string
-		status int
-		body   string
-		want   string
-	}{
-		{
-			name:   "200 returns name",
-			status: http.StatusOK,
-			body:   `{"id":"tea-test","name":"Acme Workspace","email":"ops@example.com","type":"team"}`,
-			want:   "Acme Workspace",
-		},
-		{
-			name:   "401 is terminal (no error, no name)",
-			status: http.StatusUnauthorized,
-			body:   `{"message":"unauthorized"}`,
-			want:   "",
-		},
-		{
-			name:   "404 is terminal (no error, no name)",
-			status: http.StatusNotFound,
-			body:   `{"message":"not found"}`,
-			want:   "",
-		},
-		{
-			name:   "500 is terminal (no error, no name)",
-			status: http.StatusInternalServerError,
-			body:   `{"message":"boom"}`,
-			want:   "",
-		},
-	}
+	t.Run("200 returns name", func(t *testing.T) {
+		t.Parallel()
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, http.MethodGet, r.Method)
+			assert.Equal(t, "/v1/owners/tea-test", r.URL.Path)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"id":"tea-test","name":"Acme Workspace","email":"ops@example.com","type":"team"}`))
+		}))
+		defer srv.Close()
 
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				assert.Equal(t, http.MethodGet, r.Method)
-				assert.Equal(t, "/v1/owners/tea-test", r.URL.Path)
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(tc.status)
-				_, _ = w.Write([]byte(tc.body))
-			}))
-			defer srv.Close()
+		client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
 
-			client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
-
-			got, err := NewRenderNameResolver(client, "tea-test", "https://api.render.com/v1").ResolveInstanceName(context.Background())
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
+		got, err := NewRenderNameResolver(client, "tea-test", "https://api.render.com/v1").ResolveInstanceName(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, "Acme Workspace", got)
+	})
 }
 
 func TestNeonNameResolver(t *testing.T) {
@@ -417,58 +386,23 @@ func TestNeonNameResolver(t *testing.T) {
 		assert.Empty(t, got)
 	})
 
-	cases := []struct {
-		name   string
-		status int
-		body   string
-		want   string
-	}{
-		{
-			name:   "200 returns name",
-			status: http.StatusOK,
-			body:   `{"id":"org-cool-breeze-12345678","name":"Acme Inc","handle":"acme-inc-org-cool-breeze-12345678","plan":"launch"}`,
-			want:   "Acme Inc",
-		},
-		{
-			name:   "401 is terminal (no error, no name)",
-			status: http.StatusUnauthorized,
-			body:   `{"error":"unauthorized"}`,
-			want:   "",
-		},
-		{
-			name:   "404 is terminal (no error, no name)",
-			status: http.StatusNotFound,
-			body:   `{"error":"not found"}`,
-			want:   "",
-		},
-		{
-			name:   "500 is terminal (no error, no name)",
-			status: http.StatusInternalServerError,
-			body:   `{"error":"boom"}`,
-			want:   "",
-		},
-	}
+	t.Run("200 returns name", func(t *testing.T) {
+		t.Parallel()
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, http.MethodGet, r.Method)
+			assert.Equal(t, "/api/v2/organizations/org-cool-breeze-12345678", r.URL.Path)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"id":"org-cool-breeze-12345678","name":"Acme Inc","handle":"acme-inc-org-cool-breeze-12345678","plan":"launch"}`))
+		}))
+		defer srv.Close()
 
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				assert.Equal(t, http.MethodGet, r.Method)
-				assert.Equal(t, "/api/v2/organizations/org-cool-breeze-12345678", r.URL.Path)
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(tc.status)
-				_, _ = w.Write([]byte(tc.body))
-			}))
-			defer srv.Close()
+		client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
 
-			client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
-
-			got, err := NewNeonNameResolver(client, "org-cool-breeze-12345678", "https://console.neon.tech/api/v2").ResolveInstanceName(context.Background())
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
+		got, err := NewNeonNameResolver(client, "org-cool-breeze-12345678", "https://console.neon.tech/api/v2").ResolveInstanceName(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, "Acme Inc", got)
+	})
 }
 
 func TestTailscaleNameResolver(t *testing.T) {
@@ -660,46 +594,34 @@ func TestRailwayNameResolver(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		name   string
-		status int
-		body   string
-		want   string
+		name string
+		body string
+		want string
 	}{
 		{
-			name:   "single workspace names the source",
-			status: http.StatusOK,
-			body:   `{"data":{"me":{"name":"Jane Doe","workspaces":[{"id":"w1","name":"Acme Workspace"}]}}}`,
-			want:   "Acme Workspace",
+			name: "single workspace names the source",
+			body: `{"data":{"me":{"name":"Jane Doe","workspaces":[{"id":"w1","name":"Acme Workspace"}]}}}`,
+			want: "Acme Workspace",
 		},
 		{
-			name:   "multiple workspaces fall back to account holder",
-			status: http.StatusOK,
-			body:   `{"data":{"me":{"name":"Jane Doe","workspaces":[{"id":"w1","name":"Acme"},{"id":"w2","name":"Beta"}]}}}`,
-			want:   "Jane Doe",
+			name: "multiple workspaces fall back to account holder",
+			body: `{"data":{"me":{"name":"Jane Doe","workspaces":[{"id":"w1","name":"Acme"},{"id":"w2","name":"Beta"}]}}}`,
+			want: "Jane Doe",
 		},
 		{
-			name:   "no workspaces fall back to account holder",
-			status: http.StatusOK,
-			body:   `{"data":{"me":{"name":"Jane Doe","workspaces":[]}}}`,
-			want:   "Jane Doe",
+			name: "no workspaces fall back to account holder",
+			body: `{"data":{"me":{"name":"Jane Doe","workspaces":[]}}}`,
+			want: "Jane Doe",
 		},
 		{
-			name:   "graphql error body is terminal (no name)",
-			status: http.StatusOK,
-			body:   `{"data":{"me":null},"errors":[{"message":"unauthorized"}]}`,
-			want:   "",
+			name: "graphql error body is terminal (no name)",
+			body: `{"data":{"me":null},"errors":[{"message":"unauthorized"}]}`,
+			want: "",
 		},
 		{
-			name:   "null me is terminal (no name)",
-			status: http.StatusOK,
-			body:   `{"data":{"me":null}}`,
-			want:   "",
-		},
-		{
-			name:   "non-2xx is terminal (no name)",
-			status: http.StatusInternalServerError,
-			body:   `{"message":"boom"}`,
-			want:   "",
+			name: "null me is terminal (no name)",
+			body: `{"data":{"me":null}}`,
+			want: "",
 		},
 	}
 
@@ -712,7 +634,6 @@ func TestRailwayNameResolver(t *testing.T) {
 				assert.Equal(t, "/graphql/v2", r.URL.Path)
 				assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
 				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(tc.status)
 				_, _ = w.Write([]byte(tc.body))
 			}))
 			defer srv.Close()
@@ -742,59 +663,24 @@ func TestCrispNameResolver(t *testing.T) {
 		assert.Empty(t, got)
 	})
 
-	cases := []struct {
-		name   string
-		status int
-		body   string
-		want   string
-	}{
-		{
-			name:   "200 returns website name",
-			status: http.StatusOK,
-			body:   `{"data":{"name":"Acme Support"}}`,
-			want:   "Acme Support",
-		},
-		{
-			name:   "401 is terminal (no name)",
-			status: http.StatusUnauthorized,
-			body:   `{"error":true,"reason":"not_allowed"}`,
-			want:   "",
-		},
-		{
-			name:   "404 is terminal (no name)",
-			status: http.StatusNotFound,
-			body:   `{"error":true,"reason":"website_not_found"}`,
-			want:   "",
-		},
-		{
-			name:   "500 is terminal (no name)",
-			status: http.StatusInternalServerError,
-			body:   `{"error":true,"reason":"boom"}`,
-			want:   "",
-		},
-	}
+	t.Run("200 returns website name", func(t *testing.T) {
+		t.Parallel()
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, http.MethodGet, r.Method)
+			assert.Equal(t, "/v1/website/1a2b3c4d", r.URL.Path)
+			assert.Equal(t, crispTierValue, r.Header.Get(crispTierHeader))
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"data":{"name":"Acme Support"}}`))
+		}))
+		defer srv.Close()
 
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				assert.Equal(t, http.MethodGet, r.Method)
-				assert.Equal(t, "/v1/website/1a2b3c4d", r.URL.Path)
-				assert.Equal(t, crispTierValue, r.Header.Get(crispTierHeader))
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(tc.status)
-				_, _ = w.Write([]byte(tc.body))
-			}))
-			defer srv.Close()
+		client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
 
-			client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
-
-			got, err := NewCrispNameResolver(client, "1a2b3c4d", "https://api.crisp.chat/v1").ResolveInstanceName(context.Background())
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
+		got, err := NewCrispNameResolver(client, "1a2b3c4d", "https://api.crisp.chat/v1").ResolveInstanceName(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, "Acme Support", got)
+	})
 }
 
 // roundTripperFunc adapts a function into an http.RoundTripper, useful for
@@ -808,59 +694,20 @@ func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
 func TestSquareNameResolver(t *testing.T) {
 	t.Parallel()
 
-	cases := []struct {
-		name   string
-		status int
-		body   string
-		want   string
-	}{
-		{
-			name:   "200 returns business name",
-			status: http.StatusOK,
-			body:   `{"merchant":{"business_name":"Acme Coffee"}}`,
-			want:   "Acme Coffee",
-		},
-		{
-			name:   "401 is terminal (no name)",
-			status: http.StatusUnauthorized,
-			body:   `{"errors":[{"code":"UNAUTHORIZED"}]}`,
-			want:   "",
-		},
-		{
-			name:   "403 is terminal (no name)",
-			status: http.StatusForbidden,
-			body:   `{"errors":[{"code":"FORBIDDEN"}]}`,
-			want:   "",
-		},
-		{
-			name:   "500 is terminal (no name)",
-			status: http.StatusInternalServerError,
-			body:   `{"errors":[{"code":"INTERNAL_SERVER_ERROR"}]}`,
-			want:   "",
-		},
-	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodGet, r.Method)
+		assert.Equal(t, "/v2/merchants/me", r.URL.Path)
+		assert.Equal(t, squareAPIVersion, r.Header.Get("Square-Version"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"merchant":{"business_name":"Acme Coffee"}}`))
+	}))
+	defer srv.Close()
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+	client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
 
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				assert.Equal(t, http.MethodGet, r.Method)
-				assert.Equal(t, "/v2/merchants/me", r.URL.Path)
-				assert.Equal(t, squareAPIVersion, r.Header.Get("Square-Version"))
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(tc.status)
-				_, _ = w.Write([]byte(tc.body))
-			}))
-			defer srv.Close()
-
-			client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
-
-			got, err := NewSquareNameResolver(client, "https://connect.squareup.com/v2").ResolveInstanceName(context.Background())
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
+	got, err := NewSquareNameResolver(client, "https://connect.squareup.com/v2").ResolveInstanceName(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, "Acme Coffee", got)
 }
 
 func TestGoogleAnalyticsNameResolver(t *testing.T) {
@@ -879,64 +726,23 @@ func TestGoogleAnalyticsNameResolver(t *testing.T) {
 		assert.Empty(t, got)
 	})
 
-	cases := []struct {
-		name   string
-		status int
-		body   string
-		want   string
-	}{
-		{
-			name:   "200 returns display name",
-			status: http.StatusOK,
-			body:   `{"displayName":"Acme Analytics"}`,
-			want:   "Acme Analytics",
-		},
-		{
-			name:   "401 is terminal (no name)",
-			status: http.StatusUnauthorized,
-			body:   `{"error":{"code":401}}`,
-			want:   "",
-		},
-		{
-			name:   "403 is terminal (no name)",
-			status: http.StatusForbidden,
-			body:   `{"error":{"code":403}}`,
-			want:   "",
-		},
-		{
-			name:   "404 is terminal (no name)",
-			status: http.StatusNotFound,
-			body:   `{"error":{"code":404}}`,
-			want:   "",
-		},
-		{
-			name:   "500 is terminal (no name)",
-			status: http.StatusInternalServerError,
-			body:   `{"error":{"code":500}}`,
-			want:   "",
-		},
-	}
+	t.Run("200 returns display name", func(t *testing.T) {
+		t.Parallel()
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, http.MethodGet, r.Method)
+			assert.Equal(t, "/v1alpha/accounts/123456", r.URL.Path)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"displayName":"Acme Analytics"}`))
+		}))
+		defer srv.Close()
 
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				assert.Equal(t, http.MethodGet, r.Method)
-				assert.Equal(t, "/v1alpha/accounts/123456", r.URL.Path)
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(tc.status)
-				_, _ = w.Write([]byte(tc.body))
-			}))
-			defer srv.Close()
+		client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
 
-			client := &http.Client{Transport: &hostRewriter{target: srv.URL}}
-
-			got, err := NewGoogleAnalyticsNameResolver(client, "123456", "https://analyticsadmin.googleapis.com/v1alpha").ResolveInstanceName(context.Background())
-			require.NoError(t, err)
-			assert.Equal(t, tc.want, got)
-		})
-	}
+		got, err := NewGoogleAnalyticsNameResolver(client, "123456", "https://analyticsadmin.googleapis.com/v1alpha").ResolveInstanceName(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, "Acme Analytics", got)
+	})
 }
 
 func TestSegmentNameResolver(t *testing.T) {

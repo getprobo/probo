@@ -315,11 +315,8 @@ func (r *railwayNameResolver) ResolveInstanceName(ctx context.Context) (string, 
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx must not make the source-name worker retry forever
-	// — keep the generic name. (Railway also signals auth failure with a 200 +
-	// errors body, handled below.)
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
-		return "", nil
+		return "", nameStatusError("railway account", httpResp.StatusCode)
 	}
 
 	var resp struct {

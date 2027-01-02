@@ -203,7 +203,7 @@ func (r *openaiNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
 		// OpenAI may not support this endpoint for all token types.
-		return "", nil
+		return "", nameStatusError("openai organization", httpResp.StatusCode)
 	}
 
 	var resp struct {

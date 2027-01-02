@@ -384,10 +384,11 @@ func (r *posthogNameResolver) ResolveInstanceName(ctx context.Context) (string, 
 	if baseURL == "" {
 		host, err := ResolvePostHogRegion(ctx, r.httpClient)
 		if err != nil {
-			// Terminal: cannot determine the region (e.g. revoked token).
-			// Keep the generic source name rather than making the
-			// source-name worker retry forever.
-			return "", nil
+			if errors.Is(err, ErrPostHogCredentialRejected) {
+				return "", fmt.Errorf("%w: %w", err, ErrTerminalNameResolution)
+			}
+
+			return "", err
 		}
 
 		baseURL = host
@@ -417,11 +418,8 @@ func (r *posthogNameResolver) ResolveInstanceName(ctx context.Context) (string, 
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx (e.g. a revoked key) must not make the
-	// source-name worker retry forever. Give up gracefully and keep the
-	// generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < http.StatusOK || httpResp.StatusCode >= http.StatusMultipleChoices {
-		return "", nil
+		return "", nameStatusError("posthog organization", httpResp.StatusCode)
 	}
 
 	var resp struct {

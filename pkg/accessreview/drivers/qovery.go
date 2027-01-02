@@ -229,11 +229,8 @@ func (r *qoveryNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx (revoked token, deleted org, stale ID) must not
-	// make the source-name worker retry forever. Give up gracefully and keep
-	// the generic source name; a dead token surfaces on the next ListAccounts.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
-		return "", nil
+		return "", nameStatusError("qovery organization", httpResp.StatusCode)
 	}
 
 	var resp struct {

@@ -420,12 +420,10 @@ func TestDocuSignUsesOverriddenIdentity(t *testing.T) {
 		resolver := reg.NewNameResolver(context.Background(), client, conn, logger, reg.Endpoints)
 		require.NotNil(t, resolver)
 
-		// A non-2xx userinfo response is the resolver's terminal case: it
-		// returns ("", nil) rather than an error. The captured URL is what
-		// this test asserts on.
-		name, err := resolver.ResolveInstanceName(context.Background())
-		require.NoError(t, err)
-		assert.Empty(t, name)
+		// The capturing transport answers 401, so the resolver errors out. The
+		// captured URL is what this test asserts on.
+		_, err := resolver.ResolveInstanceName(context.Background())
+		require.Error(t, err)
 
 		require.NotEmpty(t, rt.urls)
 		assert.Equal(t, overriddenIdentity, rt.urls[0])
