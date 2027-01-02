@@ -8939,6 +8939,17 @@
     "privacyPolicyUrl": "https://zeotap.com/privacy-policy/"
   },
   {
+    "name": "Zipline",
+    "category": "ENGINEERING",
+    "legalName": "Coretado Inc.",
+    "websiteUrl": "https://zipline.fast",
+    "privacyPolicyUrl": "https://zipline.fast/privacy",
+    "termsOfServiceUrl": "https://zipline.fast/terms",
+    "domains": [
+      "zipline.fast"
+    ]
+  },
+  {
     "name": "ZOHO",
     "category": "OTHER",
     "websiteUrl": "https://www.zoho.com",
