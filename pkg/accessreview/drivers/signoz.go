@@ -399,11 +399,8 @@ func (r *signozNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		_ = httpResp.Body.Close()
 	}()
 
-	// Best-effort: a non-2xx (revoked key, or an older SigNoz without this
-	// route) must not make the source-name worker retry forever. Keep the
-	// generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
-		return "", nil
+		return "", nameStatusError("signoz organization", httpResp.StatusCode)
 	}
 
 	var envelope struct {

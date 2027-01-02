@@ -231,9 +231,7 @@ func parseOktaTimestamp(value string) (time.Time, bool) {
 }
 
 // oktaNameResolver resolves the Okta org name via GET /api/v1/org on the
-// configured org host. A non-2xx is terminal — a read-only API token may
-// lack org-settings read, so it returns ("", nil) to keep the generic
-// source name rather than make the source-name worker retry forever.
+// configured org host. A read-only API token may lack org-settings read.
 type oktaNameResolver struct {
 	httpClient *http.Client
 	domain     string
@@ -265,7 +263,7 @@ func (r *oktaNameResolver) ResolveInstanceName(ctx context.Context) (string, err
 	defer func() { _ = httpResp.Body.Close() }()
 
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
-		return "", nil
+		return "", nameStatusError("okta org", httpResp.StatusCode)
 	}
 
 	var resp struct {

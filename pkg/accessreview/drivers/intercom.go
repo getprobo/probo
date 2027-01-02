@@ -171,7 +171,7 @@ func (r *intercomNameResolver) ResolveInstanceName(ctx context.Context) (string,
 	defer func() { _ = httpResp.Body.Close() }()
 
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
-		return "", nil
+		return "", nameStatusError("intercom me", httpResp.StatusCode)
 	}
 
 	var resp struct {

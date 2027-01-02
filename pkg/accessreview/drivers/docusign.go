@@ -47,11 +47,15 @@ type DocuSignDriver struct {
 
 var _ Driver = (*DocuSignDriver)(nil)
 
-// errDocuSignUserInfoStatus marks a non-2xx userinfo response (typically a
-// revoked or expired token). Callers that treat a dead token as terminal —
-// the name resolver — branch on it via errors.Is; the driver and picker
-// surface it as an ordinary failure.
-var errDocuSignUserInfoStatus = errors.New("docusign userinfo returned a non-success status")
+// docusignUserInfoStatusError is a non-2xx userinfo response, typically a
+// revoked or expired token.
+type docusignUserInfoStatusError struct {
+	code int
+}
+
+func (e *docusignUserInfoStatusError) Error() string {
+	return fmt.Sprintf("docusign userinfo returned a non-success status: status %d", e.code)
+}
 
 // docusignAccount is one entry of the /oauth/userinfo accounts list, carrying
 // every field the driver, name resolver and picker key off.
@@ -66,9 +70,7 @@ type docusignAccount struct {
 // registration's Endpoints.Identity, threaded in by every caller (the driver,
 // the name resolver, and the org picker) rather than hardcoded, so a
 // deployment-supplied override reaches every one of them instead of only the
-// health probe. A non-2xx response yields errDocuSignUserInfoStatus; request
-// and decode failures surface as ordinary errors so transient conditions stay
-// distinguishable from a dead token.
+// health probe. A non-2xx response yields a docusignUserInfoStatusError.
 func fetchDocuSignAccounts(ctx context.Context, httpClient *http.Client, userInfoURL string) ([]docusignAccount, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, userInfoURL, nil)
 	if err != nil {
@@ -87,7 +89,7 @@ func fetchDocuSignAccounts(ctx context.Context, httpClient *http.Client, userInf
 	}()
 
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
-		return nil, fmt.Errorf("%w: status %d", errDocuSignUserInfoStatus, httpResp.StatusCode)
+		return nil, &docusignUserInfoStatusError{code: httpResp.StatusCode}
 	}
 
 	var resp struct {
@@ -281,11 +283,8 @@ func NewDocuSignNameResolver(httpClient *http.Client, accountID string, userInfo
 func (r *docusignNameResolver) ResolveInstanceName(ctx context.Context) (string, error) {
 	accounts, err := fetchDocuSignAccounts(ctx, r.httpClient, r.userInfoURL)
 	if err != nil {
-		// A dead token (non-2xx) is terminal: the source-name worker marks
-		// the source synced on ("", nil), so it stops retrying. Transient and
-		// decode failures stay errors so the worker retries.
-		if errors.Is(err, errDocuSignUserInfoStatus) {
-			return "", nil
+		if e, ok := errors.AsType[*docusignUserInfoStatusError](err); ok {
+			return "", nameStatusError("docusign userinfo", e.code)
 		}
 
 		return "", err

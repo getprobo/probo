@@ -561,9 +561,8 @@ func (r *nukiNameResolver) ResolveInstanceName(ctx context.Context) (string, err
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Soft-fail: keep the generic source name rather than retrying forever.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
-		return "", nil
+		return "", nameStatusError("nuki account", httpResp.StatusCode)
 	}
 
 	var resp struct {

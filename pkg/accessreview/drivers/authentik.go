@@ -315,8 +315,7 @@ func authentikRoles(u authentikUser) []string {
 	return roles
 }
 
-// A non-2xx yields no name rather than an error: a token may list users
-// without being able to read brands.
+// A token may list users without being able to read brands.
 type authentikNameResolver struct {
 	httpClient *http.Client
 	baseURL    string
@@ -334,8 +333,8 @@ func NewAuthentikNameResolver(httpClient *http.Client, baseURL string) NameResol
 func (r *authentikNameResolver) ResolveInstanceName(ctx context.Context) (string, error) {
 	brands, err := fetchAuthentikPages[authentikBrand](ctx, r.httpClient, r.baseURL, "core", "brands")
 	if err != nil {
-		if _, ok := errors.AsType[*authentikStatusError](err); ok {
-			return "", nil
+		if e, ok := errors.AsType[*authentikStatusError](err); ok {
+			return "", nameStatusError("authentik "+e.collection, e.code)
 		}
 
 		return "", err

@@ -218,10 +218,8 @@ func (r *squareNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		_ = httpResp.Body.Close()
 	}()
 
-	// A non-2xx (revoked token, missing scope) is terminal: keep the generic
-	// source name rather than make the source-name worker retry forever.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
-		return "", nil
+		return "", nameStatusError("square merchant", httpResp.StatusCode)
 	}
 
 	var resp struct {

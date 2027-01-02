@@ -414,10 +414,8 @@ func (r *googleAnalyticsNameResolver) ResolveInstanceName(ctx context.Context) (
 		_ = httpResp.Body.Close()
 	}()
 
-	// A non-2xx (revoked token, renamed/deleted account) is terminal: keep the
-	// generic source name rather than retry forever.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
-		return "", nil
+		return "", nameStatusError("google analytics account", httpResp.StatusCode)
 	}
 
 	var resp struct {
