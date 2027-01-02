@@ -24,14 +24,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam/policy"
-	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/uri"
 )
 
@@ -53,18 +51,7 @@ type (
 		CreatedAt           time.Time                 `db:"created_at"`
 		UpdatedAt           time.Time                 `db:"updated_at"`
 	}
-
-	OAuth2Consents []*OAuth2Consent
 )
-
-func (c *OAuth2Consent) CursorKey(orderBy OAuth2ConsentOrderField) page.CursorKey {
-	switch orderBy {
-	case OAuth2ConsentOrderFieldCreatedAt:
-		return page.NewCursorKey(c.ID, c.CreatedAt)
-	}
-
-	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
-}
 
 func (c *OAuth2Consent) AuthorizationAttributes(
 	ctx context.Context,
@@ -458,87 +445,4 @@ WHERE
 	}
 
 	return nil
-}
-
-func (c *OAuth2Consents) LoadByIdentityID(
-	ctx context.Context,
-	conn pg.Querier,
-	identityID gid.GID,
-	cursor *page.Cursor[OAuth2ConsentOrderField],
-) error {
-	q := `
-SELECT
-	id,
-	identity_id,
-	session_id,
-	client_id,
-	scopes,
-	redirect_uri,
-	resources,
-	code_challenge,
-	code_challenge_method,
-	nonce,
-	state,
-	device_code_id,
-	approved,
-	created_at,
-	updated_at
-FROM
-	iam_oauth2_consents
-WHERE
-	identity_id = @identity_id
-	AND approved = TRUE
-	AND %s
-`
-
-	q = fmt.Sprintf(
-		q,
-		cursor.SQLFragment(),
-	)
-
-	args := pgx.StrictNamedArgs{"identity_id": identityID}
-	maps.Copy(args, cursor.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query oauth2_consents: %w", err)
-	}
-
-	consents, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[OAuth2Consent])
-	if err != nil {
-		return fmt.Errorf("cannot collect oauth2_consents: %w", err)
-	}
-
-	*c = consents
-
-	return nil
-}
-
-func (c *OAuth2Consents) CountByIdentityID(
-	ctx context.Context,
-	conn pg.Querier,
-	identityID gid.GID,
-) (int, error) {
-	q := `
-SELECT
-	COUNT(id)
-FROM
-	iam_oauth2_consents
-WHERE
-	identity_id = @identity_id
-	AND approved = TRUE;
-`
-
-	var count int
-
-	err := conn.QueryRow(
-		ctx,
-		q,
-		pgx.StrictNamedArgs{"identity_id": identityID},
-	).Scan(&count)
-	if err != nil {
-		return 0, fmt.Errorf("cannot count oauth2_consents: %w", err)
-	}
-
-	return count, nil
 }

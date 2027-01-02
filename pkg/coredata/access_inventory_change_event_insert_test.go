@@ -271,14 +271,6 @@ func TestAccessInventoryChangeEvent_Insert_Idempotent(t *testing.T) {
 		require.Len(t, byGrant, 1)
 		assert.Equal(t, eventID, byGrant[0].ID)
 
-		var bySource coredata.AccessInventoryChangeEvents
-		if err := bySource.LoadBySourceID(ctx, conn, fx.scope, fx.sourceID, cursor, nil); err != nil {
-			return err
-		}
-
-		require.Len(t, bySource, 1)
-		assert.Equal(t, eventID, bySource[0].ID)
-
 		var byOrganization coredata.AccessInventoryChangeEvents
 		if err := byOrganization.LoadByOrganizationID(
 			ctx,

@@ -31,7 +31,6 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam/policy"
-	"go.probo.inc/probo/pkg/page"
 )
 
 type (
@@ -57,15 +56,6 @@ type (
 var (
 	ErrNoAccessSourceSyncRunAvailable = errors.New("no access source sync run available")
 )
-
-func (r AccessSourceSyncRun) CursorKey(orderBy AccessSourceSyncRunOrderField) page.CursorKey {
-	switch orderBy {
-	case AccessSourceSyncRunOrderFieldCreatedAt:
-		return page.NewCursorKey(r.ID, r.CreatedAt)
-	}
-
-	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
-}
 
 func (r *AccessSourceSyncRun) AuthorizationAttributes(
 	ctx context.Context,
@@ -614,53 +604,6 @@ LIMIT 1;
 	}
 
 	*r = run
-
-	return nil
-}
-
-func (rs *AccessSourceSyncRuns) LoadBySourceID(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-	sourceID gid.GID,
-	cursor *page.Cursor[AccessSourceSyncRunOrderField],
-) error {
-	q := `
-SELECT
-    id,
-    organization_id,
-    access_review_source_id,
-    status,
-    grants_upserted_count,
-    error,
-    started_at,
-    completed_at,
-    created_at,
-    updated_at
-FROM
-    access_source_sync_runs
-WHERE
-    %s
-    AND access_review_source_id = @access_review_source_id
-    AND %s
-`
-	q = fmt.Sprintf(q, scope.SQLFragment(), cursor.SQLFragment())
-
-	args := pgx.StrictNamedArgs{"access_review_source_id": sourceID}
-	maps.Copy(args, scope.SQLArguments())
-	maps.Copy(args, cursor.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query access_source_sync_runs: %w", err)
-	}
-
-	runs, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[AccessSourceSyncRun])
-	if err != nil {
-		return fmt.Errorf("cannot collect access_source_sync_runs: %w", err)
-	}
-
-	*rs = runs
 
 	return nil
 }

@@ -281,53 +281,6 @@ WHERE
 	return count, nil
 }
 
-func (rs *AccessInventoryResources) LoadBySourceID(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-	sourceID gid.GID,
-	cursor *page.Cursor[AccessInventoryResourceOrderField],
-) error {
-	q := `
-SELECT
-    id,
-    organization_id,
-    access_review_source_id,
-    resource_key,
-    display_name,
-    kind,
-    first_seen_at,
-    last_seen_at,
-    created_at,
-    updated_at
-FROM
-    access_inventory_resources
-WHERE
-    %s
-    AND access_review_source_id = @access_review_source_id
-    AND %s
-`
-	q = fmt.Sprintf(q, scope.SQLFragment(), cursor.SQLFragment())
-
-	args := pgx.StrictNamedArgs{"access_review_source_id": sourceID}
-	maps.Copy(args, scope.SQLArguments())
-	maps.Copy(args, cursor.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query access_inventory_resources: %w", err)
-	}
-
-	resources, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[AccessInventoryResource])
-	if err != nil {
-		return fmt.Errorf("cannot collect access_inventory_resources: %w", err)
-	}
-
-	*rs = resources
-
-	return nil
-}
-
 func (r *AccessInventoryResource) Upsert(
 	ctx context.Context,
 	conn pg.Tx,

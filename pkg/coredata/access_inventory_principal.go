@@ -317,62 +317,6 @@ WHERE
 	return count, nil
 }
 
-func (ps *AccessInventoryPrincipals) LoadBySourceID(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-	sourceID gid.GID,
-	cursor *page.Cursor[AccessInventoryPrincipalOrderField],
-) error {
-	q := `
-SELECT
-    id,
-    organization_id,
-    access_review_source_id,
-    principal_key,
-    email,
-    full_name,
-    external_id,
-    job_title,
-    is_admin,
-    mfa_status,
-    auth_method,
-    account_type,
-    active,
-    last_login,
-    account_created_at,
-    first_seen_at,
-    last_seen_at,
-    created_at,
-    updated_at
-FROM
-    access_inventory_principals
-WHERE
-    %s
-    AND access_review_source_id = @access_review_source_id
-    AND %s
-`
-	q = fmt.Sprintf(q, scope.SQLFragment(), cursor.SQLFragment())
-
-	args := pgx.StrictNamedArgs{"access_review_source_id": sourceID}
-	maps.Copy(args, scope.SQLArguments())
-	maps.Copy(args, cursor.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query access_inventory_principals: %w", err)
-	}
-
-	principals, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[AccessInventoryPrincipal])
-	if err != nil {
-		return fmt.Errorf("cannot collect access_inventory_principals: %w", err)
-	}
-
-	*ps = principals
-
-	return nil
-}
-
 func (p *AccessInventoryPrincipal) Upsert(
 	ctx context.Context,
 	conn pg.Tx,

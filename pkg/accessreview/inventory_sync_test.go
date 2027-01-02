@@ -149,7 +149,12 @@ func loadInventoryGrants(
 			},
 		)
 
-		return grants.LoadBySourceID(ctx, conn, fx.scope, fx.sourceID, cursor)
+		filter := &coredata.AccessInventoryGrantFilter{
+			AccessReviewSourceID: &fx.sourceID,
+			IncludeDisappeared:   new(true),
+		}
+
+		return grants.LoadByOrganizationID(ctx, conn, fx.scope, fx.organizationID, cursor, filter)
 	}))
 
 	return grants
@@ -176,7 +181,9 @@ func loadInventoryChangeEvents(
 			},
 		)
 
-		return events.LoadBySourceID(ctx, conn, fx.scope, fx.sourceID, cursor, nil)
+		filter := &coredata.AccessInventoryChangeEventFilter{AccessReviewSourceID: &fx.sourceID}
+
+		return events.LoadByOrganizationID(ctx, conn, fx.scope, fx.organizationID, cursor, filter)
 	}))
 
 	return events
