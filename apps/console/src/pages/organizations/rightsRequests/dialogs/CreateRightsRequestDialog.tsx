@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2025-2027 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -22,6 +22,8 @@ import {
   formatDatetime,
   formatError,
   type GraphQLError,
+  rightsRequestStates,
+  rightsRequestTypes,
 } from "@probo/helpers";
 import {
   Breadcrumb,
@@ -47,8 +49,6 @@ import { z } from "#/lib/zod";
 
 import { useCreateRightsRequest } from "../../../../hooks/graph/RightsRequestGraph";
 
-type FormData = { requestType: "ACCESS" | "DELETION" | "RECTIFICATION" | "PORTABILITY" | "OBJECTION" | "COMPLAINT"; requestState: "TODO" | "IN_PROGRESS" | "DONE" | "REJECTED"; dataSubject?: string; contact?: string; details?: string; deadline?: string; actionTaken?: string };
-
 interface CreateRightsRequestDialogProps {
   children: ReactNode;
   organizationId: string;
@@ -66,7 +66,7 @@ export function CreateRightsRequestDialog({
 
   const createRequest = useCreateRightsRequest(connectionId || "");
   const schema = z.object({
-    requestType: z.enum(["ACCESS", "DELETION", "RECTIFICATION", "PORTABILITY", "OBJECTION", "COMPLAINT"]), requestState: z.enum(["TODO", "IN_PROGRESS", "DONE", "REJECTED"]), dataSubject: z.string().optional(), contact: z.string().optional(), details: z.string().optional(), deadline: z.string().optional(), actionTaken: z.string().optional(),
+    requestType: z.enum(rightsRequestTypes), requestState: z.enum(rightsRequestStates), dataSubject: z.string().optional(), contact: z.string().optional(), details: z.string().optional(), deadline: z.string().optional(), actionTaken: z.string().optional(),
   });
 
   const { register, handleSubmit, formState, reset, control } = useFormWithSchema(schema, {
@@ -81,7 +81,7 @@ export function CreateRightsRequestDialog({
     },
   });
 
-  const onSubmit = async (formData: FormData) => {
+  const onSubmit = async (formData: z.infer<typeof schema>) => {
     try {
       await createRequest({
         organizationId,
@@ -111,9 +111,6 @@ export function CreateRightsRequestDialog({
     }
   };
 
-  const typeOptions = ["ACCESS", "DELETION", "RECTIFICATION", "PORTABILITY", "OBJECTION", "COMPLAINT"] as const;
-  const stateOptions = ["TODO", "IN_PROGRESS", "DONE", "REJECTED"] as const;
-
   return (
     <Dialog
       ref={dialogRef}
@@ -138,7 +135,7 @@ export function CreateRightsRequestDialog({
                     value={field.value}
                     onValueChange={field.onChange}
                   >
-                    {typeOptions.map(option => (
+                    {rightsRequestTypes.map(option => (
                       <Option key={option} value={option}>
                         {t(`rightsRequestDetailsPage.types.${option.toLowerCase()}`)}
                       </Option>
@@ -167,7 +164,7 @@ export function CreateRightsRequestDialog({
                     value={field.value}
                     onValueChange={field.onChange}
                   >
-                    {stateOptions.map(option => (
+                    {rightsRequestStates.map(option => (
                       <Option key={option} value={option}>
                         {t(`rightsRequestDetailsPage.states.${option.toLowerCase()}`)}
                       </Option>

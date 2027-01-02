@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2025-2027 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -23,6 +23,8 @@ import {
   formatError,
   getRightsRequestStateVariant,
   type GraphQLError,
+  rightsRequestStates,
+  rightsRequestTypes,
   toDateInput,
 } from "@probo/helpers";
 import {
@@ -60,8 +62,8 @@ import {
 } from "../../../hooks/graph/RightsRequestGraph";
 
 const updateRequestSchema = z.object({
-  requestType: z.enum(["ACCESS", "DELETION", "RECTIFICATION", "PORTABILITY", "OBJECTION", "COMPLAINT"]),
-  requestState: z.enum(["TODO", "IN_PROGRESS", "DONE", "REJECTED"]),
+  requestType: z.enum(rightsRequestTypes),
+  requestState: z.enum(rightsRequestStates),
   dataSubject: z.string().optional(),
   contact: z.string().optional(),
   details: z.string().optional(),
@@ -140,9 +142,6 @@ export default function RightsRequestDetailsPage(props: Props) {
     }
   });
 
-  const typeOptions = ["ACCESS", "DELETION", "RECTIFICATION", "PORTABILITY", "OBJECTION", "COMPLAINT"] as const;
-  const stateOptions = ["TODO", "IN_PROGRESS", "DONE", "REJECTED"] as const;
-
   return (
     <div className="space-y-6">
       {request.canDelete && (
@@ -191,7 +190,7 @@ export default function RightsRequestDetailsPage(props: Props) {
                       value={field.value}
                       onValueChange={field.onChange}
                     >
-                      {typeOptions.map(option => (
+                      {rightsRequestTypes.map(option => (
                         <Option
                           key={option}
                           value={option}
@@ -227,7 +226,7 @@ export default function RightsRequestDetailsPage(props: Props) {
                       value={field.value}
                       onValueChange={field.onChange}
                     >
-                      {stateOptions.map(option => (
+                      {rightsRequestStates.map(option => (
                         <Option
                           key={option}
                           value={option}

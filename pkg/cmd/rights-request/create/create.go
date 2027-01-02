@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2026-2027 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -116,11 +116,7 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				if flagType == "" {
 					err := huh.NewSelect[string]().
 						Title("Request type").
-						Options(
-							huh.NewOption("Access", "ACCESS"),
-							huh.NewOption("Deletion", "DELETION"),
-							huh.NewOption("Portability", "PORTABILITY"),
-						).
+						Options(huh.NewOptions(cmdutil.RightsRequestTypes()...)...).
 						Value(&flagType).
 						Run()
 					if err != nil {
@@ -131,11 +127,7 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				if flagState == "" {
 					err := huh.NewSelect[string]().
 						Title("Request state").
-						Options(
-							huh.NewOption("To Do", "TODO"),
-							huh.NewOption("In Progress", "IN_PROGRESS"),
-							huh.NewOption("Done", "DONE"),
-						).
+						Options(huh.NewOptions(cmdutil.RightsRequestStates()...)...).
 						Value(&flagState).
 						Run()
 					if err != nil {
@@ -152,8 +144,16 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				return fmt.Errorf("request type is required; pass --type or run interactively")
 			}
 
+			if err := cmdutil.ValidateEnum("type", flagType, cmdutil.RightsRequestTypes()); err != nil {
+				return err
+			}
+
 			if flagState == "" {
 				return fmt.Errorf("request state is required; pass --state or run interactively")
+			}
+
+			if err := cmdutil.ValidateEnum("state", flagState, cmdutil.RightsRequestStates()); err != nil {
+				return err
 			}
 
 			input := map[string]any{
@@ -205,8 +205,8 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
 	cmd.Flags().StringVar(&flagDataSubject, "data-subject", "", "Data subject name (required)")
-	cmd.Flags().StringVar(&flagType, "type", "", "Request type: ACCESS, DELETION, PORTABILITY (required)")
-	cmd.Flags().StringVar(&flagState, "state", "", "Request state: TODO, IN_PROGRESS, DONE (required)")
+	cmd.Flags().StringVar(&flagType, "type", "", cmdutil.RightsRequestTypeFlagUsage()+" (required)")
+	cmd.Flags().StringVar(&flagState, "state", "", cmdutil.RightsRequestStateFlagUsage()+" (required)")
 	cmd.Flags().StringVar(&flagContact, "contact", "", "Contact information")
 	cmd.Flags().StringVar(&flagDetails, "details", "", "Request details")
 	cmd.Flags().StringVar(&flagDeadline, "deadline", "", "Deadline")
