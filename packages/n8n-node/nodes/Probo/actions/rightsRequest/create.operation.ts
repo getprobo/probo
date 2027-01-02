@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2025-2027 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,6 +21,7 @@
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { organizationLocator } from '../../locators';
 import { proboApiRequest } from '../../GenericFunctions';
+import { RIGHTS_REQUEST_STATE_OPTIONS, RIGHTS_REQUEST_TYPE_OPTIONS } from './options';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
@@ -37,20 +38,7 @@ export const description: INodeProperties[] = [
 				operation: ['create'],
 			},
 		},
-		options: [
-			{
-				name: 'Access',
-				value: 'ACCESS',
-			},
-			{
-				name: 'Deletion',
-				value: 'DELETION',
-			},
-			{
-				name: 'Portability',
-				value: 'PORTABILITY',
-			},
-		],
+		options: RIGHTS_REQUEST_TYPE_OPTIONS,
 		default: 'ACCESS',
 		description: 'The type of rights request',
 		required: true,
@@ -65,20 +53,7 @@ export const description: INodeProperties[] = [
 				operation: ['create'],
 			},
 		},
-		options: [
-			{
-				name: 'To Do',
-				value: 'TODO',
-			},
-			{
-				name: 'In Progress',
-				value: 'IN_PROGRESS',
-			},
-			{
-				name: 'Done',
-				value: 'DONE',
-			},
-		],
+		options: RIGHTS_REQUEST_STATE_OPTIONS,
 		default: 'TODO',
 		description: 'The state of the rights request',
 		required: true,

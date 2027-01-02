@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2026-2027 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -92,10 +92,18 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 			}
 
 			if cmd.Flags().Changed("type") {
+				if err := cmdutil.ValidateEnum("type", flagType, cmdutil.RightsRequestTypes()); err != nil {
+					return err
+				}
+
 				input["requestType"] = flagType
 			}
 
 			if cmd.Flags().Changed("state") {
+				if err := cmdutil.ValidateEnum("state", flagState, cmdutil.RightsRequestStates()); err != nil {
+					return err
+				}
+
 				input["requestState"] = flagState
 			}
 
@@ -147,8 +155,8 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&flagType, "type", "", "Request type: ACCESS, DELETION, PORTABILITY")
-	cmd.Flags().StringVar(&flagState, "state", "", "Request state: TODO, IN_PROGRESS, DONE")
+	cmd.Flags().StringVar(&flagType, "type", "", cmdutil.RightsRequestTypeFlagUsage())
+	cmd.Flags().StringVar(&flagState, "state", "", cmdutil.RightsRequestStateFlagUsage())
 	cmd.Flags().StringVar(&flagDataSubject, "data-subject", "", "Data subject name")
 	cmd.Flags().StringVar(&flagContact, "contact", "", "Contact information")
 	cmd.Flags().StringVar(&flagDetails, "details", "", "Request details")

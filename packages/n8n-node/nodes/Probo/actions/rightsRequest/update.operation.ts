@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2025-2027 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,6 +20,7 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
+import { RIGHTS_REQUEST_STATE_OPTIONS, RIGHTS_REQUEST_TYPE_OPTIONS } from './options';
 
 export const description: INodeProperties[] = [
 	{
@@ -46,24 +47,7 @@ export const description: INodeProperties[] = [
 				operation: ['update'],
 			},
 		},
-		options: [
-			{
-				name: '(Unchanged)',
-				value: '',
-			},
-			{
-				name: 'Access',
-				value: 'ACCESS',
-			},
-			{
-				name: 'Deletion',
-				value: 'DELETION',
-			},
-			{
-				name: 'Portability',
-				value: 'PORTABILITY',
-			},
-		],
+		options: [{ name: '(Unchanged)', value: '' }, ...RIGHTS_REQUEST_TYPE_OPTIONS],
 		default: '',
 		description: 'The type of rights request',
 	},
@@ -77,24 +61,7 @@ export const description: INodeProperties[] = [
 				operation: ['update'],
 			},
 		},
-		options: [
-			{
-				name: '(Unchanged)',
-				value: '',
-			},
-			{
-				name: 'To Do',
-				value: 'TODO',
-			},
-			{
-				name: 'In Progress',
-				value: 'IN_PROGRESS',
-			},
-			{
-				name: 'Done',
-				value: 'DONE',
-			},
-		],
+		options: [{ name: '(Unchanged)', value: '' }, ...RIGHTS_REQUEST_STATE_OPTIONS],
 		default: '',
 		description: 'The state of the rights request',
 	},
