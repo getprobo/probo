@@ -28,6 +28,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/log"
@@ -38,7 +39,6 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
-	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/timespan"
 )
 
@@ -873,20 +873,32 @@ func loadInventorySyncRunsBySource(
 ) []*coredata.AccessSourceSyncRun {
 	t.Helper()
 
-	var runs coredata.AccessSourceSyncRuns
+	var runs []*coredata.AccessSourceSyncRun
 
 	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		cursor := page.NewCursor(
-			100,
-			nil,
-			page.Head,
-			page.OrderBy[coredata.AccessSourceSyncRunOrderField]{
-				Field:     coredata.AccessSourceSyncRunOrderFieldCreatedAt,
-				Direction: page.OrderDirectionAsc,
-			},
+		rows, err := conn.Query(
+			ctx,
+			`
+SELECT
+    id,
+    status
+FROM
+    access_source_sync_runs
+WHERE
+    access_review_source_id = @source_id
+ORDER BY
+    created_at ASC,
+    id ASC
+`,
+			pgx.StrictNamedArgs{"source_id": fx.sourceID},
 		)
+		if err != nil {
+			return err
+		}
 
-		return runs.LoadBySourceID(ctx, conn, fx.scope, fx.sourceID, cursor)
+		runs, err = pgx.CollectRows(rows, pgx.RowToAddrOfStructByNameLax[coredata.AccessSourceSyncRun])
+
+		return err
 	}))
 
 	return runs

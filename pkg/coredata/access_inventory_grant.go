@@ -311,59 +311,6 @@ WHERE
 	return count, nil
 }
 
-func (gs *AccessInventoryGrants) LoadBySourceID(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-	sourceID gid.GID,
-	cursor *page.Cursor[AccessInventoryGrantOrderField],
-) error {
-	q := `
-SELECT
-    id,
-    organization_id,
-    access_review_source_id,
-    principal_id,
-    resource_id,
-    principal_key,
-    resource_key,
-    entitlement_key,
-    entitlement_display_name,
-    presence,
-    consecutive_missing_syncs,
-    first_seen_at,
-    last_seen_at,
-    provider_changed_at,
-    created_at,
-    updated_at
-FROM
-    access_inventory_grants
-WHERE
-    %s
-    AND access_review_source_id = @access_review_source_id
-    AND %s
-`
-	q = fmt.Sprintf(q, scope.SQLFragment(), cursor.SQLFragment())
-
-	args := pgx.StrictNamedArgs{"access_review_source_id": sourceID}
-	maps.Copy(args, scope.SQLArguments())
-	maps.Copy(args, cursor.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot query access_inventory_grants: %w", err)
-	}
-
-	grants, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[AccessInventoryGrant])
-	if err != nil {
-		return fmt.Errorf("cannot collect access_inventory_grants: %w", err)
-	}
-
-	*gs = grants
-
-	return nil
-}
-
 // LoadBySourceIDAndLastSeenBefore returns grants for the source whose
 // last_seen_at is strictly before before. Soft-disappear uses the sync's
 // observedAt so only grants not refreshed by the current roster are loaded.
@@ -423,32 +370,6 @@ WHERE
 	*gs = grants
 
 	return nil
-}
-
-func (gs *AccessInventoryGrants) CountBySourceID(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-	sourceID gid.GID,
-) (int, error) {
-	q := `
-SELECT COUNT(id)
-FROM access_inventory_grants
-WHERE
-    %s
-    AND access_review_source_id = @access_review_source_id
-`
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.StrictNamedArgs{"access_review_source_id": sourceID}
-	maps.Copy(args, scope.SQLArguments())
-
-	var count int
-	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
-		return 0, fmt.Errorf("cannot count access_inventory_grants: %w", err)
-	}
-
-	return count, nil
 }
 
 // Upsert inserts the grant or refreshes sync-owned columns on conflict of the
